@@ -10,9 +10,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
+import gregtech.api.recipes.ingredients.GTRecipeInput;
+import gregtech.api.recipes.ingredients.GTRecipeItemInput;
+import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition;
+import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher;
+import gregtech.api.recipes.ingredients.nbtmatch.NBTTagType;
 import gregtech.api.recipes.map.AbstractMapIngredient;
 import gregtech.api.recipes.map.MapFluidIngredient;
 import gregtech.api.recipes.map.MapItemStackIngredient;
+import gregtech.api.recipes.map.MapItemStackNBTIngredient;
 import gregtech.api.recipes.map.MapOreDictIngredient;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.lang.reflect.Field;
@@ -20,6 +26,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.oredict.OreDictionary;
@@ -143,12 +150,75 @@ public class RecipeMapTest {
         MapItemStackIngredient ing1FromGTRecipeInput = new MapItemStackIngredient(
                 rec.getInputs().get(1).getInputStacks()[0], rec.getInputs().get(1));
 
-        // MapItemStackIngredient.equals is not symmetric: an ingredient made from a plain stack equals one made from a
-        // recipe input, not the reverse. A lookup asks in this direction (the map calls the looked-up key's equals).
-        assertTrue(ingFromStack.equals(ing0FromGTRecipeInput));
-        assertTrue(ingFromStack.equals(ing1FromGTRecipeInput));
+        assertEqualBothWays(ingFromStack, ing0FromGTRecipeInput);
+        assertEqualBothWays(ingFromStack, ing1FromGTRecipeInput);
 
-        assertTrue(ing0FromGTRecipeInput.equals(ing1FromGTRecipeInput));
+        assertEqualBothWays(ing0FromGTRecipeInput, ing1FromGTRecipeInput);
+    }
+
+    @Test
+    public void mapItemStackIngredientEqualsIsSymmetric() {
+        Recipe rec = (Recipe) new RecipeBuilder<>()
+                .inputs(new ItemStack(Blocks.COBBLESTONE))
+                .inputs(new ItemStack(Blocks.STONE))
+                .outputs(new ItemStack(Blocks.STONE))
+                .EUt(1)
+                .duration(1)
+                .build()
+                .getResult();
+        GTRecipeInput cobbleInput = rec.getInputs().get(0);
+        GTRecipeInput stoneInput = rec.getInputs().get(1);
+        MapItemStackIngredient cobble = new MapItemStackIngredient(cobbleInput.getInputStacks()[0], cobbleInput);
+        MapItemStackIngredient stone = new MapItemStackIngredient(stoneInput.getInputStacks()[0], stoneInput);
+        MapItemStackIngredient lookedUp = new MapItemStackIngredient(new ItemStack(Blocks.COBBLESTONE), 0, null);
+
+        // a recipe's ingredient and a looked-up stack are equal whichever side is asked
+        assertEqualBothWays(cobble, lookedUp);
+        assertNotEqualBothWays(stone, lookedUp);
+        assertNotEqualBothWays(cobble, stone);
+
+        // two looked-up stacks of one item, meta and tag are equal, as their hashes already say
+        assertEqualBothWays(lookedUp, new MapItemStackIngredient(new ItemStack(Blocks.COBBLESTONE), 0, null));
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("charge", 5);
+        assertNotEqualBothWays(lookedUp, new MapItemStackIngredient(new ItemStack(Blocks.COBBLESTONE), 0, tag));
+    }
+
+    @Test
+    public void mapItemStackNBTIngredientEqualsIsSymmetric() {
+        GTRecipeInput charged = new GTRecipeItemInput(new ItemStack(Blocks.COBBLESTONE))
+                .setNBTMatchingCondition(NBTMatcher.EQUAL_TO, NBTCondition.create(NBTTagType.INT, "charge", 5));
+        MapItemStackNBTIngredient recipeSide = new MapItemStackNBTIngredient(charged.getInputStacks()[0], charged);
+        MapItemStackNBTIngredient matching = nbtLookup(5);
+        MapItemStackNBTIngredient other = nbtLookup(6);
+
+        // the side with the recipe input judges the other's tag, whichever side is asked
+        assertEqualBothWays(recipeSide, matching);
+        assertNotEqualBothWays(recipeSide, other);
+
+        // two looked-up stacks are equal when their tags are
+        assertEqualBothWays(matching, nbtLookup(5));
+        assertNotEqualBothWays(matching, other);
+    }
+
+    private static MapItemStackNBTIngredient nbtLookup(int charge) {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("charge", charge);
+        ItemStack stack = new ItemStack(Blocks.COBBLESTONE);
+        stack.setTagCompound(tag);
+        return new MapItemStackNBTIngredient(stack, stack.getMetadata(), stack.getTagCompound());
+    }
+
+    /** Equal in both directions, with equal hashes: what a hash map needs whichever key it holds. */
+    private static void assertEqualBothWays(AbstractMapIngredient a, AbstractMapIngredient b) {
+        assertEquals(a, b);
+        assertEquals(b, a);
+        assertEquals(a.hashCode(), b.hashCode());
+    }
+
+    private static void assertNotEqualBothWays(AbstractMapIngredient a, AbstractMapIngredient b) {
+        assertNotEquals(a, b);
+        assertNotEquals(b, a);
     }
 
     @Test

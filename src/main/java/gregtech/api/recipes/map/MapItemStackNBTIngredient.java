@@ -49,13 +49,7 @@ public class MapItemStackNBTIngredient extends MapItemStackIngredient {
             if (this.meta != other.meta) {
                 return false;
             }
-            if (this.gtRecipeInput != null) {
-                if (other.gtRecipeInput != null) {
-                    return gtRecipeInput.equalIgnoreAmount(other.gtRecipeInput);
-                }
-            } else if (other.gtRecipeInput != null) {
-                return other.gtRecipeInput.acceptsStack(this.stack);
-            }
+            return inputsMatch(this.gtRecipeInput, this.stack, this.tag, other.gtRecipeInput, other.stack, other.tag);
         }
         return false;
     }
