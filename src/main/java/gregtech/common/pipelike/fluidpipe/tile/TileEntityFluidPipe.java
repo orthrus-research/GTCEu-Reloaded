@@ -8,7 +8,7 @@ import gregtech.api.unification.material.properties.FluidPipeProperties;
 import gregtech.common.pipelike.fluidpipe.FluidPipeType;
 import gregtech.common.pipelike.fluidpipe.net.FluidPipeNet;
 import gregtech.common.pipelike.fluidpipe.net.WorldFluidPipeNet;
-
+import java.lang.ref.WeakReference;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
@@ -16,8 +16,6 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-
-import java.lang.ref.WeakReference;
 
 public class TileEntityFluidPipe extends TileEntityMaterialPipeBase<FluidPipeType, FluidPipeProperties> {
 
@@ -49,9 +47,14 @@ public class TileEntityFluidPipe extends TileEntityMaterialPipeBase<FluidPipeTyp
 
     @Override
     protected void recoverPipeNetOnLoad(World loadedWorld, BlockPos loadedPos) {
-        if (loadedWorld == null || loadedWorld.isRemote || getWorld() != loadedWorld || isInvalid() ||
-                !getPos().equals(loadedPos) || !loadedWorld.isBlockLoaded(loadedPos) ||
-                loadedWorld.getTileEntity(loadedPos) != this || getPipeBlock() == null) {
+        if (loadedWorld == null
+                || loadedWorld.isRemote
+                || getWorld() != loadedWorld
+                || isInvalid()
+                || !getPos().equals(loadedPos)
+                || !loadedWorld.isBlockLoaded(loadedPos)
+                || loadedWorld.getTileEntity(loadedPos) != this
+                || getPipeBlock() == null) {
             return;
         }
         super.recoverPipeNetOnLoad(loadedWorld, loadedPos);
@@ -60,11 +63,9 @@ public class TileEntityFluidPipe extends TileEntityMaterialPipeBase<FluidPipeTyp
     }
 
     public FluidPipeNet getFluidPipeNet() {
-        if (world == null || world.isRemote)
-            return null;
+        if (world == null || world.isRemote) return null;
         FluidPipeNet currentPipeNet = this.currentPipeNet.get();
-        if (currentPipeNet != null && currentPipeNet.isValid() &&
-                currentPipeNet.containsNode(getPipePos()))
+        if (currentPipeNet != null && currentPipeNet.isValid() && currentPipeNet.containsNode(getPipePos()))
             return currentPipeNet; // if current net is valid and does contain position, return it
         WorldFluidPipeNet worldFluidPipeNet = (WorldFluidPipeNet) getPipeBlock().getWorldPipeNet(getPipeWorld());
         currentPipeNet = worldFluidPipeNet.getNetFromPos(getPipePos());
@@ -79,25 +80,27 @@ public class TileEntityFluidPipe extends TileEntityMaterialPipeBase<FluidPipeTyp
             if (!GTValues.RNG.nextBoolean()) continue;
             BlockPos blockPos = selfPos.offset(side);
             IBlockState blockState = world.getBlockState(blockPos);
-            if (blockState.getBlock().isAir(blockState, world, blockPos) ||
-                    blockState.getBlock().isFlammable(world, blockPos, side.getOpposite())) {
+            if (blockState.getBlock().isAir(blockState, world, blockPos)
+                    || blockState.getBlock().isFlammable(world, blockPos, side.getOpposite())) {
                 world.setBlockState(blockPos, Blocks.FIRE.getDefaultState());
             }
         }
     }
 
-    public static void spawnParticles(World worldIn, BlockPos pos, EnumFacing direction, EnumParticleTypes particleType,
-                                      int particleCount) {
+    public static void spawnParticles(
+            World worldIn, BlockPos pos, EnumFacing direction, EnumParticleTypes particleType, int particleCount) {
         if (worldIn instanceof WorldServer) {
-            ((WorldServer) worldIn).spawnParticle(particleType,
-                    pos.getX() + 0.5,
-                    pos.getY() + 0.5,
-                    pos.getZ() + 0.5,
-                    particleCount,
-                    direction.getXOffset() * 0.2 + GTValues.RNG.nextDouble() * 0.1,
-                    direction.getYOffset() * 0.2 + GTValues.RNG.nextDouble() * 0.1,
-                    direction.getZOffset() * 0.2 + GTValues.RNG.nextDouble() * 0.1,
-                    0.1);
+            ((WorldServer) worldIn)
+                    .spawnParticle(
+                            particleType,
+                            pos.getX() + 0.5,
+                            pos.getY() + 0.5,
+                            pos.getZ() + 0.5,
+                            particleCount,
+                            direction.getXOffset() * 0.2 + GTValues.RNG.nextDouble() * 0.1,
+                            direction.getYOffset() * 0.2 + GTValues.RNG.nextDouble() * 0.1,
+                            direction.getZOffset() * 0.2 + GTValues.RNG.nextDouble() * 0.1,
+                            0.1);
         }
     }
 }

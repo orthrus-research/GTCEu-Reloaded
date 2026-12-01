@@ -19,7 +19,6 @@ import gregtech.common.pipelike.cable.net.WorldENet;
 import gregtech.common.pipelike.cable.tile.TileEntityCable;
 import gregtech.common.pipelike.cable.tile.TileEntityCableTickable;
 import gregtech.core.advancement.AdvancementTriggers;
-
 import net.minecraft.block.ITileEntityProvider;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -36,12 +35,11 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 
 public class BlockCable extends BlockMaterialPipe<Insulation, WireProperties, WorldENet>
-                        implements ITileEntityProvider {
+        implements ITileEntityProvider {
 
     public BlockCable(Insulation cableType, MaterialRegistry registry) {
         super(cableType, registry);
@@ -51,8 +49,9 @@ public class BlockCable extends BlockMaterialPipe<Insulation, WireProperties, Wo
 
     @Override
     public boolean isValidPipeMaterial(Material material) {
-        return super.isValidPipeMaterial(material) && !(getItemPipeType(null).isCable() &&
-                material.getProperty(PropertyKey.WIRE).isSuperconductor());
+        return super.isValidPipeMaterial(material)
+                && !(getItemPipeType(null).isCable()
+                        && material.getProperty(PropertyKey.WIRE).isSuperconductor());
     }
 
     @Override
@@ -106,16 +105,18 @@ public class BlockCable extends BlockMaterialPipe<Insulation, WireProperties, Wo
     }
 
     @Override
-    public boolean canPipesConnect(IPipeTile<Insulation, WireProperties> selfTile, EnumFacing side,
-                                   IPipeTile<Insulation, WireProperties> sideTile) {
+    public boolean canPipesConnect(
+            IPipeTile<Insulation, WireProperties> selfTile,
+            EnumFacing side,
+            IPipeTile<Insulation, WireProperties> sideTile) {
         return selfTile instanceof TileEntityCable && sideTile instanceof TileEntityCable;
     }
 
     @Override
-    public boolean canPipeConnectToBlock(IPipeTile<Insulation, WireProperties> selfTile, EnumFacing side,
-                                         TileEntity tile) {
-        return tile != null &&
-                tile.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, side.getOpposite()) != null;
+    public boolean canPipeConnectToBlock(
+            IPipeTile<Insulation, WireProperties> selfTile, EnumFacing side, TileEntity tile) {
+        return tile != null
+                && tile.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, side.getOpposite()) != null;
     }
 
     @Override
@@ -128,8 +129,8 @@ public class BlockCable extends BlockMaterialPipe<Insulation, WireProperties, Wo
     }
 
     @Override
-    public void onEntityCollision(World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                  @NotNull Entity entityIn) {
+    public void onEntityCollision(
+            World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state, @NotNull Entity entityIn) {
         super.onEntityCollision(worldIn, pos, state, entityIn);
         if (worldIn.isRemote) return;
         IPipeTile<Insulation, WireProperties> pipeTile = getPipeTileEntity(worldIn, pos);

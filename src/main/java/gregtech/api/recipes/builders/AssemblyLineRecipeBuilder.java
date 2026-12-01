@@ -14,15 +14,12 @@ import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.util.AssemblyLineManager;
 import gregtech.api.util.EnumValidationResult;
 import gregtech.api.util.GTLog;
-
-import net.minecraft.block.Block;
-import net.minecraft.item.ItemStack;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.function.UnaryOperator;
+import net.minecraft.block.Block;
+import net.minecraft.item.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
 public class AssemblyLineRecipeBuilder extends RecipeBuilder<AssemblyLineRecipeBuilder> {
 
@@ -69,8 +66,7 @@ public class AssemblyLineRecipeBuilder extends RecipeBuilder<AssemblyLineRecipeB
         }
 
         if (!generatingRecipes) {
-            GTLog.logger.error("Cannot generate recipes when using researchWithoutRecipe()",
-                    new Throwable());
+            GTLog.logger.error("Cannot generate recipes when using researchWithoutRecipe()", new Throwable());
             recipeStatus = EnumValidationResult.INVALID;
             return false;
         }
@@ -116,8 +112,10 @@ public class AssemblyLineRecipeBuilder extends RecipeBuilder<AssemblyLineRecipeB
     /**
      * Generates a research recipe for the Scanner.
      */
-    public AssemblyLineRecipeBuilder scannerResearch(UnaryOperator<ResearchRecipeBuilder.ScannerRecipeBuilder> research) {
-        ResearchRecipeEntry entry = research.apply(new ResearchRecipeBuilder.ScannerRecipeBuilder()).build();
+    public AssemblyLineRecipeBuilder scannerResearch(
+            UnaryOperator<ResearchRecipeBuilder.ScannerRecipeBuilder> research) {
+        ResearchRecipeEntry entry =
+                research.apply(new ResearchRecipeBuilder.ScannerRecipeBuilder()).build();
         if (applyResearchProperty(new ResearchPropertyData.ResearchEntry(entry.researchId, entry.dataStack))) {
             this.recipeEntries.add(entry);
         }
@@ -142,8 +140,8 @@ public class AssemblyLineRecipeBuilder extends RecipeBuilder<AssemblyLineRecipeB
         return scannerResearch(b -> b.researchStack(metaItem, amount));
     }
 
-    public AssemblyLineRecipeBuilder scannerResearch(@NotNull MetaItem<?>.MetaValueItem metaItem, int amount,
-                                                     boolean ignoreNBT) {
+    public AssemblyLineRecipeBuilder scannerResearch(
+            @NotNull MetaItem<?>.MetaValueItem metaItem, int amount, boolean ignoreNBT) {
         return scannerResearch(b -> b.researchStack(metaItem, amount, ignoreNBT));
     }
 
@@ -163,13 +161,13 @@ public class AssemblyLineRecipeBuilder extends RecipeBuilder<AssemblyLineRecipeB
         return scannerResearch(b -> b.researchStack(prefix, material));
     }
 
-    public AssemblyLineRecipeBuilder scannerResearch(@NotNull OrePrefix prefix, @NotNull Material material,
-                                                     int amount) {
+    public AssemblyLineRecipeBuilder scannerResearch(
+            @NotNull OrePrefix prefix, @NotNull Material material, int amount) {
         return scannerResearch(b -> b.researchStack(prefix, material, amount));
     }
 
-    public AssemblyLineRecipeBuilder scannerResearch(@NotNull OrePrefix prefix, @NotNull Material material, int amount,
-                                                     boolean ignoreNBT) {
+    public AssemblyLineRecipeBuilder scannerResearch(
+            @NotNull OrePrefix prefix, @NotNull Material material, int amount, boolean ignoreNBT) {
         return scannerResearch(b -> b.researchStack(prefix, material, amount, ignoreNBT));
     }
 
@@ -196,8 +194,10 @@ public class AssemblyLineRecipeBuilder extends RecipeBuilder<AssemblyLineRecipeB
     /**
      * Generates a research recipe for the Research Station.
      */
-    public AssemblyLineRecipeBuilder stationResearch(UnaryOperator<ResearchRecipeBuilder.StationRecipeBuilder> research) {
-        ResearchRecipeEntry entry = research.apply(new ResearchRecipeBuilder.StationRecipeBuilder()).build();
+    public AssemblyLineRecipeBuilder stationResearch(
+            UnaryOperator<ResearchRecipeBuilder.StationRecipeBuilder> research) {
+        ResearchRecipeEntry entry =
+                research.apply(new ResearchRecipeBuilder.StationRecipeBuilder()).build();
         if (applyResearchProperty(new ResearchPropertyData.ResearchEntry(entry.researchId, entry.dataStack))) {
             this.recipeEntries.add(entry);
         }
@@ -233,8 +233,13 @@ public class AssemblyLineRecipeBuilder extends RecipeBuilder<AssemblyLineRecipeB
          *                      By default, will ignore NBT on researchStack input. If NBT matching is desired, see
          *                      {@link #ResearchRecipeEntry(String, ItemStack, ItemStack, boolean, int, long, int)}
          */
-        public ResearchRecipeEntry(@NotNull String researchId, @NotNull ItemStack researchStack,
-                                   @NotNull ItemStack dataStack, int duration, long EUt, int CWUt) {
+        public ResearchRecipeEntry(
+                @NotNull String researchId,
+                @NotNull ItemStack researchStack,
+                @NotNull ItemStack dataStack,
+                int duration,
+                long EUt,
+                int CWUt) {
             this.researchId = researchId;
             this.researchStack = researchStack;
             this.dataStack = dataStack;
@@ -252,8 +257,14 @@ public class AssemblyLineRecipeBuilder extends RecipeBuilder<AssemblyLineRecipeB
          * @param EUt           the EUt of the recipe
          * @param CWUt          how much computation per tick this recipe needs if in Research Station
          */
-        public ResearchRecipeEntry(@NotNull String researchId, @NotNull ItemStack researchStack,
-                                   @NotNull ItemStack dataStack, boolean ignoreNBT, int duration, long EUt, int CWUt) {
+        public ResearchRecipeEntry(
+                @NotNull String researchId,
+                @NotNull ItemStack researchStack,
+                @NotNull ItemStack dataStack,
+                boolean ignoreNBT,
+                int duration,
+                long EUt,
+                int CWUt) {
             this.researchId = researchId;
             this.researchStack = researchStack;
             this.dataStack = dataStack;

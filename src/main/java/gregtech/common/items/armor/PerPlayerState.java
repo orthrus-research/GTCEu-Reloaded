@@ -1,13 +1,11 @@
 package gregtech.common.items.armor;
 
-import net.minecraft.entity.player.EntityPlayer;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
+import net.minecraft.entity.player.EntityPlayer;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * State an armour logic keeps per wearer. One logic object serves every stack of its item type, so state held in

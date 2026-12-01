@@ -1,27 +1,24 @@
 package gregtech.api.worldgen.config;
 
+import com.google.gson.JsonObject;
 import gregtech.api.unification.ore.StoneType;
 import gregtech.api.util.LocalizationUtils;
 import gregtech.api.util.WorldBlockPredicate;
 import gregtech.api.worldgen.filler.BlockFiller;
 import gregtech.api.worldgen.populator.IVeinPopulator;
 import gregtech.api.worldgen.shape.ShapeGenerator;
-
-import net.minecraft.world.WorldProvider;
-import net.minecraft.world.biome.Biome;
-
-import com.google.gson.JsonObject;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.function.Function;
 import java.util.function.Predicate;
+import net.minecraft.world.WorldProvider;
+import net.minecraft.world.biome.Biome;
+import org.jetbrains.annotations.NotNull;
 
 public class OreDepositDefinition implements IWorldgenDefinition {
 
     public static final Function<Biome, Integer> NO_BIOME_INFLUENCE = biome -> 0;
     public static final Predicate<WorldProvider> PREDICATE_SURFACE_WORLD = WorldProvider::isSurfaceWorld;
-    public static final WorldBlockPredicate PREDICATE_STONE_TYPE = (state, world, pos) -> StoneType
-            .computeStoneType(state, world, pos) != null;
+    public static final WorldBlockPredicate PREDICATE_STONE_TYPE =
+            (state, world, pos) -> StoneType.computeStoneType(state, world, pos) != null;
 
     private final String depositName;
 
@@ -30,7 +27,7 @@ public class OreDepositDefinition implements IWorldgenDefinition {
     private float density;
     private String assignedName;
     private String description;
-    private final int[] heightLimit = new int[] { Integer.MIN_VALUE, Integer.MAX_VALUE };
+    private final int[] heightLimit = new int[] {Integer.MIN_VALUE, Integer.MAX_VALUE};
     private boolean countAsVein = true;
 
     private Function<Biome, Integer> biomeWeightModifier = NO_BIOME_INFLUENCE;
@@ -74,16 +71,17 @@ public class OreDepositDefinition implements IWorldgenDefinition {
             this.dimensionFilter = WorldConfigUtils.createWorldPredicate(configRoot.get("dimension_filter"));
         }
         if (configRoot.has("generation_predicate")) {
-            this.generationPredicate = PredicateConfigUtils
-                    .createBlockStatePredicate(configRoot.get("generation_predicate"));
+            this.generationPredicate =
+                    PredicateConfigUtils.createBlockStatePredicate(configRoot.get("generation_predicate"));
         }
         if (configRoot.has("vein_populator")) {
             JsonObject object = configRoot.get("vein_populator").getAsJsonObject();
             this.veinPopulator = WorldGenRegistry.INSTANCE.createVeinPopulator(object);
         }
-        this.blockFiller = WorldGenRegistry.INSTANCE.createBlockFiller(configRoot.get("filler").getAsJsonObject());
-        this.shapeGenerator = WorldGenRegistry.INSTANCE
-                .createShapeGenerator(configRoot.get("generator").getAsJsonObject());
+        this.blockFiller = WorldGenRegistry.INSTANCE.createBlockFiller(
+                configRoot.get("filler").getAsJsonObject());
+        this.shapeGenerator = WorldGenRegistry.INSTANCE.createShapeGenerator(
+                configRoot.get("generator").getAsJsonObject());
 
         if (veinPopulator != null) {
             veinPopulator.initializeForVein(this);

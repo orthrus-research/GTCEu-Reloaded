@@ -7,7 +7,7 @@ import gregtech.api.items.armor.ArmorUtils;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.input.KeyBind;
 import gregtech.common.items.MetaItems;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -23,10 +23,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.ISpecialArmor.ArmorProperties;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
 
@@ -56,8 +53,8 @@ public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
                 if (!nightvision && item.getCharge() >= 4) {
                     nightvision = true;
                     if (!world.isRemote)
-                        player.sendStatusMessage(new TextComponentTranslation("metaarmor.nms.nightvision.enabled"),
-                                true);
+                        player.sendStatusMessage(
+                                new TextComponentTranslation("metaarmor.nms.nightvision.enabled"), true);
                 } else if (nightvision) {
                     nightvision = false;
                     disableNightVision(world, player, true);
@@ -96,14 +93,22 @@ public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
         }
     }
 
-    public boolean handleUnblockableDamage(EntityLivingBase entity, @NotNull ItemStack armor, DamageSource source,
-                                           double damage, EntityEquipmentSlot equipmentSlot) {
+    public boolean handleUnblockableDamage(
+            EntityLivingBase entity,
+            @NotNull ItemStack armor,
+            DamageSource source,
+            double damage,
+            EntityEquipmentSlot equipmentSlot) {
         return source == DamageSource.FALL;
     }
 
     @Override
-    public ArmorProperties getProperties(EntityLivingBase player, @NotNull ItemStack armor, DamageSource source,
-                                         double damage, EntityEquipmentSlot equipmentSlot) {
+    public ArmorProperties getProperties(
+            EntityLivingBase player,
+            @NotNull ItemStack armor,
+            DamageSource source,
+            double damage,
+            EntityEquipmentSlot equipmentSlot) {
         IElectricItem container = armor.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
         int damageLimit = Integer.MAX_VALUE;
         if (source == DamageSource.FALL && this.getEquipmentSlot(armor) == EntityEquipmentSlot.FEET) {
@@ -121,8 +126,12 @@ public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
     }
 
     @Override
-    public void damageArmor(EntityLivingBase entity, ItemStack itemStack, DamageSource source, int damage,
-                            EntityEquipmentSlot equipmentSlot) {
+    public void damageArmor(
+            EntityLivingBase entity,
+            ItemStack itemStack,
+            DamageSource source,
+            int damage,
+            EntityEquipmentSlot equipmentSlot) {
         IElectricItem item = itemStack.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
         if (item != null) {
             item.discharge((long) energyPerUse / 10 * damage, item.getTier(), true, false, false);
@@ -132,14 +141,15 @@ public class NanoMuscleSuite extends ArmorLogicSuite implements IStepAssist {
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, EntityEquipmentSlot slot, String type) {
         // the wearer being rendered, which need not be the local player
-        ItemStack currentChest = entity instanceof EntityLivingBase living ?
-                living.getItemStackFromSlot(EntityEquipmentSlot.CHEST) : ItemStack.EMPTY;
+        ItemStack currentChest = entity instanceof EntityLivingBase living
+                ? living.getItemStackFromSlot(EntityEquipmentSlot.CHEST)
+                : ItemStack.EMPTY;
         ItemStack advancedChest = MetaItems.NANO_CHESTPLATE_ADVANCED.getStackForm();
         String armorTexture = "nano_muscule_suite";
         if (advancedChest.isItemEqual(currentChest)) armorTexture = "advanced_nano_muscle_suite";
-        return SLOT != EntityEquipmentSlot.LEGS ?
-                String.format("gregtech:textures/armor/%s_1.png", armorTexture) :
-                String.format("gregtech:textures/armor/%s_2.png", armorTexture);
+        return SLOT != EntityEquipmentSlot.LEGS
+                ? String.format("gregtech:textures/armor/%s_1.png", armorTexture)
+                : String.format("gregtech:textures/armor/%s_2.png", armorTexture);
     }
 
     @Override

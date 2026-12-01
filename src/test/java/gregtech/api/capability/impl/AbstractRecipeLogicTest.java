@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.GameStateExtension;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
@@ -11,17 +13,13 @@ import gregtech.api.recipes.RecipeMapBuilder;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.DummyWorld;
-
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(GameStateExtension.class)
 public class AbstractRecipeLogicTest {
@@ -48,8 +46,8 @@ public class AbstractRecipeLogicTest {
         // Finish the recipe, the output should generate, and the next iteration should begin
         arl.update();
         assertEquals(prev, arl.previousRecipe);
-        assertTrue(AbstractRecipeLogic.areItemStacksEqual(arl.getOutputInventory().getStackInSlot(0),
-                new ItemStack(Blocks.STONE, 1)));
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                arl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
         assertTrue(arl.isActive);
 
         // Complete the second iteration, but the machine stops because its output is now full
@@ -69,8 +67,8 @@ public class AbstractRecipeLogicTest {
         arl.update();
         assertTrue(arl.isActive);
         assertFalse(arl.isOutputsFull);
-        assertTrue(AbstractRecipeLogic.areItemStacksEqual(arl.getOutputInventory().getStackInSlot(0),
-                new ItemStack(Blocks.STONE, 1)));
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                arl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
     }
 
     @Test
@@ -80,7 +78,7 @@ public class AbstractRecipeLogicTest {
 
         AbstractRecipeLogic arl = createTestLogic(initialEUt, initialDuration);
         arl.setEUDiscount(0.75); // 75% EU cost required
-        arl.setSpeedBonus(0.2);  // 20% faster than normal
+        arl.setSpeedBonus(0.2); // 20% faster than normal
 
         queryTestRecipe(arl);
         assertEquals(Math.round(initialEUt * 0.75), arl.recipeEUt);
@@ -93,8 +91,8 @@ public class AbstractRecipeLogicTest {
         final int initialDuration = 100;
 
         AbstractRecipeLogic arl = createTestLogic(initialEUt, initialDuration);
-        arl.setEUDiscount(0.5);  // 50% EU cost required
-        arl.setSpeedBonus(0.2);  // 20% faster than normal
+        arl.setEUDiscount(0.5); // 50% EU cost required
+        arl.setSpeedBonus(0.2); // 20% faster than normal
         arl.setParallelLimit(4); // Allow parallels
 
         queryTestRecipe(arl);
@@ -116,9 +114,13 @@ public class AbstractRecipeLogicTest {
         queryTestRecipe(logic);
         Recipe shorter = logic.previousRecipe;
         var map = logic.getRecipeMap();
-        var longer = map.recipeBuilder().inputs(new ItemStack(Blocks.COBBLESTONE),
-                new ItemStack(Items.COAL))
-                .outputs(new ItemStack(Items.DIAMOND)).EUt(1).duration(1).build().getResult();
+        var longer = map.recipeBuilder()
+                .inputs(new ItemStack(Blocks.COBBLESTONE), new ItemStack(Items.COAL))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .EUt(1)
+                .duration(1)
+                .build()
+                .getResult();
         assertFalse(logic.supportsIdleRecipeScheduling());
         assertTrue(map.compileRecipe(longer));
         logic.getInputInventory().setStackInSlot(1, new ItemStack(Items.COAL, 4));
@@ -132,8 +134,7 @@ public class AbstractRecipeLogicTest {
         GTRecipeHandler.removeAllRecipes(map);
         int remaining = logic.getInputInventory().getStackInSlot(0).getCount();
         logic.update();
-        assertEquals(remaining,
-                logic.getInputInventory().getStackInSlot(0).getCount());
+        assertEquals(remaining, logic.getInputInventory().getStackInSlot(0).getCount());
         assertFalse(logic.isActive());
     }
 
@@ -152,10 +153,11 @@ public class AbstractRecipeLogicTest {
         assertNull(loaded.getPreviousRecipe());
         assertEquals(10, loaded.getMaxProgress());
         assertEquals(1, loaded.getCurrentItemOutputs().size());
-        assertTrue(AbstractRecipeLogic.areItemStacksEqual(loaded.getCurrentItemOutputs().get(0),
-                new ItemStack(Blocks.STONE, 1)));
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                loaded.getCurrentItemOutputs().get(0), new ItemStack(Blocks.STONE, 1)));
         assertTrue(loaded.getCurrentFluidOutputs().isEmpty());
-        assertThrows(UnsupportedOperationException.class,
+        assertThrows(
+                UnsupportedOperationException.class,
                 () -> loaded.getCurrentItemOutputs().add(ItemStack.EMPTY));
     }
 
@@ -163,8 +165,8 @@ public class AbstractRecipeLogicTest {
         World world = DummyWorld.INSTANCE;
 
         // Create an empty recipe map to work with
-        RecipeMap<SimpleRecipeBuilder> map = new RecipeMapBuilder<>("test_reactor_" + TEST_ID,
-                new SimpleRecipeBuilder().EUt(30))
+        RecipeMap<SimpleRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "test_reactor_" + TEST_ID, new SimpleRecipeBuilder().EUt(30))
                 .itemInputs(2)
                 .itemOutputs(2)
                 .fluidInputs(3)
@@ -173,16 +175,14 @@ public class AbstractRecipeLogicTest {
 
         // a machine instance is enough: registering it would take a real machine's id in the shared registry
         MetaTileEntity at = new SimpleMachineMetaTileEntity(
-                GTUtility.gregtechId("chemical_reactor.lv_" + TEST_ID),
-                map,
-                null,
-                1, false);
+                GTUtility.gregtechId("chemical_reactor.lv_" + TEST_ID), map, null, 1, false);
         MetaTileEntity atte = new MetaTileEntityHolder().setMetaTileEntity(at);
         ((MetaTileEntityHolder) atte.getHolder()).setWorld(world);
         map.recipeBuilder()
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(testRecipeEUt).duration(testRecipeDuration)
+                .EUt(testRecipeEUt)
+                .duration(testRecipeDuration)
                 .buildAndRegister();
 
         TEST_ID++;

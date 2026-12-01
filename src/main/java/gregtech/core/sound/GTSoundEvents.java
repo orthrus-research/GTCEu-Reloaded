@@ -1,8 +1,8 @@
 package gregtech.core.sound;
 
-import net.minecraft.util.SoundEvent;
-
 import static gregtech.api.GregTechAPI.soundManager;
+
+import net.minecraft.util.SoundEvent;
 
 public class GTSoundEvents {
 

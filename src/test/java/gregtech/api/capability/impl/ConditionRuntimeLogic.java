@@ -5,7 +5,6 @@ import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeBuilder;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.conditions.RecipeCondition;
-
 import net.minecraftforge.items.IItemHandlerModifiable;
 
 final class ConditionRuntimeLogic extends RecipeFailureTestLogic {

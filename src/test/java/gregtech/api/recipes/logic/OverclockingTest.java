@@ -1,12 +1,12 @@
 package gregtech.api.recipes.logic;
 
-import org.jetbrains.annotations.NotNull;
-import org.junit.jupiter.api.Test;
-
 import static gregtech.api.GTValues.*;
 import static gregtech.api.recipes.logic.OverclockingLogic.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.Test;
 
 class OverclockingTest {
 
@@ -163,8 +163,8 @@ class OverclockingTest {
         // LV recipe, LV machine
         int machineTier = LV;
 
-        OCResult oc = testSubTickParallelPerfectOC(recipeDuration, recipeTier, recipeVoltage, machineTier,
-                V[machineTier]);
+        OCResult oc =
+                testSubTickParallelPerfectOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
         assertEquals(recipeVoltage, oc.eut());
         assertEquals(recipeDuration, oc.duration());
@@ -254,8 +254,7 @@ class OverclockingTest {
         final int machineTier = HV;
 
         // 1800K recipe, 1800K machine
-        OCResult oc = testHeatingOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800,
-                1800);
+        OCResult oc = testHeatingOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 1800);
 
         // 0 EU discounts, 2 overclocks
         assertEquals(recipeVoltage * 4 * 4, oc.eut());
@@ -286,8 +285,8 @@ class OverclockingTest {
         int machineTier = HV;
 
         // 1800K recipe, 1800K machine
-        OCResult oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800,
-                1800);
+        OCResult oc = testHeatingSubtickOC(
+                recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 1800);
 
         // 0 EU discounts, 2 overclocks
         assertEquals(recipeVoltage * 4 * 4, oc.eut());
@@ -322,8 +321,7 @@ class OverclockingTest {
         machineTier = EV;
 
         // 1800K recipe, 1800K machine
-        oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800,
-                1800);
+        oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 1800);
 
         // 0 EU discounts, 2 overclocks, 1 regular subtick overclock
         assertEquals(recipeVoltage * 4 * 4, oc.eut());
@@ -398,8 +396,8 @@ class OverclockingTest {
         assertEquals(recipeDuration / (2 * 2 * 2), oc.duration());
     }
 
-    private static @NotNull OCResult testOC(int recipeDuration, int recipeTier, long recipeVoltage, int machineTier,
-                                            long maxVoltage) {
+    private static @NotNull OCResult testOC(
+            int recipeDuration, int recipeTier, long recipeVoltage, int machineTier, long maxVoltage) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -419,9 +417,8 @@ class OverclockingTest {
         return ocResult;
     }
 
-    private static @NotNull OCResult testSubTickParallelOC(int recipeDuration, int recipeTier, long recipeVoltage,
-                                                           int machineTier,
-                                                           long maxVoltage) {
+    private static @NotNull OCResult testSubTickParallelOC(
+            int recipeDuration, int recipeTier, long recipeVoltage, int machineTier, long maxVoltage) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -441,10 +438,8 @@ class OverclockingTest {
         return ocResult;
     }
 
-    private static @NotNull OCResult testSubTickParallelPerfectOC(int recipeDuration, int recipeTier,
-                                                                  long recipeVoltage,
-                                                                  int machineTier,
-                                                                  long maxVoltage) {
+    private static @NotNull OCResult testSubTickParallelPerfectOC(
+            int recipeDuration, int recipeTier, long recipeVoltage, int machineTier, long maxVoltage) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -459,15 +454,14 @@ class OverclockingTest {
         OCParams ocParams = new OCParams();
         ocParams.initialize(recipeVoltage, recipeDuration, ocAmount);
 
-        OverclockingLogic.subTickParallelOC(ocParams, ocResult, maxVoltage, PERFECT_DURATION_FACTOR,
-                STD_VOLTAGE_FACTOR);
+        OverclockingLogic.subTickParallelOC(
+                ocParams, ocResult, maxVoltage, PERFECT_DURATION_FACTOR, STD_VOLTAGE_FACTOR);
 
         return ocResult;
     }
 
-    private static @NotNull OCResult testSubTickNonParallelOC(int recipeDuration, int recipeTier, long recipeVoltage,
-                                                              int machineTier,
-                                                              long maxVoltage) {
+    private static @NotNull OCResult testSubTickNonParallelOC(
+            int recipeDuration, int recipeTier, long recipeVoltage, int machineTier, long maxVoltage) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -487,9 +481,14 @@ class OverclockingTest {
         return ocResult;
     }
 
-    private static @NotNull OCResult testHeatingOC(int recipeDuration, int recipeTier, long recipeVoltage,
-                                                   int machineTier, long maxVoltage, int recipeTemperature,
-                                                   int machineTemperature) {
+    private static @NotNull OCResult testHeatingOC(
+            int recipeDuration,
+            int recipeTier,
+            long recipeVoltage,
+            int machineTier,
+            long maxVoltage,
+            int recipeTemperature,
+            int machineTemperature) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -506,15 +505,20 @@ class OverclockingTest {
         OCParams ocParams = new OCParams();
         ocParams.initialize(recipeVoltage, recipeDuration, ocAmount);
 
-        OverclockingLogic.heatingCoilNonSubTickOC(ocParams, ocResult, maxVoltage, machineTemperature,
-                recipeTemperature);
+        OverclockingLogic.heatingCoilNonSubTickOC(
+                ocParams, ocResult, maxVoltage, machineTemperature, recipeTemperature);
 
         return ocResult;
     }
 
-    private static @NotNull OCResult testHeatingSubtickOC(int recipeDuration, int recipeTier, long recipeVoltage,
-                                                          int machineTier, long maxVoltage, int recipeTemperature,
-                                                          int machineTemperature) {
+    private static @NotNull OCResult testHeatingSubtickOC(
+            int recipeDuration,
+            int recipeTier,
+            long recipeVoltage,
+            int machineTier,
+            long maxVoltage,
+            int recipeTemperature,
+            int machineTemperature) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -536,8 +540,8 @@ class OverclockingTest {
         return ocResult;
     }
 
-    private static @NotNull OCResult testFusionOC(int recipeDuration, int recipeTier, long recipeVoltage,
-                                                  int machineTier, long maxVoltage) {
+    private static @NotNull OCResult testFusionOC(
+            int recipeDuration, int recipeTier, long recipeVoltage, int machineTier, long maxVoltage) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -552,8 +556,8 @@ class OverclockingTest {
         OCParams ocParams = new OCParams();
         ocParams.initialize(recipeVoltage, recipeDuration, ocAmount);
 
-        OverclockingLogic.subTickParallelOC(ocParams, ocResult, maxVoltage, PERFECT_HALF_DURATION_FACTOR,
-                PERFECT_HALF_VOLTAGE_FACTOR);
+        OverclockingLogic.subTickParallelOC(
+                ocParams, ocResult, maxVoltage, PERFECT_HALF_DURATION_FACTOR, PERFECT_HALF_VOLTAGE_FACTOR);
 
         return ocResult;
     }

@@ -1,5 +1,7 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.pipenet.tile.IPipeTile;
@@ -18,20 +20,15 @@ import gregtech.common.pipelike.itempipe.ItemPipeType;
 import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipe;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipeTickable;
-
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.concurrent.atomic.AtomicBoolean;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class PipeConfigurationTest {
 
@@ -60,7 +57,8 @@ public class PipeConfigurationTest {
         assertSame(graph.getNetFromPos(CENTER), graph.getNetFromPos(CENTER.west()));
         assertNotSame(graph.getNetFromPos(CENTER), graph.getNetFromPos(CENTER.east()));
 
-        assertTrue(prepare(world, local, masks(bit(EnumFacing.EAST), bit(EnumFacing.UP))).execute());
+        assertTrue(prepare(world, local, masks(bit(EnumFacing.EAST), bit(EnumFacing.UP)))
+                .execute());
         assertEquals(bit(EnumFacing.EAST), local.getConnections());
         assertEquals(bit(EnumFacing.UP), local.getBlockedConnections());
         assertFalse(west.isConnected(EnumFacing.EAST));
@@ -79,10 +77,14 @@ public class PipeConfigurationTest {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
         TileEntityItemPipe local = item(world, CENTER, new TileEntityItemPipe());
         TileEntityItemPipe neighbor = item(world, CENTER.east(), new TileEntityItemPipeTickable());
-        CoverDefinition definition = new CoverDefinition(GTUtility.gregtechId("configuration_edge_cover"),
-                (def, holder, face) -> new CoverConveyor(def, holder, face, 1, 8), ItemStack.EMPTY);
-        neighbor.getCoverableImplementation().addCover(EnumFacing.WEST,
-                definition.createCover(neighbor.getCoverableImplementation(), EnumFacing.WEST));
+        CoverDefinition definition = new CoverDefinition(
+                GTUtility.gregtechId("configuration_edge_cover"),
+                (def, holder, face) -> new CoverConveyor(def, holder, face, 1, 8),
+                ItemStack.EMPTY);
+        neighbor.getCoverableImplementation()
+                .addCover(
+                        EnumFacing.WEST,
+                        definition.createCover(neighbor.getCoverableImplementation(), EnumFacing.WEST));
         local.setConnection(EnumFacing.EAST, true, false);
         assertTrue(neighbor.isConnected(EnumFacing.WEST));
         assertTrue(prepare(world, local, masks(0, 0)).execute());
@@ -101,8 +103,9 @@ public class PipeConfigurationTest {
         TileEntityItemPipe neighbor = item(world, CENTER.east(), new TileEntityItemPipe());
         NBTTagCompound desired = masks(bit(EnumFacing.EAST), bit(EnumFacing.UP));
         ConfigurationContext denied = new ConfigurationContext(world, (pos, face) -> !pos.equals(CENTER.east()));
-        assertThrows(IllegalArgumentException.class, () -> local.getConfigurationAdapter().prepare(desired, denied,
-                new ConfigurationTransaction()));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> local.getConfigurationAdapter().prepare(desired, denied, new ConfigurationTransaction()));
         world.unloaded.add(CENTER.east());
         assertThrows(IllegalArgumentException.class, () -> prepare(world, local, desired));
         world.unloaded.clear();
@@ -150,8 +153,11 @@ public class PipeConfigurationTest {
         TileEntityItemPipe neighbor = item(world, CENTER.east(), new TileEntityItemPipe());
         AtomicBoolean allowed = new AtomicBoolean(true);
         ConfigurationTransaction permissionLost = new ConfigurationTransaction();
-        local.getConfigurationAdapter().prepare(masks(bit(EnumFacing.EAST), bit(EnumFacing.UP)),
-                new ConfigurationContext(world, (pos, face) -> allowed.get()), permissionLost);
+        local.getConfigurationAdapter()
+                .prepare(
+                        masks(bit(EnumFacing.EAST), bit(EnumFacing.UP)),
+                        new ConfigurationContext(world, (pos, face) -> allowed.get()),
+                        permissionLost);
         allowed.set(false);
         assertFalse(permissionLost.execute());
         ConfigurationTransaction unloaded = prepare(world, local, masks(bit(EnumFacing.EAST), bit(EnumFacing.UP)));
@@ -201,12 +207,13 @@ public class PipeConfigurationTest {
     @Test
     public void fluidPipeTopologyChangesKeepTankContentsAndAcceptBothCoreImplementations() {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
-        TileEntityFluidPipeTickable local = (TileEntityFluidPipeTickable) fluid(world, CENTER,
-                new TileEntityFluidPipeTickable());
+        TileEntityFluidPipeTickable local =
+                (TileEntityFluidPipeTickable) fluid(world, CENTER, new TileEntityFluidPipeTickable());
         TileEntityFluidPipe neighbor = fluid(world, CENTER.east(), new TileEntityFluidPipe());
         local.getFluidTanks()[0].fill(new FluidStack(FluidRegistry.WATER, 731), true);
         Object tank = local.getFluidTanks()[0];
-        assertTrue(prepare(world, local, masks(bit(EnumFacing.EAST), bit(EnumFacing.DOWN))).execute());
+        assertTrue(prepare(world, local, masks(bit(EnumFacing.EAST), bit(EnumFacing.DOWN)))
+                .execute());
         assertTrue(neighbor.isConnected(EnumFacing.WEST));
         assertSame(tank, local.getFluidTanks()[0]);
         assertEquals(731, local.getFluidTanks()[0].getFluidAmount());
@@ -221,7 +228,7 @@ public class PipeConfigurationTest {
     public void rejectsNonIntegerAndOutOfRangeMasks() {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
         TileEntityItemPipe local = item(world, CENTER, new TileEntityItemPipe());
-        for (int value : new int[] { -1, 64, Integer.MAX_VALUE }) {
+        for (int value : new int[] {-1, 64, Integer.MAX_VALUE}) {
             assertThrows(IllegalArgumentException.class, () -> prepare(world, local, masks(value, 0)));
             assertThrows(IllegalArgumentException.class, () -> prepare(world, local, masks(0, value)));
         }
@@ -256,8 +263,8 @@ public class PipeConfigurationTest {
         return data;
     }
 
-    private static ConfigurationTransaction prepare(ConfigurationTestWorld world, IPipeTile<?, ?> pipe,
-                                                    NBTTagCompound data) {
+    private static ConfigurationTransaction prepare(
+            ConfigurationTestWorld world, IPipeTile<?, ?> pipe, NBTTagCompound data) {
         ConfigurationTransaction transaction = new ConfigurationTransaction();
         pipe.getConfigurationAdapter().prepare(data, new ConfigurationContext(world, (pos, side) -> true), transaction);
         return transaction;

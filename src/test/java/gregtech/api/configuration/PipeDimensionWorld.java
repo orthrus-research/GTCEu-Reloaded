@@ -1,18 +1,16 @@
 package gregtech.api.configuration;
 
 import gregtech.api.util.world.DummyWorld;
-
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.storage.ISaveHandler;
 import net.minecraft.world.storage.MapStorage;
-
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
 
 /** Models Forge's shared global storage and independent dimension-local stores. */
 final class PipeDimensionWorld extends DummyWorld {
@@ -60,8 +58,9 @@ final class PipeDimensionWorld extends DummyWorld {
 
     @Override
     public IBlockState getBlockState(BlockPos pos) {
-        return this.states == null ? Blocks.AIR.getDefaultState() :
-                this.states.getOrDefault(pos, Blocks.AIR.getDefaultState());
+        return this.states == null
+                ? Blocks.AIR.getDefaultState()
+                : this.states.getOrDefault(pos, Blocks.AIR.getDefaultState());
     }
 
     @Override

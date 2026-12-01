@@ -1,5 +1,10 @@
 package gregtech.api.items.toolitem;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.vec.Vector3;
+import com.mojang.authlib.GameProfile;
 import gregtech.BootstrapExtension;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.cover.CoverDefinition;
@@ -14,7 +19,11 @@ import gregtech.api.util.world.DummyWorld;
 import gregtech.common.covers.CoverConveyor;
 import gregtech.common.covers.CoverPump;
 import gregtech.common.metatileentities.electric.SimpleMachineMetaTileEntityResizable;
-
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -24,21 +33,9 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.vec.Vector3;
-import com.mojang.authlib.GameProfile;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(BootstrapExtension.class)
 class ToolActionHintsTest {
@@ -49,7 +46,9 @@ class ToolActionHintsTest {
     @BeforeAll
     static void bootstrap() {
         recipeMap = new RecipeMapBuilder<>("q5_tool_hints", new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(1).build();
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
         player = new EntityPlayer(DummyWorld.INSTANCE, new GameProfile(new UUID(0, 5), "tool_hint_test")) {
 
             @Override
@@ -69,14 +68,14 @@ class ToolActionHintsTest {
 
     @Test
     void admittedMachinesMatchActualWrenchDispatchOnEveryFaceAndSneakState() {
-        for (boolean resizable : new boolean[] { false, true }) {
-            for (boolean sneak : new boolean[] { false, true }) {
+        for (boolean resizable : new boolean[] {false, true}) {
+            for (boolean sneak : new boolean[] {false, true}) {
                 for (EnumFacing side : EnumFacing.VALUES) {
                     SimpleMachineMetaTileEntity machine = machine(resizable);
                     player.setSneaking(sneak);
                     ToolAction hint = machine.getToolActionHint(tools(ToolClasses.WRENCH), sneak, side);
-                    boolean handled = machine.onToolClick(player, tools(ToolClasses.WRENCH), EnumHand.MAIN_HAND,
-                            hit(side));
+                    boolean handled =
+                            machine.onToolClick(player, tools(ToolClasses.WRENCH), EnumHand.MAIN_HAND, hit(side));
                     assertEquals(handled, hint != null, resizable + ":" + sneak + ":" + side);
                     if (hint == ToolAction.ROTATE_FRONT) assertEquals(side, machine.getFrontFacing());
                     if (hint == ToolAction.ROTATE_OUTPUT) assertEquals(side, machine.getOutputFacingItems());
@@ -87,13 +86,14 @@ class ToolActionHintsTest {
 
     @Test
     void frontlessMachinesAndSplitOutputsRetainTheirActualWrenchRules() {
-        for (boolean sneak : new boolean[] { false, true }) {
+        for (boolean sneak : new boolean[] {false, true}) {
             player.setSneaking(sneak);
             for (EnumFacing side : EnumFacing.VALUES) {
                 SimpleMachineMetaTileEntity machine = attach(new SimpleMachineMetaTileEntity(
                         GTUtility.gregtechId("q5_frontless"), recipeMap, null, 1, false));
                 ToolAction hint = machine.getToolActionHint(tools(ToolClasses.WRENCH), sneak, side);
-                assertEquals(machine.onToolClick(player, tools(ToolClasses.WRENCH), EnumHand.MAIN_HAND, hit(side)),
+                assertEquals(
+                        machine.onToolClick(player, tools(ToolClasses.WRENCH), EnumHand.MAIN_HAND, hit(side)),
                         hint != null);
                 if (sneak) assertNull(hint);
             }
@@ -103,8 +103,8 @@ class ToolActionHintsTest {
         split.setOutputFacingFluids(EnumFacing.WEST);
         assertNull(split.getToolActionHint(tools(ToolClasses.WRENCH), false, EnumFacing.SOUTH));
         assertFalse(split.onToolClick(player, tools(ToolClasses.WRENCH), EnumHand.MAIN_HAND, hit(EnumFacing.SOUTH)));
-        assertEquals(ToolAction.ROTATE_OUTPUT,
-                split.getToolActionHint(tools(ToolClasses.WRENCH), false, EnumFacing.WEST));
+        assertEquals(
+                ToolAction.ROTATE_OUTPUT, split.getToolActionHint(tools(ToolClasses.WRENCH), false, EnumFacing.WEST));
         assertTrue(split.onToolClick(player, tools(ToolClasses.WRENCH), EnumHand.MAIN_HAND, hit(EnumFacing.WEST)));
         assertEquals(EnumFacing.WEST, split.getOutputFacingItems());
         assertEquals(EnumFacing.WEST, split.getOutputFacingFluids());
@@ -113,13 +113,14 @@ class ToolActionHintsTest {
     @Test
     void inputPermissionIsANeutralToggleOnEveryFace() {
         SimpleMachineMetaTileEntity machine = machine(false);
-        for (boolean sneak : new boolean[] { false, true }) {
+        for (boolean sneak : new boolean[] {false, true}) {
             player.setSneaking(sneak);
             for (EnumFacing side : EnumFacing.VALUES) {
-                for (boolean enabled : new boolean[] { false, true }) {
+                for (boolean enabled : new boolean[] {false, true}) {
                     machine.setAllowInputFromOutputSideItems(enabled);
                     machine.setAllowInputFromOutputSideFluids(!enabled);
-                    assertEquals(ToolAction.TOGGLE_INPUT,
+                    assertEquals(
+                            ToolAction.TOGGLE_INPUT,
                             machine.getToolActionHint(tools(ToolClasses.SCREWDRIVER), sneak, side));
                     assertTrue(
                             machine.onToolClick(player, tools(ToolClasses.SCREWDRIVER), EnumHand.MAIN_HAND, hit(side)));
@@ -134,12 +135,12 @@ class ToolActionHintsTest {
     void workingAndSoundHintsDescribeTheNextAction() {
         SimpleMachineMetaTileEntity machine = machine(false);
         for (EnumFacing side : EnumFacing.VALUES) {
-            assertEquals(ToolAction.DISABLE_WORKING,
-                    machine.getToolActionHint(tools(ToolClasses.SOFT_MALLET), false, side));
+            assertEquals(
+                    ToolAction.DISABLE_WORKING, machine.getToolActionHint(tools(ToolClasses.SOFT_MALLET), false, side));
             assertTrue(machine.onToolClick(player, tools(ToolClasses.SOFT_MALLET), EnumHand.MAIN_HAND, hit(side)));
             assertFalse(machine.getRecipeLogic().isWorkingEnabled());
-            assertEquals(ToolAction.ENABLE_WORKING,
-                    machine.getToolActionHint(tools(ToolClasses.SOFT_MALLET), false, side));
+            assertEquals(
+                    ToolAction.ENABLE_WORKING, machine.getToolActionHint(tools(ToolClasses.SOFT_MALLET), false, side));
             assertTrue(machine.onToolClick(player, tools(ToolClasses.SOFT_MALLET), EnumHand.MAIN_HAND, hit(side)));
             assertTrue(machine.getRecipeLogic().isWorkingEnabled());
 
@@ -156,8 +157,12 @@ class ToolActionHintsTest {
     void multiPurposeToolsFollowTheActualDispatchOrder() {
         SimpleMachineMetaTileEntity machine = machine(false);
         player.setSneaking(false);
-        Set<String> all = tools(ToolClasses.SCREWDRIVER, ToolClasses.SOFT_MALLET, ToolClasses.WRENCH,
-                ToolClasses.CROWBAR, ToolClasses.HARD_HAMMER);
+        Set<String> all = tools(
+                ToolClasses.SCREWDRIVER,
+                ToolClasses.SOFT_MALLET,
+                ToolClasses.WRENCH,
+                ToolClasses.CROWBAR,
+                ToolClasses.HARD_HAMMER);
         assertEquals(ToolAction.TOGGLE_INPUT, machine.getToolActionHint(all, false, EnumFacing.EAST));
         assertTrue(machine.onToolClick(player, all, EnumHand.MAIN_HAND, hit(EnumFacing.EAST)));
         assertTrue(machine.isAllowInputFromOutputSideItems());
@@ -180,26 +185,31 @@ class ToolActionHintsTest {
 
     @Test
     void subclassesInheritHintsAndASubclassChangingAHandlerOptsOut() {
-        SimpleMachineMetaTileEntity inherited = attach(new SimpleMachineMetaTileEntity(
-                GTUtility.gregtechId("q5_inherited"), recipeMap, null, 1, true) {});
-        assertEquals(ToolAction.ROTATE_OUTPUT,
+        SimpleMachineMetaTileEntity inherited = attach(
+                new SimpleMachineMetaTileEntity(GTUtility.gregtechId("q5_inherited"), recipeMap, null, 1, true) {});
+        assertEquals(
+                ToolAction.ROTATE_OUTPUT,
                 inherited.getToolActionHint(tools(ToolClasses.WRENCH), false, EnumFacing.EAST));
-        SimpleMachineMetaTileEntity custom = attach(new SimpleMachineMetaTileEntity(
-                GTUtility.gregtechId("q5_custom"), recipeMap, null, 1, true) {
+        SimpleMachineMetaTileEntity custom =
+                attach(new SimpleMachineMetaTileEntity(GTUtility.gregtechId("q5_custom"), recipeMap, null, 1, true) {
 
-            @Override
-            public boolean onWrenchClick(EntityPlayer player, EnumHand hand, EnumFacing side,
-                                         CuboidRayTraceResult hit) {
-                return false;
-            }
+                    @Override
+                    public boolean onWrenchClick(
+                            EntityPlayer player, EnumHand hand, EnumFacing side, CuboidRayTraceResult hit) {
+                        return false;
+                    }
 
-            @Override
-            public ToolAction getToolActionHint(Set<String> toolClasses, boolean sneaking, EnumFacing side) {
-                return null;
-            }
-        });
-        for (String tool : tools(ToolClasses.WRENCH, ToolClasses.SCREWDRIVER, ToolClasses.SOFT_MALLET,
-                ToolClasses.HARD_HAMMER, ToolClasses.CROWBAR)) {
+                    @Override
+                    public ToolAction getToolActionHint(Set<String> toolClasses, boolean sneaking, EnumFacing side) {
+                        return null;
+                    }
+                });
+        for (String tool : tools(
+                ToolClasses.WRENCH,
+                ToolClasses.SCREWDRIVER,
+                ToolClasses.SOFT_MALLET,
+                ToolClasses.HARD_HAMMER,
+                ToolClasses.CROWBAR)) {
             for (EnumFacing side : EnumFacing.VALUES) {
                 assertNull(custom.getToolActionHint(tools(tool), false, side));
             }
@@ -210,20 +220,26 @@ class ToolActionHintsTest {
     @Test
     void coversTakePrecedenceAndUnknownCoverHandlersAreNeverProbed() {
         SimpleMachineMetaTileEntity machine = machine(false);
-        CoverDefinition conveyorDefinition = new CoverDefinition(GTUtility.gregtechId("q5_conveyor"),
-                (definition, view, side) -> new CoverConveyor(definition, view, side, 1, 8), ItemStack.EMPTY);
+        CoverDefinition conveyorDefinition = new CoverDefinition(
+                GTUtility.gregtechId("q5_conveyor"),
+                (definition, view, side) -> new CoverConveyor(definition, view, side, 1, 8),
+                ItemStack.EMPTY);
         machine.addCover(EnumFacing.EAST, conveyorDefinition.createCover(machine, EnumFacing.EAST));
-        assertEquals(ToolAction.COVER_SETTINGS,
+        assertEquals(
+                ToolAction.COVER_SETTINGS,
                 machine.getToolActionHint(tools(ToolClasses.SCREWDRIVER), false, EnumFacing.EAST));
-        assertEquals(ToolAction.REMOVE_COVER,
-                machine.getToolActionHint(tools(ToolClasses.CROWBAR), false, EnumFacing.EAST));
+        assertEquals(
+                ToolAction.REMOVE_COVER, machine.getToolActionHint(tools(ToolClasses.CROWBAR), false, EnumFacing.EAST));
         assertNull(machine.getToolActionHint(tools(ToolClasses.CROWBAR), false, EnumFacing.WEST));
         assertNull(machine.getToolActionHint(tools(ToolClasses.SOFT_MALLET), false, EnumFacing.EAST));
 
-        CoverDefinition pumpDefinition = new CoverDefinition(GTUtility.gregtechId("q5_pump"),
-                (definition, view, side) -> new CoverPump(definition, view, side, 1, 1000), ItemStack.EMPTY);
+        CoverDefinition pumpDefinition = new CoverDefinition(
+                GTUtility.gregtechId("q5_pump"),
+                (definition, view, side) -> new CoverPump(definition, view, side, 1, 1000),
+                ItemStack.EMPTY);
         machine.addCover(EnumFacing.WEST, pumpDefinition.createCover(machine, EnumFacing.WEST));
-        assertEquals(ToolAction.COVER_SETTINGS,
+        assertEquals(
+                ToolAction.COVER_SETTINGS,
                 machine.getToolActionHint(tools(ToolClasses.SCREWDRIVER, ToolClasses.WRENCH), true, EnumFacing.WEST));
 
         machine.addCover(EnumFacing.UP, new CoverConveyor(conveyorDefinition, machine, EnumFacing.UP, 1, 8) {
@@ -242,7 +258,8 @@ class ToolActionHintsTest {
         assertNull(machine.getToolActionHint(tools(ToolClasses.SOFT_MALLET), false, EnumFacing.UP));
 
         machine.addCover(EnumFacing.DOWN, new CoverConveyor(conveyorDefinition, machine, EnumFacing.DOWN, 1, 8) {});
-        assertEquals(ToolAction.COVER_SETTINGS,
+        assertEquals(
+                ToolAction.COVER_SETTINGS,
                 machine.getToolActionHint(tools(ToolClasses.SCREWDRIVER), false, EnumFacing.DOWN),
                 "A cover subclass inherits the screwdriver hint");
     }
@@ -251,10 +268,15 @@ class ToolActionHintsTest {
     void queryingHintsDoesNotChangeMachineData() {
         SimpleMachineMetaTileEntity machine = machine(false);
         NBTTagCompound before = machine.writeToNBT(new NBTTagCompound());
-        for (boolean sneak : new boolean[] { false, true }) {
+        for (boolean sneak : new boolean[] {false, true}) {
             for (EnumFacing side : EnumFacing.VALUES) {
-                for (String tool : tools(ToolClasses.WRENCH, ToolClasses.SCREWDRIVER, ToolClasses.SOFT_MALLET,
-                        ToolClasses.HARD_HAMMER, ToolClasses.CROWBAR, ToolClasses.WIRE_CUTTER)) {
+                for (String tool : tools(
+                        ToolClasses.WRENCH,
+                        ToolClasses.SCREWDRIVER,
+                        ToolClasses.SOFT_MALLET,
+                        ToolClasses.HARD_HAMMER,
+                        ToolClasses.CROWBAR,
+                        ToolClasses.WIRE_CUTTER)) {
                     machine.getToolActionHint(tools(tool), sneak, side);
                 }
             }
@@ -269,9 +291,13 @@ class ToolActionHintsTest {
     void toolbeltUsesOnlyItsSelectedToolAndNeverFallsBackToOffhand() {
         SimpleMachineMetaTileEntity machine = machine(false);
         ItemGTTool wrench = ItemGTTool.Builder.of("gregtech", "q5_wrench")
-                .toolStats(builder -> builder).toolClasses(ToolClasses.WRENCH).build();
+                .toolStats(builder -> builder)
+                .toolClasses(ToolClasses.WRENCH)
+                .build();
         ItemGTTool screwdriver = ItemGTTool.Builder.of("gregtech", "q5_screwdriver")
-                .toolStats(builder -> builder).toolClasses(ToolClasses.SCREWDRIVER).build();
+                .toolStats(builder -> builder)
+                .toolClasses(ToolClasses.SCREWDRIVER)
+                .build();
         ItemGTToolbelt.ToolStackHandler fixedHandler = new ItemGTToolbelt.ToolStackHandler(2);
         ItemGTToolbelt beltItem = new ItemGTToolbelt("gregtech", "q5_belt", () -> ItemStack.EMPTY) {
 
@@ -288,8 +314,8 @@ class ToolActionHintsTest {
             }
         };
         ItemStack belt = new ItemStack(beltItem);
-        ItemGTToolbelt.ToolStackHandler handler = belt.getCapability(GregtechCapabilities.CAPABILITY_TOOLBELT_HANDLER,
-                null);
+        ItemGTToolbelt.ToolStackHandler handler =
+                belt.getCapability(GregtechCapabilities.CAPABILITY_TOOLBELT_HANDLER, null);
         assertNotNull(handler);
         handler.setStackInSlot(0, new ItemStack(wrench));
         handler.setStackInSlot(1, new ItemStack(screwdriver));
@@ -307,10 +333,11 @@ class ToolActionHintsTest {
     }
 
     private static SimpleMachineMetaTileEntity machine(boolean resizable) {
-        return attach(resizable ? new SimpleMachineMetaTileEntityResizable(GTUtility.gregtechId("q5_resizable"),
-                recipeMap, 2, 2, null, 1) :
-                new SimpleMachineMetaTileEntity(
-                        GTUtility.gregtechId("q5_simple"), recipeMap, null, 1, true));
+        return attach(
+                resizable
+                        ? new SimpleMachineMetaTileEntityResizable(
+                                GTUtility.gregtechId("q5_resizable"), recipeMap, 2, 2, null, 1)
+                        : new SimpleMachineMetaTileEntity(GTUtility.gregtechId("q5_simple"), recipeMap, null, 1, true));
     }
 
     private static SimpleMachineMetaTileEntity attach(SimpleMachineMetaTileEntity machine) {
@@ -331,7 +358,11 @@ class ToolActionHintsTest {
     }
 
     private static CuboidRayTraceResult hit(EnumFacing face) {
-        return new CuboidRayTraceResult(new Vector3(ToolGrid.pointOnFace(face, 0, 0, 0.5)), BlockPos.ORIGIN, face,
-                MetaTileEntity.FULL_CUBE_COLLISION, 1);
+        return new CuboidRayTraceResult(
+                new Vector3(ToolGrid.pointOnFace(face, 0, 0, 0.5)),
+                BlockPos.ORIGIN,
+                face,
+                MetaTileEntity.FULL_CUBE_COLLISION,
+                1);
     }
 }

@@ -1,11 +1,10 @@
 package gregtech.api.metatileentity;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.vec.Matrix4;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.vec.Matrix4;
 
 public interface IFastRenderMetaTileEntity {
 

@@ -1,5 +1,7 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import static gregtech.api.util.RelativeDirection.*;
+
 import gregtech.api.capability.impl.MultiblockRecipeLogic;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -20,7 +22,8 @@ import gregtech.common.blocks.BlockWireCoil;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.metatileentities.MetaTileEntities;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -30,14 +33,8 @@ import net.minecraft.util.SoundEvent;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import static gregtech.api.util.RelativeDirection.*;
 
 public class MetaTileEntityLargeChemicalReactor extends RecipeMapMultiblockController {
 
@@ -68,9 +65,13 @@ public class MetaTileEntityLargeChemicalReactor extends RecipeMapMultiblockContr
                 .where('S', selfPredicate())
                 .where('X', casing.or(abilities))
                 .where('P', states(getPipeCasingState()))
-                .where('C', heatingCoils().setMinGlobalLimited(1).setMaxGlobalLimited(1)
-                        .or(abilities)
-                        .or(casing))
+                .where(
+                        'C',
+                        heatingCoils()
+                                .setMinGlobalLimited(1)
+                                .setMaxGlobalLimited(1)
+                                .or(abilities)
+                                .or(casing))
                 .build();
     }
 
@@ -89,40 +90,48 @@ public class MetaTileEntityLargeChemicalReactor extends RecipeMapMultiblockContr
         MultiblockShapeInfo.Builder baseBuilder = MultiblockShapeInfo.builder(RIGHT, DOWN, FRONT)
                 .where('S', MetaTileEntities.LARGE_CHEMICAL_REACTOR, EnumFacing.SOUTH)
                 .where('X', MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.PTFE_INERT_CASING))
-                .where('P',
-                        MetaBlocks.BOILER_CASING
-                                .getState(BlockBoilerCasing.BoilerCasingType.POLYTETRAFLUOROETHYLENE_PIPE))
+                .where(
+                        'P',
+                        MetaBlocks.BOILER_CASING.getState(
+                                BlockBoilerCasing.BoilerCasingType.POLYTETRAFLUOROETHYLENE_PIPE))
                 .where('C', MetaBlocks.WIRE_COIL.getState(BlockWireCoil.CoilType.CUPRONICKEL))
                 .where('I', MetaTileEntities.ITEM_IMPORT_BUS[3], EnumFacing.SOUTH)
                 .where('E', MetaTileEntities.ENERGY_INPUT_HATCH[3], EnumFacing.NORTH)
                 .where('O', MetaTileEntities.ITEM_EXPORT_BUS[3], EnumFacing.SOUTH)
                 .where('F', MetaTileEntities.FLUID_IMPORT_HATCH[3], EnumFacing.SOUTH)
                 .where('H', MetaTileEntities.FLUID_EXPORT_HATCH[3], EnumFacing.SOUTH)
-                .where('M',
-                        () -> ConfigHolder.machines.enableMaintenance ? MetaTileEntities.MAINTENANCE_HATCH :
-                                MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.PTFE_INERT_CASING),
+                .where(
+                        'M',
+                        () -> ConfigHolder.machines.enableMaintenance
+                                ? MetaTileEntities.MAINTENANCE_HATCH
+                                : MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.PTFE_INERT_CASING),
                         EnumFacing.SOUTH);
-        shapeInfo.add(baseBuilder.shallowCopy()
+        shapeInfo.add(baseBuilder
+                .shallowCopy()
                 .aisle("XEX", "XCX", "XXX")
                 .aisle("XXX", "XPX", "XXX")
                 .aisle("IMO", "FSH", "XXX")
                 .build());
-        shapeInfo.add(baseBuilder.shallowCopy()
+        shapeInfo.add(baseBuilder
+                .shallowCopy()
                 .aisle("XEX", "XXX", "XXX")
                 .aisle("XXX", "XPX", "XCX")
                 .aisle("IMO", "FSH", "XXX")
                 .build());
-        shapeInfo.add(baseBuilder.shallowCopy()
+        shapeInfo.add(baseBuilder
+                .shallowCopy()
                 .aisle("XEX", "XXX", "XXX")
                 .aisle("XCX", "XPX", "XXX")
                 .aisle("IMO", "FSH", "XXX")
                 .build());
-        shapeInfo.add(baseBuilder.shallowCopy()
+        shapeInfo.add(baseBuilder
+                .shallowCopy()
                 .aisle("XEX", "XXX", "XXX")
                 .aisle("XXX", "CPX", "XXX")
                 .aisle("IMO", "FSH", "XXX")
                 .build());
-        shapeInfo.add(baseBuilder.shallowCopy()
+        shapeInfo.add(baseBuilder
+                .shallowCopy()
                 .aisle("XEX", "XXX", "XXX")
                 .aisle("XXX", "XPC", "XXX")
                 .aisle("IMO", "FSH", "XXX")
@@ -151,8 +160,8 @@ public class MetaTileEntityLargeChemicalReactor extends RecipeMapMultiblockContr
 
     @SideOnly(Side.CLIENT)
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(TooltipHelper.RAINBOW_SLOW + I18n.format("gregtech.machine.perfect_oc"));
         tooltip.add(I18n.format("gregtech.multiblock.large_chemical_reactor.description.0"));

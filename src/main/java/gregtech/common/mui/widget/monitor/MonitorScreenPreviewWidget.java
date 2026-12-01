@@ -1,15 +1,13 @@
 package gregtech.common.mui.widget.monitor;
 
-import gregtech.client.utils.RenderUtil;
-import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityMonitorScreen;
-
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.widget.Widget;
+import gregtech.client.utils.RenderUtil;
+import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityMonitorScreen;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 /** Shows what a monitor screen displays, framed in grey, at the size of the widget. */
 public class MonitorScreenPreviewWidget extends Widget<MonitorScreenPreviewWidget> {

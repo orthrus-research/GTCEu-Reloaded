@@ -1,12 +1,10 @@
 package gregtech.api.recipes.definition;
 
 import gregtech.api.definition.SourceOrigin;
-
-import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.util.ResourceLocation;
-
 import java.util.Objects;
 import java.util.function.Supplier;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.util.ResourceLocation;
 
 /**
  * Explicit native extension for behavior not expressible by built-in descriptors. The preparation-safe factory

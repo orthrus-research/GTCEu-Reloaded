@@ -2,7 +2,6 @@ package gregtech.api.unification.material.info;
 
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.properties.PropertyKey;
-
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
@@ -48,14 +47,14 @@ public class MaterialFlags {
     /**
      * Enables electrolyzer decomposition recipe generation
      */
-    public static final MaterialFlag DECOMPOSITION_BY_ELECTROLYZING = new MaterialFlag.Builder(
-            "decomposition_by_electrolyzing").build();
+    public static final MaterialFlag DECOMPOSITION_BY_ELECTROLYZING =
+            new MaterialFlag.Builder("decomposition_by_electrolyzing").build();
 
     /**
      * Enables centrifuge decomposition recipe generation
      */
-    public static final MaterialFlag DECOMPOSITION_BY_CENTRIFUGING = new MaterialFlag.Builder(
-            "decomposition_by_centrifuging").build();
+    public static final MaterialFlag DECOMPOSITION_BY_CENTRIFUGING =
+            new MaterialFlag.Builder("decomposition_by_centrifuging").build();
 
     /**
      * Disables decomposition recipe generation for this material
@@ -139,12 +138,12 @@ public class MaterialFlags {
      * Also preventing extruding and alloy smelting recipes via SHAPE_EXTRUDING/MOLD_BLOCK
      */
     public static final MaterialFlag EXCLUDE_BLOCK_CRAFTING_RECIPES = new MaterialFlag.Builder(
-            "exclude_block_crafting_recipes")
+                    "exclude_block_crafting_recipes")
             .requireProps(PropertyKey.DUST)
             .build();
 
     public static final MaterialFlag EXCLUDE_PLATE_COMPRESSOR_RECIPE = new MaterialFlag.Builder(
-            "exclude_plate_compressor_recipe")
+                    "exclude_plate_compressor_recipe")
             .requireFlags(GENERATE_PLATE)
             .requireProps(PropertyKey.DUST)
             .build();
@@ -153,7 +152,7 @@ public class MaterialFlags {
      * This will prevent material from creating Shapeless recipes for dust to block and vice versa
      */
     public static final MaterialFlag EXCLUDE_BLOCK_CRAFTING_BY_HAND_RECIPES = new MaterialFlag.Builder(
-            "exclude_block_crafting_by_hand_recipes")
+                    "exclude_block_crafting_by_hand_recipes")
             .requireProps(PropertyKey.DUST)
             .build();
 
@@ -189,12 +188,12 @@ public class MaterialFlags {
      * Iron, Pyrite, PigIron, WroughtIron.
      */
     public static final MaterialFlag BLAST_FURNACE_CALCITE_DOUBLE = new MaterialFlag.Builder(
-            "blast_furnace_calcite_double")
+                    "blast_furnace_calcite_double")
             .requireProps(PropertyKey.DUST)
             .build();
 
     public static final MaterialFlag BLAST_FURNACE_CALCITE_TRIPLE = new MaterialFlag.Builder(
-            "blast_furnace_calcite_triple")
+                    "blast_furnace_calcite_triple")
             .requireProps(PropertyKey.DUST)
             .build();
 

@@ -1,5 +1,18 @@
 package gregtech.common.metatileentities.electric;
 
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.SlotGroupWidget;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IControllable;
@@ -18,7 +31,8 @@ import gregtech.api.mui.TextStandards;
 import gregtech.api.util.KeyUtil;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -34,25 +48,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.SlotGroupWidget;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collections;
-import java.util.List;
 
 public class MetaTileEntityMiner extends TieredMetaTileEntity implements IMiner, IControllable, IDataInfoProvider {
 
@@ -75,8 +72,12 @@ public class MetaTileEntityMiner extends TieredMetaTileEntity implements IMiner,
 
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
-        return new MetaTileEntityMiner(metaTileEntityId, getTier(), this.minerLogic.getSpeed(),
-                this.minerLogic.getMaximumRadius(), this.minerLogic.getFortune());
+        return new MetaTileEntityMiner(
+                metaTileEntityId,
+                getTier(),
+                this.minerLogic.getSpeed(),
+                this.minerLogic.getMaximumRadius(),
+                this.minerLogic.getFortune());
     }
 
     @Override
@@ -97,8 +98,7 @@ public class MetaTileEntityMiner extends TieredMetaTileEntity implements IMiner,
         for (EnumFacing renderSide : EnumFacing.HORIZONTALS) {
             if (renderSide == getFrontFacing()) {
                 Textures.PIPE_OUT_OVERLAY.renderSided(renderSide, renderState, translation, pipeline);
-            } else
-                Textures.CHUNK_MINER_OVERLAY.renderSided(renderSide, renderState, translation, pipeline);
+            } else Textures.CHUNK_MINER_OVERLAY.renderSided(renderSide, renderState, translation, pipeline);
         }
         minerLogic.renderPipe(renderState, translation, pipeline);
     }
@@ -132,52 +132,59 @@ public class MetaTileEntityMiner extends TieredMetaTileEntity implements IMiner,
         panelSyncManager.syncValue("zPos", 0, zPosSync);
 
         return GTGuis.createPanel(this, 197, 176)
-                .child(IKey.lang(getMetaFullName())
-                        .asWidget()
-                        .pos(5, 5))
+                .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .child(createMinerWidgets(panelSyncManager, exportItems, inventorySize, GTGuiTextures.DISPLAY, text -> {
-                    boolean isDone = isDoneSync.getBoolValue();
-                    boolean isWorking = isWorkingSync.getBoolValue();
-                    boolean isWorkingEnabled = isWorkingEnabledSync.getBoolValue();
-                    boolean isInventoryFull = isInventoryFullSync.getBoolValue();
-                    boolean hasEnoughEnergy = hasEnoughEnergySync.getBoolValue();
+                            boolean isDone = isDoneSync.getBoolValue();
+                            boolean isWorking = isWorkingSync.getBoolValue();
+                            boolean isWorkingEnabled = isWorkingEnabledSync.getBoolValue();
+                            boolean isInventoryFull = isInventoryFullSync.getBoolValue();
+                            boolean hasEnoughEnergy = hasEnoughEnergySync.getBoolValue();
 
-                    if (isWorking) {
-                        text.addLine(KeyUtil.lang(TextFormatting.WHITE, "gregtech.machine.miner.mining_at"));
-                        text.addLine(KeyUtil.lang(TextFormatting.WHITE, "gregtech.machine.miner.mining_pos_x",
-                                xPosSync.getIntValue()));
-                        text.addLine(KeyUtil.lang(TextFormatting.WHITE, "gregtech.machine.miner.mining_pos_y",
-                                yPosSync.getIntValue()));
-                        text.addLine(KeyUtil.lang(TextFormatting.WHITE, "gregtech.machine.miner.mining_pos_z",
-                                zPosSync.getIntValue()));
-                    }
+                            if (isWorking) {
+                                text.addLine(KeyUtil.lang(TextFormatting.WHITE, "gregtech.machine.miner.mining_at"));
+                                text.addLine(KeyUtil.lang(
+                                        TextFormatting.WHITE,
+                                        "gregtech.machine.miner.mining_pos_x",
+                                        xPosSync.getIntValue()));
+                                text.addLine(KeyUtil.lang(
+                                        TextFormatting.WHITE,
+                                        "gregtech.machine.miner.mining_pos_y",
+                                        yPosSync.getIntValue()));
+                                text.addLine(KeyUtil.lang(
+                                        TextFormatting.WHITE,
+                                        "gregtech.machine.miner.mining_pos_z",
+                                        zPosSync.getIntValue()));
+                            }
 
-                    text.addLine(KeyUtil.lang(TextFormatting.WHITE, "gregtech.machine.miner.working_area",
-                            radiusSync.getIntValue(), radiusSync.getIntValue()));
+                            text.addLine(KeyUtil.lang(
+                                    TextFormatting.WHITE,
+                                    "gregtech.machine.miner.working_area",
+                                    radiusSync.getIntValue(),
+                                    radiusSync.getIntValue()));
 
-                    if (isDone) {
-                        text.addLine(KeyUtil.lang(TextStandards.Colors.MACHINE_DONE, "gregtech.machine.miner.done"));
-                    } else if (isWorking) {
-                        text.addLine(KeyUtil.lang(TextStandards.Colors.MACHINE_WORKING,
-                                "gregtech.machine.miner.working"));
-                    } else if (!isWorkingEnabled) {
-                        text.addLine(TextStandards.Keys.MACHINE_PAUSED);
-                    }
+                            if (isDone) {
+                                text.addLine(
+                                        KeyUtil.lang(TextStandards.Colors.MACHINE_DONE, "gregtech.machine.miner.done"));
+                            } else if (isWorking) {
+                                text.addLine(KeyUtil.lang(
+                                        TextStandards.Colors.MACHINE_WORKING, "gregtech.machine.miner.working"));
+                            } else if (!isWorkingEnabled) {
+                                text.addLine(TextStandards.Keys.MACHINE_PAUSED);
+                            }
 
-                    if (isInventoryFull) {
-                        text.addLine(KeyUtil.lang(TextStandards.Colors.NO_OUTPUT_SPACE,
-                                "gregtech.machine.miner.invfull"));
-                    }
+                            if (isInventoryFull) {
+                                text.addLine(KeyUtil.lang(
+                                        TextStandards.Colors.NO_OUTPUT_SPACE, "gregtech.machine.miner.invfull"));
+                            }
 
-                    if (!hasEnoughEnergy) {
-                        text.addLine(KeyUtil.lang(TextStandards.Colors.NO_POWER, "gregtech.machine.miner.needspower"));
-                    }
-                })
+                            if (!hasEnoughEnergy) {
+                                text.addLine(KeyUtil.lang(
+                                        TextStandards.Colors.NO_POWER, "gregtech.machine.miner.needspower"));
+                            }
+                        })
                         .left(10)
                         .top(18))
-                .child(SlotGroupWidget.playerInventory(false)
-                        .left(7)
-                        .bottom(7))
+                .child(SlotGroupWidget.playerInventory(false).left(7).bottom(7))
                 .child(new ItemSlot()
                         .right(7)
                         .bottom(7)
@@ -186,14 +193,14 @@ public class MetaTileEntityMiner extends TieredMetaTileEntity implements IMiner,
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         int currentArea = getWorkingArea(minerLogic.getCurrentRadius());
         tooltip.add(I18n.format("gregtech.machine.miner.tooltip", currentArea, currentArea));
-        tooltip.add(I18n.format("gregtech.universal.tooltip.uses_per_tick", energyPerTick) + TextFormatting.GRAY +
-                ", " + I18n.format("gregtech.machine.miner.per_block", this.minerLogic.getSpeed() / 20));
-        tooltip.add(I18n.format("gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(),
-                GTValues.VNF[getTier()]));
+        tooltip.add(I18n.format("gregtech.universal.tooltip.uses_per_tick", energyPerTick) + TextFormatting.GRAY + ", "
+                + I18n.format("gregtech.machine.miner.per_block", this.minerLogic.getSpeed() / 20));
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(), GTValues.VNF[getTier()]));
         tooltip.add(
                 I18n.format("gregtech.universal.tooltip.energy_storage_capacity", energyContainer.getEnergyCapacity()));
         int maxArea = getWorkingArea(minerLogic.getMaximumRadius());
@@ -212,8 +219,7 @@ public class MetaTileEntityMiner extends TieredMetaTileEntity implements IMiner,
     public boolean drainEnergy(boolean simulate) {
         long resultEnergy = energyContainer.getEnergyStored() - energyPerTick;
         if (resultEnergy >= 0L && resultEnergy <= energyContainer.getEnergyCapacity()) {
-            if (!simulate)
-                energyContainer.removeEnergy(energyPerTick);
+            if (!simulate) energyContainer.removeEnergy(energyPerTick);
             return true;
         }
         return false;
@@ -226,8 +232,7 @@ public class MetaTileEntityMiner extends TieredMetaTileEntity implements IMiner,
         if (!getWorld().isRemote) {
             ((EnergyContainerHandler) this.energyContainer).dischargeOrRechargeEnergyContainers(chargerInventory, 0);
 
-            if (getOffsetTimer() % 5 == 0)
-                pushItemsIntoNearbyHandlers(getFrontFacing());
+            if (getOffsetTimer() % 5 == 0) pushItemsIntoNearbyHandlers(getFrontFacing());
 
             if (this.minerLogic.wasActiveAndNeedsUpdate()) {
                 this.minerLogic.setWasActiveAndNeedsUpdate(false);
@@ -237,18 +242,16 @@ public class MetaTileEntityMiner extends TieredMetaTileEntity implements IMiner,
     }
 
     @Override
-    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                      CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         if (getWorld().isRemote) return true;
 
         if (!this.isActive()) {
             int currentRadius = this.minerLogic.getCurrentRadius();
-            if (currentRadius == 1)
-                this.minerLogic.setCurrentRadius(this.minerLogic.getMaximumRadius());
+            if (currentRadius == 1) this.minerLogic.setCurrentRadius(this.minerLogic.getMaximumRadius());
             else if (playerIn.isSneaking())
                 this.minerLogic.setCurrentRadius(Math.max(1, Math.round(currentRadius / 2.0f)));
-            else
-                this.minerLogic.setCurrentRadius(Math.max(1, currentRadius - 1));
+            else this.minerLogic.setCurrentRadius(Math.max(1, currentRadius - 1));
 
             this.minerLogic.resetArea();
 

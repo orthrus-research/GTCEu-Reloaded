@@ -1,8 +1,13 @@
 package gregtech.datafix;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.datafix.impl.MigrateRecipeBook;
-
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagInt;
 import net.minecraft.nbt.NBTTagList;
@@ -11,18 +16,10 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.datafix.DataFixer;
 import net.minecraft.util.datafix.FixTypes;
 import net.minecraftforge.common.util.CompoundDataFixer;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeBookMigrationTest {
 
@@ -46,19 +43,20 @@ class RecipeBookMigrationTest {
         var result = fixer.fixTagCompound(original.copy());
         var expected = original.copy();
         for (String key : List.of("recipes", "toBeDisplayed")) {
-            expected.getCompoundTag("recipeBook").setTag(key,
-                    names("gregtech:shared", "susy:shared", "susy:new_wire", "other:untouched"));
+            expected.getCompoundTag("recipeBook")
+                    .setTag(key, names("gregtech:shared", "susy:shared", "susy:new_wire", "other:untouched"));
         }
         assertEquals(expected, result);
         assertEquals(result, fixer.fixTagCompound(result.copy()));
         live.remove(id("susy:shared"));
         var afterRemoval = fixer.fixTagCompound(original.copy());
-        assertEquals(List.of("gregtech:shared", "susy:new_wire", "other:untouched"),
+        assertEquals(
+                List.of("gregtech:shared", "susy:new_wire", "other:untouched"),
                 entries(afterRemoval.getCompoundTag("recipeBook"), "recipes"));
     }
 
     @ParameterizedTest
-    @ValueSource(ints = { -1, 0, 1, 2, 3, 4, 5, 6 })
+    @ValueSource(ints = {-1, 0, 1, 2, 3, 4, 5, 6})
     void forgeVersionGateExpandsOnlyOlderPlayerDataAndResavedDataDoesNotExpandAgain(int savedVersion) {
         var table = new RecipeBookMigrationTable();
         table.register(id("gregtech:shared"), id("gregtech:shared"));
@@ -74,10 +72,12 @@ class RecipeBookMigrationTest {
             original.setTag("ForgeDataVersion", versions);
         }
         var migrated = fixer.process(FixTypes.PLAYER, original.copy());
-        assertEquals(savedVersion < 3 ? List.of("gregtech:shared", "susy:shared") : List.of("gregtech:shared"),
+        assertEquals(
+                savedVersion < 3 ? List.of("gregtech:shared", "susy:shared") : List.of("gregtech:shared"),
                 entries(migrated.getCompoundTag("recipeBook"), "recipes"));
         fixer.writeVersionData(migrated);
-        assertEquals(GTDataVersion.currentVersion().ordinal(),
+        assertEquals(
+                GTDataVersion.currentVersion().ordinal(),
                 migrated.getCompoundTag("ForgeDataVersion").getInteger("gregtech"));
         migrated.getCompoundTag("recipeBook").setTag("recipes", names("gregtech:shared"));
         assertEquals(migrated, fixer.process(FixTypes.PLAYER, migrated.copy()));
@@ -107,8 +107,12 @@ class RecipeBookMigrationTest {
         table.register(previous, id("susy:new"));
         var snapshot = table.snapshot();
         assertThrows(UnsupportedOperationException.class, () -> snapshot.clear());
-        assertThrows(UnsupportedOperationException.class, () -> snapshot.get(previous).clear());
-        assertThrows(UnsupportedOperationException.class, () -> table.targets(previous).clear());
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> snapshot.get(previous).clear());
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> table.targets(previous).clear());
         table.register(previous, id("gregtech:new"));
         assertEquals(List.of(id("susy:new")), snapshot.get(previous));
         assertEquals(List.of(id("gregtech:new"), id("susy:new")), table.targets(previous));

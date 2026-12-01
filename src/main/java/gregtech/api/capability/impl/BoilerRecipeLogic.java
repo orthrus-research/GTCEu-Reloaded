@@ -1,5 +1,8 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.capability.GregtechDataCodes.BOILER_HEAT;
+import static gregtech.api.capability.GregtechDataCodes.BOILER_LAST_TICK_STEAM;
+
 import gregtech.api.GTValues;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.capability.IMultiblockController;
@@ -13,7 +16,7 @@ import gregtech.api.unification.material.Materials;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
 import gregtech.common.metatileentities.multi.MetaTileEntityLargeBoiler;
-
+import java.util.Collections;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
@@ -25,14 +28,8 @@ import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collections;
-
-import static gregtech.api.capability.GregtechDataCodes.BOILER_HEAT;
-import static gregtech.api.capability.GregtechDataCodes.BOILER_LAST_TICK_STEAM;
 
 public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryOverride {
 
@@ -62,15 +59,17 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
 
     @Override
     protected boolean canProgressRecipe() {
-        return super.canProgressRecipe() && !(metaTileEntity instanceof IMultiblockController &&
-                ((IMultiblockController) metaTileEntity).isStructureObstructed());
+        return super.canProgressRecipe()
+                && !(metaTileEntity instanceof IMultiblockController
+                        && ((IMultiblockController) metaTileEntity).isStructureObstructed());
     }
 
     @Override
     protected void trySearchNewRecipe() {
         MetaTileEntityLargeBoiler boiler = (MetaTileEntityLargeBoiler) metaTileEntity;
-        if (GTConfig.get().enableMaintenance() && boiler.hasMaintenanceMechanics() &&
-                boiler.getNumMaintenanceProblems() > 5) {
+        if (GTConfig.get().enableMaintenance()
+                && boiler.hasMaintenanceMechanics()
+                && boiler.getNumMaintenanceProblems() > 5) {
             return;
         }
 
@@ -86,13 +85,16 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
             Recipe dieselRecipe = RecipeMaps.COMBUSTION_GENERATOR_FUELS.findRecipe(
                     GTValues.V[GTValues.MAX], Collections.emptyList(), Collections.singletonList(fuelStack));
             // run only if it can apply a certain amount of "parallel", this is to mitigate int division
-            if (dieselRecipe != null &&
-                    fuelStack.amount >= dieselRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER) {
+            if (dieselRecipe != null
+                    && fuelStack.amount >= dieselRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER) {
                 fluidTank.drain(dieselRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER, true);
                 // divide by 2, as it is half burntime for combustion
-                setMaxProgress(adjustBurnTimeForThrottle(Math.max(1, boiler.boilerType.runtimeBoost(
-                        GTUtility.safeCastLongToInt((Math.abs(dieselRecipe.getEUt()) * dieselRecipe.getDuration()) /
-                                FLUID_BURNTIME_TO_EU / 2)))));
+                setMaxProgress(adjustBurnTimeForThrottle(Math.max(
+                        1,
+                        boiler.boilerType.runtimeBoost(GTUtility.safeCastLongToInt(
+                                (Math.abs(dieselRecipe.getEUt()) * dieselRecipe.getDuration())
+                                        / FLUID_BURNTIME_TO_EU
+                                        / 2)))));
                 didStartRecipe = true;
                 break;
             }
@@ -100,15 +102,17 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
             Recipe denseFuelRecipe = RecipeMaps.SEMI_FLUID_GENERATOR_FUELS.findRecipe(
                     GTValues.V[GTValues.MAX], Collections.emptyList(), Collections.singletonList(fuelStack));
             // run only if it can apply a certain amount of "parallel", this is to mitigate int division
-            if (denseFuelRecipe != null &&
-                    fuelStack.amount >= denseFuelRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER) {
+            if (denseFuelRecipe != null
+                    && fuelStack.amount
+                            >= denseFuelRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER) {
                 fluidTank.drain(denseFuelRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER, true);
                 // multiply by 2, as it is 2x burntime for semi-fluid
-                setMaxProgress(adjustBurnTimeForThrottle(
-                        Math.max(1,
-                                boiler.boilerType
-                                        .runtimeBoost(GTUtility.safeCastLongToInt((Math.abs(denseFuelRecipe.getEUt()) *
-                                                denseFuelRecipe.getDuration() / FLUID_BURNTIME_TO_EU * 2))))));
+                setMaxProgress(adjustBurnTimeForThrottle(Math.max(
+                        1,
+                        boiler.boilerType.runtimeBoost(GTUtility.safeCastLongToInt((Math.abs(denseFuelRecipe.getEUt())
+                                * denseFuelRecipe.getDuration()
+                                / FLUID_BURNTIME_TO_EU
+                                * 2))))));
                 didStartRecipe = true;
                 break;
             }
@@ -124,8 +128,8 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
                     this.excessFuel += fuelBurnTime % 80;
                     int excessProgress = this.excessFuel / 80;
                     this.excessFuel %= 80;
-                    setMaxProgress(excessProgress +
-                            adjustBurnTimeForThrottle(boiler.boilerType.runtimeBoost(fuelBurnTime / 80)));
+                    setMaxProgress(excessProgress
+                            + adjustBurnTimeForThrottle(boiler.boilerType.runtimeBoost(fuelBurnTime / 80)));
                     // through the handler, so the bus is told and marked for saving
                     importItems.extractItem(i, 1, false);
                     didStartRecipe = true;
@@ -149,8 +153,8 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
     @Override
     protected void updateRecipeProgress() {
         if (canRecipeProgress) {
-            int generatedSteam = GTUtility
-                    .safeCastLongToInt(this.recipeEUt * getMaximumHeatFromMaintenance() / getMaximumHeat());
+            int generatedSteam =
+                    GTUtility.safeCastLongToInt(this.recipeEUt * getMaximumHeatFromMaintenance() / getMaximumHeat());
             if (generatedSteam > 0) {
                 int amount = (generatedSteam + STEAM_PER_WATER) / STEAM_PER_WATER;
                 excessWater += amount * STEAM_PER_WATER - generatedSteam;
@@ -177,8 +181,8 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
 
     private int getMaximumHeatFromMaintenance() {
         if (GTConfig.get().enableMaintenance()) {
-            return (int) Math.min(currentHeat,
-                    (1 - 0.1 * getMetaTileEntity().getNumMaintenanceProblems()) * getMaximumHeat());
+            return (int) Math.min(
+                    currentHeat, (1 - 0.1 * getMetaTileEntity().getNumMaintenanceProblems()) * getMaximumHeat());
         } else return currentHeat;
     }
 
@@ -368,11 +372,11 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
 
     @Override
     public @NotNull RecipeMap<?> @NotNull [] getJEIRecipeMapCategoryOverrides() {
-        return new RecipeMap<?>[] { RecipeMaps.COMBUSTION_GENERATOR_FUELS, RecipeMaps.SEMI_FLUID_GENERATOR_FUELS };
+        return new RecipeMap<?>[] {RecipeMaps.COMBUSTION_GENERATOR_FUELS, RecipeMaps.SEMI_FLUID_GENERATOR_FUELS};
     }
 
     @Override
     public @NotNull String @NotNull [] getJEICategoryOverrides() {
-        return new String[] { "minecraft.fuel" };
+        return new String[] {"minecraft.fuel"};
     }
 }

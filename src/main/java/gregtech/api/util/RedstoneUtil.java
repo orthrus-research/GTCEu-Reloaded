@@ -40,8 +40,8 @@ public class RedstoneUtil {
      * @param output   the output value the function modifies
      * @return returns the modified output value
      */
-    public static int computeLatchedRedstoneBetweenValues(float value, float maxValue, float minValue,
-                                                          boolean isInverted, int output) {
+    public static int computeLatchedRedstoneBetweenValues(
+            float value, float maxValue, float minValue, boolean isInverted, int output) {
         if (value >= maxValue) {
             output = !isInverted ? 0 : 15; // value above maxValue should normally be 0, otherwise 15
         } else if (value <= minValue) {
@@ -61,8 +61,11 @@ public class RedstoneUtil {
      */
     public static int computeRedstoneValue(long current, long max, boolean isInverted) throws ArithmeticException {
         // 15 * current overflows a long above Long.MAX_VALUE / 15; take the exact quotient there
-        int outputAmount = current <= Long.MAX_VALUE / 15 ? (int) (15 * current / max) :
-                BigInteger.valueOf(current).multiply(BigInteger.valueOf(15)).divide(BigInteger.valueOf(max))
+        int outputAmount = current <= Long.MAX_VALUE / 15
+                ? (int) (15 * current / max)
+                : BigInteger.valueOf(current)
+                        .multiply(BigInteger.valueOf(15))
+                        .divide(BigInteger.valueOf(max))
                         .intValue();
 
         if (isInverted) {

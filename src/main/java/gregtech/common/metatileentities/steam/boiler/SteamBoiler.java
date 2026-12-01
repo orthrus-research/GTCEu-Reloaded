@@ -1,5 +1,23 @@
 package gregtech.common.metatileentities.steam.boiler;
 
+import static gregtech.api.capability.GregtechDataCodes.IS_WORKING;
+
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.DoubleSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.ProgressWidget;
+import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
+import com.cleanroommc.modularui.widgets.SlotGroupWidget;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import gregtech.api.GTValues;
 import gregtech.api.capability.impl.CommonFluidFilters;
 import gregtech.api.capability.impl.FilteredFluidHandler;
@@ -23,7 +41,8 @@ import gregtech.client.renderer.texture.cube.SimpleSidedCubeRenderer;
 import gregtech.common.ConfigHolder;
 import gregtech.common.mui.widget.GTFluidSlot;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.init.SoundEvents;
@@ -42,32 +61,10 @@ import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.ItemStackHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.ColourMultiplier;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.drawable.UITexture;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.DoubleSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.ProgressWidget;
-import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
-import com.cleanroommc.modularui.widgets.SlotGroupWidget;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collections;
-import java.util.List;
-
-import static gregtech.api.capability.GregtechDataCodes.IS_WORKING;
 
 public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoProvider {
 
@@ -118,8 +115,8 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
 
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        IVertexOperation[] colouredPipeline = ArrayUtils.add(pipeline,
-                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
+        IVertexOperation[] colouredPipeline = ArrayUtils.add(
+                pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
         getBaseRenderer().render(renderState, translation, colouredPipeline);
         renderer.renderOrientedState(renderState, translation, pipeline, getFrontFacing(), isBurning(), true);
     }
@@ -214,8 +211,7 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
     private void updateCurrentTemperature() {
         if (fuelMaxBurnTime > 0) {
             if (getOffsetTimer() % 12 == 0) {
-                if (fuelBurnTimeLeft % 2 == 0 && currentTemperature < getMaxTemperate())
-                    currentTemperature++;
+                if (fuelBurnTimeLeft % 2 == 0 && currentTemperature < getMaxTemperate()) currentTemperature++;
                 fuelBurnTimeLeft -= isHighPressure ? 2 : 1;
                 if (fuelBurnTimeLeft <= 0) {
                     this.fuelMaxBurnTime = 0;
@@ -229,7 +225,7 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
                 currentTemperature -= getCoolDownRate();
                 timeBeforeCoolingDown = getCooldownInterval();
             }
-        } else--timeBeforeCoolingDown;
+        } else --timeBeforeCoolingDown;
     }
 
     protected abstract int getBaseSteamOutput();
@@ -260,18 +256,22 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
                 final float y = getPos().getY() + 0.5F;
                 final float z = getPos().getZ() + 0.5F;
 
-                ((WorldServer) getWorld()).spawnParticle(EnumParticleTypes.CLOUD,
-                        x + getFrontFacing().getXOffset() * 0.6,
-                        y + getFrontFacing().getYOffset() * 0.6,
-                        z + getFrontFacing().getZOffset() * 0.6,
-                        7 + GTValues.RNG.nextInt(3),
-                        getFrontFacing().getXOffset() / 2.0,
-                        getFrontFacing().getYOffset() / 2.0,
-                        getFrontFacing().getZOffset() / 2.0, 0.1);
+                ((WorldServer) getWorld())
+                        .spawnParticle(
+                                EnumParticleTypes.CLOUD,
+                                x + getFrontFacing().getXOffset() * 0.6,
+                                y + getFrontFacing().getYOffset() * 0.6,
+                                z + getFrontFacing().getZOffset() * 0.6,
+                                7 + GTValues.RNG.nextInt(3),
+                                getFrontFacing().getXOffset() / 2.0,
+                                getFrontFacing().getYOffset() / 2.0,
+                                getFrontFacing().getZOffset() / 2.0,
+                                0.1);
 
                 if (ConfigHolder.machines.machineSounds && !this.isMuffled()) {
-                    getWorld().playSound(null, x, y, z, SoundEvents.BLOCK_LAVA_EXTINGUISH, SoundCategory.BLOCKS, 1.0f,
-                            1.0f);
+                    getWorld()
+                            .playSound(
+                                    null, x, y, z, SoundEvents.BLOCK_LAVA_EXTINGUISH, SoundCategory.BLOCKS, 1.0f, 1.0f);
                 }
 
                 steamFluidTank.drain(4000, true);
@@ -365,7 +365,9 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
                         .slot(new ModularSlot(containerInventory, 1).accessibility(false, true))
                         .background(slot, GTGuiTextures.OUT_SLOT_OVERLAY_STEAM.get(isHighPressure))
                         .pos(43, 62))
-                .child(GTGuiTextures.CANISTER_OVERLAY_STEAM.get(isHighPressure).asWidget()
+                .child(GTGuiTextures.CANISTER_OVERLAY_STEAM
+                        .get(isHighPressure)
+                        .asWidget()
                         .pos(43, 44)
                         .size(18));
         addFuelWidgets(panel, syncManager);
@@ -411,7 +413,8 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
 
     @Override
     public void addInformation(ItemStack stack, @Nullable World player, List<String> tooltip, boolean advanced) {
-        tooltip.add(String.format("%s %s",
+        tooltip.add(String.format(
+                "%s %s",
                 I18n.format("gregtech.universal.tooltip.produces_fluid", getBaseSteamOutput() / 20),
                 Materials.Steam.getLocalizedName()));
     }
@@ -437,7 +440,8 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
     @NotNull
     @Override
     public List<ITextComponent> getDataInfo() {
-        return Collections.singletonList(new TextComponentTranslation("gregtech.machine.steam_boiler.heat_amount",
+        return Collections.singletonList(new TextComponentTranslation(
+                "gregtech.machine.steam_boiler.heat_amount",
                 TextFormattingUtil.formatNumbers((int) (this.getTemperaturePercent() * 100))));
     }
 
@@ -445,14 +449,22 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
     @Override
     public void randomDisplayTick() {
         if (this.isActive()) {
-            EnumParticleTypes smokeParticle = isHighPressure ? EnumParticleTypes.SMOKE_LARGE :
-                    EnumParticleTypes.SMOKE_NORMAL;
+            EnumParticleTypes smokeParticle =
+                    isHighPressure ? EnumParticleTypes.SMOKE_LARGE : EnumParticleTypes.SMOKE_NORMAL;
             VanillaParticleEffects.defaultFrontEffect(this, smokeParticle, EnumParticleTypes.FLAME);
 
             if (ConfigHolder.machines.machineSounds && GTValues.RNG.nextDouble() < 0.1) {
                 BlockPos pos = getPos();
-                getWorld().playSound(pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F,
-                        SoundEvents.BLOCK_FURNACE_FIRE_CRACKLE, SoundCategory.BLOCKS, 1.0F, 1.0F, false);
+                getWorld()
+                        .playSound(
+                                pos.getX() + 0.5F,
+                                pos.getY() + 0.5F,
+                                pos.getZ() + 0.5F,
+                                SoundEvents.BLOCK_FURNACE_FIRE_CRACKLE,
+                                SoundCategory.BLOCKS,
+                                1.0F,
+                                1.0F,
+                                false);
             }
         }
     }

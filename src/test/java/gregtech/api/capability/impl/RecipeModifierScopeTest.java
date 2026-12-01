@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
@@ -10,22 +12,18 @@ import gregtech.api.recipes.modifiers.RecipeModifierAttempt;
 import gregtech.api.recipes.modifiers.RecipeModifierContext;
 import gregtech.api.recipes.modifiers.RecipeModifierList;
 import gregtech.api.recipes.modifiers.RecipeModifierResult;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 class RecipeModifierScopeTest {
 
-    private static final RecipeModifierContext CONTEXT = new RecipeModifierContext(
-            new ResourceLocation("test:scope"), 0, BlockPos.ORIGIN, 32, 1);
+    private static final RecipeModifierContext CONTEXT =
+            new RecipeModifierContext(new ResourceLocation("test:scope"), 0, BlockPos.ORIGIN, 32, 1);
 
     @BeforeAll
     static void bootstrap() {
@@ -33,8 +31,14 @@ class RecipeModifierScopeTest {
     }
 
     private static RecipeModifierAttempt doubling() {
-        return new RecipeModifierAttempt(RecipeModifierList.of(RecipeModifier.named("test:double",
-                (context, view) -> RecipeModification.builder().duration(2, 0).build())), CONTEXT, -1, -1);
+        return new RecipeModifierAttempt(
+                RecipeModifierList.of(RecipeModifier.named(
+                        "test:double",
+                        (context, view) ->
+                                RecipeModification.builder().duration(2, 0).build())),
+                CONTEXT,
+                -1,
+                -1);
     }
 
     private static Recipe recipe() {
@@ -81,8 +85,9 @@ class RecipeModifierScopeTest {
     @Test
     void anOperationThatThrowsStillClosesTheAttempt() {
         RecipeModifierScope scope = new RecipeModifierScope();
-        assertThrows(IllegalStateException.class, () -> scope.run(doubling(), new ItemStackHandler(),
-                new FluidTankList(false), () -> {
+        assertThrows(
+                IllegalStateException.class,
+                () -> scope.run(doubling(), new ItemStackHandler(), new FluidTankList(false), () -> {
                     throw new IllegalStateException();
                 }));
         assertFalse(scope.isOpen());

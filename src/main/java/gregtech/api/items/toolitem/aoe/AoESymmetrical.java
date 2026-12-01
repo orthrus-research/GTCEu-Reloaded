@@ -1,12 +1,10 @@
 package gregtech.api.items.toolitem.aoe;
 
+import com.google.common.base.Preconditions;
 import gregtech.api.items.toolitem.ToolHelper;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.common.util.Constants;
-
-import com.google.common.base.Preconditions;
 import org.jetbrains.annotations.Nullable;
 
 public class AoESymmetrical {

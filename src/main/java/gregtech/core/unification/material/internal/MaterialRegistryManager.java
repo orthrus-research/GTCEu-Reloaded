@@ -1,21 +1,19 @@
 package gregtech.core.unification.material.internal;
 
+import com.google.common.base.Preconditions;
 import gregtech.api.GTValues;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.registry.IMaterialRegistryManager;
 import gregtech.api.unification.material.registry.MaterialRegistry;
-
-import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public final class MaterialRegistryManager implements IMaterialRegistryManager {
 
@@ -47,8 +45,8 @@ public final class MaterialRegistryManager implements IMaterialRegistryManager {
             throw new IllegalStateException("Cannot create registries in phase " + getPhase());
         }
 
-        Preconditions.checkArgument(!registries.containsKey(modid),
-                "Material registry already exists for modid %s", modid);
+        Preconditions.checkArgument(
+                !registries.containsKey(modid), "Material registry already exists for modid %s", modid);
         MaterialRegistryImpl registry = new MaterialRegistryImpl(modid);
         registries.put(modid, registry);
         networkIds.put(registry.getNetworkId(), registry);
@@ -81,8 +79,7 @@ public final class MaterialRegistryManager implements IMaterialRegistryManager {
     @NotNull
     @Override
     public Collection<Material> getRegisteredMaterials() {
-        if (registeredMaterials == null ||
-                (getPhase() != Phase.CLOSED && getPhase() != Phase.FROZEN)) {
+        if (registeredMaterials == null || (getPhase() != Phase.CLOSED && getPhase() != Phase.FROZEN)) {
             throw new IllegalStateException("Cannot retrieve all materials before registration");
         }
         return registeredMaterials;

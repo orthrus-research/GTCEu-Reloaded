@@ -2,7 +2,7 @@ package gregtech.common.blocks.explosive;
 
 import gregtech.common.creativetab.GTCreativeTabs;
 import gregtech.common.entities.EntityGTExplosive;
-
+import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -24,11 +24,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.Explosion;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 @SuppressWarnings("deprecation")
 public abstract class BlockGTExplosive extends Block {
@@ -58,8 +55,8 @@ public abstract class BlockGTExplosive extends Block {
     }
 
     @Override
-    public boolean canBeReplacedByLeaves(@NotNull IBlockState state, @NotNull IBlockAccess world,
-                                         @NotNull BlockPos pos) {
+    public boolean canBeReplacedByLeaves(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos) {
         return false;
     }
 
@@ -69,8 +66,11 @@ public abstract class BlockGTExplosive extends Block {
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull EntityLiving.SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityLiving.SpawnPlacementType type) {
         return false;
     }
 
@@ -84,8 +84,15 @@ public abstract class BlockGTExplosive extends Block {
             EntityGTExplosive entity = createEntity(world, pos, exploder);
             entity.setFuse(fuseLength);
             world.spawnEntity(entity);
-            world.playSound(null, entity.posX, entity.posY, entity.posZ, SoundEvents.ENTITY_TNT_PRIMED,
-                    SoundCategory.BLOCKS, 1.0f, 1.0f);
+            world.playSound(
+                    null,
+                    entity.posX,
+                    entity.posY,
+                    entity.posZ,
+                    SoundEvents.ENTITY_TNT_PRIMED,
+                    SoundCategory.BLOCKS,
+                    1.0f,
+                    1.0f);
         }
     }
 
@@ -99,9 +106,16 @@ public abstract class BlockGTExplosive extends Block {
     }
 
     @Override
-    public boolean onBlockActivated(@NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                    @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull EnumFacing facing,
-                                    float hitX, float hitY, float hitZ) {
+    public boolean onBlockActivated(
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            @NotNull EntityPlayer player,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         ItemStack stack = player.getHeldItem(hand);
         if (!stack.isEmpty() && (stack.getItem() == Items.FLINT_AND_STEEL || stack.getItem() == Items.FIRE_CHARGE)) {
             this.explode(world, pos, player);
@@ -117,8 +131,8 @@ public abstract class BlockGTExplosive extends Block {
     }
 
     @Override
-    public void dropBlockAsItemWithChance(@NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                          float chance, int fortune) {
+    public void dropBlockAsItemWithChance(
+            @NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state, float chance, int fortune) {
         if (explodeOnMine) {
             // null when a machine, another mod or a mob breaks the block: no one can sneak to defuse it
             EntityPlayer player = this.harvesters.get();
@@ -131,8 +145,8 @@ public abstract class BlockGTExplosive extends Block {
     }
 
     @Override
-    public void onEntityCollision(@NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                  @NotNull Entity entity) {
+    public void onEntityCollision(
+            @NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state, @NotNull Entity entity) {
         if (!world.isRemote && entity instanceof EntityArrow arrow) {
             if (arrow.isBurning()) {
                 this.explode(world, pos, arrow.shootingEntity instanceof EntityLivingBase living ? living : null);
@@ -153,8 +167,12 @@ public abstract class BlockGTExplosive extends Block {
     }
 
     @Override
-    public void neighborChanged(@NotNull IBlockState state, @NotNull World world, @NotNull BlockPos pos,
-                                @NotNull Block block, @NotNull BlockPos fromPos) {
+    public void neighborChanged(
+            @NotNull IBlockState state,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull Block block,
+            @NotNull BlockPos fromPos) {
         if (canRedstoneActivate) {
             if (world.isBlockPowered(pos)) {
                 explode(world, pos, null);
@@ -164,8 +182,11 @@ public abstract class BlockGTExplosive extends Block {
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flag) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World world,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flag) {
         if (explodeOnMine) {
             tooltip.add(I18n.format("tile.gt_explosive.breaking_tooltip"));
         }

@@ -1,22 +1,19 @@
 package gregtech.datafix.migration.lib;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
 import gregtech.datafix.GTFixType;
 import gregtech.datafix.walker.WalkItemStackLike;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.util.datafix.IDataFixer;
-import net.minecraft.util.datafix.IFixType;
-
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.datafix.IDataFixer;
+import net.minecraft.util.datafix.IFixType;
+import org.junit.jupiter.api.Test;
 
 class WalkItemStackLikeTest {
 

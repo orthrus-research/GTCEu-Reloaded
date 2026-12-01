@@ -1,17 +1,14 @@
 package gregtech.common.covers.filter;
 
 import gregtech.common.items.MetaItems;
-
+import java.util.function.BooleanSupplier;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.Constants.NBT;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.BooleanSupplier;
 
 /** Physical leaf filters. The fixed list is never resized from serialized data. */
 public final class CompositeFilterInventory extends ItemStackHandler {
@@ -32,8 +29,10 @@ public final class CompositeFilterInventory extends ItemStackHandler {
         this.type = type;
         this.changed = changed;
         this.storedList = parent.hasTagCompound() ? parent.getTagCompound().getTag(ITEMS_KEY) : null;
-        boolean shape = storedList == null || storedList instanceof NBTTagList list &&
-                list.tagCount() == SIZE && list.getTagType() == NBT.TAG_COMPOUND;
+        boolean shape = storedList == null
+                || storedList instanceof NBTTagList list
+                        && list.tagCount() == SIZE
+                        && list.getTagType() == NBT.TAG_COMPOUND;
         if (shape && storedList instanceof NBTTagList list) {
             for (int i = 0; i < SIZE; i++) {
                 NBTTagCompound entry = list.getCompoundTagAt(i);
@@ -70,9 +69,9 @@ public final class CompositeFilterInventory extends ItemStackHandler {
         if (type == IFilter.FilterType.FLUID) {
             return MetaItems.FLUID_FILTER != null && MetaItems.FLUID_FILTER.isItemEqual(stack);
         }
-        return MetaItems.ITEM_FILTER != null && MetaItems.ITEM_FILTER.isItemEqual(stack) ||
-                MetaItems.ORE_DICTIONARY_FILTER != null && MetaItems.ORE_DICTIONARY_FILTER.isItemEqual(stack) ||
-                MetaItems.SMART_FILTER != null && MetaItems.SMART_FILTER.isItemEqual(stack);
+        return MetaItems.ITEM_FILTER != null && MetaItems.ITEM_FILTER.isItemEqual(stack)
+                || MetaItems.ORE_DICTIONARY_FILTER != null && MetaItems.ORE_DICTIONARY_FILTER.isItemEqual(stack)
+                || MetaItems.SMART_FILTER != null && MetaItems.SMART_FILTER.isItemEqual(stack);
     }
 
     @Override
@@ -107,8 +106,10 @@ public final class CompositeFilterInventory extends ItemStackHandler {
         if (!canEdit()) return;
         // Shift-click may return a smaller remainder of an invalid retained stack. Preserve that real remainder.
         ItemStack existing = getStackInSlot(slot);
-        boolean removalRemainder = !existing.isEmpty() && stack.getCount() <= existing.getCount() &&
-                ItemStack.areItemsEqual(existing, stack) && ItemStack.areItemStackTagsEqual(existing, stack);
+        boolean removalRemainder = !existing.isEmpty()
+                && stack.getCount() <= existing.getCount()
+                && ItemStack.areItemsEqual(existing, stack)
+                && ItemStack.areItemStackTagsEqual(existing, stack);
         if (!stack.isEmpty() && (!isLeaf(stack) || stack.getCount() > 1) && !removalRemainder) return;
         super.setStackInSlot(slot, stack);
     }

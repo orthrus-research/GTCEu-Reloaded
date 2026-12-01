@@ -1,9 +1,8 @@
 package gregtech.api.recipes.ui;
 
 import com.cleanroommc.modularui.drawable.UITexture;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.List;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * An item slot or a fluid tank of a recipe map's screen, 18 pixels square.
@@ -18,9 +17,13 @@ import java.util.List;
  * @param y          the top edge
  * @param background the textures drawn under its contents, bottom first
  */
-public record RecipeLayoutSlot(boolean isOutput, boolean isFluid, int index, int x, int y,
-                               @NotNull List<@NotNull UITexture> background)
-        implements RecipeLayoutElement {
+public record RecipeLayoutSlot(
+        boolean isOutput,
+        boolean isFluid,
+        int index,
+        int x,
+        int y,
+        @NotNull List<@NotNull UITexture> background) implements RecipeLayoutElement {
 
     public static final int SIZE = 18;
 

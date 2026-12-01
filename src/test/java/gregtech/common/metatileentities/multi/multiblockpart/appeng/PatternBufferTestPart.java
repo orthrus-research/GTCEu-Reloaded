@@ -1,13 +1,11 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
+import static gregtech.api.util.GTUtility.gregtechId;
 
 import appeng.me.helpers.AENetworkProxy;
 import appeng.me.helpers.IGridProxyable;
-
+import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import java.util.UUID;
-
-import static gregtech.api.util.GTUtility.gregtechId;
 
 final class PatternBufferTestPart extends MetaTileEntityMEPatternBuffer {
 

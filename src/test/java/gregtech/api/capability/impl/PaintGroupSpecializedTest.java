@@ -1,5 +1,8 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.capability.impl.PaintGroupSelectionTest.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.machines.BlockMachine;
 import gregtech.api.block.machines.MachineItemBlock;
@@ -12,20 +15,14 @@ import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityMultiSmelter;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityProcessingArray;
-
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-
-import static gregtech.api.capability.impl.PaintGroupSelectionTest.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class PaintGroupSpecializedTest {
 
@@ -45,10 +42,22 @@ class PaintGroupSpecializedTest {
     void actualMultiSmelterAppendCombinesRecipesOnlyWithinItsSelectedColor() {
         assertTrue(new MetaTileEntityMultiSmelter(new ResourceLocation("gregtech", "paint_smelter"))
                 .canUseRecipeInputViews());
-        Recipe wheat = RecipeMaps.FURNACE_RECIPES.recipeBuilder().inputs(new ItemStack(Items.WHEAT))
-                .outputs(new ItemStack(Items.GOLD_INGOT)).duration(128).EUt(4).build().getResult();
-        Recipe iron = RecipeMaps.FURNACE_RECIPES.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .outputs(new ItemStack(Items.DIAMOND)).duration(128).EUt(4).build().getResult();
+        Recipe wheat = RecipeMaps.FURNACE_RECIPES
+                .recipeBuilder()
+                .inputs(new ItemStack(Items.WHEAT))
+                .outputs(new ItemStack(Items.GOLD_INGOT))
+                .duration(128)
+                .EUt(4)
+                .build()
+                .getResult();
+        Recipe iron = RecipeMaps.FURNACE_RECIPES
+                .recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .duration(128)
+                .EUt(4)
+                .build()
+                .getResult();
         try {
             assertTrue(RecipeMaps.FURNACE_RECIPES.compileRecipe(wheat));
             assertTrue(RecipeMaps.FURNACE_RECIPES.compileRecipe(iron));
@@ -64,10 +73,18 @@ class PaintGroupSpecializedTest {
             assertTrue(red.getImportItems().getStackInSlot(1).isEmpty());
             assertEquals(7, blue.getImportItems().getStackInSlot(0).getCount());
             assertEquals(RED, logic.getActiveOutputColor());
-            assertEquals(2, logic.itemOutputs.stream().filter(s -> s.getItem() == Items.GOLD_INGOT)
-                    .mapToInt(ItemStack::getCount).sum());
-            assertEquals(3, logic.itemOutputs.stream().filter(s -> s.getItem() == Items.DIAMOND)
-                    .mapToInt(ItemStack::getCount).sum());
+            assertEquals(
+                    2,
+                    logic.itemOutputs.stream()
+                            .filter(s -> s.getItem() == Items.GOLD_INGOT)
+                            .mapToInt(ItemStack::getCount)
+                            .sum());
+            assertEquals(
+                    3,
+                    logic.itemOutputs.stream()
+                            .filter(s -> s.getItem() == Items.DIAMOND)
+                            .mapToInt(ItemStack::getCount)
+                            .sum());
             logic.tryCompleteRecipe();
             assertEquals(5, count(target));
             assertEquals(0, count(other));
@@ -83,8 +100,13 @@ class PaintGroupSpecializedTest {
                 .canUseRecipeInputViews());
         RecipeMap<SimpleRecipeBuilder> map = map();
         compile(map.recipeBuilder().inputs(new ItemStack(Items.WHEAT)));
-        Recipe tooHigh = map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .outputs(new ItemStack(Items.DIAMOND)).duration(8).EUt(64).build().getResult();
+        Recipe tooHigh = map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .duration(8)
+                .EUt(64)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(tooHigh));
         // A local manager permits actual machine item lookup without retaining test registries globally.
         MTEManager previous = GregTechAPI.mteManager;
@@ -115,7 +137,9 @@ class PaintGroupSpecializedTest {
             assertEquals(1, logic.getProgress());
             assertSame(map, logic.getRecipeMap());
             assertEquals(2, logic.getParallelRecipesPerformed());
-            assertEquals(3, red.getImportItems().getStackInSlot(0).getCount(),
+            assertEquals(
+                    3,
+                    red.getImportItems().getStackInSlot(0).getCount(),
                     "128V supply must not bypass installed LV tier");
             assertEquals(3, blue.getImportItems().getStackInSlot(0).getCount());
             assertEquals(BLUE, logic.getActiveOutputColor());

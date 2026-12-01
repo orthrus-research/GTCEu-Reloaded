@@ -1,5 +1,12 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.google.common.collect.Lists;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IEnergyContainer;
@@ -29,7 +36,9 @@ import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
-
+import java.util.Collections;
+import java.util.List;
+import java.util.function.UnaryOperator;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -44,23 +53,11 @@ import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.google.common.collect.Lists;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.function.UnaryOperator;
-
 public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
-                                      implements ITieredMetaTileEntity, IWorkable, ProgressBarMultiblock {
+        implements ITieredMetaTileEntity, IWorkable, ProgressBarMultiblock {
 
     private final FluidDrillLogic minerLogic;
     private final int tier;
@@ -120,9 +117,14 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
                 .aisle("XXX", "FCF", "FCF", "FCF", "#F#", "#F#", "#F#")
                 .aisle("XSX", "#F#", "#F#", "#F#", "###", "###", "###")
                 .where('S', selfPredicate())
-                .where('X', states(getCasingState()).setMinGlobalLimited(3)
-                        .or(abilities(MultiblockAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(3))
-                        .or(abilities(MultiblockAbility.EXPORT_FLUIDS).setMaxGlobalLimited(1)))
+                .where(
+                        'X',
+                        states(getCasingState())
+                                .setMinGlobalLimited(3)
+                                .or(abilities(MultiblockAbility.INPUT_ENERGY)
+                                        .setMinGlobalLimited(1)
+                                        .setMaxGlobalLimited(3))
+                                .or(abilities(MultiblockAbility.EXPORT_FLUIDS).setMaxGlobalLimited(1)))
                 .where('C', states(getCasingState()))
                 .where('F', getFramePredicate())
                 .where('#', any())
@@ -130,8 +132,7 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
     }
 
     private IBlockState getCasingState() {
-        if (tier == GTValues.MV)
-            return MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.STEEL_SOLID);
+        if (tier == GTValues.MV) return MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.STEEL_SOLID);
         if (tier == GTValues.HV)
             return MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.TITANIUM_STABLE);
         if (tier == GTValues.EV)
@@ -141,24 +142,18 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
 
     @NotNull
     private TraceabilityPredicate getFramePredicate() {
-        if (tier == GTValues.MV)
-            return frames(Materials.Steel);
-        if (tier == GTValues.HV)
-            return frames(Materials.Titanium);
-        if (tier == GTValues.EV)
-            return frames(Materials.TungstenSteel);
+        if (tier == GTValues.MV) return frames(Materials.Steel);
+        if (tier == GTValues.HV) return frames(Materials.Titanium);
+        if (tier == GTValues.EV) return frames(Materials.TungstenSteel);
         return frames(Materials.Steel);
     }
 
     @SideOnly(Side.CLIENT)
     @Override
     public ICubeRenderer getBaseTexture(IMultiblockPart sourcePart) {
-        if (tier == GTValues.MV)
-            return Textures.SOLID_STEEL_CASING;
-        if (tier == GTValues.HV)
-            return Textures.STABLE_TITANIUM_CASING;
-        if (tier == GTValues.EV)
-            return Textures.ROBUST_TUNGSTENSTEEL_CASING;
+        if (tier == GTValues.MV) return Textures.SOLID_STEEL_CASING;
+        if (tier == GTValues.HV) return Textures.STABLE_TITANIUM_CASING;
+        if (tier == GTValues.EV) return Textures.ROBUST_TUNGSTENSTEEL_CASING;
         return Textures.SOLID_STEEL_CASING;
     }
 
@@ -176,29 +171,26 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
                     // Fluid name
                     Fluid drilledFluid = syncer.syncFluid(minerLogic.getDrilledFluid());
                     if (drilledFluid == null) {
-                        IKey noFluid = KeyUtil.lang(TextFormatting.RED,
-                                "gregtech.multiblock.fluid_rig.no_fluid_in_area");
+                        IKey noFluid =
+                                KeyUtil.lang(TextFormatting.RED, "gregtech.multiblock.fluid_rig.no_fluid_in_area");
 
-                        keyManager.add(KeyUtil.lang(TextFormatting.GRAY,
-                                "gregtech.multiblock.fluid_rig.drilled_fluid",
-                                noFluid));
+                        keyManager.add(KeyUtil.lang(
+                                TextFormatting.GRAY, "gregtech.multiblock.fluid_rig.drilled_fluid", noFluid));
                         return;
                     }
 
                     IKey fluidInfo = KeyUtil.fluid(drilledFluid).style(TextFormatting.GREEN);
 
-                    keyManager.add(KeyUtil.lang(TextFormatting.GRAY,
-                            "gregtech.multiblock.fluid_rig.drilled_fluid",
-                            fluidInfo));
+                    keyManager.add(KeyUtil.lang(
+                            TextFormatting.GRAY, "gregtech.multiblock.fluid_rig.drilled_fluid", fluidInfo));
 
                     int fluidProduce = syncer.syncInt(minerLogic.getFluidToProduce());
 
-                    IKey amountInfo = KeyUtil.number(TextFormatting.BLUE,
-                            fluidProduce * 20L / FluidDrillLogic.MAX_PROGRESS, " L/s");
+                    IKey amountInfo = KeyUtil.number(
+                            TextFormatting.BLUE, fluidProduce * 20L / FluidDrillLogic.MAX_PROGRESS, " L/s");
 
-                    keyManager.add(KeyUtil.lang(TextFormatting.GRAY,
-                            "gregtech.multiblock.fluid_rig.fluid_amount",
-                            amountInfo));
+                    keyManager.add(KeyUtil.lang(
+                            TextFormatting.GRAY, "gregtech.multiblock.fluid_rig.fluid_amount", amountInfo));
                 })
                 .addProgressLine(minerLogic.getProgressTime(), FluidDrillLogic.MAX_PROGRESS)
                 .addWorkingStatusLine();
@@ -206,23 +198,25 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
 
     @Override
     protected void configureWarningText(MultiblockUIBuilder builder) {
-        builder.addLowPowerLine(() -> isStructureFormed() && !drainEnergy(true))
-                .addCustom((list, syncer) -> {
-                    if (isStructureFormed() && syncer.syncBoolean(minerLogic.isInventoryFull())) {
-                        list.add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.machine.miner.invfull"));
-                    }
-                });
+        builder.addLowPowerLine(() -> isStructureFormed() && !drainEnergy(true)).addCustom((list, syncer) -> {
+            if (isStructureFormed() && syncer.syncBoolean(minerLogic.isInventoryFull())) {
+                list.add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.machine.miner.invfull"));
+            }
+        });
         super.configureWarningText(builder);
     }
 
     @Override
     public void addInformation(ItemStack stack, @Nullable World world, List<String> tooltip, boolean advanced) {
         tooltip.add(I18n.format("gregtech.machine.fluid_drilling_rig.description"));
-        tooltip.add(I18n.format("gregtech.machine.fluid_drilling_rig.depletion",
+        tooltip.add(I18n.format(
+                "gregtech.machine.fluid_drilling_rig.depletion",
                 TextFormattingUtil.formatNumbers(100.0 / getDepletionChance())));
-        tooltip.add(I18n.format("gregtech.universal.tooltip.energy_tier_range", GTValues.VNF[this.tier],
-                GTValues.VNF[this.tier + 1]));
-        tooltip.add(I18n.format("gregtech.machine.fluid_drilling_rig.production", getRigMultiplier(),
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.energy_tier_range", GTValues.VNF[this.tier], GTValues.VNF[this.tier + 1]));
+        tooltip.add(I18n.format(
+                "gregtech.machine.fluid_drilling_rig.production",
+                getRigMultiplier(),
                 TextFormattingUtil.formatNumbers(getRigMultiplier() * 1.5)));
         if (tier > GTValues.MV) {
             tooltip.add(I18n.format("gregtech.machine.fluid_drilling_rig.shows_depletion"));
@@ -242,22 +236,16 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
     }
 
     public int getRigMultiplier() {
-        if (this.tier == GTValues.MV)
-            return 1;
-        if (this.tier == GTValues.HV)
-            return 16;
-        if (this.tier == GTValues.EV)
-            return 64;
+        if (this.tier == GTValues.MV) return 1;
+        if (this.tier == GTValues.HV) return 16;
+        if (this.tier == GTValues.EV) return 64;
         return 1;
     }
 
     public int getDepletionChance() {
-        if (this.tier == GTValues.MV)
-            return 1;
-        if (this.tier == GTValues.HV)
-            return 2;
-        if (this.tier == GTValues.EV)
-            return 8;
+        if (this.tier == GTValues.MV) return 1;
+        if (this.tier == GTValues.HV) return 2;
+        if (this.tier == GTValues.EV) return 8;
         return 1;
     }
 
@@ -271,8 +259,14 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        this.getFrontOverlay().renderOrientedState(renderState, translation, pipeline, getFrontFacing(),
-                this.minerLogic.isActive(), this.minerLogic.isWorkingEnabled());
+        this.getFrontOverlay()
+                .renderOrientedState(
+                        renderState,
+                        translation,
+                        pipeline,
+                        getFrontFacing(),
+                        this.minerLogic.isActive(),
+                        this.minerLogic.isWorkingEnabled());
     }
 
     @Override
@@ -286,14 +280,14 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
     }
 
     public boolean fillTanks(FluidStack stack, boolean simulate) {
-        return GTTransferUtils.addFluidsToFluidHandler(outputFluidInventory, simulate,
-                Collections.singletonList(stack));
+        return GTTransferUtils.addFluidsToFluidHandler(
+                outputFluidInventory, simulate, Collections.singletonList(stack));
     }
 
     public int getEnergyTier() {
         if (energyContainer == null) return this.tier;
-        return Math.min(this.tier + 1,
-                Math.max(this.tier, GTUtility.getFloorTierByVoltage(energyContainer.getInputVoltage())));
+        return Math.min(
+                this.tier + 1, Math.max(this.tier, GTUtility.getFloorTierByVoltage(energyContainer.getInputVoltage())));
     }
 
     public long getEnergyInputPerSecond() {
@@ -304,8 +298,7 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
         long energyToDrain = GTValues.VA[getEnergyTier()];
         long resultEnergy = energyContainer.getEnergyStored() - energyToDrain;
         if (resultEnergy >= 0L && resultEnergy <= energyContainer.getEnergyCapacity()) {
-            if (!simulate)
-                energyContainer.changeEnergy(-energyToDrain);
+            if (!simulate) energyContainer.changeEnergy(-energyToDrain);
             return true;
         }
         return false;
@@ -382,12 +375,12 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
 
     @Override
     public void registerBars(List<UnaryOperator<TemplateBarBuilder>> bars, PanelSyncManager syncManager) {
-        IntSyncValue operationsValue = new IntSyncValue(() -> BedrockFluidVeinHandler.getOperationsRemaining(getWorld(),
-                minerLogic.getChunkX(), minerLogic.getChunkZ()));
+        IntSyncValue operationsValue = new IntSyncValue(() -> BedrockFluidVeinHandler.getOperationsRemaining(
+                getWorld(), minerLogic.getChunkX(), minerLogic.getChunkZ()));
         syncManager.syncValue("operations_remaining", operationsValue);
 
-        bars.add(bar -> bar
-                .progress(() -> operationsValue.getIntValue() * 1.0 / BedrockFluidVeinHandler.MAXIMUM_VEIN_OPERATIONS)
+        bars.add(bar -> bar.progress(
+                        () -> operationsValue.getIntValue() * 1.0 / BedrockFluidVeinHandler.MAXIMUM_VEIN_OPERATIONS)
                 .texture(GTGuiTextures.PROGRESS_BAR_FLUID_RIG_DEPLETION)
                 .tooltipBuilder(t -> {
                     if (!isStructureFormed()) {
@@ -405,17 +398,20 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
     }
 
     private static @NotNull String getDepletionLang(IntSyncValue operationsValue) {
-        int percent = (int) Math.round(100.0 * operationsValue.getIntValue() /
-                BedrockFluidVeinHandler.MAXIMUM_VEIN_OPERATIONS);
+        int percent = (int)
+                Math.round(100.0 * operationsValue.getIntValue() / BedrockFluidVeinHandler.MAXIMUM_VEIN_OPERATIONS);
         if (percent > 40) {
-            return TextFormatting.GREEN + IKey
-                    .lang("gregtech.multiblock.fluid_rig.vein_depletion.high", percent).get();
+            return TextFormatting.GREEN
+                    + IKey.lang("gregtech.multiblock.fluid_rig.vein_depletion.high", percent)
+                            .get();
         } else if (percent > 10) {
-            return TextFormatting.YELLOW + IKey
-                    .lang("gregtech.multiblock.fluid_rig.vein_depletion.medium", percent).get();
+            return TextFormatting.YELLOW
+                    + IKey.lang("gregtech.multiblock.fluid_rig.vein_depletion.medium", percent)
+                            .get();
         } else {
-            return TextFormatting.RED + IKey
-                    .lang("gregtech.multiblock.fluid_rig.vein_depletion.low", percent).get();
+            return TextFormatting.RED
+                    + IKey.lang("gregtech.multiblock.fluid_rig.vein_depletion.low", percent)
+                            .get();
         }
     }
 }

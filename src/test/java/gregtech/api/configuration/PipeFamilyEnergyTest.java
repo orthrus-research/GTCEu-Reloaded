@@ -1,23 +1,20 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.common.pipelike.cable.net.EnergyNet;
 import gregtech.common.pipelike.cable.net.EnergyNetHandler;
 import gregtech.common.pipelike.cable.net.EnergyRoutePath;
 import gregtech.common.pipelike.cable.tile.TileEntityCable;
-
+import java.util.List;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class PipeFamilyEnergyTest {
 
@@ -37,8 +34,8 @@ public class PipeFamilyEnergyTest {
         endpoint(world, POS.east(), sink);
         source.setConnection(EnumFacing.WEST, true, false);
         source.setConnection(EnumFacing.EAST, true, false);
-        IEnergyContainer retained = source.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.WEST);
+        IEnergyContainer retained =
+                source.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.WEST);
         assertNotNull(retained);
 
         assertThrows(IllegalStateException.class, () -> retained.acceptEnergyFromNetwork(EnumFacing.WEST, 32, 1));
@@ -56,8 +53,8 @@ public class PipeFamilyEnergyTest {
         endpoint(world, POS.east(), sink);
         source.setConnection(EnumFacing.WEST, true, false);
         source.setConnection(EnumFacing.EAST, true, false);
-        IEnergyContainer retained = source.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.WEST);
+        IEnergyContainer retained =
+                source.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.WEST);
         assertNotNull(retained);
         sink.returnedAmps = -10;
 
@@ -78,8 +75,8 @@ public class PipeFamilyEnergyTest {
         source.setConnection(EnumFacing.EAST, true, false);
         ((TileEntityCable) world.getTileEntity(POS.east())).setConnection(EnumFacing.EAST, true, false);
         output.setConnection(EnumFacing.EAST, true, false);
-        IEnergyContainer retained = source.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.WEST);
+        IEnergyContainer retained =
+                source.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.WEST);
         assertNotNull(retained);
         assertEquals(1, retained.acceptEnergyFromNetwork(EnumFacing.WEST, 32, 1));
         EnergyNet before = ((EnergyNetHandler) retained).getNet();
@@ -111,10 +108,11 @@ public class PipeFamilyEnergyTest {
         List<EnergyRoutePath> routes = source.getEnergyNet().getNetData(POS);
 
         assertEquals(2, routes.size());
-        assertArrayEquals(new TileEntityCable[] { source, near }, routes.get(0).getPath());
+        assertArrayEquals(new TileEntityCable[] {source, near}, routes.get(0).getPath());
         assertEquals(2, routes.get(0).getDistance());
         assertEquals(2, routes.get(0).getMaxLoss());
-        assertArrayEquals(new TileEntityCable[] { source, east, far }, routes.get(1).getPath());
+        assertArrayEquals(
+                new TileEntityCable[] {source, east, far}, routes.get(1).getPath());
         assertEquals(3, routes.get(1).getDistance());
         assertEquals(3, routes.get(1).getMaxLoss());
     }
@@ -165,8 +163,8 @@ public class PipeFamilyEnergyTest {
         endpoint(world, POS.east(), sink);
         source.setConnection(EnumFacing.WEST, true, false);
         source.setConnection(EnumFacing.EAST, true, false);
-        IEnergyContainer retained = source.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.WEST);
+        IEnergyContainer retained =
+                source.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.WEST);
         assertNotNull(retained);
         world.put(POS, new TileEntity() {}, Blocks.AIR.getDefaultState());
 
@@ -191,8 +189,8 @@ public class PipeFamilyEnergyTest {
     }
 
     private static PipeTestEndpoint endpoint(ConfigurationTestWorld world, BlockPos pos, PipeTestEnergyContainer sink) {
-        PipeTestEndpoint endpoint = new PipeTestEndpoint().provide(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                sink);
+        PipeTestEndpoint endpoint =
+                new PipeTestEndpoint().provide(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, sink);
         world.put(pos, endpoint, Blocks.CHEST.getDefaultState());
         return endpoint;
     }

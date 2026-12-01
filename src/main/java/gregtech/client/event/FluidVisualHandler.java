@@ -3,7 +3,6 @@ package gregtech.client.event;
 import gregtech.api.GTValues;
 import gregtech.api.fluids.GTFluidBlock;
 import gregtech.api.util.GTUtility;
-
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
@@ -25,7 +24,6 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -37,18 +35,17 @@ import org.jetbrains.annotations.NotNull;
  * Fixes FOV scaling if fluids change player speed
  * </p>
  */
-
 @SideOnly(Side.CLIENT)
 @Mod.EventBusSubscriber(value = Side.CLIENT, modid = GTValues.MODID)
 public class FluidVisualHandler {
 
-    private static final ResourceLocation SUBMERGED_FLUID_OVERLAY = GTUtility
-            .gregtechId("textures/blocks/fluids/submerged_fluid_overlay.png");
+    private static final ResourceLocation SUBMERGED_FLUID_OVERLAY =
+            GTUtility.gregtechId("textures/blocks/fluids/submerged_fluid_overlay.png");
 
     @SubscribeEvent
     public static void onFOVModifier(@NotNull EntityViewRenderEvent.FOVModifier event) {
-        if (event.getState().getBlock() instanceof GTFluidBlock &&
-                ((GTFluidBlock) event.getState().getBlock()).isSticky()) {
+        if (event.getState().getBlock() instanceof GTFluidBlock
+                && ((GTFluidBlock) event.getState().getBlock()).isSticky()) {
             event.setFOV(event.getFOV() * 60.0F / 70.0F);
         }
     }
@@ -76,9 +73,11 @@ public class FluidVisualHandler {
             final float brightness = player.getBrightness();
             GlStateManager.color(brightness * r, brightness * g, brightness * b, 0.5F);
             GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+            GlStateManager.tryBlendFuncSeparate(
+                    GlStateManager.SourceFactor.SRC_ALPHA,
                     GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+                    GlStateManager.SourceFactor.ONE,
+                    GlStateManager.DestFactor.ZERO);
             GlStateManager.pushMatrix();
 
             final float yaw = -player.rotationYaw / 64.0F;
@@ -132,8 +131,8 @@ public class FluidVisualHandler {
         r *= modifier;
         g *= modifier;
         b *= modifier;
-        double modifier2 = (entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * partialTicks) *
-                entity.getEntityWorld().provider.getVoidFogYFactor();
+        double modifier2 = (entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * partialTicks)
+                * entity.getEntityWorld().provider.getVoidFogYFactor();
 
         if (entity instanceof EntityLivingBase && ((EntityLivingBase) entity).isPotionActive(MobEffects.BLINDNESS)) {
             PotionEffect blindness = ((EntityLivingBase) entity).getActivePotionEffect(MobEffects.BLINDNESS);
@@ -160,8 +159,8 @@ public class FluidVisualHandler {
         }
 
         if (renderer.bossColorModifier > 0.0F) {
-            float bossColor = renderer.bossColorModifierPrev +
-                    (renderer.bossColorModifier - renderer.bossColorModifierPrev) * partialTicks;
+            float bossColor = renderer.bossColorModifierPrev
+                    + (renderer.bossColorModifier - renderer.bossColorModifierPrev) * partialTicks;
             r = r * (1.0F - bossColor) + r * 0.7F * bossColor;
             g = g * (1.0F - bossColor) + g * 0.6F * bossColor;
             b = b * (1.0F - bossColor) + b * 0.6F * bossColor;

@@ -1,15 +1,5 @@
 package gregtech.api.recipes.ui;
 
-import gregtech.api.capability.IMultipleTankHandler;
-import gregtech.api.mui.sync.GTFluidSyncHandler;
-import gregtech.api.mui.widget.MachineTankTooltip;
-import gregtech.api.mui.widget.RecipeProgressWidget;
-import gregtech.api.recipes.RecipeMap;
-import gregtech.common.mui.widget.GTFluidSlot;
-
-import net.minecraftforge.fluids.IFluidTank;
-import net.minecraftforge.items.IItemHandlerModifiable;
-
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.drawable.UITexture;
@@ -19,14 +9,21 @@ import com.cleanroommc.modularui.widgets.ProgressWidget;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import com.cleanroommc.modularui.widgets.slot.SlotGroup;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import org.jetbrains.annotations.UnmodifiableView;
-
+import gregtech.api.capability.IMultipleTankHandler;
+import gregtech.api.mui.sync.GTFluidSyncHandler;
+import gregtech.api.mui.widget.MachineTankTooltip;
+import gregtech.api.mui.widget.RecipeProgressWidget;
+import gregtech.api.recipes.RecipeMap;
+import gregtech.common.mui.widget.GTFluidSlot;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.DoubleSupplier;
+import net.minecraftforge.fluids.IFluidTank;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.UnmodifiableView;
 
 /**
  * Where a recipe machine's screen, or a recipe viewer's page of its recipes, places its slots, tanks, progress bars
@@ -85,8 +82,8 @@ public final class RecipeMapLayout {
      * @param background the textures drawn under its contents, bottom first
      * @return this
      */
-    public @NotNull RecipeMapLayout slot(boolean isOutput, boolean isFluid, int index, int x, int y,
-                                         @NotNull UITexture... background) {
+    public @NotNull RecipeMapLayout slot(
+            boolean isOutput, boolean isFluid, int index, int x, int y, @NotNull UITexture... background) {
         elements.add(new RecipeLayoutSlot(isOutput, isFluid, index, x, y, List.of(background)));
         return this;
     }
@@ -100,9 +97,15 @@ public final class RecipeMapLayout {
      * @param recipeMap the recipe map whose recipes a click on the bar shows, or null when a click does nothing
      * @return this
      */
-    public @NotNull RecipeMapLayout progressBar(int x, int y, int width, int height, @NotNull UITexture texture,
-                                                @NotNull ProgressWidget.Direction direction,
-                                                @NotNull DoubleSupplier progress, @Nullable RecipeMap<?> recipeMap) {
+    public @NotNull RecipeMapLayout progressBar(
+            int x,
+            int y,
+            int width,
+            int height,
+            @NotNull UITexture texture,
+            @NotNull ProgressWidget.Direction direction,
+            @NotNull DoubleSupplier progress,
+            @Nullable RecipeMap<?> recipeMap) {
         elements.add(new RecipeLayoutProgress(x, y, width, height, texture, direction, progress, recipeMap));
         return this;
     }
@@ -130,9 +133,12 @@ public final class RecipeMapLayout {
      * @param importFluids the machine's input tanks
      * @param exportFluids the machine's output tanks
      */
-    public void addWidgets(@NotNull ParentWidget<?> parent, @NotNull IItemHandlerModifiable importItems,
-                           @NotNull IItemHandlerModifiable exportItems, @NotNull IMultipleTankHandler importFluids,
-                           @NotNull IMultipleTankHandler exportFluids) {
+    public void addWidgets(
+            @NotNull ParentWidget<?> parent,
+            @NotNull IItemHandlerModifiable importItems,
+            @NotNull IItemHandlerModifiable exportItems,
+            @NotNull IMultipleTankHandler importFluids,
+            @NotNull IMultipleTankHandler exportFluids) {
         SlotGroup inputs = new SlotGroup("recipe_inputs", 1, true).setAllowSorting(false);
         for (RecipeLayoutElement element : elements) {
             IWidget widget;
@@ -158,8 +164,7 @@ public final class RecipeMapLayout {
     }
 
     private static @NotNull GTFluidSlot createTank(@NotNull RecipeLayoutSlot slot, @NotNull IFluidTank tank) {
-        GTFluidSyncHandler syncHandler = GTFluidSlot.sync(tank)
-                .accessibility(true, !slot.isOutput());
+        GTFluidSyncHandler syncHandler = GTFluidSlot.sync(tank).accessibility(true, !slot.isOutput());
         return new GTFluidSlot()
                 .syncHandler(syncHandler)
                 .background(slot.background().toArray(new IDrawable[0]))
@@ -169,10 +174,10 @@ public final class RecipeMapLayout {
     }
 
     private static @NotNull ProgressWidget createProgressBar(@NotNull RecipeLayoutProgress bar) {
-        ProgressWidget widget = bar.recipeMap() == null ? new ProgressWidget() :
-                new RecipeProgressWidget(bar.recipeMap());
-        boolean vertical = bar.direction() == ProgressWidget.Direction.UP ||
-                bar.direction() == ProgressWidget.Direction.DOWN;
+        ProgressWidget widget =
+                bar.recipeMap() == null ? new ProgressWidget() : new RecipeProgressWidget(bar.recipeMap());
+        boolean vertical =
+                bar.direction() == ProgressWidget.Direction.UP || bar.direction() == ProgressWidget.Direction.DOWN;
         return widget.texture(bar.texture(), vertical ? bar.height() : bar.width())
                 .direction(bar.direction())
                 .value(new DoubleValue.Dynamic(bar.progress(), null))

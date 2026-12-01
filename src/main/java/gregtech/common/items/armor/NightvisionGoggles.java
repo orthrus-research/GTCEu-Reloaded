@@ -6,7 +6,7 @@ import gregtech.api.items.armor.ArmorLogicSuite;
 import gregtech.api.items.armor.ArmorUtils;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.input.KeyBind;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -17,10 +17,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public class NightvisionGoggles extends ArmorLogicSuite {
 
@@ -46,15 +43,15 @@ public class NightvisionGoggles extends ArmorLogicSuite {
                 if (!nightvision && item.getCharge() >= energyPerUse) {
                     nightvision = true;
                     if (!world.isRemote)
-                        player.sendStatusMessage(new TextComponentTranslation("metaarmor.message.nightvision.enabled"),
-                                true);
+                        player.sendStatusMessage(
+                                new TextComponentTranslation("metaarmor.message.nightvision.enabled"), true);
                 } else if (nightvision) {
                     nightvision = false;
                     disableNightVision(world, player, true);
                 } else {
                     if (!world.isRemote) {
-                        player.sendStatusMessage(new TextComponentTranslation("metaarmor.message.nightvision.error"),
-                                true);
+                        player.sendStatusMessage(
+                                new TextComponentTranslation("metaarmor.message.nightvision.error"), true);
                     }
                 }
 

@@ -1,18 +1,16 @@
 package gregtech.common.items.behaviors.monitorplugin;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.BootstrapExtension;
 import gregtech.api.items.behavior.MonitorPluginBaseBehavior;
 import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityMonitorScreen;
 import gregtech.common.mui.widget.ARGBColorWidget;
-
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The settings a client sends to a monitor plugin reach these setters on the server, which keep them in range. */
 @ExtendWith(BootstrapExtension.class)

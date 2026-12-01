@@ -1,30 +1,27 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import appeng.api.storage.data.IAEItemStack;
+import appeng.api.storage.data.IItemList;
+import appeng.util.item.AEItemStack;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.*;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
 import gregtech.common.inventory.appeng.SerializableItemList;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import appeng.api.storage.data.IAEItemStack;
-import appeng.api.storage.data.IItemList;
-import appeng.util.item.AEItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
 public class MetaTileEntityMEOutputBus extends MetaTileEntityMEOutputPart<IAEItemStack, SerializableItemList>
-                                       implements IMultiblockAbilityPart<IItemHandlerModifiable> {
+        implements IMultiblockAbilityPart<IItemHandlerModifiable> {
 
-    public final static String ITEM_BUFFER_TAG = "ItemBuffer";
+    public static final String ITEM_BUFFER_TAG = "ItemBuffer";
 
     public MetaTileEntityMEOutputBus(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId, MEStackType.ITEMS, ITEM_BUFFER_TAG);
@@ -51,8 +48,8 @@ public class MetaTileEntityMEOutputBus extends MetaTileEntityMEOutputPart<IAEIte
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.item_bus.export.tooltip"));
         tooltip.add(I18n.format("gregtech.machine.me.item_export.tooltip"));
@@ -72,10 +69,10 @@ public class MetaTileEntityMEOutputBus extends MetaTileEntityMEOutputPart<IAEIte
     }
 
     private static class InaccessibleInfiniteSlot extends InaccessibleInfiniteHandler<IAEItemStack>
-                                                  implements IItemHandlerModifiable {
+            implements IItemHandlerModifiable {
 
-        public InaccessibleInfiniteSlot(MetaTileEntity holder, IItemList<IAEItemStack> internalBuffer,
-                                        MetaTileEntity mte) {
+        public InaccessibleInfiniteSlot(
+                MetaTileEntity holder, IItemList<IAEItemStack> internalBuffer, MetaTileEntity mte) {
             super(holder, internalBuffer, mte);
         }
 

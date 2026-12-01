@@ -1,14 +1,8 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
-import gregtech.BootstrapExtension;
-import gregtech.api.GTValues;
-import gregtech.common.items.MetaItems;
-
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.fml.relauncher.Side;
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.screen.ModularPanel;
@@ -23,21 +17,25 @@ import com.cleanroommc.modularui.value.sync.SyncHandler;
 import com.cleanroommc.modularui.widget.WidgetTree;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
+import gregtech.BootstrapExtension;
+import gregtech.api.GTValues;
+import gregtech.common.items.MetaItems;
 import io.netty.buffer.Unpooled;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.fml.relauncher.Side;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 @ExtendWith(BootstrapExtension.class)
 class MaintenanceHatchScreenTest {
 
     @Test
     void configurableMultiplierButtonsStayWithinTheirBounds() throws Exception {
-        MetaTileEntityMaintenanceHatch hatch = new MetaTileEntityMaintenanceHatch(
-                gregtechId("screen_configurable_maintenance"), true);
+        MetaTileEntityMaintenanceHatch hatch =
+                new MetaTileEntityMaintenanceHatch(gregtechId("screen_configurable_maintenance"), true);
         PanelSyncManager manager = manager();
         ModularPanel panel = hatch.buildUI(null, manager, new UISettings());
         assertDoesNotThrow(() -> WidgetTree.collectSyncValues(manager, panel));
@@ -52,11 +50,11 @@ class MaintenanceHatchScreenTest {
 
     @Test
     void aLoadedMultiplierIsOnTheButtonsStepsWithinTheirBounds() {
-        MetaTileEntityMaintenanceHatch hatch = new MetaTileEntityMaintenanceHatch(
-                gregtechId("screen_configurable_maintenance"), true);
+        MetaTileEntityMaintenanceHatch hatch =
+                new MetaTileEntityMaintenanceHatch(gregtechId("screen_configurable_maintenance"), true);
         hatch.readFromNBT(new NBTTagCompound());
         assertEquals(1.0, hatch.getDurationMultiplier(), 1e-9);
-        for (double[] saved : new double[][] { { 0, 0.9 }, { 5, 1.1 }, { 1.034, 1.03 } }) {
+        for (double[] saved : new double[][] {{0, 0.9}, {5, 1.1}, {1.034, 1.03}}) {
             NBTTagCompound data = new NBTTagCompound();
             data.setDouble("DurationMultiplier", saved[0]);
             hatch.readFromNBT(data);
@@ -68,8 +66,8 @@ class MaintenanceHatchScreenTest {
     void plainHatchOffersTheTapeSlotAndTheProblemMask() {
         // on April Fools' day the plain hatch shows the wiring task instead
         assumeFalse(GTValues.FOOLS.get());
-        MetaTileEntityMaintenanceHatch hatch = new MetaTileEntityMaintenanceHatch(gregtechId("screen_maintenance"),
-                false);
+        MetaTileEntityMaintenanceHatch hatch =
+                new MetaTileEntityMaintenanceHatch(gregtechId("screen_maintenance"), false);
         PanelSyncManager manager = manager();
         ModularPanel panel = hatch.buildUI(null, manager, new UISettings());
         assertDoesNotThrow(() -> WidgetTree.collectSyncValues(manager, panel));

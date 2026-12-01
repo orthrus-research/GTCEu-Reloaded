@@ -1,20 +1,17 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.util.GTUtility;
 import gregtech.common.metatileentities.multi.electric.generator.MetaTileEntityLargeTurbine;
-
+import java.util.Collections;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Collections;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class PendingTurbineOutputTest {
 
@@ -66,8 +63,14 @@ class PendingTurbineOutputTest {
     @Test
     void ordinaryTurbineVoidingPolicyStillAllowsRejectedProductsToComplete() {
         MetaTileEntityLargeTurbine ordinary = new MetaTileEntityLargeTurbine(
-                GTUtility.gregtechId("ordinary_voiding_turbine"), RecipeFailureTest.map(), GTValues.HV,
-                null, null, null, false, null);
+                GTUtility.gregtechId("ordinary_voiding_turbine"),
+                RecipeFailureTest.map(),
+                GTValues.HV,
+                null,
+                null,
+                null,
+                false,
+                null);
         assertTrue(ordinary.canVoidRecipeItemOutputs());
         assertTrue(ordinary.canVoidRecipeFluidOutputs());
         assertFalse(ordinary.shouldShowVoidingModeButton());

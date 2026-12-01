@@ -24,7 +24,6 @@ package gregtech.api.util.random;
  * @author Sebastiano Vigna
  * @since 0.1
  */
-
 final class Util {
 
     private Util() {}

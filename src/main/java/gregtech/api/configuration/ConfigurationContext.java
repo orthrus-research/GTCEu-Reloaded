@@ -1,11 +1,10 @@
 package gregtech.api.configuration;
 
+import java.util.function.BiPredicate;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import java.util.function.BiPredicate;
 
 public final class ConfigurationContext {
 

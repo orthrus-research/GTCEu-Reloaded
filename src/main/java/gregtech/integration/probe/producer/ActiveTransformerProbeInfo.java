@@ -6,11 +6,9 @@ import gregtech.common.metatileentities.multi.electric.MetaTileEntityActiveTrans
 import gregtech.integration.probe.CapabilityProbeInfoProducer;
 import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeLine;
-
+import java.util.List;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.capabilities.Capability;
-
-import java.util.List;
 
 /** A working active transformer's average throughput over the last second. */
 public class ActiveTransformerProbeInfo extends CapabilityProbeInfoProducer<IMultiblockController> {
@@ -31,7 +29,7 @@ public class ActiveTransformerProbeInfo extends CapabilityProbeInfoProducer<IMul
     }
 
     static void addLines(long averageIO, List<ProbeLine> lines) {
-        lines.add(BatteryBufferProbeInfo.averageLine(TextFormatting.AQUA,
-                "gregtech.multiblock.active_transformer.average_io", averageIO));
+        lines.add(BatteryBufferProbeInfo.averageLine(
+                TextFormatting.AQUA, "gregtech.multiblock.active_transformer.average_io", averageIO));
     }
 }

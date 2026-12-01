@@ -1,15 +1,12 @@
 package gregtech.api.metatileentity;
 
 import gregtech.api.metatileentity.interfaces.ISyncedTileEntity;
-
+import java.util.function.Consumer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.Consumer;
 
 public abstract class MTETrait implements ISyncedTileEntity {
 
@@ -77,10 +74,9 @@ public abstract class MTETrait implements ISyncedTileEntity {
 
     @Override
     public String toString() {
-        return "MTETrait{" +
-                "metaTileEntity=" + metaTileEntity +
-                ", networkId=" + networkId +
-                ", name='" + getName() + '\'' +
-                '}';
+        return "MTETrait{" + "metaTileEntity="
+                + metaTileEntity + ", networkId="
+                + networkId + ", name='"
+                + getName() + '\'' + '}';
     }
 }

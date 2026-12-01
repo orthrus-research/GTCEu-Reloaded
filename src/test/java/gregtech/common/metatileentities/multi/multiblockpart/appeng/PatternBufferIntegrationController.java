@@ -1,5 +1,7 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import static gregtech.api.util.GTUtility.gregtechId;
+
 import gregtech.api.capability.impl.EnergyContainerHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -12,17 +14,13 @@ import gregtech.api.pattern.BlockPattern;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.client.renderer.ICubeRenderer;
-
-import net.minecraft.util.math.BlockPos;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-
-import static gregtech.api.util.GTUtility.gregtechId;
+import net.minecraft.util.math.BlockPos;
 
 /** In-memory formed ownership fixture; A7 selection and A6 live providers remain production implementations. */
 final class PatternBufferIntegrationController extends RecipeMapMultiblockController {
@@ -32,8 +30,8 @@ final class PatternBufferIntegrationController extends RecipeMapMultiblockContro
     private final List<IMultiblockPart> parts = new ArrayList<>();
     Runnable beforeStart;
 
-    PatternBufferIntegrationController(RecipeMap<?> map, PatternBufferTestWorld world,
-                                       IMultiblockAbilityPart<?>... attached) {
+    PatternBufferIntegrationController(
+            RecipeMap<?> map, PatternBufferTestWorld world, IMultiblockAbilityPart<?>... attached) {
         super(gregtechId("pattern_integration_controller"), map);
         world.put(new BlockPos(0, 0, 4), this);
         this.recipeMapWorkable = new PatternBufferIntegrationLogic(this);
@@ -109,8 +107,9 @@ final class PatternBufferIntegrationController extends RecipeMapMultiblockContro
 
     @Override
     public <T> List<T> getAbilities(MultiblockAbility<T> ability) {
-        return abilities == null || !abilities.containsKey(ability) ? Collections.emptyList() :
-                abilities.get(ability).cast();
+        return abilities == null || !abilities.containsKey(ability)
+                ? Collections.emptyList()
+                : abilities.get(ability).cast();
     }
 
     @Override

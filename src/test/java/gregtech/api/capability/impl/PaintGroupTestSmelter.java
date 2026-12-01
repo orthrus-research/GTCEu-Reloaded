@@ -5,7 +5,6 @@ import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.util.GTUtility;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityMultiSmelter;
-
 import java.util.Collections;
 import java.util.List;
 

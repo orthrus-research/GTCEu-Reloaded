@@ -1,22 +1,19 @@
 package gregtech.api.capability.impl;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.Bootstrap;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeOutputCodecTest {
 
@@ -27,8 +24,8 @@ class RecipeOutputCodecTest {
 
     @Test
     void itemsAreSavedAsOneItemWithTheirFullCount() {
-        NBTTagList list = RecipeOutputCodec.writeItems(Arrays.asList(new ItemStack(Items.APPLE, 100), ItemStack.EMPTY,
-                new ItemStack(Items.STICK, 3)));
+        NBTTagList list = RecipeOutputCodec.writeItems(
+                Arrays.asList(new ItemStack(Items.APPLE, 100), ItemStack.EMPTY, new ItemStack(Items.STICK, 3)));
         assertEquals(2, list.tagCount(), "Empty outputs are not saved");
         NBTTagCompound apple = list.getCompoundTagAt(0);
         assertEquals("minecraft:apple", apple.getString("id"));
@@ -55,7 +52,7 @@ class RecipeOutputCodecTest {
     @Test
     void itemsWithACountThatIsNotAPositiveIntegerAreSkipped() {
         NBTTagList list = new NBTTagList();
-        for (int count : new int[] { 0, -4 }) {
+        for (int count : new int[] {0, -4}) {
             NBTTagCompound tag = new ItemStack(Items.APPLE).writeToNBT(new NBTTagCompound());
             tag.setInteger("RecipeOutputCount", count);
             list.appendTag(tag);
@@ -68,8 +65,8 @@ class RecipeOutputCodecTest {
 
     @Test
     void fluidsRoundTripAndUnregisteredOnesAreDropped() {
-        NBTTagList list = RecipeOutputCodec.writeFluids(Collections.singletonList(
-                new FluidStack(FluidRegistry.WATER, 2500)));
+        NBTTagList list =
+                RecipeOutputCodec.writeFluids(Collections.singletonList(new FluidStack(FluidRegistry.WATER, 2500)));
         NBTTagCompound missing = new NBTTagCompound();
         missing.setString("FluidName", "recipe_output_codec_missing");
         missing.setInteger("Amount", 10);

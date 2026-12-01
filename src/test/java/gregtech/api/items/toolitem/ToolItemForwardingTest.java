@@ -1,8 +1,6 @@
 package gregtech.api.items.toolitem;
 
-import net.minecraft.item.Item;
-
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -23,8 +21,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import net.minecraft.item.Item;
+import org.junit.jupiter.api.Test;
 
 /**
  * {@link ItemGTTool}, {@link ItemGTAxe}, {@link ItemGTHoe} and {@link ItemGTSword} extend different vanilla items, so
@@ -37,8 +35,8 @@ public class ToolItemForwardingTest {
 
     private static final String FORWARD_PREFIX = "definition$";
 
-    private static final List<Class<? extends Item>> TOOLS = List.of(ItemGTTool.class, ItemGTAxe.class,
-            ItemGTHoe.class, ItemGTSword.class);
+    private static final List<Class<? extends Item>> TOOLS =
+            List.of(ItemGTTool.class, ItemGTAxe.class, ItemGTHoe.class, ItemGTSword.class);
 
     /** The overrides that differ from {@link ItemGTTool}'s on purpose, by class and method name, with the reason. */
     private static final Map<String, String> INTENDED = Map.of(
@@ -71,8 +69,9 @@ public class ToolItemForwardingTest {
                 if (INTENDED.containsKey(difference)) {
                     differences.add(difference);
                 } else {
-                    drift.add(String.format("%s.%s %s, but ItemGTTool's %s", tool.getSimpleName(), method,
-                            describe(actual), describe(expected)));
+                    drift.add(String.format(
+                            "%s.%s %s, but ItemGTTool's %s",
+                            tool.getSimpleName(), method, describe(actual), describe(expected)));
                 }
             }
         }
@@ -108,7 +107,8 @@ public class ToolItemForwardingTest {
 
     private static boolean overridesItem(Method method) {
         try {
-            int modifiers = Item.class.getDeclaredMethod(method.getName(), method.getParameterTypes())
+            int modifiers = Item.class
+                    .getDeclaredMethod(method.getName(), method.getParameterTypes())
                     .getModifiers();
             return !Modifier.isStatic(modifiers) && (Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers));
         } catch (NoSuchMethodException e) {
@@ -125,19 +125,22 @@ public class ToolItemForwardingTest {
         Map<String, String> calls = new HashMap<>();
         for (MethodModel method : ClassFile.of().parse(bytes).methods()) {
             Set<String> called = new TreeSet<>();
-            method.code().ifPresent(code -> code.forEach(element -> {
-                if (element instanceof InvokeInstruction invoke &&
-                        invoke.name().stringValue().startsWith(FORWARD_PREFIX)) {
-                    called.add(invoke.name().stringValue());
-                }
-            }));
+            method.code()
+                    .ifPresent(code -> code.forEach(element -> {
+                        if (element instanceof InvokeInstruction invoke
+                                && invoke.name().stringValue().startsWith(FORWARD_PREFIX)) {
+                            called.add(invoke.name().stringValue());
+                        }
+                    }));
             calls.put(method.methodName().stringValue() + method.methodType().stringValue(), String.join(", ", called));
         }
         return calls;
     }
 
     private static String signature(Method method) {
-        return method.getName() + Arrays.stream(method.getParameterTypes()).map(Class::getSimpleName)
-                .collect(Collectors.joining(", ", "(", ")"));
+        return method.getName()
+                + Arrays.stream(method.getParameterTypes())
+                        .map(Class::getSimpleName)
+                        .collect(Collectors.joining(", ", "(", ")"));
     }
 }

@@ -1,5 +1,8 @@
 package gregtech.common.metatileentities.primitive;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.GregtechTileCapabilities;
@@ -18,7 +21,12 @@ import gregtech.client.utils.TooltipHelper;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.items.behaviors.LighterBehaviour;
 import gregtech.common.metatileentities.MetaTileEntities;
-
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.init.Blocks;
@@ -38,19 +46,8 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
-import java.util.Set;
 
 public class MetaTileEntityCharcoalPileIgniter extends MultiblockControllerBase implements IWorkable {
 
@@ -89,8 +86,8 @@ public class MetaTileEntityCharcoalPileIgniter extends MultiblockControllerBase 
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        Textures.CHARCOAL_PILE_OVERLAY.renderOrientedState(renderState, translation, pipeline, getFrontFacing(),
-                isActive, true);
+        Textures.CHARCOAL_PILE_OVERLAY.renderOrientedState(
+                renderState, translation, pipeline, getFrontFacing(), isActive, true);
     }
 
     @Override
@@ -132,11 +129,11 @@ public class MetaTileEntityCharcoalPileIgniter extends MultiblockControllerBase 
             rDist = tmp;
         }
 
-        StringBuilder wallBuilder = new StringBuilder();       // " XXX "
-        StringBuilder floorBuilder = new StringBuilder();      // " BBB "
-        StringBuilder cornerBuilder = new StringBuilder();     // " "
-        StringBuilder ctrlBuilder = new StringBuilder();       // " XSX "
-        StringBuilder woodBuilder = new StringBuilder();       // "XCCCX"
+        StringBuilder wallBuilder = new StringBuilder(); // " XXX "
+        StringBuilder floorBuilder = new StringBuilder(); // " BBB "
+        StringBuilder cornerBuilder = new StringBuilder(); // " "
+        StringBuilder ctrlBuilder = new StringBuilder(); // " XSX "
+        StringBuilder woodBuilder = new StringBuilder(); // "XCCCX"
 
         // everything to the left of the controller
         wallBuilder.append(" ");
@@ -199,9 +196,11 @@ public class MetaTileEntityCharcoalPileIgniter extends MultiblockControllerBase 
 
         return FactoryBlockPattern.start()
                 .aisle(wall)
-                .aisle(slice).setRepeatable(0, 4)
+                .aisle(slice)
+                .setRepeatable(0, 4)
                 .aisle(center)
-                .aisle(slice).setRepeatable(0, 4)
+                .aisle(slice)
+                .setRepeatable(0, 4)
                 .aisle(wall)
                 .where('S', selfPredicate())
                 .where('B', blocks(Blocks.BRICK_BLOCK))
@@ -214,8 +213,10 @@ public class MetaTileEntityCharcoalPileIgniter extends MultiblockControllerBase 
     @NotNull
     private TraceabilityPredicate logPredicate() {
         return new TraceabilityPredicate(blockWorldState -> {
-            if (blockWorldState.getBlockState().getBlock().isWood(blockWorldState.getWorld(),
-                    blockWorldState.getPos())) {
+            if (blockWorldState
+                    .getBlockState()
+                    .getBlock()
+                    .isWood(blockWorldState.getWorld(), blockWorldState.getPos())) {
                 // store the position of every log, so we can easily turn them into charcoal
                 logPositions.add(blockWorldState.getPos());
                 return true;
@@ -266,8 +267,8 @@ public class MetaTileEntityCharcoalPileIgniter extends MultiblockControllerBase 
         return true;
     }
 
-    private static boolean isBlockWall(@NotNull World world, @NotNull BlockPos.MutableBlockPos pos,
-                                       @NotNull EnumFacing direction) {
+    private static boolean isBlockWall(
+            @NotNull World world, @NotNull BlockPos.MutableBlockPos pos, @NotNull EnumFacing direction) {
         return WALL_BLOCKS.contains(world.getBlockState(pos.move(direction)).getBlock());
     }
 
@@ -338,8 +339,8 @@ public class MetaTileEntityCharcoalPileIgniter extends MultiblockControllerBase 
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.charcoal_pile.tooltip.1"));
         tooltip.add(I18n.format("gregtech.machine.charcoal_pile.tooltip.2"));
@@ -490,8 +491,14 @@ public class MetaTileEntityCharcoalPileIgniter extends MultiblockControllerBase 
                     stack.damageItem(1, event.getEntityPlayer());
 
                     // flint and steel sound does not get played when handled like this
-                    event.getWorld().playSound(null, event.getPos(), SoundEvents.ITEM_FLINTANDSTEEL_USE,
-                            SoundCategory.PLAYERS, 1.0F, 1.0F);
+                    event.getWorld()
+                            .playSound(
+                                    null,
+                                    event.getPos(),
+                                    SoundEvents.ITEM_FLINTANDSTEEL_USE,
+                                    SoundCategory.PLAYERS,
+                                    1.0F,
+                                    1.0F);
 
                     shouldActivate = true;
                 } else if (stack.getItem() instanceof ItemFireball) {
@@ -499,8 +506,14 @@ public class MetaTileEntityCharcoalPileIgniter extends MultiblockControllerBase 
                     stack.shrink(1);
 
                     // fire charge sound does not get played when handled like this
-                    event.getWorld().playSound(null, event.getPos(), SoundEvents.ITEM_FIRECHARGE_USE,
-                            SoundCategory.PLAYERS, 1.0F, 1.0F);
+                    event.getWorld()
+                            .playSound(
+                                    null,
+                                    event.getPos(),
+                                    SoundEvents.ITEM_FIRECHARGE_USE,
+                                    SoundCategory.PLAYERS,
+                                    1.0F,
+                                    1.0F);
 
                     shouldActivate = true;
                 } else if (stack.getItem() instanceof MetaItem) {
@@ -508,11 +521,17 @@ public class MetaTileEntityCharcoalPileIgniter extends MultiblockControllerBase 
                     MetaItem<?>.MetaValueItem valueItem = ((MetaItem<?>) stack.getItem()).getItem(stack);
                     if (valueItem != null) {
                         for (IItemBehaviour behaviour : valueItem.getBehaviours()) {
-                            if (behaviour instanceof LighterBehaviour &&
-                                    ((LighterBehaviour) behaviour).consumeFuel(event.getEntityPlayer(), stack)) {
+                            if (behaviour instanceof LighterBehaviour
+                                    && ((LighterBehaviour) behaviour).consumeFuel(event.getEntityPlayer(), stack)) {
                                 // lighter sound does not get played when handled like this
-                                event.getWorld().playSound(null, event.getPos(), SoundEvents.ITEM_FLINTANDSTEEL_USE,
-                                        SoundCategory.PLAYERS, 1.0F, 1.0F);
+                                event.getWorld()
+                                        .playSound(
+                                                null,
+                                                event.getPos(),
+                                                SoundEvents.ITEM_FLINTANDSTEEL_USE,
+                                                SoundCategory.PLAYERS,
+                                                1.0F,
+                                                1.0F);
 
                                 shouldActivate = true;
                                 break;

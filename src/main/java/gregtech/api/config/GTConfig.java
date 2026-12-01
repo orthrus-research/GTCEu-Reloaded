@@ -1,12 +1,11 @@
 package gregtech.api.config;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Where the API reads GTCEu's configuration.
@@ -37,13 +36,14 @@ public final class GTConfig {
     private static @NotNull GTConfigView load() {
         List<GTConfigView> views = new ArrayList<>();
         try {
-            ServiceLoader.load(GTConfigView.class, GTConfig.class.getClassLoader()).forEach(views::add);
+            ServiceLoader.load(GTConfigView.class, GTConfig.class.getClassLoader())
+                    .forEach(views::add);
         } catch (ServiceConfigurationError e) {
             throw new IllegalStateException("GTCEu's configuration view could not be loaded", e);
         }
         if (views.size() != 1) {
-            throw new IllegalStateException("Expected GTCEu's one configuration view (" +
-                    GTConfigView.class.getName() + "), found " + views.size() + ": " + views);
+            throw new IllegalStateException("Expected GTCEu's one configuration view (" + GTConfigView.class.getName()
+                    + "), found " + views.size() + ": " + views);
         }
         return views.get(0);
     }

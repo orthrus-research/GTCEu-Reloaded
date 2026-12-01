@@ -1,19 +1,17 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.capability.impl.PaintGroupSelectionTest.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.logic.RecipeFailureReason;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.api.capability.impl.PaintGroupSelectionTest.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeInputProviderTest {
 
@@ -67,8 +65,11 @@ class RecipeInputProviderTest {
         blue.key = red.key;
         PaintGroupTestPart redOutput = output(RED), blueOutput = output(BLUE);
         PaintGroupTestController controller = grouped(map, red, blue, redOutput, blueOutput);
-        assertEquals(1, controller.getRecipeInputViews().getRecipeInputViews().stream()
-                .filter(v -> v.hasPrivateInputs()).count());
+        assertEquals(
+                1,
+                controller.getRecipeInputViews().getRecipeInputViews().stream()
+                        .filter(v -> v.hasPrivateInputs())
+                        .count());
         controller.getRecipeMapWorkable().trySearchNewRecipe();
         assertEquals(RED, controller.getRecipeMapWorkable().getActiveOutputColor());
         assertEquals(1, red.starts);
@@ -90,7 +91,9 @@ class RecipeInputProviderTest {
         assertEquals(0, controller.getRecipeMapWorkable().getProgress());
         assertEquals(1, provider.privateItems.getStackInSlot(0).getCount());
         assertEquals(0, provider.starts);
-        assertNotEquals(RecipeFailureReason.NONE, controller.getRecipeMapWorkable().getRecipeFailure().getReason());
+        assertNotEquals(
+                RecipeFailureReason.NONE,
+                controller.getRecipeMapWorkable().getRecipeFailure().getReason());
     }
 
     @Test
@@ -116,7 +119,7 @@ class RecipeInputProviderTest {
 
     @Test
     void onlyTheSelectedProvidersRevisionMustRemainStableAcrossLegacyStartCallbacks() {
-        for (boolean selectedChanged : new boolean[] { false, true }) {
+        for (boolean selectedChanged : new boolean[] {false, true}) {
             RecipeMap<SimpleRecipeBuilder> map = map();
             compile(map.recipeBuilder().inputs(new ItemStack(Items.WHEAT)));
             PaintGroupTestProvider first = new PaintGroupTestProvider(RED), second = new PaintGroupTestProvider(BLUE);
@@ -129,11 +132,15 @@ class RecipeInputProviderTest {
             MultiblockRecipeLogic logic = controller.getRecipeMapWorkable();
             logic.trySearchNewRecipe();
             assertEquals(selectedChanged ? 0 : 1, logic.getProgress());
-            assertEquals(selectedChanged ? 1 : 0, first.privateItems.getStackInSlot(0).getCount());
+            assertEquals(
+                    selectedChanged ? 1 : 0,
+                    first.privateItems.getStackInSlot(0).getCount());
             assertEquals(selectedChanged ? 0 : 1, first.starts);
             assertEquals(0, second.starts);
             if (selectedChanged) {
-                assertEquals(RecipeFailureReason.INPUT_CHANGED, logic.getRecipeFailure().getReason());
+                assertEquals(
+                        RecipeFailureReason.INPUT_CHANGED,
+                        logic.getRecipeFailure().getReason());
                 logic.trySearchNewRecipe();
                 assertEquals(1, logic.getProgress());
                 assertEquals(1, first.starts);
@@ -177,7 +184,8 @@ class RecipeInputProviderTest {
         controller.getNotifiedItemInputList().clear();
         controller.getNotifiedFluidInputList().clear();
         for (controller.tick = 1; controller.tick <= 40; controller.tick++)
-            assertFalse(logic.shouldSearchForRecipes(),
+            assertFalse(
+                    logic.shouldSearchForRecipes(),
                     "Unchanged providers must not repeatedly invalidate failed input searches");
         provider.privateItems.setStackInSlot(0, new ItemStack(Items.WHEAT));
         provider.revision++;

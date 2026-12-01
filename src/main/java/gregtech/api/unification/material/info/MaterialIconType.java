@@ -1,19 +1,16 @@
 package gregtech.api.unification.material.info;
 
-import gregtech.api.util.GTUtility;
-import gregtech.api.util.ResourceHelper;
-
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.FMLCommonHandler;
-
 import com.google.common.base.CaseFormat;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Table;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.util.GTUtility;
+import gregtech.api.util.ResourceHelper;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import org.jetbrains.annotations.NotNull;
 
 public class MaterialIconType {
 
@@ -101,12 +98,12 @@ public class MaterialIconType {
     public static final MaterialIconType crop = new MaterialIconType("crop");
     public static final MaterialIconType essence = new MaterialIconType("essence");
 
-    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> ITEM_MODEL_CACHE = HashBasedTable
-            .create();
-    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> BLOCK_TEXTURE_CACHE = HashBasedTable
-            .create();
-    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> BLOCK_MODEL_CACHE = HashBasedTable
-            .create();
+    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> ITEM_MODEL_CACHE =
+            HashBasedTable.create();
+    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> BLOCK_TEXTURE_CACHE =
+            HashBasedTable.create();
+    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> BLOCK_MODEL_CACHE =
+            HashBasedTable.create();
 
     private static final String BLOCK_TEXTURE_PATH_FULL = "textures/blocks/material_sets/%s/%s.png";
     private static final String BLOCK_TEXTURE_PATH = "blocks/material_sets/%s/%s";
@@ -122,8 +119,8 @@ public class MaterialIconType {
 
     public MaterialIconType(String name) {
         this.name = CaseFormat.LOWER_CAMEL.to(CaseFormat.LOWER_UNDERSCORE, name);
-        Preconditions.checkArgument(!ICON_TYPES.containsKey(this.name),
-                "MaterialIconType " + this.name + " already registered!");
+        Preconditions.checkArgument(
+                !ICON_TYPES.containsKey(this.name), "MaterialIconType " + this.name + " already registered!");
         this.id = idCounter++;
         ICON_TYPES.put(this.name, this);
     }
@@ -153,9 +150,11 @@ public class MaterialIconType {
      * @return the location of the asset
      */
     @NotNull
-    public ResourceLocation recurseIconsetPath(@NotNull MaterialIconSet iconSet,
-                                               @NotNull Table<MaterialIconType, MaterialIconSet, ResourceLocation> cache,
-                                               @NotNull String fullPath, @NotNull String path) {
+    public ResourceLocation recurseIconsetPath(
+            @NotNull MaterialIconSet iconSet,
+            @NotNull Table<MaterialIconType, MaterialIconSet, ResourceLocation> cache,
+            @NotNull String fullPath,
+            @NotNull String path) {
         if (cache.contains(this, iconSet)) {
             return cache.get(this, iconSet);
         }

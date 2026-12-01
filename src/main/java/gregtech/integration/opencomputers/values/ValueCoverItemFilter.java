@@ -4,12 +4,10 @@ import gregtech.api.cover.Cover;
 import gregtech.common.covers.CoverItemFilter;
 import gregtech.common.covers.ItemFilterMode;
 import gregtech.integration.opencomputers.InputValidator;
-
-import net.minecraft.util.EnumFacing;
-
 import li.cil.oc.api.machine.Arguments;
 import li.cil.oc.api.machine.Callback;
 import li.cil.oc.api.machine.Context;
+import net.minecraft.util.EnumFacing;
 
 public class ValueCoverItemFilter extends ValueCoverBehavior {
 
@@ -42,6 +40,6 @@ public class ValueCoverItemFilter extends ValueCoverBehavior {
             return NULL_COVER;
         }
 
-        return new Object[] { cover.getFilterMode().ordinal() };
+        return new Object[] {cover.getFilterMode().ordinal()};
     }
 }

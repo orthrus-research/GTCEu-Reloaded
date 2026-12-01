@@ -1,17 +1,14 @@
 package gregtech.api.recipes.conditions;
 
 import gregtech.api.recipes.IdentifierPatterns;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.biome.Biome;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.biome.Biome;
+import org.jetbrains.annotations.Nullable;
 
 /** Common-side factories and extension registry. Register addon adapters before recipes or saved work are read. */
 public final class RecipeConditions {
@@ -19,60 +16,89 @@ public final class RecipeConditions {
     private static final Map<ResourceLocation, RecipeConditionType<?>> TYPES = new ConcurrentHashMap<>();
 
     public static final RecipeConditionType<ResourceLocation> BIOME = register(new RecipeConditionType<>(
-            new ResourceLocation("gregtech", "biome"), true, tag -> registryName(readString(tag, "Biome")),
-            value -> stringTag("Biome", value.toString()), (value, context) -> {
+            new ResourceLocation("gregtech", "biome"),
+            true,
+            tag -> registryName(readString(tag, "Biome")),
+            value -> stringTag("Biome", value.toString()),
+            (value, context) -> {
                 if (!Biome.REGISTRY.containsKey(value)) return ConditionState.UNAVAILABLE;
                 ResourceLocation actual = context.biome();
                 return actual == null ? ConditionState.UNAVAILABLE : result(value.equals(actual));
-            }, value -> new ConditionDescription("gregtech.recipe.condition.biome", value.toString())));
+            },
+            value -> new ConditionDescription("gregtech.recipe.condition.biome", value.toString())));
 
     public static final RecipeConditionType<ConditionRange> HEIGHT = register(new RecipeConditionType<>(
-            new ResourceLocation("gregtech", "height"), false, tag -> {
+            new ResourceLocation("gregtech", "height"),
+            false,
+            tag -> {
                 ConditionRange range = readRange(tag);
                 if (range.minimum() > range.maximum())
                     throw new IllegalArgumentException("Height minimum exceeds maximum");
                 return range;
-            }, RecipeConditions::writeRange, (range, context) -> result(context.position().getY() >= range.minimum() &&
-                    context.position().getY() <= range.maximum()),
-            range -> new ConditionDescription("gregtech.recipe.condition.height",
-                    Integer.toString(range.minimum()), Integer.toString(range.maximum()))));
+            },
+            RecipeConditions::writeRange,
+            (range, context) -> result(context.position().getY() >= range.minimum()
+                    && context.position().getY() <= range.maximum()),
+            range -> new ConditionDescription(
+                    "gregtech.recipe.condition.height",
+                    Integer.toString(range.minimum()),
+                    Integer.toString(range.maximum()))));
 
     public static final RecipeConditionType<Boolean> DAYTIME = register(new RecipeConditionType<>(
-            new ResourceLocation("gregtech", "daytime"), false, tag -> {
+            new ResourceLocation("gregtech", "daytime"),
+            false,
+            tag -> {
                 ConditionPayloads.requireKeys(tag, "Day");
                 ConditionPayloads.requireTag(tag, "Day", 1);
                 if (tag.getByte("Day") != 0 && tag.getByte("Day") != 1)
                     throw new IllegalArgumentException("Invalid daytime value");
                 return tag.getBoolean("Day");
-            }, value -> {
+            },
+            value -> {
                 NBTTagCompound tag = new NBTTagCompound();
                 tag.setBoolean("Day", value);
                 return tag;
-            }, (value, context) -> result(context.isDaytime() == value),
+            },
+            (value, context) -> result(context.isDaytime() == value),
             value -> new ConditionDescription(
                     value ? "gregtech.recipe.condition.daytime" : "gregtech.recipe.condition.nighttime")));
 
     public static final RecipeConditionType<ConditionRange> TIME = register(new RecipeConditionType<>(
-            new ResourceLocation("gregtech", "time"), false, tag -> {
+            new ResourceLocation("gregtech", "time"),
+            false,
+            tag -> {
                 ConditionRange range = readRange(tag);
-                if (range.minimum() < 0 || range.minimum() >= 24000 || range.maximum() < 0 ||
-                        range.maximum() >= 24000 || range.minimum() == range.maximum()) {
+                if (range.minimum() < 0
+                        || range.minimum() >= 24000
+                        || range.maximum() < 0
+                        || range.maximum() >= 24000
+                        || range.minimum() == range.maximum()) {
                     throw new IllegalArgumentException("Time window endpoints must differ and be in 0..23999");
                 }
                 return range;
-            }, RecipeConditions::writeRange, (range, context) -> {
+            },
+            RecipeConditions::writeRange,
+            (range, context) -> {
                 long tick = Math.floorMod(context.worldTime(), 24000L);
-                return result(range.minimum() < range.maximum() ? tick >= range.minimum() && tick < range.maximum() :
-                        tick >= range.minimum() || tick < range.maximum());
-            }, range -> new ConditionDescription("gregtech.recipe.condition.time",
-                    Integer.toString(range.minimum()), Integer.toString(range.maximum()))));
+                return result(
+                        range.minimum() < range.maximum()
+                                ? tick >= range.minimum() && tick < range.maximum()
+                                : tick >= range.minimum() || tick < range.maximum());
+            },
+            range -> new ConditionDescription(
+                    "gregtech.recipe.condition.time",
+                    Integer.toString(range.minimum()),
+                    Integer.toString(range.maximum()))));
 
     public static final RecipeConditionType<Float> RAIN = weather("rain", false);
     public static final RecipeConditionType<Float> THUNDER = weather("thunder", true);
 
     public static final RecipeConditionType<AdjacentBlockRequirement> ADJACENT = register(new RecipeConditionType<>(
-            new ResourceLocation("gregtech", "adjacent_blocks"), false, AdjacentBlockRequirement::deserialize,
-            AdjacentBlockRequirement::serialize, AdjacentBlockRequirement::test,
+            new ResourceLocation("gregtech", "adjacent_blocks"),
+            false,
+            AdjacentBlockRequirement::deserialize,
+            AdjacentBlockRequirement::serialize,
+            AdjacentBlockRequirement::test,
             AdjacentBlockRequirement::description));
 
     private RecipeConditions() {}
@@ -131,8 +157,11 @@ public final class RecipeConditions {
             for (String entry : group) {
                 if (entry == null || entry.length() > 132) throw new IllegalArgumentException("Invalid block identity");
                 int split = entry.indexOf('@');
-                alternatives.add(split < 0 ? new BlockRequirement(entry) :
-                        new BlockRequirement(entry.substring(0, split), Integer.parseInt(entry.substring(split + 1))));
+                alternatives.add(
+                        split < 0
+                                ? new BlockRequirement(entry)
+                                : new BlockRequirement(
+                                        entry.substring(0, split), Integer.parseInt(entry.substring(split + 1))));
             }
             required.add(alternatives);
         }
@@ -147,22 +176,27 @@ public final class RecipeConditions {
     }
 
     private static RecipeConditionType<Float> weather(String name, boolean thunder) {
-        return register(new RecipeConditionType<>(new ResourceLocation("gregtech", name), false, tag -> {
-            ConditionPayloads.requireKeys(tag, "Strength");
-            ConditionPayloads.requireTag(tag, "Strength", 5);
-            float strength = tag.getFloat("Strength");
-            if (!Float.isFinite(strength) || strength < 0 || strength > 1) {
-                throw new IllegalArgumentException("Weather strength must be finite and in 0..1");
-            }
-            return strength;
-        }, value -> {
-            NBTTagCompound tag = new NBTTagCompound();
-            tag.setFloat("Strength", value);
-            return tag;
-        }, (strength, context) -> {
-            float actual = thunder ? context.thunderStrength() : context.rainStrength();
-            return !Float.isFinite(actual) ? ConditionState.UNAVAILABLE : result(actual >= strength);
-        },
+        return register(new RecipeConditionType<>(
+                new ResourceLocation("gregtech", name),
+                false,
+                tag -> {
+                    ConditionPayloads.requireKeys(tag, "Strength");
+                    ConditionPayloads.requireTag(tag, "Strength", 5);
+                    float strength = tag.getFloat("Strength");
+                    if (!Float.isFinite(strength) || strength < 0 || strength > 1) {
+                        throw new IllegalArgumentException("Weather strength must be finite and in 0..1");
+                    }
+                    return strength;
+                },
+                value -> {
+                    NBTTagCompound tag = new NBTTagCompound();
+                    tag.setFloat("Strength", value);
+                    return tag;
+                },
+                (strength, context) -> {
+                    float actual = thunder ? context.thunderStrength() : context.rainStrength();
+                    return !Float.isFinite(actual) ? ConditionState.UNAVAILABLE : result(actual >= strength);
+                },
                 strength -> new ConditionDescription("gregtech.recipe.condition." + name, Float.toString(strength))));
     }
 

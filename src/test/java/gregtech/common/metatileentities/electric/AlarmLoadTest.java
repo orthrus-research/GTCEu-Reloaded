@@ -1,14 +1,12 @@
 package gregtech.common.metatileentities.electric;
 
-import gregtech.BootstrapExtension;
-
-import net.minecraft.nbt.NBTTagCompound;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
 import static gregtech.api.util.GTUtility.gregtechId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import gregtech.BootstrapExtension;
+import net.minecraft.nbt.NBTTagCompound;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 @ExtendWith(BootstrapExtension.class)
 class AlarmLoadTest {

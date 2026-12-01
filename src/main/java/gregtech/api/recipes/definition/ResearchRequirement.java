@@ -17,8 +17,7 @@ public sealed interface ResearchRequirement {
         }
     }
 
-    record Scanner(String id, ItemValue dataItem, ItemValue researchItem, boolean ignoreNbt,
-                   int duration, long eut)
+    record Scanner(String id, ItemValue dataItem, ItemValue researchItem, boolean ignoreNbt, int duration, long eut)
             implements ResearchRequirement {
 
         public Scanner {
@@ -28,8 +27,14 @@ public sealed interface ResearchRequirement {
         }
     }
 
-    record Station(String id, ItemValue dataItem, ItemValue researchItem, boolean ignoreNbt,
-                   int computationPerTick, int totalComputation, long eut)
+    record Station(
+            String id,
+            ItemValue dataItem,
+            ItemValue researchItem,
+            boolean ignoreNbt,
+            int computationPerTick,
+            int totalComputation,
+            long eut)
             implements ResearchRequirement {
 
         public Station {

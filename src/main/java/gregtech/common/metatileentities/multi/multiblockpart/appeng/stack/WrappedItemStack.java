@@ -1,10 +1,5 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.stack;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraftforge.fml.common.network.ByteBufUtils;
-
 import appeng.api.config.FuzzyMode;
 import appeng.api.storage.IStorageChannel;
 import appeng.api.storage.channels.IItemStorageChannel;
@@ -12,6 +7,10 @@ import appeng.api.storage.data.IAEItemStack;
 import appeng.core.Api;
 import appeng.util.item.AEItemStack;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fml.common.network.ByteBufUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -236,7 +235,10 @@ public class WrappedItemStack implements IAEItemStack {
         int result = 1;
         result = 31 * result + this.delegate.getItem().hashCode();
         result = 31 * result + this.delegate.getItemDamage();
-        result = 31 * result + (this.delegate.getTagCompound() == null ? 0 : this.delegate.getTagCompound().hashCode());
+        result = 31 * result
+                + (this.delegate.getTagCompound() == null
+                        ? 0
+                        : this.delegate.getTagCompound().hashCode());
         return result;
     }
 

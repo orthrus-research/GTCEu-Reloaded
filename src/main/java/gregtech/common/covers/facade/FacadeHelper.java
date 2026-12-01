@@ -1,7 +1,7 @@
 package gregtech.common.covers.facade;
 
+import com.google.common.collect.ImmutableList;
 import gregtech.api.util.GTUtility;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -9,8 +9,6 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumBlockRenderType;
-
-import com.google.common.collect.ImmutableList;
 
 public class FacadeHelper {
 
@@ -36,11 +34,11 @@ public class FacadeHelper {
     public static boolean isValidFacade(ItemStack itemStack) {
         IBlockState rawBlockState = lookupBlockForItemUnsafe(itemStack);
         // noinspection deprecation
-        return rawBlockState != null &&
-                !rawBlockState.getBlock().hasTileEntity(rawBlockState) &&
-                !rawBlockState.getBlock().hasTileEntity() &&
-                rawBlockState.getRenderType() == EnumBlockRenderType.MODEL &&
-                rawBlockState.isFullCube();
+        return rawBlockState != null
+                && !rawBlockState.getBlock().hasTileEntity(rawBlockState)
+                && !rawBlockState.getBlock().hasTileEntity()
+                && rawBlockState.getRenderType() == EnumBlockRenderType.MODEL
+                && rawBlockState.isFullCube();
     }
 
     public static IBlockState lookupBlockForItem(ItemStack itemStack) {

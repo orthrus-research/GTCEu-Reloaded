@@ -1,5 +1,17 @@
 package gregtech.api.pipenet;
 
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Objects;
+import java.util.Set;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.EnumFacing;
@@ -10,26 +22,12 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants.NBT;
 import net.minecraftforge.common.util.INBTSerializable;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-
-import java.util.ArrayDeque;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.Objects;
-import java.util.Set;
-
 public abstract class PipeNet<NodeDataType> implements INBTSerializable<NBTTagCompound> {
 
     protected final WorldPipeNet<NodeDataType, PipeNet<NodeDataType>> worldData;
     private final Map<BlockPos, Node<NodeDataType>> nodeByBlockPos = new HashMap<>();
-    private final Map<BlockPos, Node<NodeDataType>> unmodifiableNodeByBlockPos = Collections
-            .unmodifiableMap(nodeByBlockPos);
+    private final Map<BlockPos, Node<NodeDataType>> unmodifiableNodeByBlockPos =
+            Collections.unmodifiableMap(nodeByBlockPos);
     private final Object2IntOpenHashMap<ChunkPos> ownedChunks = new Object2IntOpenHashMap<>(1); // Credit: @unitazer.
     private long lastUpdate;
     boolean isValid = false;
@@ -151,8 +149,7 @@ public abstract class PipeNet<NodeDataType> implements INBTSerializable<NBTTagCo
             return;
         }
         Node<NodeDataType> selfNode = getNodeAt(nodePos);
-        if (selfNode.isBlocked(facing) == isBlocked)
-            return;
+        if (selfNode.isBlocked(facing) == isBlocked) return;
 
         setBlocked(selfNode, facing, isBlocked);
         worldData.markDirty();
@@ -197,8 +194,8 @@ public abstract class PipeNet<NodeDataType> implements INBTSerializable<NBTTagCo
         } else if (!isBlocked) {
             Node<NodeDataType> neighbourNode = pipeNetAtOffset.getNodeAt(offsetPos);
             // check connection availability from both networks
-            if (canNodesConnect(selfNode, facing, neighbourNode, pipeNetAtOffset) &&
-                    pipeNetAtOffset.canNodesConnect(neighbourNode, facing.getOpposite(), selfNode, this)) {
+            if (canNodesConnect(selfNode, facing, neighbourNode, pipeNetAtOffset)
+                    && pipeNetAtOffset.canNodesConnect(neighbourNode, facing.getOpposite(), selfNode, this)) {
                 // so, side is unblocked now, and nodes can connect, merge two networks
                 // our network consumes other one
                 uniteNetworks(pipeNetAtOffset);
@@ -219,10 +216,9 @@ public abstract class PipeNet<NodeDataType> implements INBTSerializable<NBTTagCo
             BlockPos offsetPos = nodePos.offset(facing);
             PipeNet<NodeDataType> otherPipeNet = worldData.getNetFromPos(offsetPos);
             Node<NodeDataType> secondNode = otherPipeNet == null ? null : otherPipeNet.getNodeAt(offsetPos);
-            if (secondNode == null)
-                continue; // there is noting here
-            if (!areNodeBlockedConnectionsCompatible(selfNode, facing, secondNode) ||
-                    !areNodesCustomContactable(selfNode.data, secondNode.data, otherPipeNet))
+            if (secondNode == null) continue; // there is noting here
+            if (!areNodeBlockedConnectionsCompatible(selfNode, facing, secondNode)
+                    || !areNodesCustomContactable(selfNode.data, secondNode.data, otherPipeNet))
                 continue; // if connections aren't compatible, skip them
             if (areMarksCompatible(oldMark, secondNode.mark) == areMarksCompatible(newMark, secondNode.mark))
                 continue; // if compatibility didn't change, skip it
@@ -283,8 +279,8 @@ public abstract class PipeNet<NodeDataType> implements INBTSerializable<NBTTagCo
         transferNodeData(allNodes, unitedPipeNet);
     }
 
-    private boolean areNodeBlockedConnectionsCompatible(Node<NodeDataType> first, EnumFacing firstFacing,
-                                                        Node<NodeDataType> second) {
+    private boolean areNodeBlockedConnectionsCompatible(
+            Node<NodeDataType> first, EnumFacing firstFacing, Node<NodeDataType> second) {
         return !first.isBlocked(firstFacing) && !second.isBlocked(firstFacing.getOpposite());
     }
 
@@ -297,11 +293,14 @@ public abstract class PipeNet<NodeDataType> implements INBTSerializable<NBTTagCo
      * Note that this logic should equal with block connection logic
      * for proper work of network
      */
-    protected final boolean canNodesConnect(Node<NodeDataType> first, EnumFacing firstFacing, Node<NodeDataType> second,
-                                            PipeNet<NodeDataType> secondPipeNet) {
-        return areNodeBlockedConnectionsCompatible(first, firstFacing, second) &&
-                areMarksCompatible(first.mark, second.mark) &&
-                areNodesCustomContactable(first.data, second.data, secondPipeNet);
+    protected final boolean canNodesConnect(
+            Node<NodeDataType> first,
+            EnumFacing firstFacing,
+            Node<NodeDataType> second,
+            PipeNet<NodeDataType> secondPipeNet) {
+        return areNodeBlockedConnectionsCompatible(first, firstFacing, second)
+                && areMarksCompatible(first.mark, second.mark)
+                && areNodesCustomContactable(first.data, second.data, secondPipeNet);
     }
 
     // we need to search only this network
@@ -318,8 +317,9 @@ public abstract class PipeNet<NodeDataType> implements INBTSerializable<NBTTagCo
                 Node<NodeDataType> secondNode = getNodeAt(currentPos);
                 // if there is node, and it can connect with previous node, add it to list, and set previous node as
                 // current
-                if (secondNode != null && canNodesConnect(firstNode, facing, secondNode, this) &&
-                        !observedSet.containsKey(currentPos)) {
+                if (secondNode != null
+                        && canNodesConnect(firstNode, facing, secondNode, this)
+                        && !observedSet.containsKey(currentPos)) {
                     observedSet.put(currentPos.toImmutable(), getNodeAt(currentPos));
                     firstNode = secondNode;
                     moveStack.push(facing.getOpposite());
@@ -339,8 +339,7 @@ public abstract class PipeNet<NodeDataType> implements INBTSerializable<NBTTagCo
         int amountOfConnectedSides = 0;
         for (EnumFacing facing : EnumFacing.values()) {
             BlockPos offsetPos = nodePos.offset(facing);
-            if (containsNode(offsetPos))
-                amountOfConnectedSides++;
+            if (containsNode(offsetPos)) amountOfConnectedSides++;
         }
         // if we are connected only on one side or not connected at all, we don't need to find connected blocks
         // because they are only on on side or doesn't exist at all
@@ -376,8 +375,8 @@ public abstract class PipeNet<NodeDataType> implements INBTSerializable<NBTTagCo
         worldData.markDirty();
     }
 
-    protected boolean areNodesCustomContactable(NodeDataType first, NodeDataType second,
-                                                PipeNet<NodeDataType> secondNodePipeNet) {
+    protected boolean areNodesCustomContactable(
+            NodeDataType first, NodeDataType second, PipeNet<NodeDataType> secondNodePipeNet) {
         return true;
     }
 
@@ -392,8 +391,8 @@ public abstract class PipeNet<NodeDataType> implements INBTSerializable<NBTTagCo
      * from parent network and add it to it's own tank, keeping network contents when old network is split
      * Note that it should be called when parent net doesn't have transferredNodes in allNodes already
      */
-    protected void transferNodeData(Map<BlockPos, Node<NodeDataType>> transferredNodes,
-                                    PipeNet<NodeDataType> parentNet) {
+    protected void transferNodeData(
+            Map<BlockPos, Node<NodeDataType>> transferredNodes, PipeNet<NodeDataType> parentNet) {
         transferredNodes.forEach(this::addNodeSilently);
         onNodeConnectionsUpdate();
         worldData.markDirty();

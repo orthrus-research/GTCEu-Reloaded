@@ -1,11 +1,10 @@
 package gregtech.api.unification.material;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import gregtech.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class MaterialColorAverageTest {
 

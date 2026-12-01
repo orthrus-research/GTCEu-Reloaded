@@ -1,29 +1,6 @@
 package gregtech.common.items.behaviors;
 
-import gregtech.api.GTValues;
-import gregtech.api.GregTechAPI;
-import gregtech.api.items.gui.ItemUIFactory;
-import gregtech.api.items.metaitem.stats.IItemBehaviour;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.mui.factory.MetaItemGuiFactory;
-import gregtech.common.items.MetaItems;
-import gregtech.common.metatileentities.MetaTileEntityClipboard;
-
-import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.RayTraceResult;
-import net.minecraft.world.World;
-import net.minecraftforge.common.util.Constants;
+import static gregtech.common.metatileentities.MetaTileEntities.CLIPBOARD_TILE;
 
 import codechicken.lib.raytracer.RayTracer;
 import com.cleanroommc.modularui.api.drawable.IKey;
@@ -38,11 +15,31 @@ import com.cleanroommc.modularui.value.sync.StringSyncValue;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.CycleButtonWidget;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.GTValues;
+import gregtech.api.GregTechAPI;
+import gregtech.api.items.gui.ItemUIFactory;
+import gregtech.api.items.metaitem.stats.IItemBehaviour;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.mui.factory.MetaItemGuiFactory;
+import gregtech.common.items.MetaItems;
+import gregtech.common.metatileentities.MetaTileEntityClipboard;
 import java.util.function.Supplier;
-
-import static gregtech.common.metatileentities.MetaTileEntities.CLIPBOARD_TILE;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.Constants;
+import org.jetbrains.annotations.Nullable;
 
 public class ClipboardBehavior implements IItemBehaviour, ItemUIFactory {
 
@@ -67,8 +64,8 @@ public class ClipboardBehavior implements IItemBehaviour, ItemUIFactory {
      * @param clipboard the clipboard being edited
      * @param onEdit    run on the server after each change
      */
-    public static ModularPanel createPanel(Supplier<ItemStack> clipboard, Runnable onEdit,
-                                           PanelSyncManager syncManager) {
+    public static ModularPanel createPanel(
+            Supplier<ItemStack> clipboard, Runnable onEdit, PanelSyncManager syncManager) {
         initNBT(clipboard.get());
         IntSyncValue page = new IntSyncValue(() -> getPageNum(clipboard.get()), value -> {
             setPage(clipboard.get(), value);
@@ -123,8 +120,7 @@ public class ClipboardBehavior implements IItemBehaviour, ItemUIFactory {
                             .hoverBackground(GTGuiTextures.CLIPBOARD_TEXT_BOX));
         }
 
-        return panel
-                .child(pageButton(page, -1).pos(38, 231).background(GTGuiTextures.BUTTON_LEFT))
+        return panel.child(pageButton(page, -1).pos(38, 231).background(GTGuiTextures.BUTTON_LEFT))
                 .child(pageButton(page, 1).pos(132, 231).background(GTGuiTextures.BUTTON_RIGHT))
                 .child(IKey.dynamic(() -> (page.getIntValue() + 1) + " / " + MAX_PAGES)
                         .color(TEXT_COLOR)
@@ -136,13 +132,10 @@ public class ClipboardBehavior implements IItemBehaviour, ItemUIFactory {
     }
 
     private static ButtonWidget<?> pageButton(IntSyncValue page, int direction) {
-        return new ButtonWidget<>()
-                .size(16)
-                .disableHoverBackground()
-                .onMousePressed(mouseButton -> {
-                    page.setIntValue(page.getIntValue() + direction * (Interactable.hasShiftDown() ? 10 : 1));
-                    return true;
-                });
+        return new ButtonWidget<>().size(16).disableHoverBackground().onMousePressed(mouseButton -> {
+            page.setIntValue(page.getIntValue() + direction * (Interactable.hasShiftDown() ? 10 : 1));
+            return true;
+        });
     }
 
     /** @return the tag of the page the clipboard shows, or null if the stack is not a clipboard */
@@ -158,8 +151,7 @@ public class ClipboardBehavior implements IItemBehaviour, ItemUIFactory {
     }
 
     public static void initNBT(ItemStack stack) {
-        if (!MetaItems.CLIPBOARD.isItemEqual(stack))
-            return;
+        if (!MetaItems.CLIPBOARD.isItemEqual(stack)) return;
         NBTTagCompound tagCompound = stack.getTagCompound();
         if (tagCompound == null) {
             tagCompound = new NBTTagCompound();
@@ -273,8 +265,15 @@ public class ClipboardBehavior implements IItemBehaviour, ItemUIFactory {
     }
 
     @Override
-    public ActionResult<ItemStack> onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
-                                             EnumFacing facing, float hitX, float hitY, float hitZ) {
+    public ActionResult<ItemStack> onItemUse(
+            EntityPlayer player,
+            World world,
+            BlockPos pos,
+            EnumHand hand,
+            EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         if (!world.isRemote && facing.getAxis() != EnumFacing.Axis.Y) {
             ItemStack heldItem = player.getHeldItem(hand).copy();
             heldItem.setCount(1); // don't place multiple items at a time
@@ -286,15 +285,18 @@ public class ClipboardBehavior implements IItemBehaviour, ItemUIFactory {
                 BlockPos shiftedPos = pos.offset(facing);
                 Block shiftedBlock = world.getBlockState(shiftedPos).getBlock();
                 if (shiftedBlock.isAir(world.getBlockState(shiftedPos), world, shiftedPos)) {
-                    IBlockState state = GregTechAPI.mteManager.getRegistry(GTValues.MODID).getBlock().getDefaultState();
+                    IBlockState state = GregTechAPI.mteManager
+                            .getRegistry(GTValues.MODID)
+                            .getBlock()
+                            .getDefaultState();
                     world.setBlockState(shiftedPos, state);
                     // Get new TE
                     shiftedBlock.createTileEntity(world, state);
                     // And manipulate it to our liking
                     IGregTechTileEntity holder = (IGregTechTileEntity) world.getTileEntity(shiftedPos);
                     if (holder != null) {
-                        MetaTileEntityClipboard clipboard = (MetaTileEntityClipboard) holder
-                                .setMetaTileEntity(CLIPBOARD_TILE);
+                        MetaTileEntityClipboard clipboard =
+                                (MetaTileEntityClipboard) holder.setMetaTileEntity(CLIPBOARD_TILE);
                         if (clipboard != null) {
                             clipboard.initializeClipboard(heldItem);
                             clipboard.setFrontFacing(facing.getOpposite());

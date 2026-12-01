@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.BootstrapExtension;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IElectricItem;
@@ -8,14 +10,13 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.DummyWorld;
-
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -23,15 +24,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 @ExtendWith(BootstrapExtension.class)
 public class EnergyContainerHandlerTest {
 
     @ParameterizedTest
-    @ValueSource(longs = { 0, 64, 128 })
+    @ValueSource(longs = {0, 64, 128})
     public void equalValuesDoNotDirtyOrNotify(long stored) {
         RecordingMachine machine = new RecordingMachine();
         EnergyContainerHandler container = createContainer(machine);
@@ -122,7 +119,7 @@ public class EnergyContainerHandlerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(booleans = {false, true})
     public void zeroBatteryTransfersDoNotDirtyOrNotify(boolean full) {
         RecordingMachine machine = new RecordingMachine();
         EnergyContainerHandler container = createContainer(machine);
@@ -180,8 +177,8 @@ public class EnergyContainerHandlerTest {
         container.deserializeNBT(saved);
     }
 
-    private static void assertChange(RecordingMachine machine, EnergyContainerHandler container, int calls,
-                                     long stored) {
+    private static void assertChange(
+            RecordingMachine machine, EnergyContainerHandler container, int calls, long stored) {
         assertEquals(calls, machine.dirtyCalls);
         assertEquals(calls, machine.changeCalls);
         assertEquals(0, machine.initialCalls);
@@ -191,7 +188,7 @@ public class EnergyContainerHandlerTest {
     }
 
     private static class RecordingMachine extends MetaTileEntity
-                                          implements EnergyContainerHandler.IEnergyChangeListener {
+            implements EnergyContainerHandler.IEnergyChangeListener {
 
         private int dirtyCalls;
         private int changeCalls;

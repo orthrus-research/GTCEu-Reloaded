@@ -7,16 +7,14 @@ import gregtech.api.pattern.TraceabilityPredicate;
 import gregtech.api.util.BlockInfo;
 import gregtech.api.util.GTLog;
 import gregtech.client.utils.TrackedDummyWorld;
-
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Supplier;
 
 /** Owns only the tiles it creates. No ticking or controller formation callbacks run here. */
 final class PreviewWorld implements AutoCloseable {
@@ -41,8 +39,8 @@ final class PreviewWorld implements AutoCloseable {
                 // Track before applying, so partially installed tiles are disposed on failure too.
                 if (block.getTileEntity() != null) result.tiles.put(entry.getKey(), block.getTileEntity());
                 block.apply(result.world, entry.getKey());
-                if (block.getTileEntity() instanceof MetaTileEntityHolder holder &&
-                        holder.getMetaTileEntity() instanceof MultiblockControllerBase controller) {
+                if (block.getTileEntity() instanceof MetaTileEntityHolder holder
+                        && holder.getMetaTileEntity() instanceof MultiblockControllerBase controller) {
                     if (result.controller != null) throw new IllegalArgumentException("Multiple preview controllers");
                     result.controller = controller;
                 }
@@ -66,14 +64,19 @@ final class PreviewWorld implements AutoCloseable {
             return;
         }
         controller.structurePattern.clearCache();
-        valid = controller.structurePattern.checkPatternFastAt(world, controller.getPos(),
-                controller.getFrontFacing().getOpposite(), controller.getUpwardsFacing(), controller.allowsFlip()) !=
-                null;
+        valid = controller.structurePattern.checkPatternFastAt(
+                        world,
+                        controller.getPos(),
+                        controller.getFrontFacing().getOpposite(),
+                        controller.getUpwardsFacing(),
+                        controller.allowsFlip())
+                != null;
         if (valid) {
-            valid = snapshot.matchesRepetitions(controller.structurePattern.formedRepetitionCount) &&
-                    snapshot.blocks.entrySet().stream()
+            valid = snapshot.matchesRepetitions(controller.structurePattern.formedRepetitionCount)
+                    && snapshot.blocks.entrySet().stream()
                             .filter(entry -> entry.getValue().state.getBlock() != Blocks.AIR)
-                            .allMatch(entry -> controller.structurePattern.cache.containsKey(entry.getKey().toLong()));
+                            .allMatch(entry -> controller.structurePattern.cache.containsKey(
+                                    entry.getKey().toLong()));
         }
         if (valid) {
             controller.structurePattern.cache.forEach(

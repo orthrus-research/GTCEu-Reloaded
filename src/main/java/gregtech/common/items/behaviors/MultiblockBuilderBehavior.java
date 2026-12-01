@@ -6,7 +6,7 @@ import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.pattern.PatternError;
 import gregtech.api.util.GTUtility;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -21,16 +21,20 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public class MultiblockBuilderBehavior implements IItemBehaviour {
 
     @Override
-    public EnumActionResult onItemUseFirst(EntityPlayer player, World world, BlockPos pos, EnumFacing side, float hitX,
-                                           float hitY, float hitZ, EnumHand hand) {
+    public EnumActionResult onItemUseFirst(
+            EntityPlayer player,
+            World world,
+            BlockPos pos,
+            EnumFacing side,
+            float hitX,
+            float hitY,
+            float hitZ,
+            EnumHand hand) {
         // Initial checks
         TileEntity tileEntity = world.getTileEntity(pos);
         if (!(tileEntity instanceof IGregTechTileEntity)) return EnumActionResult.PASS;
@@ -69,7 +73,8 @@ public class MultiblockBuilderBehavior implements IItemBehaviour {
 
     @Override
     public void addPropertyOverride(@NotNull Item item) {
-        item.addPropertyOverride(GTUtility.gregtechId("auto_mode"),
+        item.addPropertyOverride(
+                GTUtility.gregtechId("auto_mode"),
                 (stack, world, entity) -> (entity != null && entity.isSneaking()) ? 1.0F : 0.0F);
     }
 

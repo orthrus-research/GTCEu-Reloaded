@@ -1,5 +1,8 @@
 package gregtech.api.metatileentity;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.BootstrapExtension;
 import gregtech.api.GregTechAPI;
 import gregtech.api.metatileentity.registry.MTERegistry;
@@ -9,17 +12,12 @@ import gregtech.api.recipes.ui.RecipeLayoutSlot;
 import gregtech.api.recipes.ui.RecipeMapLayout;
 import gregtech.api.recipes.ui.RecipeMapUI;
 import gregtech.api.util.world.DummyWorld;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Each registered simple machine and generator lays out its screen's slots, tanks, progress bar and image at the
@@ -38,7 +36,8 @@ class RecipeMachineLayoutTest {
                 lines.add("  " + line);
             }
             List<String> previous = kinds.putIfAbsent(kind(machine), lines);
-            assertTrue(previous == null || previous.equals(lines),
+            assertTrue(
+                    previous == null || previous.equals(lines),
                     machine.metaTileEntityId + " lays out its screen unlike others of its kind");
         }
 
@@ -68,7 +67,9 @@ class RecipeMachineLayoutTest {
             shown.sort(null);
             expected.sort(null);
             assertEquals(expected, shown, machine.metaTileEntityId.toString());
-            assertEquals(RecipeMapUI.HEIGHT + machine.getRecipeLayoutOffset(), layout.getHeight(),
+            assertEquals(
+                    RecipeMapUI.HEIGHT + machine.getRecipeLayoutOffset(),
+                    layout.getHeight(),
                     machine.metaTileEntityId.toString());
         }
     }
@@ -80,9 +81,10 @@ class RecipeMachineLayoutTest {
     private static String kind(WorkableTieredMetaTileEntity machine) {
         RecipeMap<?> map = machine.workable.getRecipeMap();
         boolean outputs = showsOutputs(machine);
-        return "machine " + map.getUnlocalizedName() + " items " + machine.importItems.getSlots() + '/' +
-                (outputs ? machine.exportItems.getSlots() : 0) + " fluids " + machine.importFluids.getTanks() + '/' +
-                (outputs ? machine.exportFluids.getTanks() : 0) + " offset " + machine.getRecipeLayoutOffset();
+        return "machine " + map.getUnlocalizedName() + " items " + machine.importItems.getSlots() + '/'
+                + (outputs ? machine.exportItems.getSlots() : 0)
+                + " fluids " + machine.importFluids.getTanks() + '/' + (outputs ? machine.exportFluids.getTanks() : 0)
+                + " offset " + machine.getRecipeLayoutOffset();
     }
 
     private static boolean showsOutputs(WorkableTieredMetaTileEntity machine) {
@@ -94,11 +96,11 @@ class RecipeMachineLayoutTest {
         List<WorkableTieredMetaTileEntity> machines = new ArrayList<>();
         for (MTERegistry registry : GregTechAPI.mteManager.getRegistries()) {
             for (MetaTileEntity registered : registry) {
-                if (registered instanceof SimpleMachineMetaTileEntity ||
-                        registered instanceof SimpleGeneratorMetaTileEntity) {
+                if (registered instanceof SimpleMachineMetaTileEntity
+                        || registered instanceof SimpleGeneratorMetaTileEntity) {
                     MetaTileEntityHolder holder = new MetaTileEntityHolder();
-                    WorkableTieredMetaTileEntity machine = (WorkableTieredMetaTileEntity) holder
-                            .setMetaTileEntity(registered);
+                    WorkableTieredMetaTileEntity machine =
+                            (WorkableTieredMetaTileEntity) holder.setMetaTileEntity(registered);
                     holder.setWorld(DummyWorld.INSTANCE);
                     machines.add(machine);
                 }

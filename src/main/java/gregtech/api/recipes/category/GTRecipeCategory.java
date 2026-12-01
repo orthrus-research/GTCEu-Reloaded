@@ -1,15 +1,13 @@
 package gregtech.api.recipes.category;
 
 import gregtech.api.recipes.RecipeMap;
-
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import org.jetbrains.annotations.UnmodifiableView;
-
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.UnmodifiableView;
 
 public final class GTRecipeCategory {
 
@@ -33,10 +31,14 @@ public final class GTRecipeCategory {
      * @return the new category
      */
     @NotNull
-    public static GTRecipeCategory create(@NotNull String modid, @NotNull String categoryName,
-                                          @NotNull String translationKey, @NotNull RecipeMap<?> recipeMap) {
+    public static GTRecipeCategory create(
+            @NotNull String modid,
+            @NotNull String categoryName,
+            @NotNull String translationKey,
+            @NotNull RecipeMap<?> recipeMap) {
         // keyed by modid.name: the same name from another mod is another category
-        return categories.computeIfAbsent(modid + '.' + categoryName,
+        return categories.computeIfAbsent(
+                modid + '.' + categoryName,
                 (k) -> new GTRecipeCategory(modid, categoryName, translationKey, recipeMap));
     }
 
@@ -61,8 +63,11 @@ public final class GTRecipeCategory {
         return Collections.unmodifiableCollection(categories.values());
     }
 
-    private GTRecipeCategory(@NotNull String modid, @NotNull String name, @NotNull String translationKey,
-                             @NotNull RecipeMap<?> recipeMap) {
+    private GTRecipeCategory(
+            @NotNull String modid,
+            @NotNull String name,
+            @NotNull String translationKey,
+            @NotNull RecipeMap<?> recipeMap) {
         this.modid = modid;
         this.name = name;
         this.uniqueID = modid + '.' + this.name;

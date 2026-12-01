@@ -1,15 +1,13 @@
 package gregtech.integration.probe.producer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import gregtech.api.GTValues;
 import gregtech.integration.probe.PlainProbeRenderer;
 import gregtech.integration.probe.ProbeLine;
-
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 public class QuantumStorageProbeInfoTest {
 
@@ -34,19 +32,26 @@ public class QuantumStorageProbeInfoTest {
 
     @Test
     public void aControllerSaysWhatItLacks() {
-        assertEquals(List.of("[gregtech.top.quantum_controller.no_hatches]",
-                "<info>[gregtech.top.energy_required] " + USAGE), controller(false, false));
-        assertEquals(List.of("[gregtech.top.quantum_controller.no_power]",
-                "<info>[gregtech.top.energy_required] " + USAGE), controller(true, false));
+        assertEquals(
+                List.of(
+                        "[gregtech.top.quantum_controller.no_hatches]",
+                        "<info>[gregtech.top.energy_required] " + USAGE),
+                controller(false, false));
+        assertEquals(
+                List.of("[gregtech.top.quantum_controller.no_power]", "<info>[gregtech.top.energy_required] " + USAGE),
+                controller(true, false));
     }
 
     @Test
     public void storageShowsItsConnection() {
-        assertEquals(List.of("<info>[gregtech.top.quantum_status.label] [gregtech.top.quantum_status.powered]"),
+        assertEquals(
+                List.of("<info>[gregtech.top.quantum_status.label] [gregtech.top.quantum_status.powered]"),
                 storage(true, true));
-        assertEquals(List.of("<info>[gregtech.top.quantum_status.label] [gregtech.top.quantum_status.connected]"),
+        assertEquals(
+                List.of("<info>[gregtech.top.quantum_status.label] [gregtech.top.quantum_status.connected]"),
                 storage(true, false));
-        assertEquals(List.of("<info>[gregtech.top.quantum_status.label] [gregtech.top.quantum_status.disconnected]"),
+        assertEquals(
+                List.of("<info>[gregtech.top.quantum_status.label] [gregtech.top.quantum_status.disconnected]"),
                 storage(false, false));
     }
 }

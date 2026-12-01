@@ -1,10 +1,8 @@
 package gregtech.mixins.forge;
 
 import gregtech.api.items.toolitem.ItemGTToolbelt;
-
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.oredict.OreIngredient;
-
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

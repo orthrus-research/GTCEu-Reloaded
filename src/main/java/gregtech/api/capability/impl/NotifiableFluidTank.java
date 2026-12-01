@@ -2,11 +2,9 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.capability.INotifiableHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
-
-import net.minecraftforge.fluids.FluidTank;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraftforge.fluids.FluidTank;
 
 public class NotifiableFluidTank extends FluidTank implements INotifiableHandler {
 

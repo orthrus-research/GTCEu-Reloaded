@@ -1,7 +1,6 @@
 package gregtech.api.util;
 
 import net.minecraft.item.EnumDyeColor;
-
 import org.jetbrains.annotations.NotNull;
 
 public class DyeUtil {

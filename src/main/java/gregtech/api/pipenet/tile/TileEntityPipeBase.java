@@ -1,5 +1,7 @@
 package gregtech.api.pipenet.tile;
 
+import static gregtech.api.capability.GregtechDataCodes.*;
+
 import gregtech.api.GregTechAPI;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.cover.Cover;
@@ -11,7 +13,7 @@ import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.IPipeType;
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.TaskScheduler;
-
+import java.util.function.Consumer;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
@@ -26,17 +28,12 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.Constants.NBT;
-
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Consumer;
-
-import static gregtech.api.capability.GregtechDataCodes.*;
-
-public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>,
-        NodeDataType> extends NeighborCacheTileEntityBase implements IPipeTile<PipeType, NodeDataType> {
+public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>, NodeDataType>
+        extends NeighborCacheTileEntityBase implements IPipeTile<PipeType, NodeDataType> {
 
     protected final PipeCoverableImplementation coverableImplementation = new PipeCoverableImplementation(this);
     protected int paintingColor = -1;
@@ -45,6 +42,7 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     private NodeDataType cachedNodeData;
     private BlockPipe<PipeType, NodeDataType, ?> pipeBlock;
     private PipeType pipeType = getPipeTypeClass().getEnumConstants()[0];
+
     @Nullable
     private Material frameMaterial;
     // set when this pipe is replaced with a ticking variant to redirect sync packets
@@ -92,7 +90,8 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         this.frameMaterial = frameMaterial;
         if (world != null && !world.isRemote) {
             writeCustomData(UPDATE_FRAME_MATERIAL, buf -> {
-                buf.writeVarInt(frameMaterial == null ? -1 : frameMaterial.getRegistry().getNetworkId());
+                buf.writeVarInt(
+                        frameMaterial == null ? -1 : frameMaterial.getRegistry().getNetworkId());
                 buf.writeVarInt(frameMaterial == null ? -1 : frameMaterial.getId());
             });
         }
@@ -228,9 +227,9 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
             }
             TileEntity tile = getNeighbor(side);
             // block connections if Pipe Types do not match
-            if (connected &&
-                    tile instanceof IPipeTile pipeTile &&
-                    pipeTile.getPipeType().getClass() != this.getPipeType().getClass()) {
+            if (connected
+                    && tile instanceof IPipeTile pipeTile
+                    && pipeTile.getPipeType().getClass() != this.getPipeType().getClass()) {
                 return;
             }
             connections = withSideConnection(connections, side, connected);
@@ -325,9 +324,9 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         float selfThickness = getPipeType().getThickness();
         for (EnumFacing facing : EnumFacing.values()) {
             if (isConnected(facing)) {
-                if (world.getTileEntity(pos.offset(facing)) instanceof IPipeTile<?, ?> pipeTile &&
-                        pipeTile.isConnected(facing.getOpposite()) &&
-                        pipeTile.getPipeType().getThickness() < selfThickness) {
+                if (world.getTileEntity(pos.offset(facing)) instanceof IPipeTile<?, ?> pipeTile
+                        && pipeTile.isConnected(facing.getOpposite())
+                        && pipeTile.getPipeType().getThickness() < selfThickness) {
                     connections |= 1 << (facing.getIndex() + 6);
                 }
                 if (getCoverableImplementation().getCoverAtSide(facing) != null) {
@@ -459,9 +458,13 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
 
     /** Restores only missing membership from a loaded tile; shared legacy graphs are never reassigned. */
     protected void recoverPipeNetOnLoad(World loadedWorld, BlockPos loadedPos) {
-        if (loadedWorld == null || loadedWorld.isRemote || getWorld() != loadedWorld || isInvalid() ||
-                !getPos().equals(loadedPos) || !loadedWorld.isBlockLoaded(loadedPos) ||
-                loadedWorld.getTileEntity(loadedPos) != this) {
+        if (loadedWorld == null
+                || loadedWorld.isRemote
+                || getWorld() != loadedWorld
+                || isInvalid()
+                || !getPos().equals(loadedPos)
+                || !loadedWorld.isBlockLoaded(loadedPos)
+                || loadedWorld.getTileEntity(loadedPos) != this) {
             return;
         }
         BlockPipe<PipeType, NodeDataType, ?> block = getPipeBlock();
@@ -506,7 +509,8 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         int registryId = buf.readVarInt();
         int frameMaterialId = buf.readVarInt();
         if (registryId >= 0 && frameMaterialId >= 0) {
-            this.frameMaterial = GregTechAPI.materialManager.getRegistry(registryId).getObjectById(frameMaterialId);
+            this.frameMaterial =
+                    GregTechAPI.materialManager.getRegistry(registryId).getObjectById(frameMaterialId);
         } else {
             this.frameMaterial = null;
         }
@@ -541,7 +545,8 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
             int registryId = buf.readVarInt();
             int frameMaterialId = buf.readVarInt();
             if (registryId >= 0 && frameMaterialId >= 0) {
-                this.frameMaterial = GregTechAPI.materialManager.getRegistry(registryId).getObjectById(frameMaterialId);
+                this.frameMaterial =
+                        GregTechAPI.materialManager.getRegistry(registryId).getObjectById(frameMaterialId);
             } else {
                 this.frameMaterial = null;
             }
@@ -560,9 +565,9 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     @Override
     public void scheduleChunkForRenderUpdate() {
         BlockPos pos = getPos();
-        getWorld().markBlockRangeForRenderUpdate(
-                pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1,
-                pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
+        getWorld()
+                .markBlockRangeForRenderUpdate(
+                        pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
     }
 
     @Override
@@ -582,8 +587,8 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     }
 
     @Override
-    public boolean shouldRefresh(@NotNull World world, @NotNull BlockPos pos, IBlockState oldState,
-                                 IBlockState newSate) {
+    public boolean shouldRefresh(
+            @NotNull World world, @NotNull BlockPos pos, IBlockState oldState, IBlockState newSate) {
         return oldState.getBlock() != newSate.getBlock();
     }
 
@@ -604,11 +609,25 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     public void doExplosion(float explosionPower) {
         getWorld().setBlockToAir(getPos());
         if (!getWorld().isRemote) {
-            ((WorldServer) getWorld()).spawnParticle(EnumParticleTypes.SMOKE_LARGE, getPos().getX() + 0.5,
-                    getPos().getY() + 0.5, getPos().getZ() + 0.5,
-                    10, 0.2, 0.2, 0.2, 0.0);
+            ((WorldServer) getWorld())
+                    .spawnParticle(
+                            EnumParticleTypes.SMOKE_LARGE,
+                            getPos().getX() + 0.5,
+                            getPos().getY() + 0.5,
+                            getPos().getZ() + 0.5,
+                            10,
+                            0.2,
+                            0.2,
+                            0.2,
+                            0.0);
         }
-        getWorld().createExplosion(null, getPos().getX() + 0.5, getPos().getY() + 0.5, getPos().getZ() + 0.5,
-                explosionPower, false);
+        getWorld()
+                .createExplosion(
+                        null,
+                        getPos().getX() + 0.5,
+                        getPos().getY() + 0.5,
+                        getPos().getZ() + 0.5,
+                        explosionPower,
+                        false);
     }
 }

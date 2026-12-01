@@ -1,19 +1,17 @@
 package gregtech.integration.probe;
 
-import gregtech.api.recipes.logic.RecipeFailure;
-import gregtech.api.recipes.logic.RecipeFailureReason;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraftforge.common.util.Constants;
-
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import gregtech.api.recipes.logic.RecipeFailure;
+import gregtech.api.recipes.logic.RecipeFailureReason;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.common.util.Constants;
+import org.junit.jupiter.api.Test;
 
 public class ProbeTextTest {
 
@@ -36,7 +34,10 @@ public class ProbeTextTest {
 
     @Test
     public void rendersTranslationArgumentsBeforeTheirTranslation() {
-        ProbeText argument = ProbeText.builder().format(TextFormatting.WHITE).quantity(12, "EU/t").build();
+        ProbeText argument = ProbeText.builder()
+                .format(TextFormatting.WHITE)
+                .quantity(12, "EU/t")
+                .build();
         ProbeText text = ProbeText.translation("gregtech.waila.progress_sec", 3, 5L, argument, "plain");
 
         assertEquals("[gregtech.waila.progress_sec: 3L, 5L, &f12 EU/t, plain]", render(text));

@@ -1,5 +1,7 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.pipenet.Node;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.material.properties.ItemPipeProperties;
@@ -16,7 +18,11 @@ import gregtech.common.pipelike.optical.BlockOpticalPipe;
 import gregtech.common.pipelike.optical.OpticalPipeProperties;
 import gregtech.common.pipelike.optical.OpticalPipeType;
 import gregtech.common.pipelike.optical.net.WorldOpticalPipeNet;
-
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.CompressedStreamTools;
@@ -28,18 +34,9 @@ import net.minecraft.world.storage.MapStorage;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class PipeDimensionIsolationTest {
 
@@ -66,11 +63,15 @@ public class PipeDimensionIsolationTest {
         RecoverableItemPipe second = item(nether, POS);
         ItemStackHandler firstDestination = new ItemStackHandler(1);
         ItemStackHandler secondDestination = new ItemStackHandler(1);
-        overworld.put(POS.east(), new PipeTestEndpoint().provide(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                firstDestination), Blocks.CHEST.getDefaultState());
-        nether.put(POS.east(), new PipeTestEndpoint().provide(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                secondDestination), Blocks.CHEST.getDefaultState());
-        for (RecoverableItemPipe pipe : new RecoverableItemPipe[] { first, second }) {
+        overworld.put(
+                POS.east(),
+                new PipeTestEndpoint().provide(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, firstDestination),
+                Blocks.CHEST.getDefaultState());
+        nether.put(
+                POS.east(),
+                new PipeTestEndpoint().provide(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, secondDestination),
+                Blocks.CHEST.getDefaultState());
+        for (RecoverableItemPipe pipe : new RecoverableItemPipe[] {first, second}) {
             pipe.setConnection(EnumFacing.WEST, true, false);
             pipe.setConnection(EnumFacing.EAST, true, false);
         }
@@ -97,7 +98,8 @@ public class PipeDimensionIsolationTest {
         assertNull(firstGraph.getNetFromPos(POS));
         assertNotNull(secondGraph.getNetFromPos(POS));
         assertSame(nether, secondGraph.getWorld());
-        assertTrue(retained.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false).isEmpty());
+        assertTrue(
+                retained.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false).isEmpty());
         assertEquals(1, secondDestination.getStackInSlot(0).getCount());
         assertTrue(firstDestination.getStackInSlot(0).isEmpty());
     }
@@ -106,7 +108,8 @@ public class PipeDimensionIsolationTest {
     void nonOverworldItemRecoveryAndSaveNeverLoadOrRewriteTheAmbiguousLegacyRoot() throws IOException {
         PipeDimensionSaveHandler rootFiles = new PipeDimensionSaveHandler(this.directory);
         writeItemRecord(rootFiles, legacyItemRecord(73));
-        byte[] rootBefore = Files.readAllBytes(rootFiles.getMapFileFromName(ITEM_ID).toPath());
+        byte[] rootBefore =
+                Files.readAllBytes(rootFiles.getMapFileFromName(ITEM_ID).toPath());
         PipeDimensionGlobalStorage shared = new PipeDimensionGlobalStorage(rootFiles);
         PipeDimensionSaveHandler localFiles = new PipeDimensionSaveHandler(this.directory.resolve("DIM-1"));
         PipeDimensionWorld nether = new PipeDimensionWorld(-1, shared, new MapStorage(localFiles), rootFiles);
@@ -128,17 +131,21 @@ public class PipeDimensionIsolationTest {
         shared.saveAllData();
 
         assertEquals(0, shared.itemLoadRequests);
-        assertArrayEquals(rootBefore, Files.readAllBytes(rootFiles.getMapFileFromName(ITEM_ID).toPath()));
+        assertArrayEquals(
+                rootBefore,
+                Files.readAllBytes(rootFiles.getMapFileFromName(ITEM_ID).toPath()));
         assertTrue(localFiles.getMapFileFromName(ITEM_ID).isFile());
         PipeDimensionWorld restarted = new PipeDimensionWorld(-1, shared, new MapStorage(localFiles), rootFiles);
-        Node<ItemPipeProperties> restored = WorldItemPipeNet.getWorldPipeNet(restarted).getNetFromPos(POS)
-                .getNodeAt(POS);
+        Node<ItemPipeProperties> restored =
+                WorldItemPipeNet.getWorldPipeNet(restarted).getNetFromPos(POS).getNodeAt(POS);
         assertEquals(node.data, restored.data);
         assertEquals(node.mark, restored.mark);
         assertEquals(node.openConnections, restored.openConnections);
         assertEquals(node.isActive, restored.isActive);
         assertEquals(0, shared.itemLoadRequests);
-        assertArrayEquals(rootBefore, Files.readAllBytes(rootFiles.getMapFileFromName(ITEM_ID).toPath()));
+        assertArrayEquals(
+                rootBefore,
+                Files.readAllBytes(rootFiles.getMapFileFromName(ITEM_ID).toPath()));
     }
 
     @Test
@@ -164,7 +171,7 @@ public class PipeDimensionIsolationTest {
 
     @Test
     void missingLegacySaveHandlersAndMapFilesDoNotPreventIndependentItemStorage() {
-        for (ISaveHandler files : new ISaveHandler[] { null, new DummySaveHandler() }) {
+        for (ISaveHandler files : new ISaveHandler[] {null, new DummySaveHandler()}) {
             PipeDimensionGlobalStorage shared = new PipeDimensionGlobalStorage(null);
             PipeDimensionWorld nether = new PipeDimensionWorld(-1, shared, new MapStorage(null), files);
             WorldItemPipeNet graph = WorldItemPipeNet.getWorldPipeNet(nether);
@@ -216,14 +223,23 @@ public class PipeDimensionIsolationTest {
         oldOptical.addNode(POS, OpticalPipeProperties.INSTANCE, 73, 63, true);
         oldLaser.addNode(POS, LaserPipeProperties.INSTANCE, 91, 63, true);
         oldGlobal.saveAllData();
-        byte[] opticalBefore = Files.readAllBytes(rootFiles.getMapFileFromName(OPTICAL_ID).toPath());
-        byte[] laserBefore = Files.readAllBytes(rootFiles.getMapFileFromName(LASER_ID).toPath());
+        byte[] opticalBefore =
+                Files.readAllBytes(rootFiles.getMapFileFromName(OPTICAL_ID).toPath());
+        byte[] laserBefore =
+                Files.readAllBytes(rootFiles.getMapFileFromName(LASER_ID).toPath());
         NBTTagCompound oldOpticalGraph = oldOptical.writeToNBT(new NBTTagCompound());
         NBTTagCompound oldLaserGraph = oldLaser.writeToNBT(new NBTTagCompound());
 
         PipeDimensionWorld overworld = new PipeDimensionWorld(0, oldGlobal, new MapStorage(rootFiles));
-        assertEquals(73, WorldOpticalPipeNet.getWorldPipeNet(overworld).getNetFromPos(POS).getNodeAt(POS).mark);
-        assertEquals(91, WorldLaserPipeNet.getWorldPipeNet(overworld).getNetFromPos(POS).getNodeAt(POS).mark);
+        assertEquals(
+                73,
+                WorldOpticalPipeNet.getWorldPipeNet(overworld)
+                        .getNetFromPos(POS)
+                        .getNodeAt(POS)
+                        .mark);
+        assertEquals(
+                91,
+                WorldLaserPipeNet.getWorldPipeNet(overworld).getNetFromPos(POS).getNodeAt(POS).mark);
         PipeDimensionSaveHandler netherFiles = new PipeDimensionSaveHandler(this.directory.resolve("DIM-1"));
         PipeDimensionWorld nether = new PipeDimensionWorld(-1, oldGlobal, new MapStorage(netherFiles));
         WorldOpticalPipeNet localOptical = WorldOpticalPipeNet.getWorldPipeNet(nether);
@@ -238,8 +254,12 @@ public class PipeDimensionIsolationTest {
 
         assertEquals(oldOpticalGraph, oldOptical.writeToNBT(new NBTTagCompound()));
         assertEquals(oldLaserGraph, oldLaser.writeToNBT(new NBTTagCompound()));
-        assertArrayEquals(opticalBefore, Files.readAllBytes(rootFiles.getMapFileFromName(OPTICAL_ID).toPath()));
-        assertArrayEquals(laserBefore, Files.readAllBytes(rootFiles.getMapFileFromName(LASER_ID).toPath()));
+        assertArrayEquals(
+                opticalBefore,
+                Files.readAllBytes(rootFiles.getMapFileFromName(OPTICAL_ID).toPath()));
+        assertArrayEquals(
+                laserBefore,
+                Files.readAllBytes(rootFiles.getMapFileFromName(LASER_ID).toPath()));
         assertTrue(netherFiles.getMapFileFromName(OPTICAL_ID).isFile());
         assertTrue(netherFiles.getMapFileFromName(LASER_ID).isFile());
     }
@@ -257,9 +277,10 @@ public class PipeDimensionIsolationTest {
         optical.recover(world, POS);
         laser.recover(world, POS.east(5));
 
-        Node<OpticalPipeProperties> opticalNode = WorldOpticalPipeNet.getWorldPipeNet(world).getNetFromPos(POS)
-                .getNodeAt(POS);
-        Node<LaserPipeProperties> laserNode = WorldLaserPipeNet.getWorldPipeNet(world).getNetFromPos(POS.east(5))
+        Node<OpticalPipeProperties> opticalNode =
+                WorldOpticalPipeNet.getWorldPipeNet(world).getNetFromPos(POS).getNodeAt(POS);
+        Node<LaserPipeProperties> laserNode = WorldLaserPipeNet.getWorldPipeNet(world)
+                .getNetFromPos(POS.east(5))
                 .getNodeAt(POS.east(5));
         assertSame(optical.getNodeData(), opticalNode.data);
         assertSame(laser.getNodeData(), laserNode.data);
@@ -271,11 +292,15 @@ public class PipeDimensionIsolationTest {
         assertTrue(laserNode.isActive);
         opticalNode.mark = 1234;
         optical.recover(world, POS);
-        assertSame(opticalNode, WorldOpticalPipeNet.getWorldPipeNet(world).getNetFromPos(POS).getNodeAt(POS));
+        assertSame(
+                opticalNode,
+                WorldOpticalPipeNet.getWorldPipeNet(world).getNetFromPos(POS).getNodeAt(POS));
         assertEquals(1234, opticalNode.mark, "Recovery must not replace existing membership");
 
         optical.getPipeBlock().updateTick(world, POS, world.getBlockState(POS), world.rand);
-        assertEquals(0x13579B, WorldOpticalPipeNet.getWorldPipeNet(world).getNetFromPos(POS).getNodeAt(POS).mark,
+        assertEquals(
+                0x13579B,
+                WorldOpticalPipeNet.getWorldPipeNet(world).getNetFromPos(POS).getNodeAt(POS).mark,
                 "Ordinary scheduled placement must preserve a painted tile's actual mark");
     }
 
@@ -284,13 +309,15 @@ public class PipeDimensionIsolationTest {
         PipeDimensionWorld world = world(1, new MapStorage(null));
         RecoverableOpticalPipe pipe = optical(world, POS);
         pipe.recover(world, POS);
-        Node<OpticalPipeProperties> node = WorldOpticalPipeNet.getWorldPipeNet(world).getNetFromPos(POS).getNodeAt(POS);
+        Node<OpticalPipeProperties> node =
+                WorldOpticalPipeNet.getWorldPipeNet(world).getNetFromPos(POS).getNodeAt(POS);
         assertEquals(0, node.mark);
         assertEquals(0, node.openConnections);
         assertFalse(node.isActive);
         RecoverableItemPipe item = item(world, POS.east(5));
         item.recover(world, POS.east(5));
-        Node<ItemPipeProperties> itemNode = WorldItemPipeNet.getWorldPipeNet(world).getNetFromPos(POS.east(5))
+        Node<ItemPipeProperties> itemNode = WorldItemPipeNet.getWorldPipeNet(world)
+                .getNetFromPos(POS.east(5))
                 .getNodeAt(POS.east(5));
         assertEquals(0, itemNode.mark);
         assertEquals(0, itemNode.openConnections);
@@ -359,8 +386,11 @@ public class PipeDimensionIsolationTest {
     }
 
     private static NBTTagCompound itemProperties(NBTTagCompound record) {
-        return record.getTagList("PipeNets", 10).getCompoundTagAt(0).getCompoundTag("Nodes")
-                .getTagList("WireProperties", 10).getCompoundTagAt(0);
+        return record.getTagList("PipeNets", 10)
+                .getCompoundTagAt(0)
+                .getCompoundTag("Nodes")
+                .getTagList("WireProperties", 10)
+                .getCompoundTagAt(0);
     }
 
     private static void writeItemRecord(PipeDimensionSaveHandler files, NBTTagCompound record) throws IOException {

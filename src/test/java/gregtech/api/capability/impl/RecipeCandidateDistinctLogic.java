@@ -2,10 +2,8 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.recipes.Recipe;
-
-import net.minecraftforge.items.IItemHandlerModifiable;
-
 import java.util.List;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 final class RecipeCandidateDistinctLogic extends MultiblockRecipeLogic {
 

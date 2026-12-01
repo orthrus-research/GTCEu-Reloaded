@@ -36,21 +36,8 @@ import gregtech.api.util.EnumValidationResult;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.ValidationResult;
-
-import net.minecraft.block.Block;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fluids.Fluid;
-import net.minecraftforge.fluids.FluidStack;
-
 import it.unimi.dsi.fastutil.ints.IntList;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.jetbrains.annotations.MustBeInvokedByOverriders;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -58,11 +45,20 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import net.minecraft.block.Block;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.jetbrains.annotations.MustBeInvokedByOverriders;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * @see Recipe
  */
-
 @SuppressWarnings("unchecked")
 public class RecipeBuilder<R extends RecipeBuilder<R>> {
 
@@ -110,7 +106,8 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
         this.chancedOutputs = new ArrayList<>(recipe.getChancedOutputs().getChancedEntries());
         this.fluidInputs = new ArrayList<>(recipe.getFluidInputs());
         this.fluidOutputs = GTUtility.copyFluidList(recipe.getFluidOutputs());
-        this.chancedFluidOutputs = new ArrayList<>(recipe.getChancedFluidOutputs().getChancedEntries());
+        this.chancedFluidOutputs =
+                new ArrayList<>(recipe.getChancedFluidOutputs().getChancedEntries());
         this.duration = recipe.getDuration();
         this.EUt = recipe.getEUt();
         this.hidden = recipe.isHidden();
@@ -169,13 +166,15 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
     }
 
     public @NotNull IntList getDimensionIDs() {
-        return this.recipePropertyStorage.get(DimensionProperty.getInstance(),
-                DimensionProperty.DimensionPropertyList.EMPTY_LIST).whiteListDimensions;
+        return this.recipePropertyStorage.get(
+                        DimensionProperty.getInstance(), DimensionProperty.DimensionPropertyList.EMPTY_LIST)
+                .whiteListDimensions;
     }
 
     public @NotNull IntList getBlockedDimensionIDs() {
-        return this.recipePropertyStorage.get(DimensionProperty.getInstance(),
-                DimensionProperty.DimensionPropertyList.EMPTY_LIST).blackListDimensions;
+        return this.recipePropertyStorage.get(
+                        DimensionProperty.getInstance(), DimensionProperty.DimensionPropertyList.EMPTY_LIST)
+                .blackListDimensions;
     }
 
     @MustBeInvokedByOverriders
@@ -437,8 +436,12 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
         return inputNBT(new ItemStack(item, count, meta), matcher, condition);
     }
 
-    public R inputNBT(Item item, int count, @SuppressWarnings("unused") boolean wild, NBTMatcher matcher,
-                      NBTCondition condition) {
+    public R inputNBT(
+            Item item,
+            int count,
+            @SuppressWarnings("unused") boolean wild,
+            NBTMatcher matcher,
+            NBTCondition condition) {
         return inputNBT(new ItemStack(item, count, GTValues.W), matcher, condition);
     }
 
@@ -450,8 +453,12 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
         return inputNBT(new ItemStack(block, count), matcher, condition);
     }
 
-    public R inputNBT(Block block, int count, @SuppressWarnings("unused") boolean wild, NBTMatcher matcher,
-                      NBTCondition condition) {
+    public R inputNBT(
+            Block block,
+            int count,
+            @SuppressWarnings("unused") boolean wild,
+            NBTMatcher matcher,
+            NBTCondition condition) {
         return inputNBT(new ItemStack(block, count, GTValues.W), matcher, condition);
     }
 
@@ -496,8 +503,8 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
     public R inputs(ItemStack... inputs) {
         for (ItemStack input : inputs) {
             if (input == null || input.isEmpty()) {
-                GTLog.logger.error("Inputs cannot contain null or empty ItemStacks. Inputs: {}", input,
-                        new Throwable());
+                GTLog.logger.error(
+                        "Inputs cannot contain null or empty ItemStacks. Inputs: {}", input, new Throwable());
                 recipeStatus = EnumValidationResult.INVALID;
                 continue;
             }
@@ -531,8 +538,8 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
     public R inputs(GTRecipeInput... inputs) {
         for (GTRecipeInput input : inputs) {
             if (input.getAmount() < 0) {
-                GTLog.logger.error("Input count cannot be less than 0. Actual: {}.", input.getAmount(),
-                        new Throwable());
+                GTLog.logger.error(
+                        "Input count cannot be less than 0. Actual: {}.", input.getAmount(), new Throwable());
                 recipeStatus = EnumValidationResult.INVALID;
                 continue;
             }
@@ -592,8 +599,11 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
 
     public R circuitMeta(int circuitNumber) {
         if (IntCircuitIngredient.CIRCUIT_MIN > circuitNumber || circuitNumber > IntCircuitIngredient.CIRCUIT_MAX) {
-            GTLog.logger.error("Integrated Circuit Number cannot be less than {} and more than {}",
-                    IntCircuitIngredient.CIRCUIT_MIN, IntCircuitIngredient.CIRCUIT_MAX, new Throwable());
+            GTLog.logger.error(
+                    "Integrated Circuit Number cannot be less than {} and more than {}",
+                    IntCircuitIngredient.CIRCUIT_MIN,
+                    IntCircuitIngredient.CIRCUIT_MAX,
+                    new Throwable());
             recipeStatus = EnumValidationResult.INVALID;
             return (R) this;
         }
@@ -693,7 +703,9 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
         if (input != null && input.amount > 0) {
             this.fluidInputs.add(new GTRecipeFluidInput(input));
         } else if (input != null) {
-            GTLog.logger.error("Fluid Input count cannot be less than 1. Actual: {}.", input.amount,
+            GTLog.logger.error(
+                    "Fluid Input count cannot be less than 1. Actual: {}.",
+                    input.amount,
                     new IllegalArgumentException());
             recipeStatus = EnumValidationResult.INVALID;
         } else {
@@ -717,8 +729,8 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
             if (fluidStack != null && fluidStack.amount > 0) {
                 fluidIngredients.add(new GTRecipeFluidInput(fluidStack));
             } else if (fluidStack != null) {
-                GTLog.logger.error("Fluid Input count cannot be less than 1. Actual: {}.", fluidStack.amount,
-                        new Throwable());
+                GTLog.logger.error(
+                        "Fluid Input count cannot be less than 1. Actual: {}.", fluidStack.amount, new Throwable());
                 recipeStatus = EnumValidationResult.INVALID;
             } else {
                 GTLog.logger.error("FluidStack cannot be null.");
@@ -778,8 +790,11 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
             return (R) this;
         }
         if (0 >= chance || chance > ChancedOutputLogic.getMaxChancedValue()) {
-            GTLog.logger.error("Chance cannot be less or equal to 0 or more than {}. Actual: {}.",
-                    ChancedOutputLogic.getMaxChancedValue(), chance, new Throwable());
+            GTLog.logger.error(
+                    "Chance cannot be less or equal to 0 or more than {}. Actual: {}.",
+                    ChancedOutputLogic.getMaxChancedValue(),
+                    chance,
+                    new Throwable());
             recipeStatus = EnumValidationResult.INVALID;
             return (R) this;
         }
@@ -825,8 +840,11 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
             return (R) this;
         }
         if (0 >= chance || chance > ChancedOutputLogic.getMaxChancedValue()) {
-            GTLog.logger.error("Chance cannot be less or equal to 0 or more than {}. Actual: {}.",
-                    ChancedOutputLogic.getMaxChancedValue(), chance, new Throwable());
+            GTLog.logger.error(
+                    "Chance cannot be less or equal to 0 or more than {}. Actual: {}.",
+                    ChancedOutputLogic.getMaxChancedValue(),
+                    chance,
+                    new Throwable());
             recipeStatus = EnumValidationResult.INVALID;
             return (R) this;
         }
@@ -858,7 +876,6 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
      * @param chancedOutputsFrom The original recipe before any parallel multiplication
      * @param numberOfOperations The number of parallel operations that have been performed
      */
-
     public void chancedOutputsMultiply(Recipe chancedOutputsFrom, int numberOfOperations) {
         for (ChancedItemOutput entry : chancedOutputsFrom.getChancedOutputs().getChancedEntries()) {
             int chance = entry.getChance();
@@ -871,7 +888,8 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
                 this.chancedOutput(entry.getIngredient().copy(), chance, boost);
             }
         }
-        for (ChancedFluidOutput entry : chancedOutputsFrom.getChancedFluidOutputs().getChancedEntries()) {
+        for (ChancedFluidOutput entry :
+                chancedOutputsFrom.getChancedFluidOutputs().getChancedEntries()) {
             int chance = entry.getChance();
             int boost = entry.getChanceBoost();
 
@@ -893,9 +911,9 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
      * @param multiplyDuration Whether duration should be multiplied instead of EUt
      * @return the builder holding the multiplied recipe
      */
-
     public R append(Recipe recipe, int multiplier, boolean multiplyDuration) {
-        for (Map.Entry<RecipeProperty<?>, Object> property : recipe.propertyStorage().entrySet()) {
+        for (Map.Entry<RecipeProperty<?>, Object> property :
+                recipe.propertyStorage().entrySet()) {
             this.applyNamedProperty(property.getKey().getKey(), property.getValue());
         }
 
@@ -930,12 +948,13 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
         return (R) this;
     }
 
-    protected static void multiplyInputsAndOutputs(List<GTRecipeInput> newRecipeInputs,
-                                                   List<GTRecipeInput> newFluidInputs,
-                                                   List<ItemStack> outputItems,
-                                                   List<FluidStack> outputFluids,
-                                                   Recipe recipe,
-                                                   int numberOfOperations) {
+    protected static void multiplyInputsAndOutputs(
+            List<GTRecipeInput> newRecipeInputs,
+            List<GTRecipeInput> newFluidInputs,
+            List<ItemStack> outputItems,
+            List<FluidStack> outputFluids,
+            Recipe recipe,
+            int numberOfOperations) {
         recipe.getInputs().forEach(ri -> {
             if (ri.isNonConsumable()) {
                 newRecipeInputs.add(ri);
@@ -952,11 +971,13 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
             }
         });
 
-        recipe.getOutputs().forEach(itemStack -> outputItems.add(copyItemStackWithCount(itemStack,
-                itemStack.getCount() * numberOfOperations)));
+        recipe.getOutputs()
+                .forEach(itemStack ->
+                        outputItems.add(copyItemStackWithCount(itemStack, itemStack.getCount() * numberOfOperations)));
 
-        recipe.getFluidOutputs().forEach(fluidStack -> outputFluids.add(copyFluidStackWithAmount(fluidStack,
-                fluidStack.amount * numberOfOperations)));
+        recipe.getFluidOutputs()
+                .forEach(fluidStack ->
+                        outputFluids.add(copyFluidStackWithAmount(fluidStack, fluidStack.amount * numberOfOperations)));
     }
 
     public int getParallel() {
@@ -1020,8 +1041,8 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
 
     public R ignoreBuildAction(ResourceLocation buildActionName) {
         if (!recipeMap.getBuildActions().containsKey(buildActionName)) {
-            GTLog.logger.error("Recipe map {} does not contain build action {}!", recipeMap, buildActionName,
-                    new Throwable());
+            GTLog.logger.error(
+                    "Recipe map {} does not contain build action {}!", recipeMap, buildActionName, new Throwable());
             return (R) this;
         }
         if (ignoredBuildActions == null) {
@@ -1045,11 +1066,21 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
 
     public ValidationResult<Recipe> build() {
         EnumValidationResult result = recipePropertyStorageErrored ? EnumValidationResult.INVALID : validate();
-        return ValidationResult.newResult(result, new Recipe(inputs, outputs,
-                new ChancedOutputList<>(this.chancedOutputLogic, chancedOutputs),
-                fluidInputs, fluidOutputs,
-                new ChancedOutputList<>(this.chancedFluidOutputLogic, chancedFluidOutputs),
-                duration, EUt, hidden, authoredRecipe, recipePropertyStorage, category));
+        return ValidationResult.newResult(
+                result,
+                new Recipe(
+                        inputs,
+                        outputs,
+                        new ChancedOutputList<>(this.chancedOutputLogic, chancedOutputs),
+                        fluidInputs,
+                        fluidOutputs,
+                        new ChancedOutputList<>(this.chancedFluidOutputLogic, chancedFluidOutputs),
+                        duration,
+                        EUt,
+                        hidden,
+                        authoredRecipe,
+                        recipePropertyStorage,
+                        category));
     }
 
     protected EnumValidationResult validate() {
@@ -1144,8 +1175,8 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
     @MustBeInvokedByOverriders
     public java.util.Optional<NativeRecipeRegistration> buildAndRegisterWithReceipt() {
         if (!ignoreAllBuildActions) {
-            for (Map.Entry<ResourceLocation, RecipeBuildAction<R>> buildAction : recipeMap.getBuildActions()
-                    .entrySet()) {
+            for (Map.Entry<ResourceLocation, RecipeBuildAction<R>> buildAction :
+                    recipeMap.getBuildActions().entrySet()) {
                 if (ignoredBuildActions != null && ignoredBuildActions.containsKey(buildAction.getKey())) {
                     continue;
                 }
@@ -1162,17 +1193,20 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
                 validationResult = ValidationResult.newResult(EnumValidationResult.INVALID, recipe);
             } else {
                 if (GregTechAPI.RECYCLING_MANAGER.isNativeCaptureActive()) {
-                    contribution = RecyclingContribution.of(new gregtech.api.definition.SourceOrigin("native",
-                            recipeMap.unlocalizedName, 0, 0, recipeMap.unlocalizedName, "recipes"),
-                            recipe.getOutputs().getFirst(), recipe.getInputs());
+                    contribution = RecyclingContribution.of(
+                            new gregtech.api.definition.SourceOrigin(
+                                    "native", recipeMap.unlocalizedName, 0, 0, recipeMap.unlocalizedName, "recipes"),
+                            recipe.getOutputs().getFirst(),
+                            recipe.getInputs());
                 }
-                recycling = RecyclingHandler.getRecyclingIngredients(recipe.getInputs(),
-                        recipe.getOutputs().getFirst().getCount());
+                recycling = RecyclingHandler.getRecyclingIngredients(
+                        recipe.getInputs(), recipe.getOutputs().getFirst().getCount());
             }
         }
         if (!recipeMap.addValidatedRecipe(validationResult)) return java.util.Optional.empty();
         if (recycling != null) {
-            GregTechAPI.RECYCLING_MANAGER.registerRecyclingData(recipe.getOutputs().getFirst(), recycling);
+            GregTechAPI.RECYCLING_MANAGER.registerRecyclingData(
+                    recipe.getOutputs().getFirst(), recycling);
         }
         var registration = new NativeRecipeRegistration(recipeMap, recipe);
         if (contribution != null) GregTechAPI.RECYCLING_MANAGER.captureNativeRecipe(registration, contribution);
@@ -1240,7 +1274,7 @@ public class RecipeBuilder<R extends RecipeBuilder<R>> {
 
     /**
      * Get all ignored build actions for the recipe map.
-     * 
+     *
      * @return A map of ignored build actions.
      */
     public @NotNull Map<ResourceLocation, RecipeBuildAction<R>> getIgnoredBuildActions() {

@@ -1,5 +1,8 @@
 package gregtech.datafix;
 
+import static gregtech.api.GTValues.*;
+import static gregtech.common.metatileentities.MetaTileEntities.*;
+
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -14,23 +17,17 @@ import gregtech.datafix.migration.impl.MigrateMTEItems;
 import gregtech.datafix.migration.lib.MTEDataMigrator;
 import gregtech.datafix.migration.lib.MTERegistriesMigrator;
 import gregtech.datafix.walker.WalkItemStackLike;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.IntStream;
 import net.minecraft.util.datafix.FixTypes;
 import net.minecraft.util.datafix.IDataWalker;
 import net.minecraftforge.common.util.CompoundDataFixer;
 import net.minecraftforge.common.util.ModFixs;
 import net.minecraftforge.fml.common.FMLCommonHandler;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.IntStream;
-
-import static gregtech.api.GTValues.*;
-import static gregtech.common.metatileentities.MetaTileEntities.*;
 
 public final class GTDataFixers {
 
@@ -54,7 +51,8 @@ public final class GTDataFixers {
 
     private static void registerFixes(@NotNull CompoundDataFixer forgeFixer) {
         LOGGER.info("GT data version is: {}", GTDataVersion.currentVersion());
-        ModFixs fixer = forgeFixer.init(GTValues.MODID, GTDataVersion.currentVersion().ordinal());
+        ModFixs fixer =
+                forgeFixer.init(GTValues.MODID, GTDataVersion.currentVersion().ordinal());
 
         for (GTDataVersion version : GTDataVersion.VALUES) {
             registerFixes(version, fixer);
@@ -76,12 +74,13 @@ public final class GTDataFixers {
                 V2PostMTEReallocFixer.apply(dataMigrator);
             }
             case V3_MATERIAL_RECIPE_IDENTITIES -> fixer.registerFix(FixTypes.PLAYER, new MigrateRecipeBook());
-            case V4_WORLD_ACCELERATOR_IDS -> V4WorldAcceleratorIdFixer
-                    .apply(new MTEDataMigrator(fixer, version.ordinal()));
-            case V5_REALLOCATED_MACHINE_IDS -> V5ReallocatedMachineIdFixer
-                    .apply(new MTEDataMigrator(fixer, version.ordinal()));
-            case V6_LEGACY_MACHINE_AND_COVER_DATA -> V6LegacyDataFixer
-                    .apply(new MTEDataMigrator(fixer, version.ordinal()), fixer, registeredMetaTileEntities());
+            case V4_WORLD_ACCELERATOR_IDS ->
+                V4WorldAcceleratorIdFixer.apply(new MTEDataMigrator(fixer, version.ordinal()));
+            case V5_REALLOCATED_MACHINE_IDS ->
+                V5ReallocatedMachineIdFixer.apply(new MTEDataMigrator(fixer, version.ordinal()));
+            case V6_LEGACY_MACHINE_AND_COVER_DATA ->
+                V6LegacyDataFixer.apply(
+                        new MTEDataMigrator(fixer, version.ordinal()), fixer, registeredMetaTileEntities());
             default -> {}
         }
     }

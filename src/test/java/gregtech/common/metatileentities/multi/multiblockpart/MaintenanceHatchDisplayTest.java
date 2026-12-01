@@ -1,5 +1,8 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -10,20 +13,14 @@ import gregtech.api.pattern.BlockPattern;
 import gregtech.api.util.world.DummyWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.common.ConfigHolder;
-
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.World;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.junit.jupiter.api.Assertions.*;
 
 class MaintenanceHatchDisplayTest {
 
@@ -67,11 +64,13 @@ class MaintenanceHatchDisplayTest {
         for (int fixedMask = 0; fixedMask < 64; fixedMask++) {
             controller.setProblems(fixedMask);
             for (int toolIndex = 0; toolIndex < 6; toolIndex++) {
-                assertEquals((fixedMask & (1 << toolIndex)) == 0, hatch.isMaintenanceToolRequired(toolIndex),
+                assertEquals(
+                        (fixedMask & (1 << toolIndex)) == 0,
+                        hatch.isMaintenanceToolRequired(toolIndex),
                         "fixed mask " + fixedMask + ", tool " + toolIndex);
             }
-            assertEquals(fixedMask == 63 ? "gregtech.top.maintenance_fixed" : "gregtech.top.maintenance_broken",
-                    status());
+            assertEquals(
+                    fixedMask == 63 ? "gregtech.top.maintenance_fixed" : "gregtech.top.maintenance_broken", status());
         }
     }
 

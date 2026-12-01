@@ -11,14 +11,11 @@ import gregtech.common.pipelike.optical.OpticalPipeProperties;
 import gregtech.common.pipelike.optical.OpticalPipeType;
 import gregtech.common.pipelike.optical.net.OpticalNetHandler;
 import gregtech.common.pipelike.optical.net.OpticalPipeNet;
-
+import java.util.Collection;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collection;
 
 public class TileEntityOpticalPipe extends TileEntityBeamPipe<OpticalPipeType, OpticalPipeProperties, OpticalPipeNet> {
 
@@ -63,8 +60,8 @@ public class TileEntityOpticalPipe extends TileEntityBeamPipe<OpticalPipeType, O
                 return GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER.cast(clientComputationHandler);
             }
 
-            return GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER
-                    .cast((OpticalNetHandler) getNetHandler(facing));
+            return GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER.cast(
+                    (OpticalNetHandler) getNetHandler(facing));
         }
         return super.getCapabilityInternal(capability, facing);
     }

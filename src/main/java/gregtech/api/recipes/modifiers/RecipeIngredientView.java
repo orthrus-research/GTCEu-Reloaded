@@ -1,11 +1,9 @@
 package gregtech.api.recipes.modifiers;
 
 import gregtech.api.recipes.ingredients.GTRecipeInput;
-
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.oredict.OreDictionary;
-
 import org.jetbrains.annotations.Nullable;
 
 /** Ingredient identity summaries; mutable matcher and ingredient objects are intentionally not exposed. */

@@ -1,19 +1,16 @@
 package gregtech.api.metatileentity.registry;
 
 import gregtech.api.GTValues;
-
-import net.minecraftforge.fml.common.eventhandler.Event;
-
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.Collection;
+import java.util.Map;
+import net.minecraftforge.fml.common.eventhandler.Event;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
-
-import java.util.Collection;
-import java.util.Map;
 
 public final class MTEManager {
 

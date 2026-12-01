@@ -1,15 +1,13 @@
 package gregtech.datafix.impl;
 
+import java.util.Map;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Map;
 
 /**
  * Rewrites cover filters saved before GTCEu's filter rework (upstream #2345), which no 2.8 release has. Until then a
@@ -54,8 +52,8 @@ public final class LegacyFilterData {
         } else if (cover.hasKey(IS_BLACKLIST)) {
             Integer filterItem = FILTER_COVERS.get(coverId.toString());
             if (filterItem != null) {
-                cover.setTag(FILTER, filterCover(filterItem, cover.getBoolean(IS_BLACKLIST),
-                        cover.getCompoundTag(FILTER)));
+                cover.setTag(
+                        FILTER, filterCover(filterItem, cover.getBoolean(IS_BLACKLIST), cover.getCompoundTag(FILTER)));
                 cover.removeTag(IS_BLACKLIST);
             }
         }
@@ -102,8 +100,8 @@ public final class LegacyFilterData {
     }
 
     /** A legacy filter cover held no item: its filter was the one it drops. */
-    private static @NotNull NBTTagCompound filterCover(int filterItem, boolean blacklist,
-                                                       @NotNull NBTTagCompound settings) {
+    private static @NotNull NBTTagCompound filterCover(
+            int filterItem, boolean blacklist, @NotNull NBTTagCompound settings) {
         NBTTagCompound filter = new NBTTagCompound();
         filter.setInteger(SLOT, 0);
         filter.setString("id", META_ITEM);
@@ -132,8 +130,8 @@ public final class LegacyFilterData {
     }
 
     /** Writes a legacy filter's settings into the tag of its item, which is one of GTCEu's four filters then. */
-    private static void writeSettings(@NotNull NBTTagCompound filter, boolean blacklist,
-                                      @NotNull NBTTagCompound settings) {
+    private static void writeSettings(
+            @NotNull NBTTagCompound filter, boolean blacklist, @NotNull NBTTagCompound settings) {
         NBTTagCompound tag = filter.getCompoundTag(TAG);
         switch (filter.getShort("Damage")) {
             case ITEM_FILTER -> simpleItemFilter(tag, settings);
@@ -164,15 +162,16 @@ public final class LegacyFilterData {
                 int slot = item.getInteger(SLOT);
                 if (slot < 0 || slot >= SLOT_COUNT) continue;
                 String countKey = String.valueOf(slot);
-                int count = counts.hasKey(countKey, Constants.NBT.TAG_ANY_NUMERIC) ? counts.getInteger(countKey) :
-                        item.getInteger("Count");
+                int count = counts.hasKey(countKey, Constants.NBT.TAG_ANY_NUMERIC)
+                        ? counts.getInteger(countKey)
+                        : item.getInteger("Count");
                 item.removeTag(SLOT);
                 item.setInteger("Count", count);
                 slots.set(slot, item);
             }
             tag.setTag(FILTER_SLOTS_KEY, slots);
         }
-        for (String key : new String[] { "IgnoreDamage", "IgnoreNBT" }) {
+        for (String key : new String[] {"IgnoreDamage", "IgnoreNBT"}) {
             if (settings.hasKey(key, Constants.NBT.TAG_ANY_NUMERIC) && !settings.getBoolean(key)) {
                 tag.setBoolean(key, true);
             }
@@ -186,7 +185,7 @@ public final class LegacyFilterData {
     private static void oreDictionaryFilter(@NotNull NBTTagCompound tag, @NotNull NBTTagCompound settings) {
         String expression = settings.getString("OreDictionaryFilter");
         if (!expression.isEmpty()) tag.setString("OreDictionaryFilter", expression);
-        for (String key : new String[] { "caseSensitive", "matchAll" }) {
+        for (String key : new String[] {"caseSensitive", "matchAll"}) {
             if (!settings.getBoolean(key)) tag.setBoolean(key, false);
         }
     }

@@ -3,10 +3,8 @@ package gregtech.api.capability;
 import gregtech.api.cover.CoverableView;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-
 import org.jetbrains.annotations.Nullable;
 
 public interface IQuantumStorage<T> extends CoverableView {
@@ -65,7 +63,6 @@ public interface IQuantumStorage<T> extends CoverableView {
     T getTypeValue();
 
     enum Type {
-
         ITEM,
         FLUID,
         EXTENDER,

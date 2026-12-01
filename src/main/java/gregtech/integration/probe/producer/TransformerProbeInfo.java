@@ -11,11 +11,9 @@ import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
-
+import java.util.List;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.capabilities.Capability;
-
-import java.util.List;
 
 /** A transformer's step and, on the side looked at, its input or its output. */
 public class TransformerProbeInfo extends CapabilityProbeInfoProducer<IEnergyContainer> {
@@ -49,8 +47,8 @@ public class TransformerProbeInfo extends CapabilityProbeInfoProducer<IEnergyCon
                 .build();
     }
 
-    static void addLines(boolean stepUp, ProbeText input, ProbeText output, int inputSides, int outputSides,
-                         List<ProbeLine> lines) {
+    static void addLines(
+            boolean stepUp, ProbeText input, ProbeText output, int inputSides, int outputSides, List<ProbeLine> lines) {
         lines.add(ProbeLine.text(ProbeText.builder()
                 .style(ProbeStyle.INFO)
                 .format(stepUp ? TextFormatting.RED : TextFormatting.GREEN)
@@ -61,8 +59,10 @@ public class TransformerProbeInfo extends CapabilityProbeInfoProducer<IEnergyCon
                 .literal(" -> ")
                 .append(output)
                 .build()));
-        lines.add(sideLine(TextFormatting.GOLD, "gregtech.top.transform_input", input).onSides(inputSides));
-        lines.add(sideLine(TextFormatting.BLUE, "gregtech.top.transform_output", output).onSides(outputSides));
+        lines.add(sideLine(TextFormatting.GOLD, "gregtech.top.transform_input", input)
+                .onSides(inputSides));
+        lines.add(sideLine(TextFormatting.BLUE, "gregtech.top.transform_output", output)
+                .onSides(outputSides));
     }
 
     /** An input or output line: its label in a colour, then the energy it carries. */

@@ -4,13 +4,11 @@ import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.network.PacketDataList;
 import gregtech.api.util.world.DummyWorld;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import java.util.ArrayList;
-import java.util.List;
 
 final class MufflerTestHatch extends MetaTileEntityMufflerHatch {
 

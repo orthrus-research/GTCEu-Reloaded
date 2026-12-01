@@ -1,7 +1,6 @@
 package gregtech.api.configuration;
 
 import gregtech.api.capability.IOpticalComputationProvider;
-
 import java.util.Collection;
 
 final class PipeTestComputationProvider implements IOpticalComputationProvider {

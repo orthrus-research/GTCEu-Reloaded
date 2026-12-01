@@ -1,7 +1,6 @@
 package gregtech.api.block.coil;
 
 import gregtech.api.GregTechAPI;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -29,8 +28,7 @@ public class CoilBlockBuilder {
     }
 
     public CustomCoilBlock build() {
-        if (this.stats.isEmpty())
-            throw new IllegalArgumentException("Variants is empty!");
+        if (this.stats.isEmpty()) throw new IllegalArgumentException("Variants is empty!");
         var block = new CustomCoilBlock(this.stats);
         for (var stat : this.stats) {
             GregTechAPI.HEATING_COILS.put(block.getState(stat), stat);

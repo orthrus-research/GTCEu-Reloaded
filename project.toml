@@ -26,12 +26,12 @@ check = "build"
 file = "build/libs/gtceu-reloaded-*-sources.jar"
 
 [checks.format]
-description = "The formatting check: Spotless with the Eclipse 4.37 formatter and the import order"
+description = "The formatting check: Spotless with palantir-java-format"
 locks = ["gradle"]
 memory = 4
 priority = 10
 inputs = [
-  "src/main/java/**/*.java", "src/test/java/**/*.java", "spotless.eclipseformat.xml", "spotless.importorder",
+  "src/main/java/**/*.java", "src/test/java/**/*.java",
   ".gitattributes", "build.gradle", "settings.gradle", "gradle.properties", "dependencies.gradle", "gradle/*.gradle",
   "gradle/wrapper/*", "gradlew", "src/main/resources/META-INF/gregtech_at.cfg",
 ]

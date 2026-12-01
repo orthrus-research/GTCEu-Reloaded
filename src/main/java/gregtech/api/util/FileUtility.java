@@ -1,11 +1,8 @@
 package gregtech.api.util;
 
-import gregtech.api.worldgen.config.WorldGenRegistry;
-
 import com.google.gson.*;
 import com.google.gson.stream.JsonReader;
-import org.apache.commons.io.IOUtils;
-
+import gregtech.api.worldgen.config.WorldGenRegistry;
 import java.io.*;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -20,6 +17,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.apache.commons.io.IOUtils;
 
 public class FileUtility {
 
@@ -62,8 +60,7 @@ public class FileUtility {
     public static JsonElement loadJson(File file) {
         try {
             if (!file.isFile()) return null;
-            try (Reader reader = new InputStreamReader(Files.newInputStream(file.toPath()),
-                    StandardCharsets.UTF_8)) {
+            try (Reader reader = new InputStreamReader(Files.newInputStream(file.toPath()), StandardCharsets.UTF_8)) {
                 return jsonParser.parse(new JsonReader(reader));
             }
         } catch (Exception e) {
@@ -79,8 +76,7 @@ public class FileUtility {
                     GTLog.logger.error("Failed to create file dirs on path {}", file);
                 }
             }
-            try (Writer writer = new OutputStreamWriter(Files.newOutputStream(file.toPath()),
-                    StandardCharsets.UTF_8)) {
+            try (Writer writer = new OutputStreamWriter(Files.newOutputStream(file.toPath()), StandardCharsets.UTF_8)) {
                 writer.write(gson.toJson(element));
             }
             return true;
@@ -120,7 +116,9 @@ public class FileUtility {
             }
 
             for (Path jarFile : jarFiles) {
-                Path genPath = targetPath.toPath().resolve(resourcePath.relativize(jarFile).toString());
+                Path genPath = targetPath
+                        .toPath()
+                        .resolve(resourcePath.relativize(jarFile).toString());
                 Files.createDirectories(genPath.getParent());
                 if (replace || !genPath.toFile().isFile()) {
                     Files.copy(jarFile, genPath, StandardCopyOption.REPLACE_EXISTING);

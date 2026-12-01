@@ -2,16 +2,14 @@ package gregtech.integration.jei.multiblock;
 
 import gregtech.api.pattern.MultiblockShapeInfo;
 import gregtech.api.util.BlockInfo;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
 
 final class PreviewStructureSnapshot {
 

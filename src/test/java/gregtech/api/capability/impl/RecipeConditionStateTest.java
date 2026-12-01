@@ -1,15 +1,13 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.conditions.RecipeConditionSet;
 import gregtech.api.recipes.conditions.RecipeConditions;
-
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeConditionStateTest {
 

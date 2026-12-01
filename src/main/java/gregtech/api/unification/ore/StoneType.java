@@ -1,22 +1,19 @@
 package gregtech.api.unification.ore;
 
+import com.google.common.base.Preconditions;
 import gregtech.api.config.GTConfig;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.properties.PropertyKey;
 import gregtech.api.util.GTControlledRegistry;
 import gregtech.api.util.Mods;
 import gregtech.integration.jei.basic.OreByProduct;
-
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
-
-import com.google.common.base.Preconditions;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 /**
  * For ore generation
@@ -32,13 +29,21 @@ public class StoneType implements Comparable<StoneType> {
     // we are using guava predicate because isReplaceableOreGen uses it
     @SuppressWarnings("Guava")
     private final com.google.common.base.Predicate<IBlockState> predicate;
+
     public final boolean shouldBeDroppedAsItem;
 
-    public static final GTControlledRegistry<String, StoneType> STONE_TYPE_REGISTRY = new GTControlledRegistry<>(128,
-            false);
+    public static final GTControlledRegistry<String, StoneType> STONE_TYPE_REGISTRY =
+            new GTControlledRegistry<>(128, false);
 
-    public StoneType(int id, String name, SoundType soundType, OrePrefix processingPrefix, Material stoneMaterial,
-                     Supplier<IBlockState> stone, Predicate<IBlockState> predicate, boolean shouldBeDroppedAsItem) {
+    public StoneType(
+            int id,
+            String name,
+            SoundType soundType,
+            OrePrefix processingPrefix,
+            Material stoneMaterial,
+            Supplier<IBlockState> stone,
+            Predicate<IBlockState> predicate,
+            boolean shouldBeDroppedAsItem) {
         Preconditions.checkArgument(
                 stoneMaterial.hasProperty(PropertyKey.DUST),
                 "Stone type must be made with a Material with the Dust Property!");

@@ -6,9 +6,6 @@ import gregtech.api.unification.material.Material;
 import gregtech.api.unification.stack.ItemAndMetadata;
 import gregtech.api.unification.stack.MaterialStack;
 import gregtech.api.unification.stack.RecyclingData;
-
-import net.minecraft.item.ItemStack;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -16,10 +13,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.item.ItemStack;
 
 /** Prepared routes after explicit override/intersection, before dependency resolution or native publication. */
-record RecyclingRoute(SourceOrigin origin, Map<ItemAndMetadata, RecyclingQuantity> items,
-                      Map<Material, RecyclingQuantity> materials, boolean authoritativeEmpty) {
+record RecyclingRoute(
+        SourceOrigin origin,
+        Map<ItemAndMetadata, RecyclingQuantity> items,
+        Map<Material, RecyclingQuantity> materials,
+        boolean authoritativeEmpty) {
 
     RecyclingRoute {
         items = Map.copyOf(items);
@@ -53,28 +54,35 @@ record RecyclingRoute(SourceOrigin origin, Map<ItemAndMetadata, RecyclingQuantit
     }
 
     private static RecyclingOwnershipException mixedPolicy(RecyclingContribution declaration) {
-        return new RecyclingOwnershipException(declaration.origin(),
+        return new RecyclingOwnershipException(
+                declaration.origin(),
                 "Cannot mix strict and minimum-input recycling routes without an explicit replacement");
     }
 
     private static RecyclingRoute from(RecyclingContribution declaration) {
         Map<ItemAndMetadata, RecyclingQuantity> items = new LinkedHashMap<>();
-        declaration.inputs()
+        declaration
+                .inputs()
                 .forEach((item, count) -> items.put(item, RecyclingQuantity.of(count, declaration.outputCount())));
         Map<Material, RecyclingQuantity> materials = new LinkedHashMap<>();
-        declaration.materials().forEach(
-                (material, count) -> materials.put(material, RecyclingQuantity.of(count, declaration.outputCount())));
-        return new RecyclingRoute(declaration.origin(), items, materials,
-                declaration.policy() != RecyclingRoutePolicy.CONSISTENT);
+        declaration
+                .materials()
+                .forEach((material, count) ->
+                        materials.put(material, RecyclingQuantity.of(count, declaration.outputCount())));
+        return new RecyclingRoute(
+                declaration.origin(), items, materials, declaration.policy() != RecyclingRoutePolicy.CONSISTENT);
     }
 
     private static RecyclingRoute intersect(RecyclingRoute earlier, RecyclingRoute later) {
-        return new RecyclingRoute(later.origin(), minimum(earlier.items(), later.items()),
-                minimum(earlier.materials(), later.materials()), true);
+        return new RecyclingRoute(
+                later.origin(),
+                minimum(earlier.items(), later.items()),
+                minimum(earlier.materials(), later.materials()),
+                true);
     }
 
-    private static <K> Map<K, RecyclingQuantity> minimum(Map<K, RecyclingQuantity> earlier,
-                                                         Map<K, RecyclingQuantity> later) {
+    private static <K> Map<K, RecyclingQuantity> minimum(
+            Map<K, RecyclingQuantity> earlier, Map<K, RecyclingQuantity> later) {
         Map<K, RecyclingQuantity> common = new LinkedHashMap<>();
         earlier.forEach((key, amount) -> {
             RecyclingQuantity other = later.get(key);
@@ -93,13 +101,15 @@ record RecyclingRoute(SourceOrigin origin, Map<ItemAndMetadata, RecyclingQuantit
             ItemStack stack = entry.getKey().toItemStack();
             RecyclingData explicit = composition.apply(stack);
             if (explicit != null && explicit.getMaterials().isEmpty()) knownEmpty = true;
-            RecyclingHandler.materialTotals(stack, ignored -> explicit).forEach((material, amount) -> totals
-                    .merge(material, entry.getValue().multiply(amount), RecyclingQuantity::add));
+            RecyclingHandler.materialTotals(stack, ignored -> explicit)
+                    .forEach((material, amount) ->
+                            totals.merge(material, entry.getValue().multiply(amount), RecyclingQuantity::add));
         }
         if (totals.isEmpty()) return knownEmpty ? RecyclingData.empty() : null;
         List<MaterialStack> result = totals.entrySet().stream()
                 .map(entry -> new MaterialStack(entry.getKey(), entry.getValue().floorLongExact()))
-                .sorted(Comparator.<MaterialStack>comparingLong(stack -> stack.amount).reversed()
+                .sorted(Comparator.<MaterialStack>comparingLong(stack -> stack.amount)
+                        .reversed()
                         .thenComparing(stack -> stack.material.getRegistryName().toString()))
                 .toList();
         return new RecyclingData(result);

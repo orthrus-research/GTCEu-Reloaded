@@ -1,23 +1,5 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.mui.sync.GTFluidSyncHandler;
-import gregtech.api.util.LocalizationUtils;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEPatternBuffer;
-import gregtech.common.mui.widget.GTFluidSlot;
-
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.resources.I18n;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Items;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.IFluidTank;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.drawable.GuiTextures;
@@ -33,11 +15,26 @@ import com.cleanroommc.modularui.widgets.PagedWidget;
 import com.cleanroommc.modularui.widgets.TextWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.mui.sync.GTFluidSyncHandler;
+import gregtech.api.util.LocalizationUtils;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEPatternBuffer;
+import gregtech.common.mui.widget.GTFluidSlot;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.IFluidTank;
 
 /**
  * The pattern buffer's screen: its patterns, its shared ingredients and its private batches on three tabs. The server
@@ -66,24 +63,34 @@ public final class PatternBufferUI {
         PagedWidget.Controller tabs = new PagedWidget.Controller();
         return GTGuis.createPanel(buffer, 176, 264)
                 .child(IKey.lang(buffer.getMetaFullName()).asWidget().pos(7, 6))
-                .child(text(syncManager, "pattern_buffer_status", () -> status(storage)).pos(7, 22))
+                .child(text(syncManager, "pattern_buffer_status", () -> status(storage))
+                        .pos(7, 22))
                 .child(Flow.column()
                         .coverChildren()
-                        .leftRel(0f, 3, 1f).top(36)
+                        .leftRel(0f, 3, 1f)
+                        .top(36)
                         .child(tab(0, tabs, Items.PAPER, "gregtech.pattern_buffer.patterns"))
                         .child(tab(1, tabs, Items.BUCKET, "gregtech.pattern_buffer.shared"))
                         .child(tab(2, tabs, Items.BOOK, "gregtech.pattern_buffer.batches")))
                 .child(new PagedWidget<>()
                         .controller(tabs)
-                        .pos(0, 36).size(176, 118)
+                        .pos(0, 36)
+                        .size(176, 118)
                         .addPage(patternsPage(syncManager, storage))
                         .addPage(sharedPage(syncManager, storage))
                         .addPage(batchesPage(syncManager)))
                 .child(button(syncManager, "pattern_buffer_toggle", "gregtech.pattern_buffer.toggle", player -> {
-                    if (buffer.canAccess(player)) buffer.setWorkingEnabled(!buffer.isWorkingEnabled());
-                }).pos(7, 156).size(77, 18))
-                .child(button(syncManager, "pattern_buffer_refund_all", "gregtech.pattern_buffer.refund_all",
-                        player -> buffer.requestRefund(player, 0)).pos(87, 156).size(82, 18))
+                            if (buffer.canAccess(player)) buffer.setWorkingEnabled(!buffer.isWorkingEnabled());
+                        })
+                        .pos(7, 156)
+                        .size(77, 18))
+                .child(button(
+                                syncManager,
+                                "pattern_buffer_refund_all",
+                                "gregtech.pattern_buffer.refund_all",
+                                player -> buffer.requestRefund(player, 0))
+                        .pos(87, 156)
+                        .size(82, 18))
                 .bindPlayerInventory();
     }
 
@@ -109,45 +116,65 @@ public final class PatternBufferUI {
     private IWidget sharedPage(PanelSyncManager syncManager, PatternBufferStorage storage) {
         PatternBufferGuiItems shared = new PatternBufferGuiItems(storage.getSharedItems());
         syncManager.registerSlotGroup("pattern_buffer_shared", 9, true);
-        ParentWidget<?> page = new ParentWidget<>().size(176, 118)
-                .child(IKey.lang("gregtech.pattern_buffer.shared_items").asWidget().pos(7, 2))
-                .child(IKey.lang("gregtech.pattern_buffer.shared_fluids").asWidget().pos(7, 42))
+        ParentWidget<?> page = new ParentWidget<>()
+                .size(176, 118)
+                .child(IKey.lang("gregtech.pattern_buffer.shared_items")
+                        .asWidget()
+                        .pos(7, 2))
+                .child(IKey.lang("gregtech.pattern_buffer.shared_fluids")
+                        .asWidget()
+                        .pos(7, 42))
                 .child(text("gregtech.pattern_buffer.shared_help").pos(7, 86));
         for (int i = 0; i < shared.getSlots(); i++) {
             page.child(slot(shared, i, "pattern_buffer_shared").pos(7 + i * 18, 15));
         }
         for (int i = 0; i < storage.getSharedFluids().getTanks(); i++) {
-            GTFluidSyncHandler tank = new SharedTankSyncHandler(storage.getSharedFluids().getTankAt(i))
-                    .accessibility(true, true);
+            GTFluidSyncHandler tank =
+                    new SharedTankSyncHandler(storage.getSharedFluids().getTankAt(i)).accessibility(true, true);
             syncManager.syncValue("pattern_buffer_tank", i, tank);
             page.child(new GTFluidSlot()
                     .syncHandler(tank)
                     .background(GTGuiTextures.FLUID_SLOT)
-                    .pos(7 + i * 18, 55).size(18));
+                    .pos(7 + i * 18, 55)
+                    .size(18));
         }
         return page;
     }
 
     private IWidget batchesPage(PanelSyncManager syncManager) {
-        ParentWidget<?> page = new ParentWidget<>().size(176, 118)
-                .child(text(syncManager, "pattern_buffer_batch", () -> batchTitle(selected())).pos(7, 2));
+        ParentWidget<?> page = new ParentWidget<>()
+                .size(176, 118)
+                .child(text(syncManager, "pattern_buffer_batch", () -> batchTitle(selected()))
+                        .pos(7, 2));
         for (int row = 0; row < ENTRY_ROWS; row++) {
             int index = row;
-            page.child(text(syncManager, "pattern_buffer_entry_" + row, () -> entry(index)).pos(7, 16 + row * 10));
+            page.child(text(syncManager, "pattern_buffer_entry_" + row, () -> entry(index))
+                    .pos(7, 16 + row * 10));
         }
-        return page
-                .child(button(syncManager, "pattern_buffer_previous", "<", player -> select(player, -1))
-                        .pos(7, 80).size(25, 16))
+        return page.child(button(syncManager, "pattern_buffer_previous", "<", player -> select(player, -1))
+                        .pos(7, 80)
+                        .size(25, 16))
                 .child(button(syncManager, "pattern_buffer_next", ">", player -> select(player, 1))
-                        .pos(35, 80).size(25, 16))
-                .child(button(syncManager, "pattern_buffer_next_entries", "gregtech.pattern_buffer.next_entries",
-                        player -> {
-                            if (buffer.canAccess(player)) this.entryPage = (entryPage + 1) % 34;
-                        }).pos(65, 80).size(104, 16))
-                .child(button(syncManager, "pattern_buffer_refund_batch", "gregtech.pattern_buffer.refund_batch",
-                        player -> {
-                            if (selectedBatch > 0) buffer.requestRefund(player, selectedBatch);
-                        }).pos(7, 99).size(162, 16));
+                        .pos(35, 80)
+                        .size(25, 16))
+                .child(button(
+                                syncManager,
+                                "pattern_buffer_next_entries",
+                                "gregtech.pattern_buffer.next_entries",
+                                player -> {
+                                    if (buffer.canAccess(player)) this.entryPage = (entryPage + 1) % 34;
+                                })
+                        .pos(65, 80)
+                        .size(104, 16))
+                .child(button(
+                                syncManager,
+                                "pattern_buffer_refund_batch",
+                                "gregtech.pattern_buffer.refund_batch",
+                                player -> {
+                                    if (selectedBatch > 0) buffer.requestRefund(player, selectedBatch);
+                                })
+                        .pos(7, 99)
+                        .size(162, 16));
     }
 
     private ItemSlot slot(PatternBufferGuiItems items, int index, String group) {
@@ -157,15 +184,13 @@ public final class PatternBufferUI {
     }
 
     /** A button whose press runs on the server, for the player who pressed it. */
-    private static ButtonWidget<?> button(PanelSyncManager syncManager, String name, String label,
-                                          Consumer<EntityPlayer> action) {
+    private static ButtonWidget<?> button(
+            PanelSyncManager syncManager, String name, String label, Consumer<EntityPlayer> action) {
         InteractionSyncHandler press = new InteractionSyncHandler().setOnMousePressed(mouse -> {
             if (!mouse.isClient()) action.accept(syncManager.getPlayer());
         });
         syncManager.syncValue(name, press);
-        return new ButtonWidget<>()
-                .overlay(IKey.lang(label))
-                .syncHandler(press);
+        return new ButtonWidget<>().overlay(IKey.lang(label)).syncHandler(press);
     }
 
     /** One bounded text row the server computes: the transport is capped and the client clips by glyph width. */
@@ -197,8 +222,9 @@ public final class PatternBufferUI {
         String resolved = I18n.hasKey(text) ? I18n.format(text) : text;
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
         int pixels = 202; // 162 screen pixels at 0.8 scale.
-        return font.getStringWidth(resolved) <= pixels ? resolved :
-                font.trimStringToWidth(resolved, pixels - font.getStringWidth("...")) + "...";
+        return font.getStringWidth(resolved) <= pixels
+                ? resolved
+                : font.trimStringToWidth(resolved, pixels - font.getStringWidth("...")) + "...";
     }
 
     private String status(PatternBufferStorage storage) {
@@ -206,11 +232,16 @@ public final class PatternBufferUI {
         if (storage.isQuarantined()) return "gregtech.pattern_buffer.status.quarantined";
         if (PatternBufferTokens.isUnsupportedBridgePresent())
             return "gregtech.pattern_buffer.status.unsupported_bridge";
-        return LocalizationUtils.format("gregtech.pattern_buffer.status",
-                LocalizationUtils.format(buffer.isWorkingEnabled() ?
-                        "gregtech.pattern_buffer.status.enabled" : "gregtech.pattern_buffer.status.paused"),
-                LocalizationUtils.format(buffer.isOnline() ? "gregtech.pattern_buffer.status.online" :
-                        "gregtech.pattern_buffer.status.offline"),
+        return LocalizationUtils.format(
+                "gregtech.pattern_buffer.status",
+                LocalizationUtils.format(
+                        buffer.isWorkingEnabled()
+                                ? "gregtech.pattern_buffer.status.enabled"
+                                : "gregtech.pattern_buffer.status.paused"),
+                LocalizationUtils.format(
+                        buffer.isOnline()
+                                ? "gregtech.pattern_buffer.status.online"
+                                : "gregtech.pattern_buffer.status.offline"),
                 storage.getBatches().size());
     }
 
@@ -222,8 +253,12 @@ public final class PatternBufferUI {
 
     private String batchTitle(PatternBufferBatch batch) {
         if (batch == null) return "gregtech.pattern_buffer.status.no_batch";
-        return LocalizationUtils.format(batch.isRefundPending() ? "gregtech.pattern_buffer.status.refund_batch" :
-                "gregtech.pattern_buffer.status.batch", batch.getId(), batch.getPattern() + 1);
+        return LocalizationUtils.format(
+                batch.isRefundPending()
+                        ? "gregtech.pattern_buffer.status.refund_batch"
+                        : "gregtech.pattern_buffer.status.batch",
+                batch.getId(),
+                batch.getPattern() + 1);
     }
 
     private String entry(int row) {
@@ -251,7 +286,8 @@ public final class PatternBufferUI {
         }
         int index = -1;
         for (int i = 0; i < batches.size(); i++) if (batches.get(i).getId() == selectedBatch) index = i;
-        this.selectedBatch = batches.get(Math.floorMod(index + direction, batches.size())).getId();
+        this.selectedBatch =
+                batches.get(Math.floorMod(index + direction, batches.size())).getId();
         this.entryPage = 0;
     }
 

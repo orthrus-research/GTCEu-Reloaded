@@ -5,7 +5,6 @@ import com.cleanroommc.modularui.drawable.UITexture;
 import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.value.DoubleValue;
 import com.cleanroommc.modularui.widgets.ProgressWidget;
-
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 

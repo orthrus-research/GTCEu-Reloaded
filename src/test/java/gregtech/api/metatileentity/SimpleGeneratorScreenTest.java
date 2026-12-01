@@ -1,12 +1,9 @@
 package gregtech.api.metatileentity;
 
-import gregtech.BootstrapExtension;
-import gregtech.api.GregTechAPI;
-import gregtech.api.metatileentity.registry.MTERegistry;
-import gregtech.api.mui.sync.GTFluidSyncHandler;
-import gregtech.api.mui.widget.RecipeProgressWidget;
-import gregtech.api.util.world.DummyWorld;
-import gregtech.common.mui.widget.GTFluidSlot;
+import static gregtech.api.metatileentity.SimpleMachineScreenTest.collect;
+import static gregtech.api.metatileentity.SimpleMachineScreenTest.ofType;
+import static gregtech.api.metatileentity.SimpleMachineScreenTest.tankOf;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.screen.ModularPanel;
@@ -16,16 +13,17 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
+import gregtech.BootstrapExtension;
+import gregtech.api.GregTechAPI;
+import gregtech.api.metatileentity.registry.MTERegistry;
+import gregtech.api.mui.sync.GTFluidSyncHandler;
+import gregtech.api.mui.widget.RecipeProgressWidget;
+import gregtech.api.util.world.DummyWorld;
+import gregtech.common.mui.widget.GTFluidSlot;
 import java.util.ArrayList;
 import java.util.List;
-
-import static gregtech.api.metatileentity.SimpleMachineScreenTest.collect;
-import static gregtech.api.metatileentity.SimpleMachineScreenTest.ofType;
-import static gregtech.api.metatileentity.SimpleMachineScreenTest.tankOf;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Every single-block generator's screen shows its input slots and tanks, which take items and fluids as the old screen
@@ -41,8 +39,8 @@ class SimpleGeneratorScreenTest {
         for (SimpleGeneratorMetaTileEntity generator : generators) {
             String id = generator.metaTileEntityId.toString();
             assertFalse(generator.handlesRecipeOutputs, id + " shows its outputs; this test checks inputs only");
-            ModularPanel panel = generator.buildUI(null,
-                    new PanelSyncManager(new ModularSyncManager(false), true), new UISettings());
+            ModularPanel panel = generator.buildUI(
+                    null, new PanelSyncManager(new ModularSyncManager(false), true), new UISettings());
             List<IWidget> widgets = new ArrayList<>();
             collect(panel, widgets);
 
@@ -61,7 +59,8 @@ class SimpleGeneratorScreenTest {
             List<GTFluidSlot> tanks = ofType(widgets, GTFluidSlot.class);
             assertEquals(generator.importFluids.getTanks(), tanks.size(), id);
             for (int i = 0; i < tanks.size(); i++) {
-                GTFluidSyncHandler syncHandler = (GTFluidSyncHandler) tanks.get(i).getSyncHandler();
+                GTFluidSyncHandler syncHandler =
+                        (GTFluidSyncHandler) tanks.get(i).getSyncHandler();
                 assertSame(generator.importFluids.getTankAt(i).getDelegate(), tankOf(syncHandler), id);
                 assertTrue(syncHandler.canDrainSlot() && syncHandler.canFillSlot(), id);
             }

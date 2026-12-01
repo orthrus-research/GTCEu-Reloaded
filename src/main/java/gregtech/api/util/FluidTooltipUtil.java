@@ -1,26 +1,23 @@
 package gregtech.api.util;
 
+import static gregtech.api.fluids.FluidConstants.CRYOGENIC_FLUID_THRESHOLD;
+
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.screen.RichTooltip;
 import gregtech.api.GTValues;
 import gregtech.api.fluids.FluidState;
 import gregtech.api.fluids.GTFluid;
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.input.ModifierKeys;
-
+import java.util.*;
+import java.util.function.Supplier;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.screen.RichTooltip;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.*;
-import java.util.function.Supplier;
-
-import static gregtech.api.fluids.FluidConstants.CRYOGENIC_FLUID_THRESHOLD;
 
 public class FluidTooltipUtil {
 
@@ -111,8 +108,8 @@ public class FluidTooltipUtil {
         return createFluidTooltip(material, fluid, fluid.getState());
     }
 
-    public static Supplier<List<String>> createFluidTooltip(@Nullable Material material, @NotNull Fluid fluid,
-                                                            @NotNull FluidState fluidState) {
+    public static Supplier<List<String>> createFluidTooltip(
+            @Nullable Material material, @NotNull Fluid fluid, @NotNull FluidState fluidState) {
         return () -> {
             List<String> tooltip = new ArrayList<>();
             if (material != null && !material.getChemicalFormula().isEmpty()) {

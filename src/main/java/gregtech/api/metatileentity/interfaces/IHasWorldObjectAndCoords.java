@@ -1,7 +1,6 @@
 package gregtech.api.metatileentity.interfaces;
 
 import gregtech.api.util.IDirtyNotifiable;
-
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
@@ -24,7 +23,6 @@ public interface IHasWorldObjectAndCoords extends IDirtyNotifiable {
     default void scheduleRenderUpdate() {
         BlockPos pos = pos();
         world().markBlockRangeForRenderUpdate(
-                pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1,
-                pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
+                        pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
     }
 }

@@ -1,11 +1,11 @@
 package gregtech.loaders.recipe;
 
-import gregtech.api.recipes.RecipeMap;
-import gregtech.api.unification.material.Material;
-
 import static gregtech.api.GTValues.*;
 import static gregtech.api.recipes.RecipeMaps.*;
 import static gregtech.api.unification.material.Materials.*;
+
+import gregtech.api.recipes.RecipeMap;
+import gregtech.api.unification.material.Material;
 
 /**
  * The generator fuels, one row a fluid: the millibuckets a generator burns for the given ticks at LV, and the plasmas
@@ -32,7 +32,8 @@ public class FuelRecipes {
         fuel(COMBUSTION_GENERATOR_FUELS, RawOil, 64, 15);
 
         // steam generator fuels
-        STEAM_TURBINE_FUELS.recipeBuilder()
+        STEAM_TURBINE_FUELS
+                .recipeBuilder()
                 .fluidInputs(Steam.getFluid(640))
                 .fluidOutputs(DistilledWater.getFluid(4))
                 .duration(10)
@@ -89,7 +90,8 @@ public class FuelRecipes {
     }
 
     private static void plasma(Material plasma, int duration) {
-        PLASMA_GENERATOR_FUELS.recipeBuilder()
+        PLASMA_GENERATOR_FUELS
+                .recipeBuilder()
                 .fluidInputs(plasma.getPlasma(1))
                 .fluidOutputs(plasma.getFluid(1))
                 .duration(duration)

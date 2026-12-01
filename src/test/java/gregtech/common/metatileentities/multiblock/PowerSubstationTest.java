@@ -1,26 +1,24 @@
 package gregtech.common.metatileentities.multiblock;
 
-import gregtech.Bootstrap;
-import gregtech.api.metatileentity.multiblock.IBatteryData;
-import gregtech.api.util.random.XoShiRo256PlusPlusRandom;
-import gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PowerStationEnergyBank;
-
-import org.jetbrains.annotations.NotNull;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
-import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Consumer;
-
 import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.MAX_BATTERY_LAYERS;
 import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PASSIVE_DRAIN_DIVISOR;
 import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PASSIVE_DRAIN_MAX_PER_STORAGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import gregtech.Bootstrap;
+import gregtech.api.metatileentity.multiblock.IBatteryData;
+import gregtech.api.util.random.XoShiRo256PlusPlusRandom;
+import gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PowerStationEnergyBank;
+import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 public class PowerSubstationTest {
 
@@ -297,9 +295,12 @@ public class PowerSubstationTest {
             }
 
             PowerStationEnergyBank testStorage = createStorage(storageValues);
-            assertEquals(nonTruncated.divide(BigInteger.valueOf(PASSIVE_DRAIN_DIVISOR))
-                    .add(BigInteger.valueOf(numTruncated * PASSIVE_DRAIN_MAX_PER_STORAGE))
-                    .longValue(), testStorage.getPassiveDrainPerTick());
+            assertEquals(
+                    nonTruncated
+                            .divide(BigInteger.valueOf(PASSIVE_DRAIN_DIVISOR))
+                            .add(BigInteger.valueOf(numTruncated * PASSIVE_DRAIN_MAX_PER_STORAGE))
+                            .longValue(),
+                    testStorage.getPassiveDrainPerTick());
         };
 
         for (int i = 0; i < 100; i++) {
@@ -323,8 +324,8 @@ public class PowerSubstationTest {
             // test capacity
             assertEquals(capacity, storage.getCapacity());
 
-            BigInteger current = BigInteger.valueOf(Long.MAX_VALUE)
-                    .multiply(BigInteger.valueOf(9 * MAX_BATTERY_LAYERS / 4));
+            BigInteger current =
+                    BigInteger.valueOf(Long.MAX_VALUE).multiply(BigInteger.valueOf(9 * MAX_BATTERY_LAYERS / 4));
             for (int i = 0; i < 9 * MAX_BATTERY_LAYERS / 4; i++) {
                 storage.fill(Long.MAX_VALUE);
             }

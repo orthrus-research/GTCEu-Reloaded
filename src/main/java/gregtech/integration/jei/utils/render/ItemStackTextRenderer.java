@@ -2,13 +2,11 @@ package gregtech.integration.jei.utils.render;
 
 import gregtech.api.recipes.chance.boost.BoostableChanceEntry;
 import gregtech.api.recipes.chance.output.ChancedOutputLogic;
-
+import mezz.jei.plugins.vanilla.ingredients.item.ItemStackRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.item.ItemStack;
-
-import mezz.jei.plugins.vanilla.ingredients.item.ItemStackRenderer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -58,16 +56,17 @@ public class ItemStackTextRenderer extends ItemStackRenderer {
             GlStateManager.translate(0, 0, 160);
 
             String s = (this.chanceBase / 100) + "%";
-            if (this.chanceLogic != null && this.chanceLogic != ChancedOutputLogic.NONE &&
-                    this.chanceLogic != ChancedOutputLogic.OR) {
+            if (this.chanceLogic != null
+                    && this.chanceLogic != ChancedOutputLogic.NONE
+                    && this.chanceLogic != ChancedOutputLogic.OR) {
                 s += "*";
             } else if (this.chanceBoost > 0) {
                 s += "+";
             }
 
             FontRenderer fontRenderer = Minecraft.getMinecraft().fontRenderer;
-            fontRenderer.drawStringWithShadow(s, (xPosition + 6) * 2 - fontRenderer.getStringWidth(s) + 19,
-                    (yPosition + 1) * 2, 0xFFFF00);
+            fontRenderer.drawStringWithShadow(
+                    s, (xPosition + 6) * 2 - fontRenderer.getStringWidth(s) + 19, (yPosition + 1) * 2, 0xFFFF00);
 
             GlStateManager.popMatrix();
             GlStateManager.enableBlend();
@@ -79,8 +78,8 @@ public class ItemStackTextRenderer extends ItemStackRenderer {
             GlStateManager.translate(0, 0, 160);
 
             FontRenderer fontRenderer = Minecraft.getMinecraft().fontRenderer;
-            fontRenderer.drawStringWithShadow("NC", (xPosition + 6) * 2 - fontRenderer.getStringWidth("NC") + 19,
-                    (yPosition + 1) * 2, 0xFFFF00);
+            fontRenderer.drawStringWithShadow(
+                    "NC", (xPosition + 6) * 2 - fontRenderer.getStringWidth("NC") + 19, (yPosition + 1) * 2, 0xFFFF00);
 
             GlStateManager.popMatrix();
             GlStateManager.enableBlend();

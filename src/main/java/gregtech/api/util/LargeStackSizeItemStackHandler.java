@@ -43,8 +43,7 @@ public class LargeStackSizeItemStackHandler extends ItemStackHandler {
                 NBTTagCompound item = (NBTTagCompound) itemBase;
 
                 byte size = item.getByte(ITEM_COUNT_TAG_KEY);
-                if (size < 0)
-                    item.setByte(ITEM_COUNT_TAG_KEY, FAKE_STACK_SIZE);
+                if (size < 0) item.setByte(ITEM_COUNT_TAG_KEY, FAKE_STACK_SIZE);
             }
         }
 

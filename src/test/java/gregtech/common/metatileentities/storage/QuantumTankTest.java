@@ -1,8 +1,12 @@
 package gregtech.common.metatileentities.storage;
 
+import static gregtech.api.capability.GregtechDataCodes.UPDATE_FLUID_AMOUNT;
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
@@ -10,14 +14,8 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.api.capability.GregtechDataCodes.UPDATE_FLUID_AMOUNT;
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class QuantumTankTest {
 
@@ -67,8 +65,8 @@ public class QuantumTankTest {
             FluidStack resource = WATER.copy();
             resource.amount = Integer.MAX_VALUE;
             int inserted = handler.fill(resource, true);
-            assertTrue(inserted == handler.getTankProperties()[0].getCapacity(),
-                    "Quantum Tank accepted too much fluid!");
+            assertTrue(
+                    inserted == handler.getTankProperties()[0].getCapacity(), "Quantum Tank accepted too much fluid!");
 
             quantumTank.setVoiding(true);
             inserted = handler.fill(resource, true);
@@ -103,8 +101,8 @@ public class QuantumTankTest {
         QuantumTankWrapper[] quantumTanks = new QuantumTankWrapper[10];
         for (int i = 0; i < 5; i++) {
             String voltageName = GTValues.VN[i + 1].toLowerCase();
-            quantumTanks[i] = new QuantumTankWrapper(gregtechId("super_tank." + voltageName), i + 1,
-                    4000000 * (int) Math.pow(2, i));
+            quantumTanks[i] = new QuantumTankWrapper(
+                    gregtechId("super_tank." + voltageName), i + 1, 4000000 * (int) Math.pow(2, i));
         }
 
         for (int i = 5; i < quantumTanks.length; i++) {
@@ -145,16 +143,15 @@ public class QuantumTankTest {
                     if (currentFluid == null) {
                         // tank had fluid, but now is empty
                         updatePreviousFluid(null);
-                    } else if (previousFluid.getFluid().equals(currentFluid.getFluid()) &&
-                            previousFluid.amount != currentFluid.amount) {
-                                // tank has fluid with changed amount
-                                previousFluid.amount = currentFluid.amount;
-                                writeCustomData(UPDATE_FLUID_AMOUNT, buf -> buf.writeInt(currentFluid.amount));
-                            } else
-                        if (!previousFluid.equals(currentFluid)) {
-                            // tank has a different fluid from before
-                            updatePreviousFluid(currentFluid);
-                        }
+                    } else if (previousFluid.getFluid().equals(currentFluid.getFluid())
+                            && previousFluid.amount != currentFluid.amount) {
+                        // tank has fluid with changed amount
+                        previousFluid.amount = currentFluid.amount;
+                        writeCustomData(UPDATE_FLUID_AMOUNT, buf -> buf.writeInt(currentFluid.amount));
+                    } else if (!previousFluid.equals(currentFluid)) {
+                        // tank has a different fluid from before
+                        updatePreviousFluid(currentFluid);
+                    }
                 }
             }
         }

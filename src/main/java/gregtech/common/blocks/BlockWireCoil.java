@@ -11,7 +11,17 @@ import gregtech.api.util.GTUtility;
 import gregtech.client.model.ActiveVariantBlockBakedModel;
 import gregtech.client.utils.TooltipHelper;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityMultiSmelter;
-
+import it.unimi.dsi.fastutil.ints.Int2IntArrayMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -31,21 +41,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import it.unimi.dsi.fastutil.ints.Int2IntArrayMap;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.BooleanSupplier;
 
 public class BlockWireCoil extends VariantActiveBlock<BlockWireCoil.CoilType> {
 
@@ -66,8 +63,11 @@ public class BlockWireCoil extends VariantActiveBlock<BlockWireCoil.CoilType> {
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void addInformation(@NotNull ItemStack itemStack, @Nullable World worldIn, @NotNull List<String> lines,
-                               @NotNull ITooltipFlag tooltipFlag) {
+    public void addInformation(
+            @NotNull ItemStack itemStack,
+            @Nullable World worldIn,
+            @NotNull List<String> lines,
+            @NotNull ITooltipFlag tooltipFlag) {
         super.addInformation(itemStack, worldIn, lines, tooltipFlag);
 
         // noinspection rawtypes, unchecked
@@ -94,8 +94,11 @@ public class BlockWireCoil extends VariantActiveBlock<BlockWireCoil.CoilType> {
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull SpawnPlacementType type) {
         return false;
     }
 
@@ -114,8 +117,8 @@ public class BlockWireCoil extends VariantActiveBlock<BlockWireCoil.CoilType> {
             modelMap.put(VARIANT.getIndexOf(value), model.getModelLocation());
 
             // inactive
-            ModelLoader.setCustomModelResourceLocation(item, VARIANT.getIndexOf(value),
-                    model.getInactiveModelLocation());
+            ModelLoader.setCustomModelResourceLocation(
+                    item, VARIANT.getIndexOf(value), model.getInactiveModelLocation());
 
             // active
             ModelLoader.registerItemVariants(item, model.getActiveModelLocation());
@@ -138,8 +141,8 @@ public class BlockWireCoil extends VariantActiveBlock<BlockWireCoil.CoilType> {
             colorMap.put(VARIANT.getIndexOf(value), value.getColor());
         }
 
-        blockColors.registerBlockColorHandler((state, worldIn, pos, tintIndex) -> colorMap.get(state.getValue(VARIANT)),
-                this);
+        blockColors.registerBlockColorHandler(
+                (state, worldIn, pos, tintIndex) -> colorMap.get(state.getValue(VARIANT)), this);
 
         itemColors.registerItemColorHandler((stack, tintIndex) -> colorMap.get(item.getMetadata(stack)), item);
     }

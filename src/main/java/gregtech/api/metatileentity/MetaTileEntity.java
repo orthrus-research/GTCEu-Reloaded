@@ -1,5 +1,24 @@
 package gregtech.api.metatileentity;
 
+import static gregtech.api.capability.GregtechDataCodes.*;
+
+import appeng.api.util.AECableType;
+import appeng.api.util.AEPartLocation;
+import appeng.me.helpers.AENetworkProxy;
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.raytracer.IndexedCuboid6;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.IGuiHolder;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.ModularScreen;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.google.common.base.Preconditions;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.machines.BlockMachine;
@@ -39,7 +58,20 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.RenderUtil;
 import gregtech.common.creativetab.GTCreativeTabs;
 import gregtech.common.items.MetaItems;
-
+import io.netty.buffer.Unpooled;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArraySet;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.BlockFaceShape;
@@ -78,45 +110,10 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import appeng.api.util.AECableType;
-import appeng.api.util.AEPartLocation;
-import appeng.me.helpers.AENetworkProxy;
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.raytracer.IndexedCuboid6;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.ColourMultiplier;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.IGuiHolder;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.ModularScreen;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.google.common.base.Preconditions;
-import io.netty.buffer.Unpooled;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-
-import static gregtech.api.capability.GregtechDataCodes.*;
 
 public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, IVoidable, IGuiHolder<PosGuiData> {
 
@@ -242,8 +239,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     public void addDebugInfo(List<String> list) {}
 
     @SideOnly(Side.CLIENT)
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         if (GTConfig.get().doTerrainExplosion() && getIsWeatherOrTerrainResistant())
             tooltip.add(I18n.format("gregtech.universal.tooltip.terrain_resist"));
     }
@@ -308,10 +305,16 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         TextureAtlasSprite atlasSprite = RenderUtil.getMissingSprite();
-        IVertexOperation[] renderPipeline = ArrayUtils.add(pipeline,
-                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
+        IVertexOperation[] renderPipeline = ArrayUtils.add(
+                pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
         for (EnumFacing face : EnumFacing.VALUES) {
-            Textures.renderFace(renderState, translation, renderPipeline, face, Cuboid6.full, atlasSprite,
+            Textures.renderFace(
+                    renderState,
+                    translation,
+                    renderPipeline,
+                    face,
+                    Cuboid6.full,
+                    atlasSprite,
                     BlockRenderLayer.CUTOUT_MIPPED);
         }
     }
@@ -323,9 +326,10 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      */
     @SideOnly(Side.CLIENT)
     public boolean canRenderInLayer(BlockRenderLayer renderLayer) {
-        return renderLayer == BlockRenderLayer.CUTOUT_MIPPED || renderLayer == BlockRenderLayer.CUTOUT ||
-                (renderLayer == BlockRenderLayer.TRANSLUCENT &&
-                        !getWorld().getBlockState(getPos()).getValue(BlockMachine.OPAQUE));
+        return renderLayer == BlockRenderLayer.CUTOUT_MIPPED
+                || renderLayer == BlockRenderLayer.CUTOUT
+                || (renderLayer == BlockRenderLayer.TRANSLUCENT
+                        && !getWorld().getBlockState(getPos()).getValue(BlockMachine.OPAQUE));
     }
 
     @Override
@@ -432,8 +436,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     void addMetaTileEntityTrait(@NotNull MTETrait trait) {
         MTETrait sameId = this.mteTraitByNetworkId.get(trait.getNetworkID());
         if (sameId != null && !sameId.getName().equals(trait.getName())) {
-            throw new IllegalStateException("MTE traits " + sameId.getName() + " and " + trait.getName() +
-                    " have names with the same hash code, which is their network id; rename one");
+            throw new IllegalStateException("MTE traits " + sameId.getName() + " and " + trait.getName()
+                    + " have names with the same hash code, which is their network id; rename one");
         }
         this.mteTraits.put(trait.getName(), trait);
         this.mteTraitByNetworkId.put(trait.getNetworkID(), trait);
@@ -505,8 +509,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so animation will be played
      */
-    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                CuboidRayTraceResult hitResult) {
+    public boolean onRightClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         ItemStack heldStack = playerIn.getHeldItem(hand);
         if (this instanceof IDataStickIntractable dsi) {
             if (MetaItems.TOOL_DATA_STICK.isItemEqual(heldStack) && dsi.onDataStickRightClick(playerIn, heldStack)) {
@@ -528,11 +532,13 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
         } else {
             // Attempt to rename the MTE first
             if (heldStack.getItem() == Items.NAME_TAG) {
-                if (playerIn.isSneaking() && heldStack.getTagCompound() != null &&
-                        heldStack.getTagCompound().hasKey("display")) {
+                if (playerIn.isSneaking()
+                        && heldStack.getTagCompound() != null
+                        && heldStack.getTagCompound().hasKey("display")) {
                     MetaTileEntityHolder mteHolder = (MetaTileEntityHolder) getHolder();
 
-                    mteHolder.setCustomName(heldStack.getTagCompound().getCompoundTag("display").getString("Name"));
+                    mteHolder.setCustomName(
+                            heldStack.getTagCompound().getCompoundTag("display").getString("Name"));
                     if (!playerIn.isCreative()) {
                         heldStack.shrink(1);
                     }
@@ -552,7 +558,9 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
             // Then try to do cover screwdriver-click behavior on the cover grid side next
             EnumFacing gridSideHit = CoverRayTracer.determineGridSideHit(hitResult);
             cover = gridSideHit == null ? null : getCoverAtSide(gridSideHit);
-            if (cover != null && playerIn.isSneaking() && playerIn.getHeldItemMainhand().isEmpty()) {
+            if (cover != null
+                    && playerIn.isSneaking()
+                    && playerIn.getHeldItemMainhand().isEmpty()) {
                 return cover.onScrewdriverClick(playerIn, hand, hitResult) == EnumActionResult.SUCCESS;
             }
         }
@@ -565,8 +573,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so tools will get damaged and animations will be played
      */
-    public final boolean onToolClick(EntityPlayer playerIn, @NotNull Set<String> toolClasses, EnumHand hand,
-                                     CuboidRayTraceResult hitResult) {
+    public final boolean onToolClick(
+            EntityPlayer playerIn, @NotNull Set<String> toolClasses, EnumHand hand, CuboidRayTraceResult hitResult) {
         // the side hit from the machine grid
         EnumFacing gridSideHit = CoverRayTracer.determineGridSideHit(hitResult);
         Cover cover = gridSideHit == null ? null : getCoverAtSide(gridSideHit);
@@ -602,8 +610,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide,
-                                 CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, CuboidRayTraceResult hitResult) {
         if (!needsSneakToRotate() || playerIn.isSneaking()) {
             if (wrenchSide == getFrontFacing() || !isValidFrontFacing(wrenchSide) || !hasFrontFacing()) {
                 return false;
@@ -621,8 +629,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                      CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         return false;
     }
 
@@ -631,8 +639,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onCrowbarClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                  CuboidRayTraceResult hitResult) {
+    public boolean onCrowbarClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         if (getCoverAtSide(facing) != null) {
             removeCover(facing);
             return true;
@@ -645,14 +653,18 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onSoftMalletClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                     CuboidRayTraceResult hitResult) {
+    public boolean onSoftMalletClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         IControllable controllable = getCapability(GregtechTileCapabilities.CAPABILITY_CONTROLLABLE, null);
         if (controllable != null) {
             controllable.setWorkingEnabled(!controllable.isWorkingEnabled());
             if (!getWorld().isRemote) {
-                playerIn.sendStatusMessage(new TextComponentTranslation(controllable.isWorkingEnabled() ?
-                        "behaviour.soft_hammer.enabled" : "behaviour.soft_hammer.disabled"), true);
+                playerIn.sendStatusMessage(
+                        new TextComponentTranslation(
+                                controllable.isWorkingEnabled()
+                                        ? "behaviour.soft_hammer.enabled"
+                                        : "behaviour.soft_hammer.disabled"),
+                        true);
             }
             return true;
         }
@@ -664,12 +676,14 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onHardHammerClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                     CuboidRayTraceResult hitResult) {
+    public boolean onHardHammerClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         toggleMuffled();
         if (!getWorld().isRemote) {
-            playerIn.sendStatusMessage(new TextComponentTranslation(isMuffled() ?
-                    "gregtech.machine.muffle.on" : "gregtech.machine.muffle.off"), true);
+            playerIn.sendStatusMessage(
+                    new TextComponentTranslation(
+                            isMuffled() ? "gregtech.machine.muffle.on" : "gregtech.machine.muffle.off"),
+                    true);
         }
         return true;
     }
@@ -679,8 +693,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onWireCutterClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                     CuboidRayTraceResult hitResult) {
+    public boolean onWireCutterClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         return false;
     }
 
@@ -775,8 +789,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
         // so far null side means either upwards or downwards redstone wire connection
         // so check both top cover and bottom cover
         if (side == null) {
-            return canConnectRedstone(EnumFacing.UP) ||
-                    canConnectRedstone(EnumFacing.DOWN);
+            return canConnectRedstone(EnumFacing.UP) || canConnectRedstone(EnumFacing.DOWN);
         }
         Cover cover = getCoverAtSide(side);
         if (cover == null) {
@@ -1133,13 +1146,13 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
         if (capability == GregtechTileCapabilities.CAPABILITY_COVER_HOLDER) {
             return GregtechTileCapabilities.CAPABILITY_COVER_HOLDER.cast(this);
         }
-        if (capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY &&
-                getFluidInventory().getTankProperties().length > 0) {
+        if (capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY
+                && getFluidInventory().getTankProperties().length > 0) {
             return CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(getFluidInventory());
-        } else if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY &&
-                getItemInventory().getSlots() > 0) {
-                    return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(getItemInventory());
-                }
+        } else if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
+                && getItemInventory().getSlots() > 0) {
+            return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(getItemInventory());
+        }
         T capabilityResult = null;
         for (MTETrait mteTrait : this.mteTraits.values()) {
             capabilityResult = mteTrait.getCapability(capability);
@@ -1163,18 +1176,19 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     public void fillInternalTankFromFluidContainer(IFluidHandler fluidHandler) {
         for (int i = 0; i < importItems.getSlots(); i++) {
             ItemStack inputContainerStack = importItems.extractItem(i, 1, true);
-            if (inputContainerStack.isEmpty() ||
-                    !inputContainerStack.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)) {
+            if (inputContainerStack.isEmpty()
+                    || !inputContainerStack.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)) {
                 continue;
             }
-            FluidActionResult result = FluidUtil.tryEmptyContainer(inputContainerStack, fluidHandler, Integer.MAX_VALUE,
-                    null, false);
+            FluidActionResult result =
+                    FluidUtil.tryEmptyContainer(inputContainerStack, fluidHandler, Integer.MAX_VALUE, null, false);
             if (result.isSuccess()) {
                 ItemStack remainingItem = result.getResult();
                 if (ItemStack.areItemStacksEqual(inputContainerStack, remainingItem))
                     continue; // do not fill if item stacks match
-                if (!remainingItem.isEmpty() && !GTTransferUtils.insertItem(exportItems, remainingItem, true).isEmpty())
-                    continue; // do not fill if can't put remaining item
+                if (!remainingItem.isEmpty()
+                        && !GTTransferUtils.insertItem(exportItems, remainingItem, true)
+                                .isEmpty()) continue; // do not fill if can't put remaining item
                 FluidUtil.tryEmptyContainer(inputContainerStack, fluidHandler, Integer.MAX_VALUE, null, true);
                 importItems.extractItem(i, 1, false);
                 GTTransferUtils.insertItem(exportItems, remainingItem, false);
@@ -1189,16 +1203,17 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     public void fillContainerFromInternalTank(IFluidHandler fluidHandler) {
         for (int i = 0; i < importItems.getSlots(); i++) {
             ItemStack emptyContainer = importItems.extractItem(i, 1, true);
-            if (emptyContainer.isEmpty() ||
-                    !emptyContainer.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)) {
+            if (emptyContainer.isEmpty()
+                    || !emptyContainer.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)) {
                 continue;
             }
-            FluidActionResult result = FluidUtil.tryFillContainer(emptyContainer, fluidHandler, Integer.MAX_VALUE, null,
-                    false);
+            FluidActionResult result =
+                    FluidUtil.tryFillContainer(emptyContainer, fluidHandler, Integer.MAX_VALUE, null, false);
             if (result.isSuccess()) {
                 ItemStack remainingItem = result.getResult();
-                if (!remainingItem.isEmpty() && !GTTransferUtils.insertItem(exportItems, remainingItem, true).isEmpty())
-                    continue;
+                if (!remainingItem.isEmpty()
+                        && !GTTransferUtils.insertItem(exportItems, remainingItem, true)
+                                .isEmpty()) continue;
                 FluidUtil.tryFillContainer(emptyContainer, fluidHandler, Integer.MAX_VALUE, null, true);
                 importItems.extractItem(i, 1, false);
                 GTTransferUtils.insertItem(exportItems, remainingItem, false);
@@ -1207,29 +1222,32 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     }
 
     public void pushFluidsIntoNearbyHandlers(EnumFacing... allowedFaces) {
-        transferToNearby(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, GTTransferUtils::transferFluids,
-                allowedFaces);
+        transferToNearby(
+                CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, GTTransferUtils::transferFluids, allowedFaces);
     }
 
     public void pullFluidsFromNearbyHandlers(EnumFacing... allowedFaces) {
-        transferToNearby(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY,
-                (thisCap, otherCap) -> GTTransferUtils.transferFluids(otherCap, thisCap), allowedFaces);
-    }
-
-    public void pushItemsIntoNearbyHandlers(EnumFacing... allowedFaces) {
-        transferToNearby(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, this::moveItemsWithRecovery,
+        transferToNearby(
+                CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY,
+                (thisCap, otherCap) -> GTTransferUtils.transferFluids(otherCap, thisCap),
                 allowedFaces);
     }
 
+    public void pushItemsIntoNearbyHandlers(EnumFacing... allowedFaces) {
+        transferToNearby(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, this::moveItemsWithRecovery, allowedFaces);
+    }
+
     public void pullItemsFromNearbyHandlers(EnumFacing... allowedFaces) {
-        transferToNearby(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                (thisCap, otherCap) -> moveItemsWithRecovery(otherCap, thisCap), allowedFaces);
+        transferToNearby(
+                CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
+                (thisCap, otherCap) -> moveItemsWithRecovery(otherCap, thisCap),
+                allowedFaces);
     }
 
     private void moveItemsWithRecovery(IItemHandler source, IItemHandler target) {
         for (ItemStack remainder : GTTransferUtils.moveInventoryItemsWithRemainders(source, target)) {
-            net.minecraft.inventory.InventoryHelper.spawnItemStack(getWorld(), getPos().getX() + 0.5,
-                    getPos().getY() + 0.5, getPos().getZ() + 0.5, remainder);
+            net.minecraft.inventory.InventoryHelper.spawnItemStack(
+                    getWorld(), getPos().getX() + 0.5, getPos().getY() + 0.5, getPos().getZ() + 0.5, remainder);
         }
     }
 
@@ -1241,9 +1259,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      * Performs the normal transfer and reports whether any usable capability pair was found. A full destination is
      * available even when no resources move. Capabilities are resolved for this call only and must not be retained.
      */
-    protected final <T> boolean transferToNearbyAndCheckAvailability(Capability<T> capability,
-                                                                     BiConsumer<T, T> transfer,
-                                                                     EnumFacing... allowedFaces) {
+    protected final <T> boolean transferToNearbyAndCheckAvailability(
+            Capability<T> capability, BiConsumer<T, T> transfer, EnumFacing... allowedFaces) {
         boolean available = false;
         for (EnumFacing nearbyFacing : allowedFaces) {
             TileEntity tileEntity = getNeighbor(nearbyFacing);
@@ -1413,8 +1430,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
         clearInventory(itemBuffer, exportItems);
     }
 
-    public static void clearInventory(@NotNull List<@NotNull ItemStack> itemBuffer,
-                                      @NotNull IItemHandlerModifiable inventory) {
+    public static void clearInventory(
+            @NotNull List<@NotNull ItemStack> itemBuffer, @NotNull IItemHandlerModifiable inventory) {
         for (int i = 0; i < inventory.getSlots(); i++) {
             ItemStack stackInSlot = inventory.getStackInSlot(i);
             if (!stackInSlot.isEmpty()) {
@@ -1584,9 +1601,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
         if (trait instanceof AbstractRecipeLogic) {
             return ((AbstractRecipeLogic) trait);
         } else if (trait != null) {
-            throw new IllegalStateException(
-                    "MTE Trait " + trait.getName() + " has name " + GregtechDataCodes.ABSTRACT_WORKABLE_TRAIT +
-                            " but is not instanceof AbstractRecipeLogic");
+            throw new IllegalStateException("MTE Trait " + trait.getName() + " has name "
+                    + GregtechDataCodes.ABSTRACT_WORKABLE_TRAIT + " but is not instanceof AbstractRecipeLogic");
         }
         return null;
     }
@@ -1600,25 +1616,33 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
         return recipeLogic == null ? null : recipeLogic.getRecipeMap();
     }
 
-    public void checkWeatherOrTerrainExplosion(float explosionPower, double additionalFireChance,
-                                               IEnergyContainer energyContainer) {
+    public void checkWeatherOrTerrainExplosion(
+            float explosionPower, double additionalFireChance, IEnergyContainer energyContainer) {
         World world = getWorld();
-        if (!world.isRemote && GTConfig.get().doTerrainExplosion() && !getIsWeatherOrTerrainResistant() &&
-                energyContainer.getEnergyStored() != 0) {
+        if (!world.isRemote
+                && GTConfig.get().doTerrainExplosion()
+                && !getIsWeatherOrTerrainResistant()
+                && energyContainer.getEnergyStored() != 0) {
             if (GTValues.RNG.nextInt(1000) == 0) {
                 for (EnumFacing side : EnumFacing.VALUES) {
-                    Block block = getWorld().getBlockState(getPos().offset(side)).getBlock();
-                    if (block == Blocks.FIRE || block == Blocks.WATER || block == Blocks.FLOWING_WATER ||
-                            block == Blocks.LAVA || block == Blocks.FLOWING_LAVA) {
+                    Block block =
+                            getWorld().getBlockState(getPos().offset(side)).getBlock();
+                    if (block == Blocks.FIRE
+                            || block == Blocks.WATER
+                            || block == Blocks.FLOWING_WATER
+                            || block == Blocks.LAVA
+                            || block == Blocks.FLOWING_LAVA) {
                         doExplosion(explosionPower);
                         return;
                     }
                 }
             }
             if (GTValues.RNG.nextInt(1000) == 0) {
-                if (world.isRainingAt(getPos()) || world.isRainingAt(getPos().east()) ||
-                        world.isRainingAt(getPos().west()) || world.isRainingAt(getPos().north()) ||
-                        world.isRainingAt(getPos().south())) {
+                if (world.isRainingAt(getPos())
+                        || world.isRainingAt(getPos().east())
+                        || world.isRainingAt(getPos().west())
+                        || world.isRainingAt(getPos().north())
+                        || world.isRainingAt(getPos().south())) {
                     if (world.isThundering() && GTValues.RNG.nextInt(3) == 0) {
                         doExplosion(explosionPower);
                     } else if (GTValues.RNG.nextInt(10) == 0) {
@@ -1632,8 +1656,14 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     public void doExplosion(float explosionPower) {
         setExploded();
         getWorld().setBlockToAir(getPos());
-        getWorld().createExplosion(null, getPos().getX() + 0.5, getPos().getY() + 0.5, getPos().getZ() + 0.5,
-                explosionPower, GTConfig.get().doesExplosionDamagesTerrain());
+        getWorld()
+                .createExplosion(
+                        null,
+                        getPos().getX() + 0.5,
+                        getPos().getY() + 0.5,
+                        getPos().getZ() + 0.5,
+                        explosionPower,
+                        GTConfig.get().doesExplosionDamagesTerrain());
     }
 
     /**
@@ -1693,9 +1723,8 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     }
 
     public boolean canRenderMachineGrid(@NotNull ItemStack mainHandStack, @NotNull ItemStack offHandStack) {
-        final String[] tools = { ToolClasses.WRENCH, ToolClasses.SCREWDRIVER };
-        return ToolHelper.isTool(mainHandStack, tools) ||
-                ToolHelper.isTool(offHandStack, tools);
+        final String[] tools = {ToolClasses.WRENCH, ToolClasses.SCREWDRIVER};
+        return ToolHelper.isTool(mainHandStack, tools) || ToolHelper.isTool(offHandStack, tools);
     }
 
     public float getVolume() {
@@ -1735,7 +1764,10 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     public void addAdditionalCreativeTabs(CreativeTabs creativeTab) {
         Preconditions.checkNotNull(creativeTab, "creativeTab");
         if (creativeTabs.contains(creativeTab)) {
-            GTLog.logger.error("{} is already in the creative tab {}.", this, creativeTab.tabLabel,
+            GTLog.logger.error(
+                    "{} is already in the creative tab {}.",
+                    this,
+                    creativeTab.tabLabel,
                     new IllegalArgumentException());
             return;
         }
@@ -1746,18 +1778,17 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     public void removeFromCreativeTab(CreativeTabs creativeTab) {
         Preconditions.checkNotNull(creativeTab, "creativeTab");
         if (creativeTab == CreativeTabs.SEARCH) {
-            GTLog.logger.error("Cannot remove MTEs from the creative search tab.",
-                    new IllegalArgumentException());
+            GTLog.logger.error("Cannot remove MTEs from the creative search tab.", new IllegalArgumentException());
             return;
         }
-        if (creativeTab == GTCreativeTabs.TAB_GREGTECH_MACHINES &&
-                metaTileEntityId.getNamespace().equals(GTValues.MODID)) {
+        if (creativeTab == GTCreativeTabs.TAB_GREGTECH_MACHINES
+                && metaTileEntityId.getNamespace().equals(GTValues.MODID)) {
             GTLog.logger.error("Cannot remove GT MTEs from the GT machines tab.", new IllegalArgumentException());
             return;
         }
         if (!creativeTabs.contains(creativeTab)) {
-            GTLog.logger.error("{} is not in the creative tab {}.", this, creativeTab.tabLabel,
-                    new IllegalArgumentException());
+            GTLog.logger.error(
+                    "{} is not in the creative tab {}.", this, creativeTab.tabLabel, new IllegalArgumentException());
             return;
         }
 

@@ -2,17 +2,14 @@ package gregtech.worldgen.impl;
 
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.blocks.wood.BlockRubberLog;
-
+import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenAbstractTree;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Random;
 
 public class WorldGenRubberTree extends WorldGenAbstractTree {
 
@@ -97,8 +94,10 @@ public class WorldGenRubberTree extends WorldGenAbstractTree {
                         // skip the trunk
                         continue;
                     }
-                    if (leafRadius == 0 || Math.abs(xOffset) < leafRadius || Math.abs(zOffset) < leafRadius ||
-                            (yOffset <= slimmingPoint && rand.nextBoolean())) {
+                    if (leafRadius == 0
+                            || Math.abs(xOffset) < leafRadius
+                            || Math.abs(zOffset) < leafRadius
+                            || (yOffset <= slimmingPoint && rand.nextBoolean())) {
                         mutable.setPos(x, y, z);
                         IBlockState existing = world.getBlockState(mutable);
                         if (existing.getBlock().isAir(existing, world, mutable)) {
@@ -115,8 +114,8 @@ public class WorldGenRubberTree extends WorldGenAbstractTree {
         for (int y = 0; y < trunkHeight; y++) {
             mutable.setY(posY + y);
             IBlockState existing = world.getBlockState(mutable);
-            if (existing.getBlock().isAir(existing, world, mutable) ||
-                    existing.getBlock().isLeaves(existing, world, mutable)) {
+            if (existing.getBlock().isAir(existing, world, mutable)
+                    || existing.getBlock().isLeaves(existing, world, mutable)) {
                 setBlockAndNotifyAdequately(world, mutable, logState);
             }
         }

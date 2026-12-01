@@ -1,10 +1,9 @@
 package gregtech.api.recipes;
 
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.List;
 import java.util.Objects;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Connects recipe registration to the script frontend that authors recipes while a pack loads, which is GregTech's

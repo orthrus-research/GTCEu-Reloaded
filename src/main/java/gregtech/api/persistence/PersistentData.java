@@ -2,15 +2,6 @@ package gregtech.api.persistence;
 
 import gregtech.api.GTValues;
 import gregtech.api.util.GTLog;
-
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraftforge.fml.common.Loader;
-
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -18,6 +9,12 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fml.common.Loader;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public final class PersistentData {
 
@@ -34,7 +31,9 @@ public final class PersistentData {
 
     @ApiStatus.Internal
     public void init() {
-        this.path = Loader.instance().getConfigDir().toPath()
+        this.path = Loader.instance()
+                .getConfigDir()
+                .toPath()
                 .resolve(GTValues.MODID)
                 .resolve("persistent_data.dat");
     }

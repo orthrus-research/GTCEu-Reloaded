@@ -1,25 +1,5 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
-import gregtech.api.capability.GregtechDataCodes;
-import gregtech.api.capability.GregtechTileCapabilities;
-import gregtech.api.capability.IControllable;
-import gregtech.api.metatileentity.multiblock.AbilityInstances;
-import gregtech.api.metatileentity.multiblock.IMultiblockAbilityPart;
-import gregtech.api.metatileentity.multiblock.IPassthroughHatch;
-import gregtech.api.metatileentity.multiblock.MultiblockAbility;
-import gregtech.api.mui.GTGuis;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
-
-import net.minecraft.client.resources.I18n;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
-import net.minecraftforge.common.capabilities.Capability;
-
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
@@ -34,11 +14,28 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Grid;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.capability.GregtechTileCapabilities;
+import gregtech.api.capability.IControllable;
+import gregtech.api.metatileentity.multiblock.AbilityInstances;
+import gregtech.api.metatileentity.multiblock.IMultiblockAbilityPart;
+import gregtech.api.metatileentity.multiblock.IPassthroughHatch;
+import gregtech.api.metatileentity.multiblock.MultiblockAbility;
+import gregtech.api.mui.GTGuis;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+import net.minecraftforge.common.capabilities.Capability;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A hatch that moves items or fluids through a multiblock's wall: it pulls from the block in front and pushes to the
@@ -47,8 +44,7 @@ import java.util.List;
  * @param <H> the handler the hatch exposes on its front and back
  */
 public abstract class MetaTileEntityPassthroughHatch<H> extends MetaTileEntityMultiblockPart
-                                                    implements IPassthroughHatch,
-                                                    IMultiblockAbilityPart<IPassthroughHatch>, IControllable {
+        implements IPassthroughHatch, IMultiblockAbilityPart<IPassthroughHatch>, IControllable {
 
     private final String contentsTag;
     private final String langKey;
@@ -160,19 +156,23 @@ public abstract class MetaTileEntityPassthroughHatch<H> extends MetaTileEntityMu
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .child(SlotGroupWidget.playerInventory(false).left(7).bottom(7))
                 .child(new Grid()
-                        .top(18).height(rowSize * 18)
+                        .top(18)
+                        .height(rowSize * 18)
                         .minElementMargin(0, 0)
-                        .minColWidth(18).minRowHeight(18)
+                        .minColWidth(18)
+                        .minRowHeight(18)
                         .alignX(0.5f)
                         .matrix(widgets))
                 .child(new ToggleButton()
-                        .top(getWorkingButtonTop()).left(18 * 8 + 7)
+                        .top(getWorkingButtonTop())
+                        .left(18 * 8 + 7)
                         .value(workingStateValue)
                         .overlay(getWorkingButtonOverlay())
                         .tooltip(t -> t.setAutoUpdate(true))
-                        .tooltipBuilder(t -> t.addLine(workingStateValue.getBoolValue() ?
-                                IKey.lang(langKey + ".enabled") :
-                                IKey.lang(langKey + ".disabled"))));
+                        .tooltipBuilder(t -> t.addLine(
+                                workingStateValue.getBoolValue()
+                                        ? IKey.lang(langKey + ".enabled")
+                                        : IKey.lang(langKey + ".disabled"))));
     }
 
     @Override

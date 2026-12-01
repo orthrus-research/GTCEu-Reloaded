@@ -1,15 +1,12 @@
 package gregtech.core.network.internal;
 
 import gregtech.api.network.IPacket;
-
-import net.minecraft.util.IntIdentityHashBiMap;
-
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import org.jetbrains.annotations.Nullable;
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import net.minecraft.util.IntIdentityHashBiMap;
+import org.jetbrains.annotations.Nullable;
 
 public class PacketHandler {
 
@@ -65,8 +62,8 @@ public class PacketHandler {
     /**
      * @return a new, undecoded packet for the id, or {@code null} if no packet is registered under it
      */
-    public @Nullable IPacket createPacket(int packetId) throws InvocationTargetException, InstantiationException,
-                                                        IllegalAccessException {
+    public @Nullable IPacket createPacket(int packetId)
+            throws InvocationTargetException, InstantiationException, IllegalAccessException {
         Constructor<? extends IPacket> constructor = constructors.get(packetId);
         return constructor == null ? null : constructor.newInstance();
     }

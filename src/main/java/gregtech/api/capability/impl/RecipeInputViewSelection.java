@@ -3,14 +3,11 @@ package gregtech.api.capability.impl;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.capability.IRecipeInputViewProvider;
 import gregtech.api.capability.RecipeInputView;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraftforge.items.IItemHandlerModifiable;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Which input view, such as a paint group, a multiblock's recipe logic searches and runs with: the view selected for
@@ -67,12 +64,13 @@ final class RecipeInputViewSelection {
      * @return whether the inventories are the selected view's, neither the views nor the view's provider changed
      *         since it was selected, and the views still accept it
      */
-    boolean isSelectionCurrent(IItemHandlerModifiable items, IMultipleTankHandler fluids,
-                               IRecipeInputViewProvider views) {
-        return selected.getItems() == items && selected.getFluids() == fluids &&
-                viewsRevision == views.getRecipeInputRevision() &&
-                providerRevision == selected.getProvider().getRecipeInputRevision() &&
-                views.isRecipeInputViewValid(selected);
+    boolean isSelectionCurrent(
+            IItemHandlerModifiable items, IMultipleTankHandler fluids, IRecipeInputViewProvider views) {
+        return selected.getItems() == items
+                && selected.getFluids() == fluids
+                && viewsRevision == views.getRecipeInputRevision()
+                && providerRevision == selected.getProvider().getRecipeInputRevision()
+                && views.isRecipeInputViewValid(selected);
     }
 
     /**
@@ -137,7 +135,8 @@ final class RecipeInputViewSelection {
     void readFromNBT(NBTTagCompound tag, boolean running) {
         clearSelection();
         this.previousKey = null;
-        this.activeRoute = running && tag.hasKey(NBT_KEY) ? RecipeOutputRoute.deserialize(tag.getTag(NBT_KEY)) :
-                RecipeOutputRoute.LEGACY;
+        this.activeRoute = running && tag.hasKey(NBT_KEY)
+                ? RecipeOutputRoute.deserialize(tag.getTag(NBT_KEY))
+                : RecipeOutputRoute.LEGACY;
     }
 }

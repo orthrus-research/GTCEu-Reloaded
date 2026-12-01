@@ -1,5 +1,7 @@
 package gregtech.api.worldgen.generator;
 
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import gregtech.api.config.GTConfig;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.random.XoShiRo256PlusPlusRandom;
@@ -10,7 +12,11 @@ import gregtech.api.worldgen.populator.IVeinPopulator;
 import gregtech.api.worldgen.populator.VeinBufferPopulator;
 import gregtech.api.worldgen.populator.VeinChunkPopulator;
 import gregtech.api.worldgen.shape.IBlockGeneratorAccess;
-
+import it.unimi.dsi.fastutil.longs.*;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.*;
+import java.util.Map.Entry;
+import java.util.concurrent.TimeUnit;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
@@ -18,23 +24,14 @@ import net.minecraft.util.math.BlockPos.MutableBlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
-
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
-import it.unimi.dsi.fastutil.longs.*;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.apache.commons.lang3.tuple.MutablePair;
-
-import java.util.*;
-import java.util.Map.Entry;
-import java.util.concurrent.TimeUnit;
 
 public class CachedGridEntry implements GridEntryInfo, IBlockGeneratorAccess, IBlockModifierAccess {
 
     private static final Map<World, Cache<Long, CachedGridEntry>> gridEntryCache = new WeakHashMap<>();
 
-    public static CachedGridEntry getOrCreateEntry(World world, int gridX, int gridZ, int primerChunkX,
-                                                   int primerChunkZ) {
+    public static CachedGridEntry getOrCreateEntry(
+            World world, int gridX, int gridZ, int primerChunkX, int primerChunkZ) {
         Cache<Long, CachedGridEntry> currentValue = gridEntryCache.get(world);
         if (currentValue == null) {
             currentValue = createGridCache();
@@ -57,13 +54,10 @@ public class CachedGridEntry implements GridEntryInfo, IBlockGeneratorAccess, IB
     }
 
     private final Long2ObjectMap<ChunkDataEntry> dataByChunkPos = new Long2ObjectOpenHashMap<>();
-    private static final Comparator<OreDepositDefinition> COMPARATOR = Comparator
-            .comparing(OreDepositDefinition::getPriority).reversed();
+    private static final Comparator<OreDepositDefinition> COMPARATOR =
+            Comparator.comparing(OreDepositDefinition::getPriority).reversed();
     private static final BlockPos[] CHUNK_CORNER_SPOTS = {
-            new BlockPos(0, 0, 0),
-            new BlockPos(15, 0, 0),
-            new BlockPos(0, 0, 15),
-            new BlockPos(15, 0, 15)
+        new BlockPos(0, 0, 0), new BlockPos(15, 0, 0), new BlockPos(0, 0, 15), new BlockPos(15, 0, 15)
     };
 
     private final Random gridRandom;
@@ -85,11 +79,11 @@ public class CachedGridEntry implements GridEntryInfo, IBlockGeneratorAccess, IB
 
         int gridSizeX = WorldGeneratorImpl.GRID_SIZE_X * 16;
         int gridSizeZ = WorldGeneratorImpl.GRID_SIZE_Z * 16;
-        BlockPos blockPos = new BlockPos(gridX * gridSizeX + gridSizeX / 2, world.getActualHeight(),
-                gridZ * gridSizeZ + gridSizeZ / 2);
+        BlockPos blockPos = new BlockPos(
+                gridX * gridSizeX + gridSizeX / 2, world.getActualHeight(), gridZ * gridSizeZ + gridSizeZ / 2);
         Biome currentBiome = world.getBiomeProvider().getBiome(blockPos);
-        this.cachedDepositMap = new ArrayList<>(
-                WorldGenRegistry.INSTANCE.getCachedBiomeVeins(world.provider, currentBiome));
+        this.cachedDepositMap =
+                new ArrayList<>(WorldGenRegistry.INSTANCE.getCachedBiomeVeins(world.provider, currentBiome));
 
         this.worldSeaLevel = world.getSeaLevel();
         this.masterEntry = searchMasterOrNull(world);
@@ -195,8 +189,7 @@ public class CachedGridEntry implements GridEntryInfo, IBlockGeneratorAccess, IB
             LongSet longSet = chunkDataEntry.generatedBlocksSet.get(definition);
             List<IBlockState> blockStates = new ArrayList<>();
             LongIterator iterator = longSet.iterator();
-            while (iterator.hasNext())
-                blockStates.add(Block.getStateById((int) iterator.nextLong()));
+            while (iterator.hasNext()) blockStates.add(Block.getStateById((int) iterator.nextLong()));
             return blockStates;
         }
         return Collections.emptyList();
@@ -210,21 +203,22 @@ public class CachedGridEntry implements GridEntryInfo, IBlockGeneratorAccess, IB
         this.veinGeneratedMap = new Object2ObjectOpenHashMap<>();
         if (!cachedDepositMap.isEmpty()) {
             int currentCycle = 0;
-            int maxCycles = GTConfig.get().minVeinsInSection() +
-                    (GTConfig.get().additionalVeinsInSection() == 0 ? 0 :
-                            gridRandom.nextInt(GTConfig.get().additionalVeinsInSection() + 1));
+            int maxCycles = GTConfig.get().minVeinsInSection()
+                    + (GTConfig.get().additionalVeinsInSection() == 0
+                            ? 0
+                            : gridRandom.nextInt(GTConfig.get().additionalVeinsInSection() + 1));
             List<OreDepositDefinition> veins = new ArrayList<>();
             while (currentCycle < cachedDepositMap.size() && currentCycle < maxCycles) {
                 // instead of removing already generated veins, we swap last element with one we selected
-                int randomEntryIndex = GTUtility.getRandomItem(gridRandom, cachedDepositMap,
-                        cachedDepositMap.size() - currentCycle);
-                OreDepositDefinition randomEntry = cachedDepositMap.get(randomEntryIndex).getValue();
+                int randomEntryIndex =
+                        GTUtility.getRandomItem(gridRandom, cachedDepositMap, cachedDepositMap.size() - currentCycle);
+                OreDepositDefinition randomEntry =
+                        cachedDepositMap.get(randomEntryIndex).getValue();
                 Collections.swap(cachedDepositMap, randomEntryIndex, cachedDepositMap.size() - 1 - currentCycle);
                 // need to put into list first to apply priority properly, so
                 // red granite vein will be properly filled with ores from other veins
                 veins.add(randomEntry);
-                if (!randomEntry.isVein())
-                    maxCycles++;
+                if (!randomEntry.isVein()) maxCycles++;
                 currentCycle++;
             }
             veins.sort(COMPARATOR);
@@ -238,8 +232,8 @@ public class CachedGridEntry implements GridEntryInfo, IBlockGeneratorAccess, IB
         this.currentOreVein = definition;
 
         int topHeightOffset = currentOreVein.getShapeGenerator().getMaxSize().getY() / 2 + 4;
-        int maximumHeight = Math.min(masterEntry.getMaxBottomHeight(),
-                currentOreVein.getHeightLimit()[1] - topHeightOffset);
+        int maximumHeight =
+                Math.min(masterEntry.getMaxBottomHeight(), currentOreVein.getHeightLimit()[1] - topHeightOffset);
         int minimumHeight = Math.max(3, currentOreVein.getHeightLimit()[0]);
         if (minimumHeight >= maximumHeight) {
             return;
@@ -258,15 +252,17 @@ public class CachedGridEntry implements GridEntryInfo, IBlockGeneratorAccess, IB
 
     private int calculateVeinCenterX() {
         int gridSizeX = WorldGeneratorImpl.GRID_SIZE_X * 16;
-        int offset = (GTConfig.get().generateVeinsInCenterOfChunk() && currentOreVein.isVein()) ? gridSizeX / 2 :
-                gridRandom.nextInt(gridSizeX);
+        int offset = (GTConfig.get().generateVeinsInCenterOfChunk() && currentOreVein.isVein())
+                ? gridSizeX / 2
+                : gridRandom.nextInt(gridSizeX);
         return gridX * gridSizeX + offset;
     }
 
     private int calculateVeinCenterZ() {
         int gridSizeZ = WorldGeneratorImpl.GRID_SIZE_Z * 16;
-        int offset = (GTConfig.get().generateVeinsInCenterOfChunk() && currentOreVein.isVein()) ? gridSizeZ / 2 :
-                gridRandom.nextInt(gridSizeZ);
+        int offset = (GTConfig.get().generateVeinsInCenterOfChunk() && currentOreVein.isVein())
+                ? gridSizeZ / 2
+                : gridRandom.nextInt(gridSizeZ);
         return gridZ * gridSizeZ + offset;
     }
 
@@ -315,7 +311,8 @@ public class CachedGridEntry implements GridEntryInfo, IBlockGeneratorAccess, IB
 
     public static class ChunkDataEntry {
 
-        private final Map<OreDepositDefinition, MutablePair<LongList, Integer>> oreBlocks = new Object2ObjectOpenHashMap<>();
+        private final Map<OreDepositDefinition, MutablePair<LongList, Integer>> oreBlocks =
+                new Object2ObjectOpenHashMap<>();
         private final Map<OreDepositDefinition, LongSet> generatedBlocksSet = new Object2ObjectOpenHashMap<>();
         private final List<OreDepositDefinition> generatedOres = new ArrayList<>();
         private final int chunkX;
@@ -354,8 +351,9 @@ public class CachedGridEntry implements GridEntryInfo, IBlockGeneratorAccess, IB
                 boolean generatedOreVein = false;
                 // filler choices from a stream of their own per chunk and vein: drawing them from the grid's
                 // shared random made them depend on the order the grid's chunks were populated in
-                Random fillerRandom = new XoShiRo256PlusPlusRandom(world.getSeed() ^
-                        (31L * chunkX + chunkZ) * 0x9E3779B97F4A7C15L ^ definition.getDepositName().hashCode());
+                Random fillerRandom = new XoShiRo256PlusPlusRandom(world.getSeed()
+                        ^ (31L * chunkX + chunkZ) * 0x9E3779B97F4A7C15L
+                        ^ definition.getDepositName().hashCode());
                 // enhanced for loops cause boxing and unboxing with FastUtil collections
                 // noinspection ForLoopReplaceableByForEach
                 for (int i = 0; i < blockIndexList.size(); i++) {
@@ -372,8 +370,18 @@ public class CachedGridEntry implements GridEntryInfo, IBlockGeneratorAccess, IB
                         // it's primary ore block
                         if (!definition.getGenerationPredicate().test(currentState, world, blockPos))
                             continue; // do not generate if predicate didn't match
-                        newState = definition.getBlockFiller().apply(currentState, world, blockPos, blockX, blockY,
-                                blockZ, definition.getDensity(), fillerRandom, blockY - lowestY);
+                        newState = definition
+                                .getBlockFiller()
+                                .apply(
+                                        currentState,
+                                        world,
+                                        blockPos,
+                                        blockX,
+                                        blockY,
+                                        blockZ,
+                                        definition.getDensity(),
+                                        fillerRandom,
+                                        blockY - lowestY);
                     } else {
                         // it's populator-generated block with index
                         VeinBufferPopulator populator = (VeinBufferPopulator) definition.getVeinPopulator();

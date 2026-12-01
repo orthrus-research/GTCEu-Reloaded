@@ -1,19 +1,16 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
-
+import java.util.Collections;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Collections;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class PendingComputationOutputTest {
 
@@ -26,21 +23,21 @@ class PendingComputationOutputTest {
     void realComputationCompletionWaitsBeforeResetAndStopsCwuEnergyAndMaintenance() {
         RecipeMap<SimpleRecipeBuilder> map = RecipeFailureTest.map();
         PendingComputationTestController controller = new PendingComputationTestController(map);
-        int[] energyDraws = { 0 };
-        ComputationRecipeLogic logic = new ComputationRecipeLogic(controller,
-                ComputationRecipeLogic.ComputationType.SPORADIC) {
+        int[] energyDraws = {0};
+        ComputationRecipeLogic logic =
+                new ComputationRecipeLogic(controller, ComputationRecipeLogic.ComputationType.SPORADIC) {
 
-            @Override
-            protected boolean drawEnergy(long eut, boolean simulate) {
-                if (!simulate) energyDraws[0]++;
-                return true;
-            }
+                    @Override
+                    protected boolean drawEnergy(long eut, boolean simulate) {
+                        if (!simulate) energyDraws[0]++;
+                        return true;
+                    }
 
-            @Override
-            protected boolean shouldSearchForRecipes() {
-                return false;
-            }
-        };
+                    @Override
+                    protected boolean shouldSearchForRecipes() {
+                        return false;
+                    }
+                };
         controller.install(logic);
         logic.progressTime = 1;
         logic.maxProgressTime = 2;

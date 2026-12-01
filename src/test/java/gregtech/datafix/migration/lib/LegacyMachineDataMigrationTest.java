@@ -1,5 +1,9 @@
 package gregtech.datafix.migration.lib;
 
+import static gregtech.api.util.GTUtility.gregtechId;
+import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PASSIVE_DRAIN_DIVISOR;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.metatileentity.multiblock.IBatteryData;
 import gregtech.common.metatileentities.electric.MetaTileEntityHull;
@@ -9,26 +13,19 @@ import gregtech.common.metatileentities.storage.MetaTileEntityCreativeChest;
 import gregtech.common.metatileentities.storage.MetaTileEntityQuantumTank;
 import gregtech.datafix.impl.LegacyMachineData;
 import gregtech.datafix.impl.V6LegacyDataFixer;
-
+import java.math.BigInteger;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 import net.minecraft.init.Items;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.datafix.DataFixer;
 import net.minecraftforge.common.util.CompoundDataFixer;
 import net.minecraftforge.common.util.ModFixs;
-
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.math.BigInteger;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Consumer;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PASSIVE_DRAIN_DIVISOR;
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Feeds machine NBT in the formats loading used to convert through the V6 fixes, then loads the result. */
 class LegacyMachineDataMigrationTest {
@@ -43,8 +40,8 @@ class LegacyMachineDataMigrationTest {
         NBTTagCompound machine = new NBTTagCompound();
         machine.setTag("ImportInventory", new NBTTagList());
         machine.setTag("ExportInventory", new NBTTagList());
-        machine.setTag("ContainerInventory",
-                handler(2, item(0, "minecraft:bucket", 1), item(1, "minecraft:water_bucket", 1)));
+        machine.setTag(
+                "ContainerInventory", handler(2, item(0, "minecraft:bucket", 1), item(1, "minecraft:water_bucket", 1)));
         LegacyMachineData.tankContainerInventory(machine);
         assertFalse(machine.hasKey("ContainerInventory"));
         assertUnchangedBy(LegacyMachineData::tankContainerInventory, machine);
@@ -94,7 +91,7 @@ class LegacyMachineDataMigrationTest {
 
     @Test
     void powerSubstationBankKeepsItsStoredEnergyAndDrain() {
-        long[] capacities = { 1000L, PASSIVE_DRAIN_DIVISOR * 3 + 7, Long.MAX_VALUE };
+        long[] capacities = {1000L, PASSIVE_DRAIN_DIVISOR * 3 + 7, Long.MAX_VALUE};
         NBTTagCompound legacy = new NBTTagCompound();
         legacy.setInteger("Size", capacities.length);
         for (int i = 0; i < capacities.length; i++) {
@@ -128,10 +125,11 @@ class LegacyMachineDataMigrationTest {
         assertTrue(machine.getTagList("ImportInventory", 10).isEmpty());
         assertUnchangedBy(LegacyMachineData::maintenanceTape, machine);
 
-        MetaTileEntityMaintenanceHatch hatch = new MetaTileEntityMaintenanceHatch(gregtechId("legacy_maintenance"),
-                false);
+        MetaTileEntityMaintenanceHatch hatch =
+                new MetaTileEntityMaintenanceHatch(gregtechId("legacy_maintenance"), false);
         hatch.readFromNBT(machine);
-        assertEquals(Items.SLIME_BALL, hatch.getItemInventory().getStackInSlot(0).getItem());
+        assertEquals(
+                Items.SLIME_BALL, hatch.getItemInventory().getStackInSlot(0).getItem());
         assertEquals(3, hatch.getItemInventory().getStackInSlot(0).getCount());
 
         // a hatch saved since its tape had an inventory keeps that inventory

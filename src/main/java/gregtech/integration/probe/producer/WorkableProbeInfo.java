@@ -8,10 +8,8 @@ import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeProgress;
 import gregtech.integration.probe.ProbeText;
-
-import net.minecraftforge.common.capabilities.Capability;
-
 import java.util.List;
+import net.minecraftforge.common.capabilities.Capability;
 
 /**
  * The progress of an active machine's work: in ticks below a second, in seconds from there, or in computation
@@ -32,16 +30,26 @@ public class WorkableProbeInfo extends CapabilityProbeInfoProducer<IWorkable> {
     protected void addInfo(IWorkable capability, ProbeContext context, List<ProbeLine> lines) {
         if (!capability.isActive()) return;
         boolean computation = capability instanceof ComputationRecipeLogic logic && !logic.shouldShowDuration();
-        addLines(computation, capability.isWorkingEnabled(), capability.getProgress(), capability.getMaxProgress(),
+        addLines(
+                computation,
+                capability.isWorkingEnabled(),
+                capability.getProgress(),
+                capability.getMaxProgress(),
                 lines);
     }
 
-    static void addLines(boolean computation, boolean workingEnabled, int progress, int maxProgress,
-                         List<ProbeLine> lines) {
+    static void addLines(
+            boolean computation, boolean workingEnabled, int progress, int maxProgress, List<ProbeLine> lines) {
         if (computation) {
             ProbeText fallback = ProbeText.translation("gregtech.waila.progress_computation", progress, maxProgress);
-            lines.add(ProbeLine.progress(new ProbeProgress(progress, maxProgress, "CWU", false, false,
-                    workingEnabled ? COMPUTATION_COLOR : DISABLED_COLOR, fallback)));
+            lines.add(ProbeLine.progress(new ProbeProgress(
+                    progress,
+                    maxProgress,
+                    "CWU",
+                    false,
+                    false,
+                    workingEnabled ? COMPUTATION_COLOR : DISABLED_COLOR,
+                    fallback)));
             return;
         }
 
@@ -56,7 +64,7 @@ public class WorkableProbeInfo extends CapabilityProbeInfoProducer<IWorkable> {
         if (maxProgress <= 0) return;
 
         ProbeText fallback = ProbeText.translation(fallbackKey, progress, maxProgress);
-        lines.add(ProbeLine.progress(new ProbeProgress(progress, maxProgress, unit, true, false,
-                workingEnabled ? WORKING_COLOR : DISABLED_COLOR, fallback)));
+        lines.add(ProbeLine.progress(new ProbeProgress(
+                progress, maxProgress, unit, true, false, workingEnabled ? WORKING_COLOR : DISABLED_COLOR, fallback)));
     }
 }

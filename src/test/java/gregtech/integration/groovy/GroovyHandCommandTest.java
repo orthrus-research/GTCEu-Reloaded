@@ -1,5 +1,9 @@
 package gregtech.integration.groovy;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.cleanroommc.groovyscript.event.GsHandEvent;
+import com.mojang.authlib.GameProfile;
 import gregtech.Bootstrap;
 import gregtech.api.items.metaitem.StandardMetaItem;
 import gregtech.api.unification.material.Materials;
@@ -9,21 +13,14 @@ import gregtech.common.pipelike.fluidpipe.FluidPipeType;
 import gregtech.common.pipelike.fluidpipe.ItemBlockFluidPipe;
 import gregtech.core.unification.material.internal.MaterialRegistryImpl;
 import gregtech.integration.RecipeCompatUtil;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.text.ITextComponent;
-
-import com.cleanroommc.groovyscript.event.GsHandEvent;
-import com.mojang.authlib.GameProfile;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.text.ITextComponent;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class GroovyHandCommandTest {
 

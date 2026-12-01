@@ -1,13 +1,10 @@
 package gregtech.api.unification.stack;
 
 import gregtech.api.GTValues;
-
+import java.util.Set;
 import net.minecraft.item.ItemStack;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Set;
 
 /**
  * An abstraction of dictionary-like collection with each item variant as keys.

@@ -1,37 +1,6 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
-import gregtech.api.GTValues;
-import gregtech.api.capability.IMaintenanceHatch;
-import gregtech.api.items.itemhandlers.GTItemStackHandler;
-import gregtech.api.items.toolitem.ItemGTToolbelt;
-import gregtech.api.items.toolitem.ToolClasses;
-import gregtech.api.items.toolitem.ToolHelper;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.metatileentity.multiblock.*;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.unification.material.Materials;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.client.utils.TooltipHelper;
-import gregtech.common.ConfigHolder;
-import gregtech.common.inventory.handlers.TapeItemStackHandler;
-import gregtech.common.items.MetaItems;
-import gregtech.common.items.ToolItems;
-import gregtech.common.mui.widget.FixWiringTaskWidget;
-
-import net.minecraft.client.resources.I18n;
-import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.*;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraft.world.World;
-import net.minecraftforge.common.util.Constants;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
+import static gregtech.api.capability.GregtechDataCodes.*;
 
 import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
@@ -51,10 +20,25 @@ import com.cleanroommc.modularui.value.sync.SyncHandlers;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.TextWidget;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.GTValues;
+import gregtech.api.capability.IMaintenanceHatch;
+import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.items.toolitem.ItemGTToolbelt;
+import gregtech.api.items.toolitem.ToolClasses;
+import gregtech.api.items.toolitem.ToolHelper;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.metatileentity.multiblock.*;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.unification.material.Materials;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.client.utils.TooltipHelper;
+import gregtech.common.ConfigHolder;
+import gregtech.common.inventory.handlers.TapeItemStackHandler;
+import gregtech.common.items.MetaItems;
+import gregtech.common.items.ToolItems;
+import gregtech.common.mui.widget.FixWiringTaskWidget;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Arrays;
@@ -62,11 +46,24 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.DoubleSupplier;
 import java.util.function.Function;
-
-import static gregtech.api.capability.GregtechDataCodes.*;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.*;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
-                                            implements IMultiblockAbilityPart<IMaintenanceHatch>, IMaintenanceHatch {
+        implements IMultiblockAbilityPart<IMaintenanceHatch>, IMaintenanceHatch {
 
     private final boolean isConfigurable;
     private GTItemStackHandler itemStackHandler;
@@ -87,10 +84,8 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
     private static final BigDecimal MIN_DURATION_MULTIPLIER = BigDecimal.valueOf(0.9);
     private static final BigDecimal DURATION_ACTION_AMOUNT = BigDecimal.valueOf(0.01);
     private static final Function<Double, Double> TIME_ACTION = (d) -> {
-        if (d < 1.0)
-            return -20.0 * d + 21;
-        else
-            return -8.0 * d + 9;
+        if (d < 1.0) return -20.0 * d + 21;
+        else return -8.0 * d + 9;
     };
 
     public MetaTileEntityMaintenanceHatch(ResourceLocation metaTileEntityId, boolean isConfigurable) {
@@ -108,8 +103,9 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
         super.renderMetaTileEntity(renderState, translation, pipeline);
 
         if (shouldRenderOverlay()) {
-            (isConfigurable ? Textures.MAINTENANCE_OVERLAY_CONFIGURABLE :
-                    isTaped ? Textures.MAINTENANCE_OVERLAY_TAPED : Textures.MAINTENANCE_OVERLAY)
+            (isConfigurable
+                            ? Textures.MAINTENANCE_OVERLAY_CONFIGURABLE
+                            : isTaped ? Textures.MAINTENANCE_OVERLAY_TAPED : Textures.MAINTENANCE_OVERLAY)
                     .renderSided(getFrontFacing(), renderState, translation, pipeline);
         }
     }
@@ -129,7 +125,7 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
 
     /**
      * Sets this Maintenance Hatch as being duct taped
-     * 
+     *
      * @param isTaped is the state of the hatch being taped or not
      */
     @Override
@@ -143,7 +139,7 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
 
     /**
      * Stores maintenance data to this MetaTileEntity
-     * 
+     *
      * @param maintenanceProblems is the byte value representing the problems
      * @param timeActive          is the int value representing the total time the parent multiblock has been active
      */
@@ -170,7 +166,7 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
 
     /**
      * reads this MetaTileEntity's maintenance data
-     * 
+     *
      * @return Tuple of Byte, Integer corresponding to the maintenance problems, and total time active
      */
     @Override
@@ -203,15 +199,13 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
 
     /**
      * Fixes the maintenance problems of this hatch's Multiblock Controller
-     * 
+     *
      * @param entityPlayer the player performing the fixing
      */
     private void fixMaintenanceProblems(@Nullable EntityPlayer entityPlayer) {
-        if (!(this.getController() instanceof IMaintenance))
-            return;
+        if (!(this.getController() instanceof IMaintenance)) return;
 
-        if (!((IMaintenance) this.getController()).hasMaintenanceProblems())
-            return;
+        if (!((IMaintenance) this.getController()).hasMaintenanceProblems()) return;
 
         if (entityPlayer != null) {
             // Fix automatically on slot click by player in Creative Mode
@@ -241,8 +235,7 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
      * @return true if tape was consumed, else false
      */
     private boolean consumeDuctTape(@Nullable IItemHandler handler, int slot) {
-        if (handler == null)
-            return false;
+        if (handler == null) return false;
         return consumeDuctTape(null, handler.getStackInSlot(slot));
     }
 
@@ -326,8 +319,8 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
     }
 
     @ApiStatus.Internal
-    public void fixMaintenanceProblemsWithToolbelt(@NotNull EntityPlayer entityPlayer, ItemGTToolbelt toolbelt,
-                                                   ItemStack toolbeltStack) {
+    public void fixMaintenanceProblemsWithToolbelt(
+            @NotNull EntityPlayer entityPlayer, ItemGTToolbelt toolbelt, ItemStack toolbeltStack) {
         byte problems = ((IMaintenance) this.getController()).getMaintenanceProblems();
         for (byte index = 0; index < 6; index++) {
             if (((problems >> index) & 1) == 0) {
@@ -395,15 +388,14 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
     public void onRemoval() {
         if (getController() instanceof IMaintenance) {
             IMaintenance controller = (IMaintenance) getController();
-            if (!getWorld().isRemote && controller != null)
-                controller.storeTaped(isTaped);
+            if (!getWorld().isRemote && controller != null) controller.storeTaped(isTaped);
         }
         super.onRemoval();
     }
 
     @Override
-    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                CuboidRayTraceResult hitResult) {
+    public boolean onRightClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         if (getController() instanceof IMaintenance && ((IMaintenance) getController()).hasMaintenanceProblems()) {
             if (consumeDuctTape(playerIn, playerIn.getHeldItem(hand))) {
                 fixAllMaintenanceProblems();
@@ -435,12 +427,13 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
             });
             guiSyncManager.syncValue("maintenance_fix", fix);
             panel.child(new ItemSlot()
-                    .pos(79, 17)
-                    .slot(SyncHandlers.itemSlot(itemStackHandler, 0).singletonSlotGroup())
-                    .background(GTGuiTextures.SLOT, GTGuiTextures.DUCT_TAPE_OVERLAY)
-                    .addTooltipLine(IKey.lang("gregtech.machine.maintenance_hatch_tape_slot.tooltip")))
+                            .pos(79, 17)
+                            .slot(SyncHandlers.itemSlot(itemStackHandler, 0).singletonSlotGroup())
+                            .background(GTGuiTextures.SLOT, GTGuiTextures.DUCT_TAPE_OVERLAY)
+                            .addTooltipLine(IKey.lang("gregtech.machine.maintenance_hatch_tape_slot.tooltip")))
                     .child(new ButtonWidget<>()
-                            .pos(78, 39).size(20)
+                            .pos(78, 39)
+                            .size(20)
                             .background(GTGuiTextures.BUTTON_MAINTENANCE)
                             .disableHoverBackground()
                             .syncHandler(fix)
@@ -455,12 +448,14 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
 
     private void addWiringTask(ModularPanel panel, PanelSyncManager guiSyncManager) {
         // the connections are kept for this screen only, as the old widget kept them
-        int[] connected = { 0 };
+        int[] connected = {0};
         IntSyncValue wiring = new IntSyncValue(() -> connected[0], mask -> {
             boolean wasDone = connected[0] == FixWiringTaskWidget.ALL_CONNECTED;
             connected[0] |= mask & FixWiringTaskWidget.ALL_CONNECTED;
-            if (!wasDone && connected[0] == FixWiringTaskWidget.ALL_CONNECTED && getWorld() != null &&
-                    !getWorld().isRemote) {
+            if (!wasDone
+                    && connected[0] == FixWiringTaskWidget.ALL_CONNECTED
+                    && getWorld() != null
+                    && !getWorld().isRemote) {
                 fixAllMaintenanceProblems();
             }
         });
@@ -469,7 +464,8 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
         guiSyncManager.syncValue("maintenance_attached", attached);
         panel.child(new FixWiringTaskWidget(wiring)
                 .canInteract(attached::getBoolValue)
-                .pos(48, 15).size(80, 50));
+                .pos(48, 15)
+                .size(80, 50));
     }
 
     private void addMultiplierWidgets(ModularPanel panel, PanelSyncManager guiSyncManager) {
@@ -488,45 +484,52 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
         panel.child(multiplierText("duration", duration::getDoubleValue).pos(5, 25))
                 .child(multiplierText("time", time::getDoubleValue).pos(5, 39))
                 .child(new ButtonWidget<>()
-                        .pos(9, 18 * 3 + 16 - 18).size(12)
+                        .pos(9, 18 * 3 + 16 - 18)
+                        .size(12)
                         .overlay(IKey.str("-"))
                         .syncHandler(decrease))
                 .child(new ButtonWidget<>()
-                        .pos(9 + 18 * 2, 18 * 3 + 16 - 18).size(12)
+                        .pos(9 + 18 * 2, 18 * 3 + 16 - 18)
+                        .size(12)
                         .overlay(IKey.str("+"))
                         .syncHandler(increase));
     }
 
     private static TextWidget<?> multiplierText(String type, DoubleSupplier multiplier) {
         String key = "gregtech.maintenance.configurable_" + type;
-        return IKey.lang(key, () -> new Object[] { multiplier.getAsDouble() })
+        return IKey.lang(key, () -> new Object[] {multiplier.getAsDouble()})
                 .asWidget()
                 .tooltipAutoUpdate(true)
                 .tooltipBuilder(tooltip -> {
                     double value = multiplier.getAsDouble();
-                    tooltip.addLine(value == 1.0 ? IKey.lang(key + ".unchanged_description") :
-                            IKey.lang(key + ".changed_description", value));
+                    tooltip.addLine(
+                            value == 1.0
+                                    ? IKey.lang(key + ".unchanged_description")
+                                    : IKey.lang(key + ".changed_description", value));
                 });
     }
 
     private void addMaintenanceStatusWidgets(ModularPanel panel, IntSyncValue problems) {
         panel.child(IKey.dynamicKey(() -> statusText(problems.getIntValue()))
                 .asWidget()
-                .pos(5, 68).width(166));
+                .pos(5, 68)
+                .width(166));
 
         ItemStack[] tools = {
-                ToolItems.WRENCH.get(Materials.Neutronium),
-                ToolItems.SCREWDRIVER.get(Materials.Neutronium),
-                ToolItems.SOFT_MALLET.get(Materials.Neutronium),
-                ToolItems.HARD_HAMMER.get(Materials.Neutronium),
-                ToolItems.WIRE_CUTTER.get(Materials.Neutronium),
-                ToolItems.CROWBAR.get(Materials.Neutronium)
+            ToolItems.WRENCH.get(Materials.Neutronium),
+            ToolItems.SCREWDRIVER.get(Materials.Neutronium),
+            ToolItems.SOFT_MALLET.get(Materials.Neutronium),
+            ToolItems.HARD_HAMMER.get(Materials.Neutronium),
+            ToolItems.WIRE_CUTTER.get(Materials.Neutronium),
+            ToolItems.CROWBAR.get(Materials.Neutronium)
         };
-        String[] toolNames = { "wrench", "screwdriver", "soft_mallet", "hard_hammer", "wire_cutter", "crowbar" };
+        String[] toolNames = {"wrench", "screwdriver", "soft_mallet", "hard_hammer", "wire_cutter", "crowbar"};
         for (int i = 0; i < tools.length; i++) {
             int index = i;
-            panel.child(new ItemDrawable(tools[i]).asWidget()
-                    .pos(34 + i * 18, 82).size(16)
+            panel.child(new ItemDrawable(tools[i])
+                    .asWidget()
+                    .pos(34 + i * 18, 82)
+                    .size(16)
                     .setEnabledIf(widget -> isToolRequired(problems.getIntValue(), index))
                     .addTooltipLine(IKey.lang("gregtech.machine.maintenance_hatch.required." + toolNames[i])));
         }
@@ -534,8 +537,9 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
 
     int getMaintenanceProblemsForDisplay() {
         MultiblockControllerBase controller = getController();
-        if (controller == null || !controller.isStructureFormed() ||
-                !(controller instanceof IMaintenance maintenance)) {
+        if (controller == null
+                || !controller.isStructureFormed()
+                || !(controller instanceof IMaintenance maintenance)) {
             return MAINTENANCE_UNFORMED;
         }
         if (!ConfigHolder.machines.enableMaintenance || !maintenance.hasMaintenanceMechanics()) {
@@ -565,8 +569,9 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
     }
 
     private static IKey statusText(int problems) {
-        TextFormatting color = problems < 0 ? TextFormatting.DARK_GRAY :
-                problems == ALL_MAINTENANCE_FIXED ? TextFormatting.DARK_GREEN : TextFormatting.RED;
+        TextFormatting color = problems < 0
+                ? TextFormatting.DARK_GRAY
+                : problems == ALL_MAINTENANCE_FIXED ? TextFormatting.DARK_GREEN : TextFormatting.RED;
         return IKey.lang(statusKey(problems)).style(color);
     }
 
@@ -589,8 +594,9 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
             this.itemStackHandler.deserializeNBT(data.getCompoundTag("tapeInventory"));
         }
         if (isConfigurable) {
-            durationMultiplier = data.hasKey("DurationMultiplier", Constants.NBT.TAG_ANY_NUMERIC) ?
-                    loadedDurationMultiplier(data.getDouble("DurationMultiplier")) : BigDecimal.ONE;
+            durationMultiplier = data.hasKey("DurationMultiplier", Constants.NBT.TAG_ANY_NUMERIC)
+                    ? loadedDurationMultiplier(data.getDouble("DurationMultiplier"))
+                    : BigDecimal.ONE;
         }
     }
 
@@ -657,8 +663,8 @@ public class MetaTileEntityMaintenanceHatch extends MetaTileEntityMultiblockPart
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, world, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.universal.disabled"));
         if (isConfigurable) {

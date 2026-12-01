@@ -11,16 +11,16 @@ import gregtech.api.unification.ore.OrePrefix;
 import gregtech.common.blocks.BlockCompressed;
 import gregtech.common.blocks.BlockFrame;
 import gregtech.common.items.MetaItems;
-
 import net.minecraft.block.Block;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.item.ItemStack;
-
 import org.jetbrains.annotations.NotNull;
 
 public final class GTStringUtils {
 
-    private GTStringUtils() {/**/}
+    private GTStringUtils() {
+        /**/
+    }
 
     @NotNull
     public static String prettyPrintItemStack(@NotNull ItemStack stack) {
@@ -31,8 +31,8 @@ public final class GTStringUtils {
                 if (metaItem instanceof MetaPrefixItem metaPrefixItem) {
                     Material material = metaPrefixItem.getMaterial(stack);
                     OrePrefix orePrefix = metaPrefixItem.getOrePrefix();
-                    return "(MetaItem) OrePrefix: " + orePrefix.name + ", Material: " + material + " * " +
-                            stack.getCount();
+                    return "(MetaItem) OrePrefix: " + orePrefix.name + ", Material: " + material + " * "
+                            + stack.getCount();
                 }
             } else {
                 if (MetaItems.INTEGRATED_CIRCUIT.isItemEqual(stack)) {
@@ -44,8 +44,7 @@ public final class GTStringUtils {
             MetaTileEntity mte = GTUtility.getMetaTileEntity(stack);
             if (mte != null) {
                 String id = mte.metaTileEntityId.toString();
-                if (mte.metaTileEntityId.getNamespace().equals("gregtech"))
-                    id = mte.metaTileEntityId.getPath();
+                if (mte.metaTileEntityId.getNamespace().equals("gregtech")) id = mte.metaTileEntityId.getPath();
                 return "(MetaTileEntity) " + id + " * " + stack.getCount();
             }
         } else {
@@ -56,7 +55,8 @@ public final class GTStringUtils {
             } else if (block instanceof BlockFrame) {
                 id = "frame" + ((BlockFrame) block).getGtMaterial(stack).toCamelCaseString();
             } else if (block instanceof BlockMaterialPipe blockMaterialPipe) {
-                id = blockMaterialPipe.getPrefix().name + blockMaterialPipe.getItemMaterial(stack).toCamelCaseString();
+                id = blockMaterialPipe.getPrefix().name
+                        + blockMaterialPipe.getItemMaterial(stack).toCamelCaseString();
             }
 
             if (id != null) {
@@ -64,8 +64,8 @@ public final class GTStringUtils {
             }
         }
         // noinspection ConstantConditions
-        return stack.getItem().getRegistryName().toString() + " * " + stack.getCount() + " (Meta " +
-                stack.getItemDamage() + ")";
+        return stack.getItem().getRegistryName().toString() + " * " + stack.getCount() + " (Meta "
+                + stack.getItemDamage() + ")";
     }
 
     /**

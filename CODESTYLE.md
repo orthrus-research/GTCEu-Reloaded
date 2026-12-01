@@ -1,7 +1,8 @@
 # Code style
 
-Follow `.editorconfig` and the Spotless configuration. IntelliJ IDEA's inspections can help
-identify unused declarations and formatting issues.
+Java is formatted by [palantir-java-format](https://github.com/palantir/palantir-java-format) through Spotless:
+`./gradlew spotlessApply` lays out the code and orders the imports, and the IntelliJ plugin of the same name formats
+as the build does. Follow `.editorconfig` for other files.
 
 ## Naming
 

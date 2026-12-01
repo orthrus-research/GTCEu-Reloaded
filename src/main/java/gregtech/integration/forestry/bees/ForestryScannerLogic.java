@@ -1,14 +1,5 @@
 package gregtech.integration.forestry.bees;
 
-import gregtech.api.recipes.Recipe;
-import gregtech.api.recipes.RecipeMaps;
-import gregtech.api.recipes.machines.IScannerRecipeMap;
-import gregtech.api.util.Mods;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraftforge.fluids.FluidStack;
-
 import forestry.api.genetics.AlleleManager;
 import forestry.api.genetics.IIndividual;
 import forestry.apiculture.ModuleApiculture;
@@ -18,10 +9,16 @@ import forestry.arboriculture.genetics.TreeDefinition;
 import forestry.core.fluids.Fluids;
 import forestry.lepidopterology.ModuleLepidopterology;
 import forestry.lepidopterology.genetics.ButterflyDefinition;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.recipes.Recipe;
+import gregtech.api.recipes.RecipeMaps;
+import gregtech.api.recipes.machines.IScannerRecipeMap;
+import gregtech.api.util.Mods;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fluids.FluidStack;
+import org.jetbrains.annotations.Nullable;
 
 public class ForestryScannerLogic implements IScannerRecipeMap.ICustomScannerLogic {
 
@@ -30,8 +27,8 @@ public class ForestryScannerLogic implements IScannerRecipeMap.ICustomScannerLog
     private static final int HONEY_AMOUNT = 100;
 
     @Override
-    public Recipe createCustomRecipe(long voltage, List<ItemStack> inputs, List<FluidStack> fluidInputs,
-                                     boolean exactVoltage) {
+    public Recipe createCustomRecipe(
+            long voltage, List<ItemStack> inputs, List<FluidStack> fluidInputs, boolean exactVoltage) {
         // the scanner asks for every lookup, also with no fluid inputs at all
         if (fluidInputs.isEmpty()) return null;
         FluidStack fluidStack = fluidInputs.get(0);
@@ -44,11 +41,15 @@ public class ForestryScannerLogic implements IScannerRecipeMap.ICustomScannerLog
                         individual.writeToNBT(outputNBT);
                         ItemStack outputStack = stack.copy();
                         outputStack.setTagCompound(outputNBT);
-                        return RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+                        return RecipeMaps.SCANNER_RECIPES
+                                .recipeBuilder()
                                 .inputs(stack)
                                 .fluidInputs(Fluids.FOR_HONEY.getFluid(HONEY_AMOUNT))
                                 .outputs(outputStack)
-                                .duration(DURATION).EUt(EUT).build().getResult();
+                                .duration(DURATION)
+                                .EUt(EUT)
+                                .build()
+                                .getResult();
                     }
                 }
             }
@@ -66,90 +67,126 @@ public class ForestryScannerLogic implements IScannerRecipeMap.ICustomScannerLog
             outputStack = ModuleApiculture.getItems().beeDroneGE.getItemStack();
             outputStack.setTagCompound(BeeDefinition.COMMON.getIndividual().writeToNBT(new NBTTagCompound()));
             outputStack.setTranslatableName("gregtech.scanner.forestry.drone");
-            recipes.add(RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+            recipes.add(RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
                     .inputs(ModuleApiculture.getItems().beeDroneGE.getWildcard())
                     .fluidInputs(Fluids.FOR_HONEY.getFluid(HONEY_AMOUNT))
                     .outputs(outputStack)
-                    .duration(DURATION).EUt(EUT).build().getResult());
+                    .duration(DURATION)
+                    .EUt(EUT)
+                    .build()
+                    .getResult());
 
             outputStack = ModuleApiculture.getItems().beePrincessGE.getItemStack();
             outputStack.setTagCompound(BeeDefinition.COMMON.getIndividual().writeToNBT(new NBTTagCompound()));
             outputStack.setTranslatableName("gregtech.scanner.forestry.princess");
-            recipes.add(RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+            recipes.add(RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
                     .inputs(ModuleApiculture.getItems().beePrincessGE.getWildcard())
                     .fluidInputs(Fluids.FOR_HONEY.getFluid(HONEY_AMOUNT))
                     .outputs(outputStack)
-                    .duration(DURATION).EUt(EUT).build().getResult());
+                    .duration(DURATION)
+                    .EUt(EUT)
+                    .build()
+                    .getResult());
 
             outputStack = ModuleApiculture.getItems().beeQueenGE.getItemStack();
             outputStack.setTagCompound(BeeDefinition.COMMON.getIndividual().writeToNBT(new NBTTagCompound()));
             outputStack.setTranslatableName("gregtech.scanner.forestry.queen");
-            recipes.add(RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+            recipes.add(RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
                     .inputs(ModuleApiculture.getItems().beeQueenGE.getWildcard())
                     .fluidInputs(Fluids.FOR_HONEY.getFluid(HONEY_AMOUNT))
                     .outputs(outputStack)
-                    .duration(DURATION).EUt(EUT).build().getResult());
+                    .duration(DURATION)
+                    .EUt(EUT)
+                    .build()
+                    .getResult());
 
             outputStack = ModuleApiculture.getItems().beeLarvaeGE.getItemStack();
             outputStack.setTagCompound(BeeDefinition.COMMON.getIndividual().writeToNBT(new NBTTagCompound()));
             outputStack.setTranslatableName("gregtech.scanner.forestry.larvae");
-            recipes.add(RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+            recipes.add(RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
                     .inputs(ModuleApiculture.getItems().beeLarvaeGE.getWildcard())
                     .fluidInputs(Fluids.FOR_HONEY.getFluid(HONEY_AMOUNT))
                     .outputs(outputStack)
-                    .duration(DURATION).EUt(EUT).build().getResult());
+                    .duration(DURATION)
+                    .EUt(EUT)
+                    .build()
+                    .getResult());
         }
 
         if (Mods.ForestryArboriculture.isModLoaded()) {
             outputStack = ModuleArboriculture.getItems().sapling.getItemStack();
             outputStack.setTagCompound(TreeDefinition.Oak.getIndividual().writeToNBT(new NBTTagCompound()));
             outputStack.setTranslatableName("gregtech.scanner.forestry.sapling");
-            recipes.add(RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+            recipes.add(RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
                     .inputs(ModuleArboriculture.getItems().sapling.getWildcard())
                     .fluidInputs(Fluids.FOR_HONEY.getFluid(HONEY_AMOUNT))
                     .outputs(outputStack)
-                    .duration(DURATION).EUt(EUT).build().getResult());
+                    .duration(DURATION)
+                    .EUt(EUT)
+                    .build()
+                    .getResult());
 
             outputStack = ModuleArboriculture.getItems().pollenFertile.getItemStack();
             outputStack.setTagCompound(TreeDefinition.Oak.getIndividual().writeToNBT(new NBTTagCompound()));
             outputStack.setTranslatableName("gregtech.scanner.forestry.pollen");
-            recipes.add(RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+            recipes.add(RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
                     .inputs(ModuleArboriculture.getItems().pollenFertile.getWildcard())
                     .fluidInputs(Fluids.FOR_HONEY.getFluid(HONEY_AMOUNT))
                     .outputs(outputStack)
-                    .duration(DURATION).EUt(EUT).build().getResult());
+                    .duration(DURATION)
+                    .EUt(EUT)
+                    .build()
+                    .getResult());
         }
 
         if (Mods.ForestryLepidopterology.isModLoaded()) {
             outputStack = ModuleLepidopterology.getItems().butterflyGE.getItemStack();
-            outputStack
-                    .setTagCompound(ButterflyDefinition.CabbageWhite.getIndividual().writeToNBT(new NBTTagCompound()));
+            outputStack.setTagCompound(
+                    ButterflyDefinition.CabbageWhite.getIndividual().writeToNBT(new NBTTagCompound()));
             outputStack.setTranslatableName("gregtech.scanner.forestry.butterfly");
-            recipes.add(RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+            recipes.add(RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
                     .inputs(ModuleLepidopterology.getItems().butterflyGE.getWildcard())
                     .fluidInputs(Fluids.FOR_HONEY.getFluid(HONEY_AMOUNT))
                     .outputs(outputStack)
-                    .duration(DURATION).EUt(EUT).build().getResult());
+                    .duration(DURATION)
+                    .EUt(EUT)
+                    .build()
+                    .getResult());
 
             outputStack = ModuleLepidopterology.getItems().serumGE.getItemStack();
-            outputStack
-                    .setTagCompound(ButterflyDefinition.CabbageWhite.getIndividual().writeToNBT(new NBTTagCompound()));
+            outputStack.setTagCompound(
+                    ButterflyDefinition.CabbageWhite.getIndividual().writeToNBT(new NBTTagCompound()));
             outputStack.setTranslatableName("gregtech.scanner.forestry.serum");
-            recipes.add(RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+            recipes.add(RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
                     .inputs(ModuleLepidopterology.getItems().serumGE.getWildcard())
                     .fluidInputs(Fluids.FOR_HONEY.getFluid(HONEY_AMOUNT))
                     .outputs(outputStack)
-                    .duration(DURATION).EUt(EUT).build().getResult());
+                    .duration(DURATION)
+                    .EUt(EUT)
+                    .build()
+                    .getResult());
 
             outputStack = ModuleLepidopterology.getItems().caterpillarGE.getItemStack();
-            outputStack
-                    .setTagCompound(ButterflyDefinition.CabbageWhite.getIndividual().writeToNBT(new NBTTagCompound()));
+            outputStack.setTagCompound(
+                    ButterflyDefinition.CabbageWhite.getIndividual().writeToNBT(new NBTTagCompound()));
             outputStack.setTranslatableName("gregtech.scanner.forestry.caterpillar");
-            recipes.add(RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+            recipes.add(RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
                     .inputs(ModuleLepidopterology.getItems().caterpillarGE.getWildcard())
                     .fluidInputs(Fluids.FOR_HONEY.getFluid(HONEY_AMOUNT))
                     .outputs(outputStack)
-                    .duration(DURATION).EUt(EUT).build().getResult());
+                    .duration(DURATION)
+                    .EUt(EUT)
+                    .build()
+                    .getResult());
         }
         return recipes;
     }

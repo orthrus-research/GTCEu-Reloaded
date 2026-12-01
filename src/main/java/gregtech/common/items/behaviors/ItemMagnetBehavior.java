@@ -8,7 +8,7 @@ import gregtech.api.items.metaitem.stats.IItemBehaviour;
 import gregtech.api.util.Mods;
 import gregtech.common.ConfigHolder;
 import gregtech.integration.baubles.BaublesModule;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
@@ -29,10 +29,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.player.PlayerPickupXpEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public class ItemMagnetBehavior implements IItemBehaviour {
 
@@ -48,8 +45,12 @@ public class ItemMagnetBehavior implements IItemBehaviour {
     @Override
     public ActionResult<ItemStack> onItemRightClick(World world, @NotNull EntityPlayer player, EnumHand hand) {
         if (!player.world.isRemote && player.isSneaking()) {
-            player.sendStatusMessage(new TextComponentTranslation(toggleActive(player.getHeldItem(hand)) ?
-                    "behavior.item_magnet.enabled" : "behavior.item_magnet.disabled"), true);
+            player.sendStatusMessage(
+                    new TextComponentTranslation(
+                            toggleActive(player.getHeldItem(hand))
+                                    ? "behavior.item_magnet.enabled"
+                                    : "behavior.item_magnet.disabled"),
+                    true);
         }
         return ActionResult.newResult(EnumActionResult.PASS, player.getHeldItem(hand));
     }
@@ -82,14 +83,17 @@ public class ItemMagnetBehavior implements IItemBehaviour {
     public void onUpdate(ItemStack stack, Entity entity) {
         // Adapted logic from Draconic Evolution
         // https://github.com/Draconic-Inc/Draconic-Evolution/blob/1.12.2/src/main/java/com/brandon3055/draconicevolution/items/tools/Magnet.java
-        if (!entity.isSneaking() && entity.ticksExisted % ConfigHolder.tools.magnetDelay == 0 && isActive(stack) &&
-                entity instanceof EntityPlayer player) {
+        if (!entity.isSneaking()
+                && entity.ticksExisted % ConfigHolder.tools.magnetDelay == 0
+                && isActive(stack)
+                && entity instanceof EntityPlayer player) {
             World world = entity.getEntityWorld();
             if (!drainEnergy(true, stack, energyDraw)) {
                 return;
             }
 
-            List<EntityItem> items = world.getEntitiesWithinAABB(EntityItem.class,
+            List<EntityItem> items = world.getEntitiesWithinAABB(
+                    EntityItem.class,
                     new AxisAlignedBB(entity.posX, entity.posY, entity.posZ, entity.posX, entity.posY, entity.posZ)
                             .grow(range, range, range));
 
@@ -104,8 +108,9 @@ public class ItemMagnetBehavior implements IItemBehaviour {
                     continue;
                 }
 
-                if (itemEntity.getThrower() != null && itemEntity.getThrower().equals(entity.getName()) &&
-                        itemEntity.pickupDelay > 0) {
+                if (itemEntity.getThrower() != null
+                        && itemEntity.getThrower().equals(entity.getName())
+                        && itemEntity.pickupDelay > 0) {
                     continue;
                 }
 
@@ -119,19 +124,28 @@ public class ItemMagnetBehavior implements IItemBehaviour {
                         itemEntity.pickupDelay = 0;
                     }
                     itemEntity.motionX = itemEntity.motionY = itemEntity.motionZ = 0;
-                    itemEntity.setPosition(entity.posX - 0.2 + (world.rand.nextDouble() * 0.4), entity.posY - 0.6,
+                    itemEntity.setPosition(
+                            entity.posX - 0.2 + (world.rand.nextDouble() * 0.4),
+                            entity.posY - 0.6,
                             entity.posZ - 0.2 + (world.rand.nextDouble() * 0.4));
                     didMoveEntity = true;
                 }
             }
 
             if (didMoveEntity) {
-                world.playSound(null, entity.posX, entity.posY, entity.posZ, SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
-                        SoundCategory.PLAYERS, 0.1F,
+                world.playSound(
+                        null,
+                        entity.posX,
+                        entity.posY,
+                        entity.posZ,
+                        SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
+                        SoundCategory.PLAYERS,
+                        0.1F,
                         0.5F * ((world.rand.nextFloat() - world.rand.nextFloat()) * 0.7F + 2F));
             }
 
-            List<EntityXPOrb> xp = world.getEntitiesWithinAABB(EntityXPOrb.class,
+            List<EntityXPOrb> xp = world.getEntitiesWithinAABB(
+                    EntityXPOrb.class,
                     new AxisAlignedBB(entity.posX, entity.posY, entity.posZ, entity.posX, entity.posY, entity.posZ)
                             .grow(4, 4, 4));
 
@@ -141,8 +155,14 @@ public class ItemMagnetBehavior implements IItemBehaviour {
                         if (MinecraftForge.EVENT_BUS.post(new PlayerPickupXpEvent(player, orb))) {
                             continue;
                         }
-                        world.playSound(null, entity.posX, entity.posY, entity.posZ,
-                                SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.1F,
+                        world.playSound(
+                                null,
+                                entity.posX,
+                                entity.posY,
+                                entity.posZ,
+                                SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
+                                SoundCategory.PLAYERS,
+                                0.1F,
                                 0.5F * ((world.rand.nextFloat() - world.rand.nextFloat()) * 0.7F + 1.8F));
                         player.onItemPickup(orb, 1);
                         player.addExperience(orb.xpValue);
@@ -189,8 +209,7 @@ public class ItemMagnetBehavior implements IItemBehaviour {
 
     private static boolean drainEnergy(boolean simulate, @NotNull ItemStack stack, long amount) {
         IElectricItem electricItem = stack.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
-        if (electricItem == null)
-            return false;
+        if (electricItem == null) return false;
 
         return electricItem.discharge(amount, Integer.MAX_VALUE, true, false, simulate) >= amount;
     }

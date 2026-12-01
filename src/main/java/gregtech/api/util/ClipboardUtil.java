@@ -2,12 +2,10 @@ package gregtech.api.util;
 
 import gregtech.api.GregTechAPI;
 import gregtech.core.network.packets.PacketClipboard;
-
-import net.minecraft.entity.player.EntityPlayerMP;
-
 import java.awt.*;
 import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.StringSelection;
+import net.minecraft.entity.player.EntityPlayerMP;
 
 public class ClipboardUtil {
 

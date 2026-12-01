@@ -1,16 +1,13 @@
 package gregtech.api.util;
 
 import gregtech.api.capability.IMultipleTankHandler;
-
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidTankProperties;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Simulates consecutive fills to {@link IMultipleTankHandler} instance.
@@ -78,9 +75,9 @@ public class OverlayedFluidHandler {
         for (OverlayedTank overlayedTank : this.overlayedTanks) {
             // if the tank uses distinct fluid fill (allowSameFluidFill disabled) and another distinct tank had
             // received the fluid, skip this tank
-            if ((!distinctFillPerformed || overlayedTank.allowSameFluidFill) &&
-                    overlayedTank.isEmpty() &&
-                    overlayedTank.property.canFillFluidType(fluid)) {
+            if ((!distinctFillPerformed || overlayedTank.allowSameFluidFill)
+                    && overlayedTank.isEmpty()
+                    && overlayedTank.property.canFillFluidType(fluid)) {
                 int inserted = overlayedTank.tryInsert(fluid, amountToInsert);
                 if (inserted > 0) {
                     totalInserted += inserted;
@@ -104,7 +101,9 @@ public class OverlayedFluidHandler {
     }
 
     public String toString(boolean lineBreak) {
-        StringBuilder stb = new StringBuilder("OverlayedFluidHandler[").append(this.overlayedTanks.size()).append(";");
+        StringBuilder stb = new StringBuilder("OverlayedFluidHandler[")
+                .append(this.overlayedTanks.size())
+                .append(";");
         if (lineBreak) stb.append("\n  ");
         for (int i = 0; i < this.overlayedTanks.size(); i++) {
             if (i != 0) stb.append(',');
@@ -115,8 +114,11 @@ public class OverlayedFluidHandler {
             if (fluid == null || fluid.amount == 0) {
                 stb.append("None 0 / ").append(overlayedTank.property.getCapacity());
             } else {
-                stb.append(fluid.getFluid().getName()).append(' ').append(fluid.amount)
-                        .append(" / ").append(overlayedTank.property.getCapacity());
+                stb.append(fluid.getFluid().getName())
+                        .append(' ')
+                        .append(fluid.amount)
+                        .append(" / ")
+                        .append(overlayedTank.property.getCapacity());
             }
         }
         if (lineBreak) stb.append('\n');

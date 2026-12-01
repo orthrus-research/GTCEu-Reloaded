@@ -7,17 +7,14 @@ import gregtech.api.recipes.RecipeMapBuilder;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.DummyWorld;
-
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.List;
 
 class AutoOutputTestMachine extends SimpleMachineMetaTileEntity {
 
@@ -46,7 +43,11 @@ class AutoOutputTestMachine extends SimpleMachineMetaTileEntity {
 
     static RecipeMap<SimpleRecipeBuilder> map() {
         return new RecipeMapBuilder<>("auto_output_test_" + nextId++, new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(2).fluidInputs(1).fluidOutputs(1).build();
+                .itemInputs(1)
+                .itemOutputs(2)
+                .fluidInputs(1)
+                .fluidOutputs(1)
+                .build();
     }
 
     static void attach(MetaTileEntity machine) {

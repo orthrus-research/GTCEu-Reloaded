@@ -10,7 +10,6 @@ import gregtech.api.recipes.logic.OCParams;
 import gregtech.api.recipes.logic.OCResult;
 import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.core.advancement.AdvancementTriggers;
-
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
@@ -20,7 +19,6 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fluids.IFluidTank;
-
 import org.jetbrains.annotations.NotNull;
 
 public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
@@ -33,8 +31,12 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
     private boolean ventingStuck;
     private EnumFacing ventingSide;
 
-    public RecipeLogicSteam(MetaTileEntity tileEntity, RecipeMap<?> recipeMap, boolean isHighPressure,
-                            IFluidTank steamFluidTank, double conversionRate) {
+    public RecipeLogicSteam(
+            MetaTileEntity tileEntity,
+            RecipeMap<?> recipeMap,
+            boolean isHighPressure,
+            IFluidTank steamFluidTank,
+            double conversionRate) {
         super(tileEntity, recipeMap);
         this.steamFluidTank = steamFluidTank;
         this.steam = new SteamAccounting(conversionRate);
@@ -73,8 +75,7 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
     @Override
     public void setNeedsVenting(boolean needsVenting) {
         this.needsVenting = needsVenting;
-        if (!needsVenting && ventingStuck)
-            setVentingStuck(false);
+        if (!needsVenting && ventingStuck) setVentingStuck(false);
         if (!metaTileEntity.getWorld().isRemote) {
             metaTileEntity.markDirty();
             writeCustomData(GregtechDataCodes.NEEDS_VENTING, buf -> buf.writeBoolean(needsVenting));
@@ -131,9 +132,10 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
     }
 
     private void performVentingAnimation(BlockPos ventingBlockPos, BlockPos machinePos, EnumFacing ventingSide) {
-        metaTileEntity.getWorld()
-                .getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(ventingBlockPos),
-                        EntitySelectors.CAN_AI_TARGET)
+        metaTileEntity
+                .getWorld()
+                .getEntitiesWithinAABB(
+                        EntityLivingBase.class, new AxisAlignedBB(ventingBlockPos), EntitySelectors.CAN_AI_TARGET)
                 .forEach(entity -> {
                     entity.attackEntityFrom(DamageSources.getHeatDamage(), this.isHighPressure ? 12.0f : 6.0f);
                     if (entity instanceof EntityPlayerMP) {
@@ -146,8 +148,7 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
 
     @Override
     public void update() {
-        if (getMetaTileEntity().getWorld().isRemote)
-            return;
+        if (getMetaTileEntity().getWorld().isRemote) return;
         if (this.needsVenting && metaTileEntity.getOffsetTimer() % 10 == 0) {
             tryDoVenting();
         }
@@ -161,8 +162,9 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
 
     @Override
     public boolean isRecipeEligible(@NotNull Recipe recipe) {
-        return !supportsRecipeCandidateEligibility() || (super.isRecipeEligible(recipe) &&
-                (!this.needsVenting || recordRecipeFailure(RecipeFailureReason.VENTING)));
+        return !supportsRecipeCandidateEligibility()
+                || (super.isRecipeEligible(recipe)
+                        && (!this.needsVenting || recordRecipeFailure(RecipeFailureReason.VENTING)));
     }
 
     @Override
@@ -178,8 +180,7 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
     }
 
     @Override
-    protected void performOverclocking(@NotNull Recipe recipe, @NotNull OCParams ocParams,
-                                       @NotNull OCResult ocResult) {
+    protected void performOverclocking(@NotNull Recipe recipe, @NotNull OCParams ocParams, @NotNull OCResult ocResult) {
         if (isHighPressure) {
             ocResult.init(recipe.getEUt() * 2L, recipe.getDuration());
         } else {

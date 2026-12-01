@@ -1,19 +1,18 @@
 package gregtech.api.unification.material.materials;
 
+import static gregtech.api.GTValues.*;
+import static gregtech.api.unification.material.Materials.*;
+import static gregtech.api.unification.material.info.MaterialFlags.*;
+import static gregtech.api.unification.material.info.MaterialIconSet.*;
+import static gregtech.api.util.GTUtility.gregtechId;
+
 import gregtech.api.fluids.FluidBuilder;
 import gregtech.api.fluids.attribute.FluidAttributes;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.properties.BlastProperty.GasTier;
 import gregtech.api.unification.material.properties.MaterialToolProperty;
 import gregtech.api.unification.material.properties.PropertyKey;
-
 import net.minecraft.init.Enchantments;
-
-import static gregtech.api.GTValues.*;
-import static gregtech.api.unification.material.Materials.*;
-import static gregtech.api.unification.material.info.MaterialFlags.*;
-import static gregtech.api.unification.material.info.MaterialIconSet.*;
-import static gregtech.api.util.GTUtility.gregtechId;
 
 public class SecondDegreeMaterials {
 
@@ -21,7 +20,8 @@ public class SecondDegreeMaterials {
         Glass = Material.builder(2000, gregtechId("glass"))
                 .gem(0)
                 .liquid(new FluidBuilder().temperature(1200).customStill())
-                .color(0xFAFAFA).iconSet(GLASS)
+                .color(0xFAFAFA)
+                .iconSet(GLASS)
                 .flags(GENERATE_LENS, NO_SMASHING, EXCLUDE_BLOCK_CRAFTING_RECIPES, DECOMPOSITION_BY_CENTRIFUGING)
                 .components(SiliconDioxide, 1)
                 .build();
@@ -30,7 +30,8 @@ public class SecondDegreeMaterials {
 
         Borax = Material.builder(2002, gregtechId("borax"))
                 .dust(1)
-                .color(0xFAFAFA).iconSet(FINE)
+                .color(0xFAFAFA)
+                .iconSet(FINE)
                 .components(Sodium, 2, Boron, 4, Water, 10, Oxygen, 7)
                 .build();
 
@@ -42,39 +43,54 @@ public class SecondDegreeMaterials {
                 .build();
 
         Olivine = Material.builder(2004, gregtechId("olivine"))
-                .gem().ore(2, 1)
-                .color(0x96FF96).iconSet(RUBY)
+                .gem()
+                .ore(2, 1)
+                .color(0x96FF96)
+                .iconSet(RUBY)
                 .flags(EXT_METAL, NO_SMASHING, NO_SMELTING, HIGH_SIFTER_OUTPUT)
                 .components(Magnesium, 2, Iron, 1, SiliconDioxide, 2)
                 .build();
 
         Opal = Material.builder(2005, gregtechId("opal"))
-                .gem().ore()
-                .color(0x0000FF).iconSet(OPAL)
+                .gem()
+                .ore()
+                .color(0x0000FF)
+                .iconSet(OPAL)
                 .flags(EXT_METAL, NO_SMASHING, NO_SMELTING, HIGH_SIFTER_OUTPUT, DECOMPOSITION_BY_CENTRIFUGING)
                 .components(SiliconDioxide, 1)
                 .build();
 
         Amethyst = Material.builder(2006, gregtechId("amethyst"))
-                .gem(3).ore()
-                .color(0xD232D2).iconSet(RUBY)
+                .gem(3)
+                .ore()
+                .color(0xD232D2)
+                .iconSet(RUBY)
                 .flags(EXT_METAL, NO_SMASHING, NO_SMELTING, HIGH_SIFTER_OUTPUT)
                 .components(SiliconDioxide, 4, Iron, 1)
                 .build();
 
         Lapis = Material.builder(2007, gregtechId("lapis"))
-                .gem(1).ore(6, 4)
-                .color(0x4646DC).iconSet(LAPIS)
-                .flags(NO_SMASHING, NO_SMELTING, CRYSTALLIZABLE, NO_WORKING, DECOMPOSITION_BY_ELECTROLYZING,
+                .gem(1)
+                .ore(6, 4)
+                .color(0x4646DC)
+                .iconSet(LAPIS)
+                .flags(
+                        NO_SMASHING,
+                        NO_SMELTING,
+                        CRYSTALLIZABLE,
+                        NO_WORKING,
+                        DECOMPOSITION_BY_ELECTROLYZING,
                         EXCLUDE_BLOCK_CRAFTING_BY_HAND_RECIPES,
-                        GENERATE_PLATE, GENERATE_ROD)
+                        GENERATE_PLATE,
+                        GENERATE_ROD)
                 .components(Lazurite, 12, Sodalite, 2, Pyrite, 1, Calcite, 1)
                 .build();
 
         Blaze = Material.builder(2008, gregtechId("blaze"))
                 .dust(1)
                 .liquid(new FluidBuilder().temperature(4000).customStill())
-                .color(0xFFC800).iconSet(FINE)
+                .color(0xFFC800)
+                .iconSet(FINE)
                 .flags(NO_SMELTING, MORTAR_GRINDABLE, DECOMPOSITION_BY_CENTRIFUGING) // todo burning flag
                 .components(DarkAsh, 1, Sulfur, 1)
                 .build();
@@ -82,16 +98,20 @@ public class SecondDegreeMaterials {
         // Free ID 2009
 
         Apatite = Material.builder(2010, gregtechId("apatite"))
-                .gem(1).ore(2, 2)
-                .color(0xC8C8FF).iconSet(DIAMOND)
+                .gem(1)
+                .ore(2, 2)
+                .color(0xC8C8FF)
+                .iconSet(DIAMOND)
                 .flags(NO_SMASHING, NO_SMELTING, CRYSTALLIZABLE, GENERATE_BOLT_SCREW)
                 .components(Calcium, 5, Phosphorus, 3, Oxygen, 12, Chlorine, 1)
                 .build()
                 .setFormula("Ca5(PO4)3Cl", true);
 
         BlackSteel = Material.builder(2011, gregtechId("black_steel"))
-                .ingot().fluid()
-                .color(0x646464).iconSet(METALLIC)
+                .ingot()
+                .fluid()
+                .color(0x646464)
+                .iconSet(METALLIC)
                 .flags(EXT_METAL, GENERATE_FINE_WIRE, GENERATE_GEAR, GENERATE_FRAME)
                 .components(Nickel, 1, BlackBronze, 1, Steel, 3)
                 .cableProperties(V[EV], 3, 2)
@@ -99,85 +119,110 @@ public class SecondDegreeMaterials {
                 .build();
 
         DamascusSteel = Material.builder(2012, gregtechId("damascus_steel"))
-                .ingot(3).fluid()
-                .color(0x6E6E6E).iconSet(METALLIC)
+                .ingot(3)
+                .fluid()
+                .color(0x6E6E6E)
+                .iconSet(METALLIC)
                 .flags(EXT_METAL, GENERATE_GEAR)
                 .components(Steel, 1)
                 .toolStats(MaterialToolProperty.Builder.of(6.0F, 4.0F, 1024, 3)
-                        .attackSpeed(0.3F).enchantability(33)
+                        .attackSpeed(0.3F)
+                        .enchantability(33)
                         .enchantment(Enchantments.LOOTING, 3)
-                        .enchantment(Enchantments.FORTUNE, 3).build())
+                        .enchantment(Enchantments.FORTUNE, 3)
+                        .build())
                 .blast(1500, GasTier.LOW)
                 .build();
 
         TungstenSteel = Material.builder(2013, gregtechId("tungsten_steel"))
-                .ingot(4).fluid()
-                .color(0x6464A0).iconSet(METALLIC)
-                .flags(EXT2_METAL, GENERATE_ROTOR, GENERATE_SMALL_GEAR, GENERATE_DENSE, GENERATE_FRAME,
-                        GENERATE_SPRING, GENERATE_FOIL, GENERATE_FINE_WIRE, GENERATE_GEAR, GENERATE_DOUBLE_PLATE)
+                .ingot(4)
+                .fluid()
+                .color(0x6464A0)
+                .iconSet(METALLIC)
+                .flags(
+                        EXT2_METAL,
+                        GENERATE_ROTOR,
+                        GENERATE_SMALL_GEAR,
+                        GENERATE_DENSE,
+                        GENERATE_FRAME,
+                        GENERATE_SPRING,
+                        GENERATE_FOIL,
+                        GENERATE_FINE_WIRE,
+                        GENERATE_GEAR,
+                        GENERATE_DOUBLE_PLATE)
                 .components(Steel, 1, Tungsten, 1)
                 .toolStats(MaterialToolProperty.Builder.of(9.0F, 7.0F, 2048, 4)
-                        .enchantability(14).build())
+                        .enchantability(14)
+                        .build())
                 .rotorStats(8.0f, 4.0f, 2560)
                 .fluidPipeProperties(3587, 225, true, true, false, false)
                 .cableProperties(V[IV], 3, 2)
-                .blast(b -> b
-                        .temp(4000, GasTier.MID)
-                        .blastStats(VA[EV], 1000)
-                        .vacuumStats(VA[HV]))
+                .blast(b -> b.temp(4000, GasTier.MID).blastStats(VA[EV], 1000).vacuumStats(VA[HV]))
                 .build();
 
         CobaltBrass = Material.builder(2014, gregtechId("cobalt_brass"))
                 .ingot()
                 .liquid(new FluidBuilder().temperature(1202))
-                .color(0xB4B4A0).iconSet(METALLIC)
+                .color(0xB4B4A0)
+                .iconSet(METALLIC)
                 .flags(EXT2_METAL, GENERATE_GEAR, GENERATE_DOUBLE_PLATE)
                 .components(Brass, 7, Aluminium, 1, Cobalt, 1)
                 .toolStats(MaterialToolProperty.Builder.of(2.5F, 2.0F, 1024, 2)
-                        .attackSpeed(-0.2F).enchantability(5).build())
+                        .attackSpeed(-0.2F)
+                        .enchantability(5)
+                        .build())
                 .rotorStats(8.0f, 2.0f, 256)
                 .itemPipeProperties(2048, 1)
                 .build();
 
         TricalciumPhosphate = Material.builder(2015, gregtechId("tricalcium_phosphate"))
-                .dust().ore(3, 1)
-                .color(0xFFFF00).iconSet(FLINT)
+                .dust()
+                .ore(3, 1)
+                .color(0xFFFF00)
+                .iconSet(FLINT)
                 .flags(NO_SMASHING, NO_SMELTING, FLAMMABLE, EXPLOSIVE)
                 .components(Calcium, 3, Phosphorus, 2, Oxygen, 8)
                 .build()
                 .setFormula("Ca3(PO4)2", true);
 
         GarnetRed = Material.builder(2016, gregtechId("garnet_red"))
-                .gem().ore(4, 1)
-                .color(0xC85050).iconSet(RUBY)
+                .gem()
+                .ore(4, 1)
+                .color(0xC85050)
+                .iconSet(RUBY)
                 .flags(EXT_METAL, NO_SMASHING, NO_SMELTING, HIGH_SIFTER_OUTPUT, DECOMPOSITION_BY_CENTRIFUGING)
                 .components(Pyrope, 3, Almandine, 5, Spessartine, 8)
                 .build();
 
         GarnetYellow = Material.builder(2017, gregtechId("garnet_yellow"))
-                .gem().ore(4, 1)
-                .color(0xC8C850).iconSet(RUBY)
+                .gem()
+                .ore(4, 1)
+                .color(0xC8C850)
+                .iconSet(RUBY)
                 .flags(EXT_METAL, NO_SMASHING, NO_SMELTING, HIGH_SIFTER_OUTPUT, DECOMPOSITION_BY_CENTRIFUGING)
                 .components(Andradite, 5, Grossular, 8, Uvarovite, 3)
                 .build();
 
         Marble = Material.builder(2018, gregtechId("marble"))
                 .dust()
-                .color(0xC8C8C8).iconSet(ROUGH)
+                .color(0xC8C8C8)
+                .iconSet(ROUGH)
                 .flags(NO_SMASHING, DECOMPOSITION_BY_CENTRIFUGING)
                 .components(Magnesium, 1, Calcite, 7)
                 .build();
 
         GraniteBlack = Material.builder(2019, gregtechId("granite_black"))
                 .dust()
-                .color(0x0A0A0A).iconSet(ROUGH)
+                .color(0x0A0A0A)
+                .iconSet(ROUGH)
                 .flags(NO_SMASHING, DECOMPOSITION_BY_CENTRIFUGING)
                 .components(SiliconDioxide, 4, Biotite, 1)
                 .build();
 
         GraniteRed = Material.builder(2020, gregtechId("granite_red"))
                 .dust()
-                .color(0xFF0080).iconSet(ROUGH)
+                .color(0xFF0080)
+                .iconSet(ROUGH)
                 .flags(NO_SMASHING)
                 .components(Aluminium, 2, PotassiumFeldspar, 1, Oxygen, 3)
                 .build();
@@ -185,21 +230,25 @@ public class SecondDegreeMaterials {
         // Free ID 2021
 
         VanadiumMagnetite = Material.builder(2022, gregtechId("vanadium_magnetite"))
-                .dust().ore()
-                .color(0x23233C).iconSet(METALLIC)
+                .dust()
+                .ore()
+                .color(0x23233C)
+                .iconSet(METALLIC)
                 .flags(DECOMPOSITION_BY_CENTRIFUGING)
                 .components(Magnetite, 1, Vanadium, 1)
                 .build();
 
         QuartzSand = Material.builder(2023, gregtechId("quartz_sand"))
                 .dust(1)
-                .color(0xC8C8C8).iconSet(SAND)
+                .color(0xC8C8C8)
+                .iconSet(SAND)
                 .flags(DISABLE_DECOMPOSITION)
                 .components(CertusQuartz, 1, Quartzite, 1)
                 .build();
 
         Pollucite = Material.builder(2024, gregtechId("pollucite"))
-                .dust().ore()
+                .dust()
+                .ore()
                 .color(0xF0D2D2)
                 .components(Caesium, 2, Aluminium, 2, Silicon, 4, Water, 2, Oxygen, 12)
                 .build();
@@ -207,20 +256,25 @@ public class SecondDegreeMaterials {
         // Free ID 2025
 
         Bentonite = Material.builder(2026, gregtechId("bentonite"))
-                .dust().ore(3, 1)
-                .color(0xF5D7D2).iconSet(ROUGH)
+                .dust()
+                .ore(3, 1)
+                .color(0xF5D7D2)
+                .iconSet(ROUGH)
                 .flags(DISABLE_DECOMPOSITION)
                 .components(Sodium, 1, Magnesium, 6, Silicon, 12, Hydrogen, 4, Water, 5, Oxygen, 36)
                 .build();
 
         FullersEarth = Material.builder(2027, gregtechId("fullers_earth"))
-                .dust().ore(2, 1)
-                .color(0xA0A078).iconSet(FINE)
+                .dust()
+                .ore(2, 1)
+                .color(0xA0A078)
+                .iconSet(FINE)
                 .components(Magnesium, 1, Silicon, 4, Hydrogen, 1, Water, 4, Oxygen, 11)
                 .build();
 
         Pitchblende = Material.builder(2028, gregtechId("pitchblende"))
-                .dust(3).ore(true)
+                .dust(3)
+                .ore(true)
                 .color(0xC8D200)
                 .flags(DECOMPOSITION_BY_CENTRIFUGING)
                 .components(Uraninite, 3, Thorium, 1, Lead, 1)
@@ -228,8 +282,10 @@ public class SecondDegreeMaterials {
                 .setFormula("(UO2)3ThPb", true);
 
         Monazite = Material.builder(2029, gregtechId("monazite"))
-                .gem(1).ore(4, 2, true)
-                .color(0x324632).iconSet(DIAMOND)
+                .gem(1)
+                .ore(4, 2, true)
+                .color(0x324632)
+                .iconSet(DIAMOND)
                 .flags(NO_SMASHING, NO_SMELTING, CRYSTALLIZABLE, DECOMPOSITION_BY_CENTRIFUGING)
                 .components(RareEarth, 1, Phosphorus, 1)
                 .build();
@@ -241,20 +297,24 @@ public class SecondDegreeMaterials {
                 .build();
 
         Trona = Material.builder(2031, gregtechId("trona"))
-                .dust(1).ore(2, 1)
-                .color(0x87875F).iconSet(METALLIC)
+                .dust(1)
+                .ore(2, 1)
+                .color(0x87875F)
+                .iconSet(METALLIC)
                 .flags(DISABLE_DECOMPOSITION)
                 .components(Sodium, 3, Carbon, 2, Hydrogen, 1, Water, 2, Oxygen, 6)
                 .build();
 
         Gypsum = Material.builder(2032, gregtechId("gypsum"))
-                .dust(1).ore()
+                .dust(1)
+                .ore()
                 .color(0xE6E6FA)
                 .components(Calcium, 1, Sulfur, 1, Water, 2, Oxygen, 4)
                 .build();
 
         Zeolite = Material.builder(2033, gregtechId("zeolite"))
-                .dust().ore(3, 1)
+                .dust()
+                .ore(3, 1)
                 .color(0xF0E6E6)
                 .flags(DISABLE_DECOMPOSITION)
                 .components(Sodium, 1, Calcium, 4, Silicon, 27, Aluminium, 9, Water, 28, Oxygen, 72)
@@ -263,14 +323,16 @@ public class SecondDegreeMaterials {
         Concrete = Material.builder(2034, gregtechId("concrete"))
                 .dust()
                 .liquid(new FluidBuilder().temperature(286))
-                .color(0x646464).iconSet(ROUGH)
+                .color(0x646464)
+                .iconSet(ROUGH)
                 .flags(NO_SMASHING, EXCLUDE_BLOCK_CRAFTING_BY_HAND_RECIPES)
                 .components(Stone, 1)
                 .build();
 
         SteelMagnetic = Material.builder(2035, gregtechId("steel_magnetic"))
                 .ingot()
-                .color(0x808080).iconSet(MAGNETIC)
+                .color(0x808080)
+                .iconSet(MAGNETIC)
                 .flags(GENERATE_ROD, IS_MAGNETIC)
                 .components(Steel, 1)
                 .ingotSmeltInto(Steel)
@@ -282,11 +344,14 @@ public class SecondDegreeMaterials {
         VanadiumSteel = Material.builder(2036, gregtechId("vanadium_steel"))
                 .ingot(3)
                 .liquid(new FluidBuilder().temperature(2073))
-                .color(0xc0c0c0).iconSet(METALLIC)
+                .color(0xc0c0c0)
+                .iconSet(METALLIC)
                 .flags(EXT2_METAL, GENERATE_DOUBLE_PLATE, GENERATE_FOIL, GENERATE_GEAR)
                 .components(Vanadium, 1, Chrome, 1, Steel, 7)
                 .toolStats(MaterialToolProperty.Builder.of(3.0F, 3.0F, 1536, 3)
-                        .attackSpeed(-0.2F).enchantability(5).build())
+                        .attackSpeed(-0.2F)
+                        .enchantability(5)
+                        .build())
                 .rotorStats(7.0f, 3.0f, 1920)
                 .fluidPipeProperties(2073, 50, true, true, false, false)
                 .blast(1453, GasTier.LOW)
@@ -295,7 +360,8 @@ public class SecondDegreeMaterials {
         Potin = Material.builder(2037, gregtechId("potin"))
                 .ingot()
                 .liquid(new FluidBuilder().temperature(1084))
-                .color(0xc99781).iconSet(METALLIC)
+                .color(0xc99781)
+                .iconSet(METALLIC)
                 .flags(EXT2_METAL, GENERATE_GEAR, GENERATE_DOUBLE_PLATE)
                 .components(Copper, 6, Tin, 2, Lead, 1)
                 .fluidPipeProperties(1456, 40, true)
@@ -304,14 +370,16 @@ public class SecondDegreeMaterials {
         BorosilicateGlass = Material.builder(2038, gregtechId("borosilicate_glass"))
                 .ingot(1)
                 .liquid(new FluidBuilder().temperature(1921))
-                .color(0xE6F3E6).iconSet(SHINY)
+                .color(0xE6F3E6)
+                .iconSet(SHINY)
                 .flags(GENERATE_FINE_WIRE, GENERATE_PLATE)
                 .components(Boron, 1, SiliconDioxide, 7)
                 .build();
 
         Andesite = Material.builder(2039, gregtechId("andesite"))
                 .dust()
-                .color(0xBEBEBE).iconSet(ROUGH)
+                .color(0xBEBEBE)
+                .iconSet(ROUGH)
                 .flags(DECOMPOSITION_BY_CENTRIFUGING)
                 .components(Asbestos, 4, Saltpeter, 1)
                 .build();
@@ -321,19 +389,30 @@ public class SecondDegreeMaterials {
         // FREE ID 2041
 
         NaquadahAlloy = Material.builder(2042, gregtechId("naquadah_alloy"))
-                .ingot(5).fluid()
-                .color(0x282828).iconSet(METALLIC)
-                .flags(EXT2_METAL, GENERATE_SPRING, GENERATE_RING, GENERATE_ROTOR, GENERATE_SMALL_GEAR,
-                        GENERATE_FRAME, GENERATE_DENSE, GENERATE_FOIL, GENERATE_GEAR, GENERATE_DOUBLE_PLATE)
+                .ingot(5)
+                .fluid()
+                .color(0x282828)
+                .iconSet(METALLIC)
+                .flags(
+                        EXT2_METAL,
+                        GENERATE_SPRING,
+                        GENERATE_RING,
+                        GENERATE_ROTOR,
+                        GENERATE_SMALL_GEAR,
+                        GENERATE_FRAME,
+                        GENERATE_DENSE,
+                        GENERATE_FOIL,
+                        GENERATE_GEAR,
+                        GENERATE_DOUBLE_PLATE)
                 .components(Naquadah, 2, Osmiridium, 1, Trinium, 1)
                 .toolStats(MaterialToolProperty.Builder.of(40.0F, 12.0F, 3072, 5)
-                        .attackSpeed(0.3F).enchantability(33).magnetic().build())
+                        .attackSpeed(0.3F)
+                        .enchantability(33)
+                        .magnetic()
+                        .build())
                 .rotorStats(8.0f, 5.0f, 5120)
                 .cableProperties(V[UV], 2, 4)
-                .blast(b -> b
-                        .temp(7200, GasTier.HIGH)
-                        .blastStats(VA[LuV], 1000)
-                        .vacuumStats(VA[IV], 300))
+                .blast(b -> b.temp(7200, GasTier.HIGH).blastStats(VA[LuV], 1000).vacuumStats(VA[IV], 300))
                 .build();
 
         SulfuricNickelSolution = Material.builder(2043, gregtechId("sulfuric_nickel_solution"))
@@ -378,12 +457,15 @@ public class SecondDegreeMaterials {
 
         Flint = Material.builder(2049, gregtechId("flint"))
                 .gem(1)
-                .color(0x002040).iconSet(FLINT)
+                .color(0x002040)
+                .iconSet(FLINT)
                 .flags(NO_SMASHING, MORTAR_GRINDABLE, DECOMPOSITION_BY_CENTRIFUGING)
                 .components(SiliconDioxide, 1)
                 .toolStats(MaterialToolProperty.Builder.of(0.0F, 1.0F, 64, 1)
-                        .enchantability(5).ignoreCraftingTools()
-                        .enchantment(Enchantments.FIRE_ASPECT, 2).build())
+                        .enchantability(5)
+                        .ignoreCraftingTools()
+                        .enchantment(Enchantments.FIRE_ASPECT, 2)
+                        .build())
                 .build();
 
         Air = Material.builder(2050, gregtechId("air"))
@@ -394,9 +476,7 @@ public class SecondDegreeMaterials {
                 .build();
 
         LiquidAir = Material.builder(2051, gregtechId("liquid_air"))
-                .liquid(new FluidBuilder()
-                        .temperature(79)
-                        .customStill())
+                .liquid(new FluidBuilder().temperature(79).customStill())
                 .color(0x84BCFC)
                 .flags(DISABLE_DECOMPOSITION)
                 .components(Nitrogen, 70, Oxygen, 22, CarbonDioxide, 5, Helium, 2, Argon, 1, Ice, 1)
@@ -413,8 +493,21 @@ public class SecondDegreeMaterials {
                 .liquid(new FluidBuilder().temperature(58))
                 .color(0x4C3434)
                 .flags(DISABLE_DECOMPOSITION)
-                .components(CarbonMonoxide, 144, CoalGas, 20, HydrogenSulfide, 15, SulfurDioxide, 15, Helium3, 5, Neon,
-                        1, Ash, 1)
+                .components(
+                        CarbonMonoxide,
+                        144,
+                        CoalGas,
+                        20,
+                        HydrogenSulfide,
+                        15,
+                        SulfurDioxide,
+                        15,
+                        Helium3,
+                        5,
+                        Neon,
+                        1,
+                        Ash,
+                        1)
                 .build();
 
         EnderAir = Material.builder(2054, gregtechId("ender_air"))
@@ -428,8 +521,23 @@ public class SecondDegreeMaterials {
                 .liquid(new FluidBuilder().temperature(36))
                 .color(0x283454)
                 .flags(DISABLE_DECOMPOSITION)
-                .components(NitrogenDioxide, 122, Deuterium, 50, Helium, 15, Tritium, 10, Krypton, 1, Xenon, 1, Radon,
-                        1, EnderPearl, 1)
+                .components(
+                        NitrogenDioxide,
+                        122,
+                        Deuterium,
+                        50,
+                        Helium,
+                        15,
+                        Tritium,
+                        10,
+                        Krypton,
+                        1,
+                        Xenon,
+                        1,
+                        Radon,
+                        1,
+                        EnderPearl,
+                        1)
                 .build();
 
         AquaRegia = Material.builder(2056, gregtechId("aqua_regia"))
@@ -448,14 +556,16 @@ public class SecondDegreeMaterials {
 
         PalladiumRaw = Material.builder(2058, gregtechId("palladium_raw"))
                 .dust()
-                .color(Palladium.getMaterialRGB()).iconSet(METALLIC)
+                .color(Palladium.getMaterialRGB())
+                .iconSet(METALLIC)
                 .flags(DISABLE_DECOMPOSITION)
                 .components(Palladium, 1, Ammonia, 1)
                 .build();
 
         RarestMetalMixture = Material.builder(2059, gregtechId("rarest_metal_mixture"))
                 .dust()
-                .color(0x832E11).iconSet(SHINY)
+                .color(0x832E11)
+                .iconSet(SHINY)
                 .flags(DISABLE_DECOMPOSITION)
                 .components(Iridium, 1, Osmium, 1, Oxygen, 4, Water, 1)
                 .build();
@@ -475,30 +585,37 @@ public class SecondDegreeMaterials {
                 .build();
 
         RhodiumPlatedPalladium = Material.builder(2062, gregtechId("rhodium_plated_palladium"))
-                .ingot().fluid()
-                .color(0xDAC5C5).iconSet(SHINY)
+                .ingot()
+                .fluid()
+                .color(0xDAC5C5)
+                .iconSet(SHINY)
                 .flags(EXT2_METAL, GENERATE_ROTOR, GENERATE_DENSE, GENERATE_SMALL_GEAR, GENERATE_DOUBLE_PLATE)
                 .components(Palladium, 3, Rhodium, 1)
                 .rotorStats(12.0f, 3.0f, 1024)
-                .blast(b -> b
-                        .temp(4500, GasTier.HIGH)
-                        .blastStats(VA[IV], 1200)
-                        .vacuumStats(VA[EV], 300))
+                .blast(b -> b.temp(4500, GasTier.HIGH).blastStats(VA[IV], 1200).vacuumStats(VA[EV], 300))
                 .build();
 
         Clay = Material.builder(2063, gregtechId("clay"))
                 .dust(1)
-                .color(0xC8C8DC).iconSet(ROUGH)
+                .color(0xC8C8DC)
+                .iconSet(ROUGH)
                 .flags(MORTAR_GRINDABLE, EXCLUDE_BLOCK_CRAFTING_BY_HAND_RECIPES)
                 .components(Sodium, 2, Lithium, 1, Aluminium, 2, Silicon, 2, Water, 6)
                 .build();
 
         Redstone = Material.builder(2064, gregtechId("redstone"))
-                .dust().ore(5, 1, true)
+                .dust()
+                .ore(5, 1, true)
                 .liquid(new FluidBuilder().temperature(500))
-                .color(0xC80000).iconSet(ROUGH)
-                .flags(GENERATE_PLATE, NO_SMASHING, NO_SMELTING, EXCLUDE_BLOCK_CRAFTING_BY_HAND_RECIPES,
-                        EXCLUDE_PLATE_COMPRESSOR_RECIPE, DECOMPOSITION_BY_CENTRIFUGING)
+                .color(0xC80000)
+                .iconSet(ROUGH)
+                .flags(
+                        GENERATE_PLATE,
+                        NO_SMASHING,
+                        NO_SMELTING,
+                        EXCLUDE_BLOCK_CRAFTING_BY_HAND_RECIPES,
+                        EXCLUDE_PLATE_COMPRESSOR_RECIPE,
+                        DECOMPOSITION_BY_CENTRIFUGING)
                 .components(Silicon, 1, Pyrite, 5, Ruby, 1, Mercury, 3)
                 .build();
     }

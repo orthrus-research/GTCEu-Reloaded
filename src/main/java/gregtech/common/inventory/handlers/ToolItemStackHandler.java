@@ -1,9 +1,7 @@
 package gregtech.common.inventory.handlers;
 
 import gregtech.api.items.toolitem.ToolHelper;
-
 import net.minecraft.item.ItemStack;
-
 import org.jetbrains.annotations.NotNull;
 
 public class ToolItemStackHandler extends SingleItemStackHandler {

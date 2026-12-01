@@ -1,5 +1,8 @@
 package gregtech.api.items.metaitem;
 
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.Multimap;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.capability.GregtechCapabilities;
@@ -22,7 +25,21 @@ import gregtech.api.util.LocalizationUtils;
 import gregtech.client.utils.ToolChargeBarRenderer;
 import gregtech.common.covers.filter.IFilter;
 import gregtech.common.creativetab.GTCreativeTabs;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArraySet;
+import it.unimi.dsi.fastutil.shorts.Short2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.shorts.Short2ObjectMap;
+import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.ModelBakery;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -58,31 +75,11 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.oredict.OreDictionary;
-
-import com.google.common.collect.HashMultimap;
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Multimap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArraySet;
-import it.unimi.dsi.fastutil.shorts.Short2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.shorts.Short2ObjectMap;
-import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 
 /**
  * MetaItem is item that can have up to Short.MAX_VALUE items inside one id. These items even can be edible, have custom
@@ -109,12 +106,12 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
     protected final Short2ObjectMap<T> metaItems = new Short2ObjectLinkedOpenHashMap<>();
     protected final Short2ObjectMap<ModelResourceLocation> metaItemsModels = new Short2ObjectOpenHashMap<>();
     protected final Short2ObjectMap<ModelResourceLocation[]> specialItemsModels = new Short2ObjectOpenHashMap<>();
-    protected static final ModelResourceLocation MISSING_LOCATION = new ModelResourceLocation("builtin/missing",
-            "inventory");
+    protected static final ModelResourceLocation MISSING_LOCATION =
+            new ModelResourceLocation("builtin/missing", "inventory");
 
     protected final short metaItemOffset;
 
-    private CreativeTabs[] defaultCreativeTabs = new CreativeTabs[] { GTCreativeTabs.TAB_GREGTECH };
+    private CreativeTabs[] defaultCreativeTabs = new CreativeTabs[] {GTCreativeTabs.TAB_GREGTECH};
     private final Set<CreativeTabs> additionalCreativeTabs = new ObjectArraySet<>();
 
     private String translationKey = "metaitem";
@@ -149,8 +146,8 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
             if (numberOfModels > 0) {
                 ModelBakery.registerItemVariants(this, resourceLocation);
             }
-            metaItemsModels.put((short) (metaItemOffset + itemMetaKey),
-                    new ModelResourceLocation(resourceLocation, "inventory"));
+            metaItemsModels.put(
+                    (short) (metaItemOffset + itemMetaKey), new ModelResourceLocation(resourceLocation, "inventory"));
         }
     }
 
@@ -186,8 +183,13 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
 
         int maxIndex = metaValueItem.getModelAmount() - 1;
         int index = modelDispatcher.getModelIndex(itemStack, maxIndex);
-        Validate.inclusiveBetween(0, maxIndex, index,
-                "Model index should be in range from 0 to %d (inclusive), where %d is supplied", maxIndex, index);
+        Validate.inclusiveBetween(
+                0,
+                maxIndex,
+                index,
+                "Model index should be in range from 0 to %d (inclusive), where %d is supplied",
+                maxIndex,
+                index);
 
         return index;
     }
@@ -227,14 +229,17 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
     protected abstract T constructMetaValueItem(short metaValue, String unlocalizedName);
 
     public final T addItem(int metaValue, String unlocalizedName) {
-        Validate.inclusiveBetween(0, Short.MAX_VALUE - 1, metaValue + metaItemOffset,
+        Validate.inclusiveBetween(
+                0,
+                Short.MAX_VALUE - 1,
+                metaValue + metaItemOffset,
                 "MetaItem ID should be in range from 0 to Short.MAX_VALUE-1");
         T metaValueItem = constructMetaValueItem((short) metaValue, unlocalizedName);
         if (metaItems.containsKey((short) metaValue)) {
             T registeredItem = metaItems.get((short) metaValue);
-            throw new IllegalArgumentException(
-                    String.format("MetaId %d is already occupied by item %s (requested by item %s)", metaValue,
-                            registeredItem.unlocalizedName, unlocalizedName));
+            throw new IllegalArgumentException(String.format(
+                    "MetaId %d is already occupied by item %s (requested by item %s)",
+                    metaValue, registeredItem.unlocalizedName, unlocalizedName));
         }
         metaItems.put((short) metaValue, metaValueItem);
         names.put(unlocalizedName, metaValueItem);
@@ -351,8 +356,8 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
     }
 
     @Override
-    public void onPlayerStoppedUsing(@NotNull ItemStack stack, @NotNull World world, @NotNull EntityLivingBase player,
-                                     int timeLeft) {
+    public void onPlayerStoppedUsing(
+            @NotNull ItemStack stack, @NotNull World world, @NotNull EntityLivingBase player, int timeLeft) {
         if (player instanceof EntityPlayer) {
             IItemUseManager useManager = getUseManager(stack);
             if (useManager != null) {
@@ -385,8 +390,11 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
     }
 
     @Override
-    public boolean itemInteractionForEntity(@NotNull ItemStack stack, @NotNull EntityPlayer playerIn,
-                                            @NotNull EntityLivingBase target, @NotNull EnumHand hand) {
+    public boolean itemInteractionForEntity(
+            @NotNull ItemStack stack,
+            @NotNull EntityPlayer playerIn,
+            @NotNull EntityLivingBase target,
+            @NotNull EnumHand hand) {
         boolean returnValue = false;
         for (IItemBehaviour behaviour : getBehaviours(stack)) {
             if (behaviour.itemInteractionForEntity(stack, playerIn, target, hand)) {
@@ -420,13 +428,19 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
 
     @NotNull
     @Override
-    public EnumActionResult onItemUseFirst(EntityPlayer player, @NotNull World world, @NotNull BlockPos pos,
-                                           @NotNull EnumFacing side, float hitX, float hitY, float hitZ,
-                                           @NotNull EnumHand hand) {
+    public EnumActionResult onItemUseFirst(
+            EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing side,
+            float hitX,
+            float hitY,
+            float hitZ,
+            @NotNull EnumHand hand) {
         ItemStack itemStack = player.getHeldItem(hand);
         for (IItemBehaviour behaviour : getBehaviours(itemStack)) {
-            EnumActionResult behaviourResult = behaviour.onItemUseFirst(player, world, pos, side, hitX, hitY, hitZ,
-                    hand);
+            EnumActionResult behaviourResult =
+                    behaviour.onItemUseFirst(player, world, pos, side, hitX, hitY, hitZ, hand);
             if (behaviourResult != EnumActionResult.PASS) {
                 return behaviourResult;
             } else if (itemStack.isEmpty()) {
@@ -438,18 +452,23 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
 
     @NotNull
     @Override
-    public EnumActionResult onItemUse(EntityPlayer player, @NotNull World world, @NotNull BlockPos pos,
-                                      @NotNull EnumHand hand, @NotNull EnumFacing facing, float hitX, float hitY,
-                                      float hitZ) {
+    public EnumActionResult onItemUse(
+            EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         ItemStack stack = player.getHeldItem(hand);
         ItemStack originalStack = stack.copy();
         for (IItemBehaviour behaviour : getBehaviours(stack)) {
-            ActionResult<ItemStack> behaviourResult = behaviour.onItemUse(player, world, pos, hand, facing, hitX, hitY,
-                    hitZ);
+            ActionResult<ItemStack> behaviourResult =
+                    behaviour.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
             stack = behaviourResult.getResult();
             if (behaviourResult.getType() != EnumActionResult.PASS) {
-                if (!ItemStack.areItemStacksEqual(originalStack, stack))
-                    player.setHeldItem(hand, stack);
+                if (!ItemStack.areItemStacksEqual(originalStack, stack)) player.setHeldItem(hand, stack);
                 return behaviourResult.getType();
             } else if (stack.isEmpty()) {
                 player.setHeldItem(hand, ItemStack.EMPTY);
@@ -461,8 +480,8 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
 
     @NotNull
     @Override
-    public Multimap<String, AttributeModifier> getAttributeModifiers(@NotNull EntityEquipmentSlot slot,
-                                                                     @NotNull ItemStack stack) {
+    public Multimap<String, AttributeModifier> getAttributeModifiers(
+            @NotNull EntityEquipmentSlot slot, @NotNull ItemStack stack) {
         HashMultimap<String, AttributeModifier> modifiers = HashMultimap.create();
         T metaValueItem = getItem(stack);
         if (metaValueItem != null) {
@@ -504,21 +523,26 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
     }
 
     @Override
-    public void onUpdate(@NotNull ItemStack stack, @NotNull World worldIn, @NotNull Entity entityIn, int itemSlot,
-                         boolean isSelected) {
+    public void onUpdate(
+            @NotNull ItemStack stack,
+            @NotNull World worldIn,
+            @NotNull Entity entityIn,
+            int itemSlot,
+            boolean isSelected) {
         for (IItemBehaviour behaviour : getBehaviours(stack)) {
             behaviour.onUpdate(stack, entityIn);
         }
     }
 
     @Override
-    public boolean shouldCauseReequipAnimation(@NotNull ItemStack oldStack, @NotNull ItemStack newStack,
-                                               boolean slotChanged) {
+    public boolean shouldCauseReequipAnimation(
+            @NotNull ItemStack oldStack, @NotNull ItemStack newStack, boolean slotChanged) {
         // if item is equal, and old item has electric item capability, remove charge tags to stop reequip animation
         // when charge is altered
-        if (ItemStack.areItemsEqual(oldStack, newStack) &&
-                oldStack.hasCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null) &&
-                oldStack.hasTagCompound() && newStack.hasTagCompound()) {
+        if (ItemStack.areItemsEqual(oldStack, newStack)
+                && oldStack.hasCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null)
+                && oldStack.hasTagCompound()
+                && newStack.hasTagCompound()) {
             oldStack = oldStack.copy();
             newStack = newStack.copy();
             NBTTagCompound oldTag = oldStack.getTagCompound();
@@ -572,14 +596,17 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
                 return item.getNameProvider().getItemStackDisplayName(stack, unlocalizedName);
             }
             // only items with a capability component can hold fluid: skip the copy and lookup for the rest
-            IFluidHandlerItem fluidHandlerItem = !item.hasCapabilityProvider() ? null :
-                    ItemHandlerHelper.copyStackWithSize(stack, 1)
+            IFluidHandlerItem fluidHandlerItem = !item.hasCapabilityProvider()
+                    ? null
+                    : ItemHandlerHelper.copyStackWithSize(stack, 1)
                             .getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
             if (fluidHandlerItem != null) {
                 FluidStack fluidInside = fluidHandlerItem.drain(Integer.MAX_VALUE, false);
-                return LocalizationUtils.format(unlocalizedName, fluidInside == null ?
-                        LocalizationUtils.format("metaitem.fluid_cell.empty") :
-                        fluidInside.getLocalizedName());
+                return LocalizationUtils.format(
+                        unlocalizedName,
+                        fluidInside == null
+                                ? LocalizationUtils.format("metaitem.fluid_cell.empty")
+                                : fluidInside.getLocalizedName());
             }
             return LocalizationUtils.format(unlocalizedName);
         }
@@ -588,8 +615,11 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void addInformation(@NotNull ItemStack itemStack, @Nullable World worldIn, @NotNull List<String> lines,
-                               @NotNull ITooltipFlag tooltipFlag) {
+    public void addInformation(
+            @NotNull ItemStack itemStack,
+            @Nullable World worldIn,
+            @NotNull List<String> lines,
+            @NotNull ITooltipFlag tooltipFlag) {
         T item = getItem(itemStack);
         if (item == null) return;
         String unlocalizedTooltip = getTranslationKey(item) + ".tooltip";
@@ -600,10 +630,11 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
         IElectricItem electricItem = itemStack.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
         if (electricItem != null) {
             if (electricItem.canProvideChargeExternally()) {
-                addDischargeItemTooltip(lines, electricItem.getMaxCharge(), electricItem.getCharge(),
-                        electricItem.getTier());
+                addDischargeItemTooltip(
+                        lines, electricItem.getMaxCharge(), electricItem.getCharge(), electricItem.getTier());
             } else {
-                lines.add(I18n.format("metaitem.generic.electric_item.tooltip",
+                lines.add(I18n.format(
+                        "metaitem.generic.electric_item.tooltip",
                         electricItem.getCharge(),
                         electricItem.getMaxCharge(),
                         GTValues.VNF[electricItem.getTier()]));
@@ -616,13 +647,14 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
             IFluidTankProperties fluidTankProperties = fluidHandler.getTankProperties()[0];
             FluidStack fluid = fluidTankProperties.getContents();
 
-            lines.add(I18n.format("metaitem.generic.fluid_container.tooltip",
+            lines.add(I18n.format(
+                    "metaitem.generic.fluid_container.tooltip",
                     fluid == null ? 0 : fluid.amount,
                     fluidTankProperties.getCapacity(),
                     fluid == null ? "" : fluid.getLocalizedName()));
 
-            if (fluidHandler instanceof IFilteredFluidContainer filtered &&
-                    filtered.getFilter() instanceof IPropertyFluidFilter propertyFilter) {
+            if (fluidHandler instanceof IFilteredFluidContainer filtered
+                    && filtered.getFilter() instanceof IPropertyFluidFilter propertyFilter) {
                 propertyFilter.appendTooltips(lines, false, true);
             }
         }
@@ -638,8 +670,8 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
 
     private static void addDischargeItemTooltip(List<String> tooltip, long maxCharge, long currentCharge, int tier) {
         if (currentCharge == 0) { // do not display when empty
-            tooltip.add(I18n.format("metaitem.generic.electric_item.tooltip", currentCharge, maxCharge,
-                    GTValues.VNF[tier]));
+            tooltip.add(I18n.format(
+                    "metaitem.generic.electric_item.tooltip", currentCharge, maxCharge, GTValues.VNF[tier]));
             return;
         }
         Instant start = Instant.now();
@@ -659,9 +691,14 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
             timeRemaining = duration.toHours();
             unit = I18n.format("metaitem.battery.charge_unit.hour");
         }
-        tooltip.add(I18n.format("metaitem.battery.charge_detailed", currentCharge, maxCharge, GTValues.VNF[tier],
+        tooltip.add(I18n.format(
+                "metaitem.battery.charge_detailed",
+                currentCharge,
+                maxCharge,
+                GTValues.VNF[tier],
                 percentRemaining < 30 ? 'c' : percentRemaining < 60 ? 'e' : 'a',
-                timeRemaining, unit));
+                timeRemaining,
+                unit));
     }
 
     @Override
@@ -698,17 +735,17 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
     @NotNull
     @Override
     public MetaItem<T> setCreativeTab(@NotNull CreativeTabs tab) {
-        this.defaultCreativeTabs = new CreativeTabs[] { tab };
+        this.defaultCreativeTabs = new CreativeTabs[] {tab};
         return this;
     }
 
     @NotNull
-    public MetaItem<T> setCreativeTabs(@NotNull CreativeTabs @NotNull... tabs) {
+    public MetaItem<T> setCreativeTabs(@NotNull CreativeTabs @NotNull ... tabs) {
         this.defaultCreativeTabs = tabs;
         return this;
     }
 
-    public void addAdditionalCreativeTabs(@NotNull CreativeTabs @NotNull... tabs) {
+    public void addAdditionalCreativeTabs(@NotNull CreativeTabs @NotNull ... tabs) {
         for (CreativeTabs tab : tabs) {
             if (!ArrayUtils.contains(defaultCreativeTabs, tab) && tab != CreativeTabs.SEARCH) {
                 additionalCreativeTabs.add(tab);
@@ -718,9 +755,9 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
 
     @Override
     protected boolean isInCreativeTab(@NotNull CreativeTabs tab) {
-        return tab == CreativeTabs.SEARCH ||
-                ArrayUtils.contains(defaultCreativeTabs, tab) ||
-                additionalCreativeTabs.contains(tab);
+        return tab == CreativeTabs.SEARCH
+                || ArrayUtils.contains(defaultCreativeTabs, tab)
+                || additionalCreativeTabs.contains(tab);
     }
 
     @Override
@@ -1063,8 +1100,8 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
             }
             if (!(electricItem instanceof ElectricItem)) {
                 throw new IllegalStateException(
-                        "Only standard ElectricItem implementation supported, but this item uses " +
-                                electricItem.getClass());
+                        "Only standard ElectricItem implementation supported, but this item uses "
+                                + electricItem.getClass());
             }
             ((ElectricItem) electricItem).setMaxChargeOverride(maxCharge);
             return itemStack;
@@ -1078,8 +1115,8 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
             }
             if (!(electricItem instanceof ElectricItem)) {
                 throw new IllegalStateException(
-                        "Only standard ElectricItem implementation supported, but this item uses " +
-                                electricItem.getClass());
+                        "Only standard ElectricItem implementation supported, but this item uses "
+                                + electricItem.getClass());
             }
             ((ElectricItem) electricItem).setMaxChargeOverride(source.getMaxCharge());
             long charge = source.discharge(Long.MAX_VALUE, Integer.MAX_VALUE, true, false, true);
@@ -1088,8 +1125,8 @@ public abstract class MetaItem<T extends MetaItem<?>.MetaValueItem> extends Item
         }
 
         public boolean isInCreativeTab(CreativeTabs tab) {
-            CreativeTabs[] tabs = this.creativeTabsOverride != null ? this.creativeTabsOverride :
-                    MetaItem.this.defaultCreativeTabs;
+            CreativeTabs[] tabs =
+                    this.creativeTabsOverride != null ? this.creativeTabsOverride : MetaItem.this.defaultCreativeTabs;
             return tabs.length > 0 && (tab == CreativeTabs.SEARCH || ArrayUtils.contains(tabs, tab));
         }
 

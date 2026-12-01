@@ -1,17 +1,15 @@
 package gregtech.common.metatileentities.multiblock.hpca;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.Bootstrap;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityHPCA.HPCAGridHandler;
 import gregtech.common.metatileentities.multiblock.hpca.helper.HPCAHelper;
-
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.Random;
 import java.util.function.Consumer;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 public class HPCATest {
 
@@ -22,10 +20,8 @@ public class HPCATest {
 
     @Test
     public void Test_Edge_No_Computation() {
-        HPCAGridHandler handler = HPCAHelper.gridBuilder(g -> g
-                .numCooler(4)
-                .coolerBuilder(c -> c
-                        .EUt(32, 128) // different upkeep and max EU/t values
+        HPCAGridHandler handler = HPCAHelper.gridBuilder(g -> g.numCooler(4)
+                .coolerBuilder(c -> c.EUt(32, 128) // different upkeep and max EU/t values
                         .coolingAmount(4)));
 
         final int maxCWUt = handler.getMaxCWUt();
@@ -56,15 +52,12 @@ public class HPCATest {
 
     @Test
     public void Test_Edge_Equal_Upkeep_Max_EUt() {
-        HPCAGridHandler handler = HPCAHelper.gridBuilder(g -> g
-                .numComputation(4)
-                .computationBuilder(c -> c
-                        .EUt(32, 32) // upkeepEUt and maxEUt are the same
+        HPCAGridHandler handler = HPCAHelper.gridBuilder(g -> g.numComputation(4)
+                .computationBuilder(c -> c.EUt(32, 32) // upkeepEUt and maxEUt are the same
                         .CWUt(4)
                         .coolingPerTick(2))
                 .numCooler(4)
-                .coolerBuilder(c -> c
-                        .EUt(32, 32) // upkeepEUt and maxEUt are the same
+                .coolerBuilder(c -> c.EUt(32, 32) // upkeepEUt and maxEUt are the same
                         .coolingAmount(2)));
 
         final int maxCWUt = handler.getMaxCWUt();
@@ -104,16 +97,12 @@ public class HPCATest {
     @Test
     public void Test_Random() {
         Consumer<Random> testRunner = r -> {
-            HPCAGridHandler handler = HPCAHelper.gridBuilder(g -> g
-                    .numComputation(() -> r.nextInt(30))
-                    .computationBuilder(c -> c
-                            .EUt(() -> r.nextInt(128))
+            HPCAGridHandler handler = HPCAHelper.gridBuilder(g -> g.numComputation(() -> r.nextInt(30))
+                    .computationBuilder(c -> c.EUt(() -> r.nextInt(128))
                             .CWUt(() -> r.nextInt(128))
                             .coolingPerTick(() -> r.nextInt(128)))
                     .numCooler(() -> r.nextInt(30))
-                    .coolerBuilder(c -> c
-                            .EUt(() -> r.nextInt(128))
-                            .coolingAmount(() -> r.nextInt(128))));
+                    .coolerBuilder(c -> c.EUt(() -> r.nextInt(128)).coolingAmount(() -> r.nextInt(128))));
 
             final long maxEUt = handler.getMaxEUt();
             final long upkeepEUt = handler.getUpkeepEUt();

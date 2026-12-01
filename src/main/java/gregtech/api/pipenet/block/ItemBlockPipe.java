@@ -2,7 +2,6 @@ package gregtech.api.pipenet.block;
 
 import gregtech.api.config.GTConfig;
 import gregtech.api.pipenet.tile.IPipeTile;
-
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemBlock;
@@ -11,7 +10,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 
 public class ItemBlockPipe<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>, NodeDataType> extends ItemBlock {
@@ -30,10 +28,17 @@ public class ItemBlockPipe<PipeType extends Enum<PipeType> & IPipeType<NodeDataT
     }
 
     @Override
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    public boolean placeBlockAt(@NotNull ItemStack stack, @NotNull EntityPlayer player, @NotNull World world,
-                                @NotNull BlockPos pos, @NotNull EnumFacing side, float hitX, float hitY, float hitZ,
-                                @NotNull IBlockState newState) {
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public boolean placeBlockAt(
+            @NotNull ItemStack stack,
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing side,
+            float hitX,
+            float hitY,
+            float hitZ,
+            @NotNull IBlockState newState) {
         boolean superVal = super.placeBlockAt(stack, player, world, pos, side, hitX, hitY, hitZ, newState);
         if (superVal && !world.isRemote) {
             IPipeTile selfTile = (IPipeTile) world.getTileEntity(pos);
@@ -51,10 +56,10 @@ public class ItemBlockPipe<PipeType extends Enum<PipeType> & IPipeType<NodeDataT
                             otherPipe.setConnection(facing.getOpposite(), false, true);
                         }
                     }
-                } else if (!GTConfig.get().gt6StylePipesCables() &&
-                        selfTile.getPipeBlock().canPipeConnectToBlock(selfTile, facing, te)) {
-                            selfTile.setConnection(facing, true, false);
-                        }
+                } else if (!GTConfig.get().gt6StylePipesCables()
+                        && selfTile.getPipeBlock().canPipeConnectToBlock(selfTile, facing, te)) {
+                    selfTile.setConnection(facing, true, false);
+                }
             }
         }
         return superVal;

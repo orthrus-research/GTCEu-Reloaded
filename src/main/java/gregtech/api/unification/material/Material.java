@@ -1,5 +1,7 @@
 package gregtech.api.unification.material;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.ImmutableList;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.definition.MaterialReplacement;
@@ -37,19 +39,6 @@ import gregtech.api.util.FluidTooltipUtil;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.LocalizationUtils;
 import gregtech.api.util.SmallDigits;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fluids.Fluid;
-import net.minecraftforge.fluids.FluidStack;
-
-import com.google.common.base.Preconditions;
-import com.google.common.collect.ImmutableList;
-import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import org.jetbrains.annotations.Range;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -57,6 +46,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Range;
 
 public class Material implements Comparable<Material> {
 
@@ -104,8 +101,7 @@ public class Material implements Comparable<Material> {
                 }
             }
             StringBuilder components = new StringBuilder();
-            for (MaterialStack component : materialInfo.componentList)
-                components.append(component.toFormatted());
+            for (MaterialStack component : materialInfo.componentList) components.append(component.toFormatted());
             return components.toString();
         }
         return "";
@@ -135,8 +131,11 @@ public class Material implements Comparable<Material> {
         return materialInfo.componentList;
     }
 
-    private Material(@NotNull MaterialInfo materialInfo, @NotNull MaterialProperties properties,
-                     @NotNull MaterialFlags flags, boolean register) {
+    private Material(
+            @NotNull MaterialInfo materialInfo,
+            @NotNull MaterialProperties properties,
+            @NotNull MaterialFlags flags,
+            boolean register) {
         this.materialInfo = materialInfo;
         this.properties = properties;
         this.flags = flags;
@@ -193,10 +192,10 @@ public class Material implements Comparable<Material> {
     }
 
     protected void calculateDecompositionType() {
-        if (!materialInfo.componentList.isEmpty() &&
-                !hasFlag(MaterialFlags.DECOMPOSITION_BY_CENTRIFUGING) &&
-                !hasFlag(MaterialFlags.DECOMPOSITION_BY_ELECTROLYZING) &&
-                !hasFlag(MaterialFlags.DISABLE_DECOMPOSITION)) {
+        if (!materialInfo.componentList.isEmpty()
+                && !hasFlag(MaterialFlags.DECOMPOSITION_BY_CENTRIFUGING)
+                && !hasFlag(MaterialFlags.DECOMPOSITION_BY_ELECTROLYZING)
+                && !hasFlag(MaterialFlags.DISABLE_DECOMPOSITION)) {
             boolean onlyMetalMaterials = true;
             for (MaterialStack materialStack : materialInfo.componentList) {
                 Material material = materialStack.material;
@@ -215,7 +214,7 @@ public class Material implements Comparable<Material> {
      * Retrieves a fluid from the material.
      * Attempts to retrieve with {@link FluidProperty#getPrimaryKey()}, {@link FluidStorageKeys#LIQUID} and
      * {@link FluidStorageKeys#GAS}.
-     * 
+     *
      * @return the fluid
      * @see #getFluid(FluidStorageKey)
      */
@@ -268,7 +267,7 @@ public class Material implements Comparable<Material> {
 
     /**
      * Gets the item form of this material in the form of an {@link OrePrefix}
-     * 
+     *
      * @param prefix the ore prefix to use
      * @return an item stack of the ore prefix using this material
      */
@@ -278,7 +277,7 @@ public class Material implements Comparable<Material> {
 
     /**
      * Gets the item form of this material in the form of an {@link OrePrefix}
-     * 
+     *
      * @param prefix the ore prefix to use
      * @param count  the amount the ItemStack will have
      * @return an item stack of the ore prefix using this material
@@ -298,8 +297,8 @@ public class Material implements Comparable<Material> {
 
     public int getToolHarvestLevel() {
         if (!hasProperty(PropertyKey.TOOL)) {
-            throw new IllegalArgumentException("Material " + getResourceLocation() +
-                    " does not have a tool harvest level! Is probably not a Tool Material");
+            throw new IllegalArgumentException("Material " + getResourceLocation()
+                    + " does not have a tool harvest level! Is probably not a Tool Material");
         }
         return getProperty(PropertyKey.TOOL).getToolHarvestLevel();
     }
@@ -321,18 +320,14 @@ public class Material implements Comparable<Material> {
     }
 
     public boolean isRadioactive() {
-        if (materialInfo.element != null)
-            return materialInfo.element.halfLifeSeconds >= 0;
-        for (MaterialStack material : materialInfo.componentList)
-            if (material.material.isRadioactive()) return true;
+        if (materialInfo.element != null) return materialInfo.element.halfLifeSeconds >= 0;
+        for (MaterialStack material : materialInfo.componentList) if (material.material.isRadioactive()) return true;
         return false;
     }
 
     public long getProtons() {
-        if (materialInfo.element != null)
-            return materialInfo.element.getProtons();
-        if (materialInfo.componentList.isEmpty())
-            return Math.max(1, Elements.Tc.getProtons());
+        if (materialInfo.element != null) return materialInfo.element.getProtons();
+        if (materialInfo.componentList.isEmpty()) return Math.max(1, Elements.Tc.getProtons());
         long totalProtons = 0, totalAmount = 0;
         for (MaterialStack material : materialInfo.componentList) {
             totalAmount += material.amount;
@@ -342,10 +337,8 @@ public class Material implements Comparable<Material> {
     }
 
     public long getNeutrons() {
-        if (materialInfo.element != null)
-            return materialInfo.element.getNeutrons();
-        if (materialInfo.componentList.isEmpty())
-            return Elements.Tc.getNeutrons();
+        if (materialInfo.element != null) return materialInfo.element.getNeutrons();
+        if (materialInfo.componentList.isEmpty()) return Elements.Tc.getNeutrons();
         long totalNeutrons = 0, totalAmount = 0;
         for (MaterialStack material : materialInfo.componentList) {
             totalAmount += material.amount;
@@ -355,10 +348,8 @@ public class Material implements Comparable<Material> {
     }
 
     public long getMass() {
-        if (materialInfo.element != null)
-            return materialInfo.element.getMass();
-        if (materialInfo.componentList.size() == 0)
-            return Elements.Tc.getMass();
+        if (materialInfo.element != null) return materialInfo.element.getMass();
+        if (materialInfo.componentList.size() == 0) return Elements.Tc.getMass();
         long totalMass = 0, totalAmount = 0;
         for (MaterialStack material : materialInfo.componentList) {
             totalAmount += material.amount;
@@ -382,10 +373,8 @@ public class Material implements Comparable<Material> {
                     "Cannot set working tier for material " + materialInfo.resourceLocation + "to less than 0 (ULV)!");
         }
         if (workingTier > GTValues.MAX) {
-            throw new IllegalArgumentException(
-                    "Cannot set working tier for material " + materialInfo.resourceLocation +
-                            "to greater than 14 (MAX)!");
-
+            throw new IllegalArgumentException("Cannot set working tier for material " + materialInfo.resourceLocation
+                    + "to greater than 14 (MAX)!");
         }
         materialInfo.workingTier = workingTier;
     }
@@ -431,7 +420,6 @@ public class Material implements Comparable<Material> {
     }
 
     @Override
-
     public int compareTo(Material material) {
         return getName().compareTo(material.getName());
     }
@@ -599,7 +587,7 @@ public class Material implements Comparable<Material> {
 
         /**
          * Add a liquid for this material.
-         * 
+         *
          * @see #fluid(FluidStorageKey, FluidState)
          */
         public Builder liquid() {
@@ -608,7 +596,7 @@ public class Material implements Comparable<Material> {
 
         /**
          * Add a liquid for this material.
-         * 
+         *
          * @see #fluid(FluidStorageKey, FluidState)
          */
         public Builder liquid(@NotNull FluidBuilder builder) {
@@ -617,7 +605,7 @@ public class Material implements Comparable<Material> {
 
         /**
          * Add a plasma for this material.
-         * 
+         *
          * @see #fluid(FluidStorageKey, FluidState)
          */
         public Builder plasma() {
@@ -626,7 +614,7 @@ public class Material implements Comparable<Material> {
 
         /**
          * Add a plasma for this material.
-         * 
+         *
          * @see #fluid(FluidStorageKey, FluidState)
          */
         public Builder plasma(@NotNull FluidBuilder builder) {
@@ -635,7 +623,7 @@ public class Material implements Comparable<Material> {
 
         /**
          * Add a gas for this material.
-         * 
+         *
          * @see #fluid(FluidStorageKey, FluidState)
          */
         public Builder gas() {
@@ -644,7 +632,7 @@ public class Material implements Comparable<Material> {
 
         /**
          * Add a gas for this material.
-         * 
+         *
          * @see #fluid(FluidStorageKey, FluidState)
          */
         public Builder gas(@NotNull FluidBuilder builder) {
@@ -886,8 +874,8 @@ public class Material implements Comparable<Material> {
          * @param g the green component of the color
          * @param b the blue component of the color
          */
-        public Builder color(@Range(from = 0, to = 255) int r, @Range(from = 0, to = 255) int g,
-                             @Range(from = 0, to = 255) int b) {
+        public Builder color(
+                @Range(from = 0, to = 255) int r, @Range(from = 0, to = 255) int g, @Range(from = 0, to = 255) int b) {
             return color(GTUtility.combineRGB(r, g, b));
         }
 
@@ -914,18 +902,14 @@ public class Material implements Comparable<Material> {
         }
 
         public Builder components(Object... components) {
-            Preconditions.checkArgument(
-                    components.length % 2 == 0,
-                    "Material Components list malformed!");
+            Preconditions.checkArgument(components.length % 2 == 0, "Material Components list malformed!");
 
             for (int i = 0; i < components.length; i += 2) {
                 if (components[i] == null) {
                     throw new IllegalArgumentException(
                             "Material in Components List is null for Material " + this.materialInfo.resourceLocation);
                 }
-                composition.add(new MaterialStack(
-                        (Material) components[i],
-                        (Integer) components[i + 1]));
+                composition.add(new MaterialStack((Material) components[i], (Integer) components[i + 1]));
             }
             return this;
         }
@@ -1005,7 +989,8 @@ public class Material implements Comparable<Material> {
         }
 
         public Builder blast(UnaryOperator<BlastProperty.Builder> b) {
-            properties.setProperty(PropertyKey.BLAST, b.apply(new BlastProperty.Builder()).build());
+            properties.setProperty(
+                    PropertyKey.BLAST, b.apply(new BlastProperty.Builder()).build());
             return this;
         }
 
@@ -1093,9 +1078,10 @@ public class Material implements Comparable<Material> {
             return this;
         }
 
-        public Builder cableProperties(long voltage, int amperage, int loss, boolean isSuperCon,
-                                       int criticalTemperature) {
-            properties.setProperty(PropertyKey.WIRE,
+        public Builder cableProperties(
+                long voltage, int amperage, int loss, boolean isSuperCon, int criticalTemperature) {
+            properties.setProperty(
+                    PropertyKey.WIRE,
                     new WireProperties((int) voltage, amperage, loss, isSuperCon, criticalTemperature));
             return this;
         }
@@ -1104,9 +1090,15 @@ public class Material implements Comparable<Material> {
             return fluidPipeProperties(maxTemp, throughput, gasProof, false, false, false);
         }
 
-        public Builder fluidPipeProperties(int maxTemp, int throughput, boolean gasProof, boolean acidProof,
-                                           boolean cryoProof, boolean plasmaProof) {
-            properties.setProperty(PropertyKey.FLUID_PIPE,
+        public Builder fluidPipeProperties(
+                int maxTemp,
+                int throughput,
+                boolean gasProof,
+                boolean acidProof,
+                boolean cryoProof,
+                boolean plasmaProof) {
+            properties.setProperty(
+                    PropertyKey.FLUID_PIPE,
                     new FluidPipeProperties(maxTemp, throughput, gasProof, acidProof, cryoProof, plasmaProof));
             return this;
         }
@@ -1124,15 +1116,12 @@ public class Material implements Comparable<Material> {
          */
         public Builder workingTier(int tier) {
             if (tier < 0) {
-                throw new IllegalArgumentException(
-                        "Cannot set working tier for material " + materialInfo.resourceLocation +
-                                "to less than 0 (ULV)!");
+                throw new IllegalArgumentException("Cannot set working tier for material "
+                        + materialInfo.resourceLocation + "to less than 0 (ULV)!");
             }
             if (tier > GTValues.MAX) {
-                throw new IllegalArgumentException(
-                        "Cannot set working tier for material " + materialInfo.resourceLocation +
-                                "to greater than 14 (MAX)!");
-
+                throw new IllegalArgumentException("Cannot set working tier for material "
+                        + materialInfo.resourceLocation + "to greater than 14 (MAX)!");
             }
             materialInfo.workingTier = tier;
             return this;
@@ -1217,7 +1206,8 @@ public class Material implements Comparable<Material> {
         private MaterialInfo(int metaItemSubId, @NotNull ResourceLocation resourceLocation) {
             this.metaItemSubId = metaItemSubId;
             String name = resourceLocation.getPath();
-            if (!GTUtility.toLowerCaseUnderscore(GTUtility.lowerUnderscoreToUpperCamel(name)).equals(name)) {
+            if (!GTUtility.toLowerCaseUnderscore(GTUtility.lowerUnderscoreToUpperCamel(name))
+                    .equals(name)) {
                 throw new IllegalArgumentException(
                         "Cannot add materials with names like 'materialnumber'! Use 'material_number' instead.");
             }
@@ -1229,21 +1219,20 @@ public class Material implements Comparable<Material> {
             if (iconSet == null) {
                 if (p.hasProperty(PropertyKey.GEM)) {
                     iconSet = MaterialIconSet.GEM_VERTICAL;
-                } else if (p.hasProperty(PropertyKey.DUST) || p.hasProperty(PropertyKey.INGOT) ||
-                        p.hasProperty(PropertyKey.POLYMER)) {
-                            iconSet = MaterialIconSet.DULL;
-                        } else
-                    if (p.hasProperty(PropertyKey.FLUID)) {
-                        iconSet = MaterialIconSet.FLUID;
-                    } else {
-                        iconSet = MaterialIconSet.DULL;
-                    }
+                } else if (p.hasProperty(PropertyKey.DUST)
+                        || p.hasProperty(PropertyKey.INGOT)
+                        || p.hasProperty(PropertyKey.POLYMER)) {
+                    iconSet = MaterialIconSet.DULL;
+                } else if (p.hasProperty(PropertyKey.FLUID)) {
+                    iconSet = MaterialIconSet.FLUID;
+                } else {
+                    iconSet = MaterialIconSet.DULL;
+                }
             }
 
             // Verify MaterialRGB
             if (color == -1) {
-                if (!averageRGB || componentList.isEmpty())
-                    color = 0xFFFFFF;
+                if (!averageRGB || componentList.isEmpty()) color = 0xFFFFFF;
                 else {
                     // average each channel on its own so carries cannot cross into the next one
                     long red = 0, green = 0, blue = 0, divisor = 0;
@@ -1254,8 +1243,8 @@ public class Material implements Comparable<Material> {
                         blue += (rgb & 0xFF) * stack.amount;
                         divisor += stack.amount;
                     }
-                    color = GTUtility.combineRGB((int) (red / divisor), (int) (green / divisor),
-                            (int) (blue / divisor));
+                    color = GTUtility.combineRGB(
+                            (int) (red / divisor), (int) (green / divisor), (int) (blue / divisor));
                 }
             }
         }

@@ -4,17 +4,15 @@ import gregtech.api.pipenet.Node;
 import gregtech.api.pipenet.PipeNet;
 import gregtech.api.pipenet.WorldPipeNet;
 import gregtech.api.unification.material.properties.ItemPipeProperties;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.common.util.Constants.NBT;
-
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.common.util.Constants.NBT;
 
 public class ItemPipeNet extends PipeNet<ItemPipeProperties> {
 
@@ -68,8 +66,8 @@ public class ItemPipeNet extends PipeNet<ItemPipeProperties> {
     }
 
     @Override
-    protected void transferNodeData(Map<BlockPos, Node<ItemPipeProperties>> transferredNodes,
-                                    PipeNet<ItemPipeProperties> parentNet) {
+    protected void transferNodeData(
+            Map<BlockPos, Node<ItemPipeProperties>> transferredNodes, PipeNet<ItemPipeProperties> parentNet) {
         super.transferNodeData(transferredNodes, parentNet);
         NET_DATA.clear();
         ((ItemPipeNet) parentNet).NET_DATA.clear();
@@ -87,18 +85,21 @@ public class ItemPipeNet extends PipeNet<ItemPipeProperties> {
         if (tagCompound.hasKey("Rate") && !tagCompound.hasKey("Rate", NBT.TAG_ANY_NUMERIC)) {
             throw new IllegalArgumentException("Saved item pipe rate is not numeric");
         }
-        if ((tagCompound.hasKey("Resistance") || tagCompound.hasKey("Range")) &&
-                !tagCompound.hasKey("Resistance", NBT.TAG_INT) && !tagCompound.hasKey("Range", NBT.TAG_INT)) {
+        if ((tagCompound.hasKey("Resistance") || tagCompound.hasKey("Range"))
+                && !tagCompound.hasKey("Resistance", NBT.TAG_INT)
+                && !tagCompound.hasKey("Range", NBT.TAG_INT)) {
             throw new IllegalArgumentException("Saved item pipe priority has no valid integer key");
         }
-        int priority = tagCompound.hasKey("Resistance", NBT.TAG_INT) ? tagCompound.getInteger("Resistance") :
-                tagCompound.getInteger("Range");
+        int priority = tagCompound.hasKey("Resistance", NBT.TAG_INT)
+                ? tagCompound.getInteger("Resistance")
+                : tagCompound.getInteger("Range");
         float rate = tagCompound.getFloat("Rate");
         if (!Float.isFinite(rate) || rate < 0) {
             throw new IllegalArgumentException("Invalid saved item pipe transfer rate: " + rate);
         }
-        if (!tagCompound.hasKey("Resistance", NBT.TAG_INT) || !tagCompound.hasKey("Range", NBT.TAG_INT) ||
-                tagCompound.getInteger("Resistance") != tagCompound.getInteger("Range")) {
+        if (!tagCompound.hasKey("Resistance", NBT.TAG_INT)
+                || !tagCompound.hasKey("Range", NBT.TAG_INT)
+                || tagCompound.getInteger("Resistance") != tagCompound.getInteger("Range")) {
             this.needsCodecNormalization = true;
         }
         return new ItemPipeProperties(priority, rate);

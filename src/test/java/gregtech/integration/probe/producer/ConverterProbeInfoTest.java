@@ -1,18 +1,15 @@
 package gregtech.integration.probe.producer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import gregtech.api.GTValues;
 import gregtech.api.capability.FeCompat;
 import gregtech.integration.probe.PlainProbeRenderer;
 import gregtech.integration.probe.ProbeLine;
-
-import net.minecraft.util.EnumFacing;
-
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import net.minecraft.util.EnumFacing;
+import org.junit.jupiter.api.Test;
 
 public class ConverterProbeInfoTest {
 
@@ -30,17 +27,21 @@ public class ConverterProbeInfoTest {
 
     @Test
     public void feToEuGivesEuAtTheFront() {
-        assertEquals(List.of("<info>[gregtech.top.convert_fe]",
-                "<info>[gregtech.top.transform_output] " + ULV + "&a (1A)"), lines(true, EnumFacing.NORTH));
-        assertEquals(List.of("<info>[gregtech.top.convert_fe]",
-                "<info>[gregtech.top.transform_input] " + fe(true)), lines(true, EnumFacing.UP));
+        assertEquals(
+                List.of("<info>[gregtech.top.convert_fe]", "<info>[gregtech.top.transform_output] " + ULV + "&a (1A)"),
+                lines(true, EnumFacing.NORTH));
+        assertEquals(
+                List.of("<info>[gregtech.top.convert_fe]", "<info>[gregtech.top.transform_input] " + fe(true)),
+                lines(true, EnumFacing.UP));
     }
 
     @Test
     public void euToFeGivesFeAtTheFront() {
-        assertEquals(List.of("<info>[gregtech.top.convert_eu]",
-                "<info>[gregtech.top.transform_output] " + fe(false)), lines(false, EnumFacing.NORTH));
-        assertEquals(List.of("<info>[gregtech.top.convert_eu]",
-                "<info>[gregtech.top.transform_input] " + ULV + "&a (1A)"), lines(false, EnumFacing.SOUTH));
+        assertEquals(
+                List.of("<info>[gregtech.top.convert_eu]", "<info>[gregtech.top.transform_output] " + fe(false)),
+                lines(false, EnumFacing.NORTH));
+        assertEquals(
+                List.of("<info>[gregtech.top.convert_eu]", "<info>[gregtech.top.transform_input] " + ULV + "&a (1A)"),
+                lines(false, EnumFacing.SOUTH));
     }
 }

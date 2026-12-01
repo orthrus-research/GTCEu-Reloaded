@@ -1,12 +1,15 @@
 package gregtech.api.pipenet.tile;
 
+import static gregtech.api.capability.GregtechDataCodes.*;
+
 import gregtech.api.config.GTConfig;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverHolder;
 import gregtech.api.cover.CoverSaveHandler;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.util.GTUtility;
-
+import java.util.EnumMap;
+import java.util.function.Consumer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
@@ -16,14 +19,8 @@ import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.EnumMap;
-import java.util.function.Consumer;
-
-import static gregtech.api.capability.GregtechDataCodes.*;
 
 public class PipeCoverableImplementation implements CoverHolder {
 
@@ -135,9 +132,9 @@ public class PipeCoverableImplementation implements CoverHolder {
     @Override
     public void scheduleRenderUpdate() {
         BlockPos pos = getPos();
-        getWorld().markBlockRangeForRenderUpdate(
-                pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1,
-                pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
+        getWorld()
+                .markBlockRangeForRenderUpdate(
+                        pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
     }
 
     @Override
@@ -176,8 +173,7 @@ public class PipeCoverableImplementation implements CoverHolder {
         // so far null side means either upwards or downwards redstone wire connection
         // so check both top cover and bottom cover
         if (side == null) {
-            return canConnectRedstone(EnumFacing.UP) ||
-                    canConnectRedstone(EnumFacing.DOWN);
+            return canConnectRedstone(EnumFacing.UP) || canConnectRedstone(EnumFacing.DOWN);
         }
         Cover cover = getCoverAtSide(side);
         return cover != null && cover.canConnectRedstone();

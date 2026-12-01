@@ -1,7 +1,6 @@
 package gregtech.api.capability.impl;
 
 import gregtech.api.recipes.RecipeMap;
-
 import org.jetbrains.annotations.Nullable;
 
 /**

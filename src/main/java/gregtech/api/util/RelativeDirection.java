@@ -1,17 +1,15 @@
 package gregtech.api.util;
 
+import java.util.function.Function;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumFacing.Axis;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3i;
 
-import java.util.function.Function;
-
 /**
  * Relative direction when facing horizontally
  */
 public enum RelativeDirection {
-
     UP(f -> EnumFacing.UP),
     DOWN(f -> EnumFacing.DOWN),
     LEFT(EnumFacing::rotateYCCW),
@@ -124,8 +122,8 @@ public enum RelativeDirection {
      *
      * @return Returns the new upwards facing.
      */
-    public static EnumFacing simulateAxisRotation(EnumFacing newFrontFacing, EnumFacing oldFrontFacing,
-                                                  EnumFacing upwardsFacing) {
+    public static EnumFacing simulateAxisRotation(
+            EnumFacing newFrontFacing, EnumFacing oldFrontFacing, EnumFacing upwardsFacing) {
         if (newFrontFacing == oldFrontFacing) return upwardsFacing;
 
         EnumFacing.Axis newAxis = newFrontFacing.getAxis();
@@ -142,8 +140,9 @@ public enum RelativeDirection {
                 case EAST -> oldFrontFacing.rotateYCCW();
                 default -> oldFrontFacing.rotateY(); // WEST
             };
-            return newFrontFacing == EnumFacing.DOWN && upwardsFacing.getAxis() == Axis.Z ?
-                    newUpwardsFacing.getOpposite() : newUpwardsFacing;
+            return newFrontFacing == EnumFacing.DOWN && upwardsFacing.getAxis() == Axis.Z
+                    ? newUpwardsFacing.getOpposite()
+                    : newUpwardsFacing;
         } else if (newAxis != Axis.Y) {
             // going from vertical to horizontal axis
             EnumFacing newUpwardsFacing;
@@ -156,8 +155,9 @@ public enum RelativeDirection {
             } else { // rotateYCCW
                 newUpwardsFacing = EnumFacing.EAST;
             }
-            return oldFrontFacing == EnumFacing.DOWN && newUpwardsFacing.getAxis() == Axis.Z ?
-                    newUpwardsFacing.getOpposite() : newUpwardsFacing;
+            return oldFrontFacing == EnumFacing.DOWN && newUpwardsFacing.getAxis() == Axis.Z
+                    ? newUpwardsFacing.getOpposite()
+                    : newUpwardsFacing;
         } else {
             // was on vertical axis and still is. Must have flipped from up to down or vice versa
             return upwardsFacing.getOpposite();
@@ -168,8 +168,14 @@ public enum RelativeDirection {
      * Offset a BlockPos relatively in any direction by any amount. Pass negative values to offset down, right or
      * backwards.
      */
-    public static BlockPos offsetPos(BlockPos pos, EnumFacing frontFacing, EnumFacing upwardsFacing, boolean isFlipped,
-                                     int upOffset, int leftOffset, int forwardOffset) {
+    public static BlockPos offsetPos(
+            BlockPos pos,
+            EnumFacing frontFacing,
+            EnumFacing upwardsFacing,
+            boolean isFlipped,
+            int upOffset,
+            int leftOffset,
+            int forwardOffset) {
         if (upOffset == 0 && leftOffset == 0 && forwardOffset == 0) {
             return pos;
         }
@@ -197,9 +203,15 @@ public enum RelativeDirection {
      * Offset a BlockPos relatively in any direction by any amount. Pass negative values to offset down, right or
      * backwards.
      */
-    public static BlockPos setActualRelativeOffset(int x, int y, int z, EnumFacing facing, EnumFacing upwardsFacing,
-                                                   boolean isFlipped, RelativeDirection[] structureDir) {
-        int[] c0 = new int[] { x, y, z }, c1 = new int[3];
+    public static BlockPos setActualRelativeOffset(
+            int x,
+            int y,
+            int z,
+            EnumFacing facing,
+            EnumFacing upwardsFacing,
+            boolean isFlipped,
+            RelativeDirection[] structureDir) {
+        int[] c0 = new int[] {x, y, z}, c1 = new int[3];
         if (facing == EnumFacing.UP || facing == EnumFacing.DOWN) {
             EnumFacing of = facing == EnumFacing.DOWN ? upwardsFacing : upwardsFacing.getOpposite();
             for (int i = 0; i < 3; i++) {
@@ -243,10 +255,12 @@ public enum RelativeDirection {
                 }
             }
             if (upwardsFacing == EnumFacing.WEST || upwardsFacing == EnumFacing.EAST) {
-                int xOffset = upwardsFacing == EnumFacing.WEST ? facing.rotateY().getXOffset() :
-                        facing.rotateY().getOpposite().getXOffset();
-                int zOffset = upwardsFacing == EnumFacing.WEST ? facing.rotateY().getZOffset() :
-                        facing.rotateY().getOpposite().getZOffset();
+                int xOffset = upwardsFacing == EnumFacing.WEST
+                        ? facing.rotateY().getXOffset()
+                        : facing.rotateY().getOpposite().getXOffset();
+                int zOffset = upwardsFacing == EnumFacing.WEST
+                        ? facing.rotateY().getZOffset()
+                        : facing.rotateY().getOpposite().getZOffset();
                 int tmp;
                 if (xOffset == 0) {
                     tmp = c1[2];

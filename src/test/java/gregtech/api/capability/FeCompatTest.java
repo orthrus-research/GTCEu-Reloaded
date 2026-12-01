@@ -1,10 +1,9 @@
 package gregtech.api.capability;
 
-import gregtech.api.GTValues;
-
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import gregtech.api.GTValues;
+import org.junit.jupiter.api.Test;
 
 class FeCompatTest {
 

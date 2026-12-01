@@ -1,5 +1,8 @@
 package gregtech.integration.jei.basic;
 
+import static gregtech.api.GTValues.LV;
+
+import com.google.common.collect.ImmutableList;
 import gregtech.api.recipes.chance.output.impl.ChancedItemOutput;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
@@ -10,7 +13,13 @@ import gregtech.api.unification.material.properties.PropertyKey;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.client.utils.TooltipHelper;
 import gregtech.common.metatileentities.MetaTileEntities;
-
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.List;
+import mezz.jei.api.ingredients.IIngredients;
+import mezz.jei.api.ingredients.VanillaTypes;
+import mezz.jei.api.recipe.IRecipeWrapper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.init.Blocks;
@@ -18,21 +27,9 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.oredict.OreDictionary;
-
-import com.google.common.collect.ImmutableList;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import mezz.jei.api.ingredients.IIngredients;
-import mezz.jei.api.ingredients.VanillaTypes;
-import mezz.jei.api.recipe.IRecipeWrapper;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import static gregtech.api.GTValues.LV;
 
 public class OreByProduct implements IRecipeWrapper {
 
@@ -82,10 +79,10 @@ public class OreByProduct implements IRecipeWrapper {
         int byproductMultiplier = property.getByProductMultiplier();
         currentSlot = 0;
         Material[] byproducts = new Material[] {
-                property.getOreByProduct(0, material),
-                property.getOreByProduct(1, material),
-                property.getOreByProduct(2, material),
-                property.getOreByProduct(3, material)
+            property.getOreByProduct(0, material),
+            property.getOreByProduct(1, material),
+            property.getOreByProduct(2, material),
+            property.getOreByProduct(3, material)
         };
 
         // "INPUTS"
@@ -155,8 +152,8 @@ public class OreByProduct implements IRecipeWrapper {
         // direct smelt
         if (hasDirectSmelt) {
             ItemStack smeltingResult;
-            Material smeltingMaterial = property.getDirectSmeltResult() == null ? material :
-                    property.getDirectSmeltResult();
+            Material smeltingMaterial =
+                    property.getDirectSmeltResult() == null ? material : property.getDirectSmeltResult();
             if (smeltingMaterial.hasProperty(PropertyKey.INGOT)) {
                 smeltingResult = OreDictUnifier.get(OrePrefix.ingot, smeltingMaterial);
             } else if (smeltingMaterial.hasProperty(PropertyKey.GEM)) {
@@ -244,11 +241,12 @@ public class OreByProduct implements IRecipeWrapper {
 
         // electromagnetic separator
         if (hasSeparator) {
-            OrePrefix prefix = (separatedInto.get(separatedInto.size() - 1).getBlastTemperature() == 0 &&
-                    separatedInto.get(separatedInto.size() - 1).hasProperty(PropertyKey.INGOT)) ? OrePrefix.nugget :
-                            OrePrefix.dust;
-            ItemStack separatedStack2 = OreDictUnifier.get(prefix, separatedInto.get(separatedInto.size() - 1),
-                    prefix == OrePrefix.nugget ? 2 : 1);
+            OrePrefix prefix = (separatedInto.get(separatedInto.size() - 1).getBlastTemperature() == 0
+                            && separatedInto.get(separatedInto.size() - 1).hasProperty(PropertyKey.INGOT))
+                    ? OrePrefix.nugget
+                    : OrePrefix.dust;
+            ItemStack separatedStack2 = OreDictUnifier.get(
+                    prefix, separatedInto.get(separatedInto.size() - 1), prefix == OrePrefix.nugget ? 2 : 1);
 
             addToOutputs(material, OrePrefix.dust, 1);
             addToOutputs(separatedInto.get(0), OrePrefix.dust, 1);

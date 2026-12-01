@@ -1,12 +1,18 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.items.toolitem.IGTTool;
 import gregtech.api.items.toolitem.ItemGTTool;
 import gregtech.api.items.toolitem.ToolHelper;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.util.DummyContainer;
-
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
@@ -15,19 +21,10 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.registries.IForgeRegistryModifiable;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class NativeShapedToolRecipeTest {
 
@@ -48,7 +45,9 @@ class NativeShapedToolRecipeTest {
         previousSymbols = new HashMap<>(symbols);
         ore = "craftingNativeToolOnly" + IDS.incrementAndGet();
         var item = ItemGTTool.Builder.of("native_tool_test", "tool_" + IDS.incrementAndGet())
-                .toolStats(builder -> builder).oreDict(ore).build();
+                .toolStats(builder -> builder)
+                .oreDict(ore)
+                .build();
         ToolHelper.registerToolSymbol('~', item);
         tool = item.get(Materials.Steel);
         OreDictionary.registerOre(ore, tool);
@@ -64,7 +63,7 @@ class NativeShapedToolRecipeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = { 1, 2, 3 })
+    @ValueSource(ints = {1, 2, 3})
     void toolOnlyRowsRegisterAndReturnTheActualTool(int rows) {
         Object[] pattern = new Object[rows];
         java.util.Arrays.fill(pattern, "~");
@@ -87,14 +86,15 @@ class NativeShapedToolRecipeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(booleans = {false, true})
     void specializedHelpersKeepCallerArguments(boolean fluid) {
-        Object[] pattern = { "~A", 'A', gregtech.api.unification.ore.OrePrefix.dust };
+        Object[] pattern = {"~A", 'A', gregtech.api.unification.ore.OrePrefix.dust};
         Object[] before = pattern.clone();
         var name = name();
         if (fluid) ModHandler.addFluidReplaceRecipe(name.getPath(), new ItemStack(Items.WATER_BUCKET), pattern);
-        else ModHandler.addShapedEnergyTransferRecipe(name.getPath(), new ItemStack(Items.APPLE),
-                stack -> false, false, false, pattern);
+        else
+            ModHandler.addShapedEnergyTransferRecipe(
+                    name.getPath(), new ItemStack(Items.APPLE), stack -> false, false, false, pattern);
         assertArrayEquals(before, pattern);
         assertNotNull(ForgeRegistries.RECIPES.getValue(name));
     }

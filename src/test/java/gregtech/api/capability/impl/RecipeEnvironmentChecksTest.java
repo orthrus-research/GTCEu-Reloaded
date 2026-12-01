@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -11,14 +13,10 @@ import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.DummyWorld;
 import gregtech.common.ConfigHolder;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeEnvironmentChecksTest {
 
@@ -31,8 +29,11 @@ class RecipeEnvironmentChecksTest {
     }
 
     private static SimpleRecipeBuilder builder() {
-        return map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).outputs(new ItemStack(Items.APPLE))
-                .EUt(1).duration(10);
+        return map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.APPLE))
+                .EUt(1)
+                .duration(10);
     }
 
     private static Recipe cleanroomRecipe() {
@@ -61,7 +62,8 @@ class RecipeEnvironmentChecksTest {
 
     @Test
     void aMachineThatCannotReceiveACleanroomHasNone() {
-        assertEquals(RecipeFailureReason.CLEANROOM_MISSING,
+        assertEquals(
+                RecipeFailureReason.CLEANROOM_MISSING,
                 RecipeEnvironmentChecks.checkCleanroom(cleanroomRecipe(), plain()));
     }
 
@@ -91,11 +93,11 @@ class RecipeEnvironmentChecksTest {
         try {
             ConfigHolder.machines.cleanMultiblocks = true;
             assertEquals(RecipeFailureReason.NONE, RecipeEnvironmentChecks.checkCleanroom(recipe, controller));
-            assertEquals(RecipeFailureReason.CLEANROOM_MISSING,
-                    RecipeEnvironmentChecks.checkCleanroom(recipe, machine));
+            assertEquals(
+                    RecipeFailureReason.CLEANROOM_MISSING, RecipeEnvironmentChecks.checkCleanroom(recipe, machine));
             ConfigHolder.machines.cleanMultiblocks = false;
-            assertEquals(RecipeFailureReason.CLEANROOM_MISSING,
-                    RecipeEnvironmentChecks.checkCleanroom(recipe, controller));
+            assertEquals(
+                    RecipeFailureReason.CLEANROOM_MISSING, RecipeEnvironmentChecks.checkCleanroom(recipe, controller));
         } finally {
             ConfigHolder.machines.cleanMultiblocks = previous;
         }

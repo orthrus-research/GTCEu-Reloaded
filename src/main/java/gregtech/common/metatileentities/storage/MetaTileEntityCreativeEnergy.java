@@ -1,31 +1,9 @@
 package gregtech.common.metatileentities.storage;
 
-import gregtech.api.GTValues;
-import gregtech.api.capability.GregtechCapabilities;
-import gregtech.api.capability.GregtechDataCodes;
-import gregtech.api.capability.GregtechTileCapabilities;
-import gregtech.api.capability.IControllable;
-import gregtech.api.capability.IEnergyContainer;
-import gregtech.api.capability.ILaserContainer;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.GTUtility;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.client.utils.TooltipHelper;
-
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.I18n;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.world.World;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import static gregtech.api.GTValues.MAX;
+import static gregtech.api.GTValues.V;
+import static gregtech.api.capability.GregtechDataCodes.UPDATE_ACTIVE;
+import static gregtech.api.capability.GregtechDataCodes.UPDATE_IO_SPEED;
 
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.ColourMultiplier;
@@ -44,17 +22,36 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.CycleButtonWidget;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
+import gregtech.api.GTValues;
+import gregtech.api.capability.GregtechCapabilities;
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.capability.GregtechTileCapabilities;
+import gregtech.api.capability.IControllable;
+import gregtech.api.capability.IEnergyContainer;
+import gregtech.api.capability.ILaserContainer;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.GTUtility;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.client.utils.TooltipHelper;
+import java.util.List;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.world.World;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-
-import static gregtech.api.GTValues.MAX;
-import static gregtech.api.GTValues.V;
-import static gregtech.api.capability.GregtechDataCodes.UPDATE_ACTIVE;
-import static gregtech.api.capability.GregtechDataCodes.UPDATE_IO_SPEED;
 
 public class MetaTileEntityCreativeEnergy extends MetaTileEntity implements ILaserContainer, IControllable {
 
@@ -77,8 +74,8 @@ public class MetaTileEntityCreativeEnergy extends MetaTileEntity implements ILas
 
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        IVertexOperation[] renderPipeline = ArrayUtils.add(pipeline,
-                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
+        IVertexOperation[] renderPipeline = ArrayUtils.add(
+                pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
         Textures.VOLTAGE_CASINGS[14].render(renderState, translation, renderPipeline, Cuboid6.full);
         for (EnumFacing face : EnumFacing.VALUES) {
             Textures.INFINITE_EMITTER_FACE.renderSided(face, renderState, translation, pipeline);
@@ -130,9 +127,8 @@ public class MetaTileEntityCreativeEnergy extends MetaTileEntity implements ILas
         guiSyncManager.syncValue("creative_energy_active", activity);
         guiSyncManager.syncValue("creative_energy_source", sourcing);
 
-        CycleButtonWidget tierButton = new CycleButtonWidget()
-                .stateCount(GTValues.VNF.length)
-                .value(tier);
+        CycleButtonWidget tierButton =
+                new CycleButtonWidget().stateCount(GTValues.VNF.length).value(tier);
         for (int i = 0; i < GTValues.VNF.length; i++) {
             tierButton.stateOverlay(i, IKey.str(GTValues.VNF[i]));
         }
@@ -141,7 +137,8 @@ public class MetaTileEntityCreativeEnergy extends MetaTileEntity implements ILas
                 .child(tierButton.pos(7, 7).size(30, 20))
                 .child(IKey.lang("gregtech.creative.energy.voltage").asWidget().pos(7, 32))
                 .child(new TextFieldWidget()
-                        .pos(7, 44).size(156, 20)
+                        .pos(7, 44)
+                        .size(156, 20)
                         .background(GTGuiTextures.DISPLAY)
                         .setTextColor(Color.WHITE.main)
                         .setMaxLength(19)
@@ -149,43 +146,48 @@ public class MetaTileEntityCreativeEnergy extends MetaTileEntity implements ILas
                         .value(voltage))
                 .child(IKey.lang("gregtech.creative.energy.amperage").asWidget().pos(7, 74))
                 .child(new ButtonWidget<>()
-                        .pos(7, 87).size(20)
+                        .pos(7, 87)
+                        .size(20)
                         .overlay(IKey.str("-"))
                         .onMousePressed(mouseButton -> {
                             amperage.setIntValue(Math.max(0, amperage.getIntValue() - 1), true, true);
                             return true;
                         }))
                 .child(new TextFieldWidget()
-                        .pos(29, 87).size(118, 20)
+                        .pos(29, 87)
+                        .size(118, 20)
                         .background(GTGuiTextures.DISPLAY)
                         .setTextColor(Color.WHITE.main)
                         .setMaxLength(10)
                         .setNumbers(0, Integer.MAX_VALUE)
                         .value(amperage))
                 .child(new ButtonWidget<>()
-                        .pos(149, 87).size(20)
+                        .pos(149, 87)
+                        .size(20)
                         .overlay(IKey.str("+"))
                         .onMousePressed(mouseButton -> {
                             int amps = amperage.getIntValue();
                             if (amps < Integer.MAX_VALUE) amperage.setIntValue(amps + 1, true, true);
                             return true;
                         }))
-                .child(IKey.lang("gregtech.creative.energy.io_per_sec",
-                        () -> new Object[] { energyIO.getLongValue() })
+                .child(IKey.lang("gregtech.creative.energy.io_per_sec", () -> new Object[] {energyIO.getLongValue()})
                         .color(0x232323)
-                        .asWidget().pos(7, 110))
+                        .asWidget()
+                        .pos(7, 110))
                 .child(new CycleButtonWidget()
                         .stateCount(2)
                         .value(activity)
                         .stateOverlay(0, IKey.lang("gregtech.creative.activity.off"))
                         .stateOverlay(1, IKey.lang("gregtech.creative.activity.on"))
-                        .pos(7, 139).size(77, 20))
+                        .pos(7, 139)
+                        .size(77, 20))
                 .child(new CycleButtonWidget()
                         .stateCount(2)
                         .value(sourcing)
                         .stateOverlay(0, IKey.lang("gregtech.creative.energy.sink"))
                         .stateOverlay(1, IKey.lang("gregtech.creative.energy.source"))
-                        .pos(85, 139).size(77, 20));
+                        .pos(85, 139)
+                        .size(77, 20));
     }
 
     private void setTier(int tier) {
@@ -228,8 +230,10 @@ public class MetaTileEntityCreativeEnergy extends MetaTileEntity implements ILas
 
     @Override
     public void addInformation(ItemStack stack, @Nullable World world, List<String> tooltip, boolean advanced) {
-        tooltip.add(I18n.format("gregtech.creative_tooltip.1") + TooltipHelper.RAINBOW +
-                I18n.format("gregtech.creative_tooltip.2") + I18n.format("gregtech.creative_tooltip.3"));
+        tooltip.add(I18n.format("gregtech.creative_tooltip.1")
+                + TooltipHelper.RAINBOW
+                + I18n.format("gregtech.creative_tooltip.2")
+                + I18n.format("gregtech.creative_tooltip.3"));
     }
 
     @Override
@@ -245,8 +249,9 @@ public class MetaTileEntityCreativeEnergy extends MetaTileEntity implements ILas
             this.setIOSpeed(energyIOPerSec);
             energyIOPerSec = 0;
             if (doExplosion) {
-                getWorld().createExplosion(null, getPos().getX() + 0.5, getPos().getY() + 0.5, getPos().getZ() + 0.5,
-                        1, false);
+                getWorld()
+                        .createExplosion(
+                                null, getPos().getX() + 0.5, getPos().getY() + 0.5, getPos().getZ() + 0.5, 1, false);
                 doExplosion = false;
             }
         }
@@ -257,8 +262,8 @@ public class MetaTileEntityCreativeEnergy extends MetaTileEntity implements ILas
             EnumFacing opposite = facing.getOpposite();
             TileEntity tile = getNeighbor(facing);
             if (tile != null) {
-                IEnergyContainer container = tile.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                        opposite);
+                IEnergyContainer container =
+                        tile.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, opposite);
                 // Try to get laser capability
                 if (container == null)
                     container = tile.getCapability(GregtechTileCapabilities.CAPABILITY_LASER, opposite);
@@ -266,8 +271,7 @@ public class MetaTileEntityCreativeEnergy extends MetaTileEntity implements ILas
                 if (container == null || !container.inputsEnergy(opposite) || container.getEnergyCanBeInserted() == 0)
                     continue;
                 ampsUsed += container.acceptEnergyFromNetwork(opposite, voltage, amps - ampsUsed);
-                if (ampsUsed >= amps)
-                    break;
+                if (ampsUsed >= amps) break;
             }
         }
         energyIOPerSec += ampsUsed * voltage;
@@ -291,8 +295,7 @@ public class MetaTileEntityCreativeEnergy extends MetaTileEntity implements ILas
         setTier = data.getByte("Tier");
         active = data.getBoolean("Active");
         source = data.getBoolean("Source");
-        if (data.hasKey("EnergyIOPerSec"))
-            lastEnergyIOPerSec = data.getLong("EnergyIOPerSec");
+        if (data.hasKey("EnergyIOPerSec")) lastEnergyIOPerSec = data.getLong("EnergyIOPerSec");
         super.readFromNBT(data);
     }
 
@@ -302,8 +305,7 @@ public class MetaTileEntityCreativeEnergy extends MetaTileEntity implements ILas
             return 0;
         }
         if (voltage > this.voltage) {
-            if (doExplosion)
-                return 0;
+            if (doExplosion) return 0;
             doExplosion = true;
             return Math.min(amperage, getInputAmperage() - ampsReceived);
         }

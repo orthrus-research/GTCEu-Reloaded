@@ -1,18 +1,16 @@
 package gregtech.api.recipes;
 
-import gregtech.api.util.GTLog;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
+import gregtech.api.util.GTLog;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.Logger;
 import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
 
 class RecipeCallbackLogTest {
 
@@ -43,8 +41,10 @@ class RecipeCallbackLogTest {
             RecipeCallbackLog.warnOnce("Recipe condition test:other", new IllegalStateException("third"));
 
             assertEquals(2, messages.size());
-            assertEquals("Recipe condition test:once threw; machines report it as unavailable or invalid, and its " +
-                    "later failures are not logged", messages.get(0));
+            assertEquals(
+                    "Recipe condition test:once threw; machines report it as unavailable or invalid, and its "
+                            + "later failures are not logged",
+                    messages.get(0));
             assertSame(first, thrown.get(0));
         } finally {
             logger.removeAppender(appender);

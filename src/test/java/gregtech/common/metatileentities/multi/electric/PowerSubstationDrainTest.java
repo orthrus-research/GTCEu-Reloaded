@@ -1,15 +1,13 @@
 package gregtech.common.metatileentities.multi.electric;
 
-import gregtech.api.metatileentity.multiblock.IBatteryData;
-
-import org.jetbrains.annotations.NotNull;
-import org.junit.jupiter.api.Test;
-
-import java.util.Collections;
-import java.util.List;
-
 import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PASSIVE_DRAIN_DIVISOR;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import gregtech.api.metatileentity.multiblock.IBatteryData;
+import java.util.Collections;
+import java.util.List;
+import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.Test;
 
 public class PowerSubstationDrainTest {
 
@@ -40,7 +38,8 @@ public class PowerSubstationDrainTest {
                 Collections.singletonList(battery(PASSIVE_DRAIN_DIVISOR - 1)));
         List<IBatteryData> small = Collections.singletonList(battery(2));
         bank.rebuild(small);
-        assertEquals(new MetaTileEntityPowerSubstation.PowerStationEnergyBank(small).getPassiveDrainPerTick(),
+        assertEquals(
+                new MetaTileEntityPowerSubstation.PowerStationEnergyBank(small).getPassiveDrainPerTick(),
                 bank.getPassiveDrainPerTick());
     }
 }

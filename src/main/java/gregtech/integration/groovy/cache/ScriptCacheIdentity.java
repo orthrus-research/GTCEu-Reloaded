@@ -44,9 +44,11 @@ public final class ScriptCacheIdentity {
 
     public static boolean reusable(Path cache, Inputs expected) {
         try (var input = new DataInputStream(Files.newInputStream(cache.resolve(MANIFEST)))) {
-            return input.readInt() == VERSION && input.readUTF().equals(expected.sources()) &&
-                    input.readUTF().equals(expected.environment()) && input.readUTF().equals(tree(cache)) &&
-                    input.read() == -1;
+            return input.readInt() == VERSION
+                    && input.readUTF().equals(expected.sources())
+                    && input.readUTF().equals(expected.environment())
+                    && input.readUTF().equals(tree(cache))
+                    && input.read() == -1;
         } catch (IOException | RuntimeException invalid) {
             return false;
         }
@@ -68,7 +70,10 @@ public final class ScriptCacheIdentity {
                 output.writeUTF(compiled);
             }
             try {
-                Files.move(temporary, cache.resolve(MANIFEST), StandardCopyOption.ATOMIC_MOVE,
+                Files.move(
+                        temporary,
+                        cache.resolve(MANIFEST),
+                        StandardCopyOption.ATOMIC_MOVE,
                         StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException unsupported) {
                 Files.move(temporary, cache.resolve(MANIFEST), StandardCopyOption.REPLACE_EXISTING);

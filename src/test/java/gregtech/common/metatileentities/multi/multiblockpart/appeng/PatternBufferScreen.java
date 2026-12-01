@@ -1,8 +1,6 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.fml.relauncher.Side;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.cleanroommc.modularui.core.mixins.early.minecraft.ContainerAccessor;
 import com.cleanroommc.modularui.factory.PosGuiData;
@@ -15,8 +13,9 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.SyncHandler;
 import com.cleanroommc.modularui.widget.WidgetTree;
 import io.netty.buffer.Unpooled;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.fml.relauncher.Side;
 
 /** A pattern buffer screen opened on the server as the game opens one, with its real container and sync values. */
 final class PatternBufferScreen {

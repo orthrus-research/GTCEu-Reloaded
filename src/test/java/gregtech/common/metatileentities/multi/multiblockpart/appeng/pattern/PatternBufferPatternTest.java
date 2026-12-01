@@ -1,19 +1,18 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import appeng.api.networking.crafting.ICraftingPatternDetails;
+import appeng.api.storage.data.IAEItemStack;
+import appeng.util.item.AEItemStack;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
-
-import appeng.api.networking.crafting.ICraftingPatternDetails;
-import appeng.api.storage.data.IAEItemStack;
-import appeng.util.item.AEItemStack;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class PatternBufferPatternTest {
 
@@ -43,7 +42,8 @@ class PatternBufferPatternTest {
         ItemStack encoded = new ItemStack(item);
         item.full = new IAEItemStack[17];
         item.full[16] = item.condensed[0];
-        assertNull(PatternBufferPatterns.decode(encoded, null, false),
+        assertNull(
+                PatternBufferPatterns.decode(encoded, null, false),
                 "The positive seventeenth input cannot reach a base CPU");
         assertNotNull(PatternBufferPatterns.decode(encoded, null, true));
         item.full = new IAEItemStack[100];
@@ -56,13 +56,13 @@ class PatternBufferPatternTest {
         item.full[15] = item.condensed[0];
         item.outputs = new IAEItemStack[17];
         java.util.Arrays.fill(item.outputs, AEItemStack.fromItemStack(new ItemStack(Items.DIAMOND)));
-        assertNotNull(PatternBufferPatterns.decode(encoded, null, false),
-                "Outputs are not indexed into the CPU input table");
+        assertNotNull(
+                PatternBufferPatterns.decode(encoded, null, false), "Outputs are not indexed into the CPU input table");
     }
 
     @Test
     void overlongKnownBaseInputListsRejectBeforeAnUpstreamFactoryCanTruncateThem() {
-        for (String key : new String[] { "Inputs", "in" }) {
+        for (String key : new String[] {"Inputs", "in"}) {
             PatternBufferTestPatternItem item = new PatternBufferTestPatternItem();
             ItemStack encoded = new ItemStack(item);
             encoded.setTagCompound(new NBTTagCompound());
@@ -81,11 +81,11 @@ class PatternBufferPatternTest {
     void inconsistentCondensedRequirementsEmptyEntriesAndOverlongArraysAreRejected() {
         PatternBufferTestPatternItem item = new PatternBufferTestPatternItem();
         ItemStack encoded = new ItemStack(item);
-        item.condensed = new IAEItemStack[] { AEItemStack.fromItemStack(new ItemStack(Items.IRON_INGOT, 2)) };
+        item.condensed = new IAEItemStack[] {AEItemStack.fromItemStack(new ItemStack(Items.IRON_INGOT, 2))};
         assertNull(PatternBufferPatterns.decode(encoded, null, false));
-        item.condensed = new IAEItemStack[] { null };
+        item.condensed = new IAEItemStack[] {null};
         assertNull(PatternBufferPatterns.decode(encoded, null, false));
-        item.condensed = new IAEItemStack[] { item.full[0] };
+        item.condensed = new IAEItemStack[] {item.full[0]};
         item.full = new IAEItemStack[101];
         item.full[0] = item.condensed[0];
         assertNull(PatternBufferPatterns.decode(encoded, null, false));
@@ -111,7 +111,7 @@ class PatternBufferPatternTest {
     @Test
     void malformedPresentListsModesAndOversizedPatternRejectBeforeFactoryCalls() {
         PatternBufferTestPatternItem item = new PatternBufferTestPatternItem();
-        for (String key : new String[] { "Inputs", "Outputs", "in", "out", "crafting", "substitute" }) {
+        for (String key : new String[] {"Inputs", "Outputs", "in", "out", "crafting", "substitute"}) {
             ItemStack encoded = new ItemStack(item);
             encoded.setTagCompound(new NBTTagCompound());
             encoded.getTagCompound().setString(key, "wrong type");

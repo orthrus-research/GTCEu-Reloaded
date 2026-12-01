@@ -1,5 +1,7 @@
 package gregtech.core.network.packets;
 
+import static gregtech.api.capability.GregtechDataCodes.INITIALIZE_MTE;
+
 import gregtech.api.block.machines.BlockMachine;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -7,15 +9,12 @@ import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.network.IPacket;
 import gregtech.api.network.IServerExecutor;
 import gregtech.core.network.NetworkUtils;
-
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.server.SPacketBlockChange;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import static gregtech.api.capability.GregtechDataCodes.INITIALIZE_MTE;
 
 public class PacketRecoverMTE implements IPacket, IServerExecutor {
 

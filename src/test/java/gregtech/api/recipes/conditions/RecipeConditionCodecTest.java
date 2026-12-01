@@ -1,18 +1,15 @@
 package gregtech.api.recipes.conditions;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.Bootstrap;
+import java.util.Arrays;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagInt;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.ResourceLocation;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeConditionCodecTest {
 
@@ -25,13 +22,17 @@ class RecipeConditionCodecTest {
 
     @Test
     void builtinsRoundTripAndOwnAllCallerAndSerializedData() {
-        String[][] blocks = { { "minecraft:stone", "minecraft:dirt" }, { "minecraft:planks@2" } };
+        String[][] blocks = {{"minecraft:stone", "minecraft:dirt"}, {"minecraft:planks@2"}};
         RecipeCondition<?> adjacent = RecipeConditions.adjacent(blocks, true);
         blocks[0][0] = "minecraft:air";
         for (RecipeCondition<?> condition : Arrays.asList(
-                RecipeConditions.biome("minecraft:plains", false), RecipeConditions.height(1, 4, true),
-                RecipeConditions.daytime(true), RecipeConditions.time(23000, 1000, false),
-                RecipeConditions.rain(0.75f, true), RecipeConditions.thunder(0.5f, false), adjacent)) {
+                RecipeConditions.biome("minecraft:plains", false),
+                RecipeConditions.height(1, 4, true),
+                RecipeConditions.daytime(true),
+                RecipeConditions.time(23000, 1000, false),
+                RecipeConditions.rain(0.75f, true),
+                RecipeConditions.thunder(0.5f, false),
+                adjacent)) {
             NBTTagCompound source = condition.serialize();
             RecipeCondition<?> restored = RecipeCondition.deserialize(source);
             assertEquals(condition, restored);
@@ -43,25 +44,32 @@ class RecipeConditionCodecTest {
             assertEquals(condition.description(), restored.description());
         }
         assertTrue(adjacent.serialize().toString().contains("minecraft:stone"));
-        assertThrows(UnsupportedOperationException.class, () -> adjacent.description().arguments().add("outside"));
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> adjacent.description().arguments().add("outside"));
     }
 
     @Test
     void unknownAndMalformedLeavesStayBlockingUnderInversionAndPreserveSmallPayloads() {
-        NBTTagCompound unknown = RecipeConditions.biome("minecraft:plains", true).serialize();
+        NBTTagCompound unknown =
+                RecipeConditions.biome("minecraft:plains", true).serialize();
         unknown.setString("Type", "missing:condition");
         unknown.getCompoundTag("Data").setString("AddonValue", "retained");
         RecipeCondition<?> condition = RecipeCondition.deserialize(unknown);
         assertEquals(unknown, condition.serialize());
         assertEquals(ConditionState.UNAVAILABLE, condition.test(new TestRecipeConditionContext()));
-        RecipeConditionSet set = RecipeConditionSet.EMPTY.add(condition)
-                .add(RecipeConditions.biome("minecraft:plains", false));
-        assertEquals(ConditionState.UNAVAILABLE, set.evaluate(new TestRecipeConditionContext()).state());
-        assertEquals(set.serialize(), RecipeConditionSet.deserialize(set.serialize()).serialize());
-        assertFalse(
-                RecipeConditionSet.deserialize(set.serialize()).evaluate(new TestRecipeConditionContext()).isSuccess());
+        RecipeConditionSet set =
+                RecipeConditionSet.EMPTY.add(condition).add(RecipeConditions.biome("minecraft:plains", false));
+        assertEquals(
+                ConditionState.UNAVAILABLE,
+                set.evaluate(new TestRecipeConditionContext()).state());
+        assertEquals(
+                set.serialize(), RecipeConditionSet.deserialize(set.serialize()).serialize());
+        assertFalse(RecipeConditionSet.deserialize(set.serialize())
+                .evaluate(new TestRecipeConditionContext())
+                .isSuccess());
 
-        for (String field : new String[] { "Version", "Inverted", "Data", "Type" }) {
+        for (String field : new String[] {"Version", "Inverted", "Data", "Type"}) {
             NBTTagCompound malformed = RecipeConditions.daytime(false).serialize();
             malformed.setString(field, "wrong tag type");
             RecipeCondition<?> result = RecipeCondition.deserialize(malformed);
@@ -70,12 +78,12 @@ class RecipeConditionCodecTest {
         }
         NBTTagCompound future = RecipeConditions.daytime(false).serialize();
         future.setInteger("Version", 2);
-        assertEquals(ConditionState.UNAVAILABLE,
-                RecipeCondition.deserialize(future).test(new TestRecipeConditionContext()));
+        assertEquals(
+                ConditionState.UNAVAILABLE, RecipeCondition.deserialize(future).test(new TestRecipeConditionContext()));
         future.setInteger("Version", 1);
         future.setByte("Inverted", (byte) 2);
-        assertEquals(ConditionState.UNAVAILABLE,
-                RecipeCondition.deserialize(future).test(new TestRecipeConditionContext()));
+        assertEquals(
+                ConditionState.UNAVAILABLE, RecipeCondition.deserialize(future).test(new TestRecipeConditionContext()));
     }
 
     @Test
@@ -99,8 +107,12 @@ class RecipeConditionCodecTest {
         NBTTagCompound array = unknown();
         array.getCompoundTag("Data").setByteArray("Array", new byte[2]);
         assertSmallMarker(array);
-        assertEquals(ConditionState.UNAVAILABLE, RecipeCondition.deserialize(new NBTTagInt(1)).test(null));
-        assertEquals(ConditionState.UNAVAILABLE, RecipeConditionSet.deserialize(deep).evaluate(null).state());
+        assertEquals(
+                ConditionState.UNAVAILABLE,
+                RecipeCondition.deserialize(new NBTTagInt(1)).test(null));
+        assertEquals(
+                ConditionState.UNAVAILABLE,
+                RecipeConditionSet.deserialize(deep).evaluate(null).state());
     }
 
     @Test
@@ -110,13 +122,19 @@ class RecipeConditionCodecTest {
         RecipeConditionSet unknown = RecipeConditionSet.deserialize(set);
         assertFalse(unknown.isEmpty());
         assertEquals(ConditionState.UNAVAILABLE, unknown.evaluate(null).state());
-        assertEquals(unknown.serialize(), RecipeConditionSet.deserialize(unknown.serialize()).serialize());
+        assertEquals(
+                unknown.serialize(),
+                RecipeConditionSet.deserialize(unknown.serialize()).serialize());
         set = RecipeConditionSet.EMPTY.serialize();
         NBTTagList wrongEntries = new NBTTagList();
         wrongEntries.appendTag(new NBTTagInt(1));
         set.setTag("Primary", wrongEntries);
-        assertEquals(ConditionState.UNAVAILABLE, RecipeConditionSet.deserialize(set).evaluate(null).state());
-        assertEquals(ConditionState.UNAVAILABLE, RecipeConditionSet.deserialize(null).evaluate(null).state());
+        assertEquals(
+                ConditionState.UNAVAILABLE,
+                RecipeConditionSet.deserialize(set).evaluate(null).state());
+        assertEquals(
+                ConditionState.UNAVAILABLE,
+                RecipeConditionSet.deserialize(null).evaluate(null).state());
     }
 
     @Test
@@ -141,7 +159,9 @@ class RecipeConditionCodecTest {
         context.biome = new ResourceLocation("minecraft", "forest");
         assertFalse(normalized.evaluate(context).isSuccess());
         assertEquals(original, envelope);
-        assertEquals(normalized.serialize(), RecipeConditionSet.deserialize(normalized.serialize()).serialize());
+        assertEquals(
+                normalized.serialize(),
+                RecipeConditionSet.deserialize(normalized.serialize()).serialize());
     }
 
     @Test
@@ -162,8 +182,8 @@ class RecipeConditionCodecTest {
         RecipeConditionSet full = ordinary;
         assertThrows(IllegalArgumentException.class, () -> full.add(RecipeConditions.height(16, 100, false)));
         RecipeConditionSet alternatives = RecipeConditionSet.EMPTY;
-        RecipeConditionType<Integer> type = integerType(new ResourceLocation("condition_test", "limits_" + nextType++),
-                true);
+        RecipeConditionType<Integer> type =
+                integerType(new ResourceLocation("condition_test", "limits_" + nextType++), true);
         for (int i = 0; i < 8; i++) alternatives = alternatives.add(type.create(i));
         RecipeConditionSet fullAlternatives = alternatives;
         assertThrows(IllegalArgumentException.class, () -> fullAlternatives.add(type.create(8)));
@@ -180,13 +200,19 @@ class RecipeConditionCodecTest {
     }
 
     private static RecipeConditionType<Integer> integerType(ResourceLocation id, boolean alternatives) {
-        return RecipeConditions
-                .register(new RecipeConditionType<>(id, alternatives, tag -> tag.getInteger("Value"), value -> {
+        return RecipeConditions.register(new RecipeConditionType<>(
+                id,
+                alternatives,
+                tag -> tag.getInteger("Value"),
+                value -> {
                     NBTTagCompound tag = new NBTTagCompound();
                     tag.setInteger("Value", value);
                     return tag;
-                }, (value, context) -> { throw new IllegalStateException("Unavailable addon evidence"); },
-                        value -> new ConditionDescription("condition_test.value", value.toString())));
+                },
+                (value, context) -> {
+                    throw new IllegalStateException("Unavailable addon evidence");
+                },
+                value -> new ConditionDescription("condition_test.value", value.toString())));
     }
 
     private static NBTTagCompound unknown() {

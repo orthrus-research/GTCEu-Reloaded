@@ -1,9 +1,8 @@
 package gregtech.api.util;
 
+import java.util.Objects;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-
-import java.util.Objects;
 
 public class FacingPos {
 

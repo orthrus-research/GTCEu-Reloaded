@@ -1,14 +1,12 @@
 package gregtech.integration.probe.producer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import gregtech.integration.probe.PlainProbeRenderer;
 import gregtech.integration.probe.ProbeLine;
-
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 public class LampProbeInfoTest {
 
@@ -25,7 +23,11 @@ public class LampProbeInfoTest {
 
     @Test
     public void listsEachChangedSetting() {
-        assertEquals(List.of("[tile.gregtech_lamp.tooltip.inverted]", "[tile.gregtech_lamp.tooltip.no_bloom]",
-                "[tile.gregtech_lamp.tooltip.no_light]"), lines(true, false, false));
+        assertEquals(
+                List.of(
+                        "[tile.gregtech_lamp.tooltip.inverted]",
+                        "[tile.gregtech_lamp.tooltip.no_bloom]",
+                        "[tile.gregtech_lamp.tooltip.no_light]"),
+                lines(true, false, false));
     }
 }

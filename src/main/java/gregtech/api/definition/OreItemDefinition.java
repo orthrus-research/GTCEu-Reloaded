@@ -5,8 +5,14 @@ import java.util.Objects;
 /**
  * Startup content with an explicit saved metadata identity. Names refer to native icon-set and ore-prefix registries.
  */
-public record OreItemDefinition(SourceOrigin origin, int metadata, String materialName, int rgb,
-                                String iconSet, String orePrefix, String formula) {
+public record OreItemDefinition(
+        SourceOrigin origin,
+        int metadata,
+        String materialName,
+        int rgb,
+        String iconSet,
+        String orePrefix,
+        String formula) {
 
     public OreItemDefinition {
         Objects.requireNonNull(origin, "origin");

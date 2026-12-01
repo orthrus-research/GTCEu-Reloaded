@@ -1,21 +1,19 @@
 package gregtech.api.capability.impl;
 
-import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
+import static gregtech.api.capability.impl.PaintGroupSelectionTest.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.value.sync.ModularSyncManager;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widget.WidgetTree;
+import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
 import io.netty.buffer.Unpooled;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.api.capability.impl.PaintGroupSelectionTest.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class PaintGroupPersistenceTest {
 
@@ -33,7 +31,7 @@ class PaintGroupPersistenceTest {
 
     @Test
     void modeRoundtripsThroughRealControllerWorldAndInitialPacketPaths() {
-        for (boolean enabled : new boolean[] { false, true }) {
+        for (boolean enabled : new boolean[] {false, true}) {
             PaintGroupTestController source = new PaintGroupTestController(map());
             source.setPaintGroupingEnabled(enabled);
             NBTTagCompound tag = source.writeToNBT(new NBTTagCompound());
@@ -75,9 +73,10 @@ class PaintGroupPersistenceTest {
 
     @Test
     void actualCommonAndSpecializedScreensCollectAllModeAndStatusSyncHandlersTogether() {
-        for (RecipeMapMultiblockController controller : new RecipeMapMultiblockController[] {
-                new PaintGroupTestController(map()), new PaintGroupTestSmelter() }) {
-            for (boolean enabled : new boolean[] { false, true }) {
+        for (RecipeMapMultiblockController controller :
+                new RecipeMapMultiblockController[] {new PaintGroupTestController(map()), new PaintGroupTestSmelter()
+                }) {
+            for (boolean enabled : new boolean[] {false, true}) {
                 controller.setPaintGroupingEnabled(enabled);
                 PanelSyncManager manager = new PanelSyncManager(new ModularSyncManager(false), true);
                 ModularPanel panel = controller.buildUI(null, manager, null);

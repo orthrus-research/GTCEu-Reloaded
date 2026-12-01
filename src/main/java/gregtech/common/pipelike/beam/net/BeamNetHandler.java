@@ -1,11 +1,9 @@
 package gregtech.common.pipelike.beam.net;
 
 import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
-
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,8 +18,8 @@ public abstract class BeamNetHandler<NetType extends BeamPipeNet<?, RouteType>, 
     private TileEntityBeamPipe<?, ?, NetType> pipe;
     private final EnumFacing facing;
 
-    protected BeamNetHandler(NetType net, @NotNull TileEntityBeamPipe<?, ?, NetType> pipe,
-                             @Nullable EnumFacing facing) {
+    protected BeamNetHandler(
+            NetType net, @NotNull TileEntityBeamPipe<?, ?, NetType> pipe, @Nullable EnumFacing facing) {
         this.net = net;
         this.pipe = pipe;
         this.facing = facing;
@@ -45,9 +43,12 @@ public abstract class BeamNetHandler<NetType extends BeamPipeNet<?, RouteType>, 
      */
     @Nullable
     protected RouteType getRoute() {
-        if (pipe == null || pipe.isInvalid() || !pipe.hasWorld() || pipe.getWorld().isRemote ||
-                !pipe.getWorld().isBlockLoaded(pipe.getPipePos()) ||
-                pipe.getWorld().getTileEntity(pipe.getPipePos()) != pipe) {
+        if (pipe == null
+                || pipe.isInvalid()
+                || !pipe.hasWorld()
+                || pipe.getWorld().isRemote
+                || !pipe.getWorld().isBlockLoaded(pipe.getPipePos())
+                || pipe.getWorld().getTileEntity(pipe.getPipePos()) != pipe) {
             return null;
         }
 
@@ -63,8 +64,9 @@ public abstract class BeamNetHandler<NetType extends BeamPipeNet<?, RouteType>, 
         if (!net.shouldMarkActive(world.getTotalWorldTime())) return;
         for (BlockPos pos : net.getAllNodes().keySet()) {
             // the family's pipes, told apart by their pipe type as the pipe net framework does
-            if (world.isBlockLoaded(pos) && world.getTileEntity(pos) instanceof TileEntityBeamPipe<?, ?, ?> line &&
-                    line.getPipeTypeClass() == pipe.getPipeTypeClass()) {
+            if (world.isBlockLoaded(pos)
+                    && world.getTileEntity(pos) instanceof TileEntityBeamPipe<?, ?, ?> line
+                    && line.getPipeTypeClass() == pipe.getPipeTypeClass()) {
                 line.setActive(true, 100);
             }
         }

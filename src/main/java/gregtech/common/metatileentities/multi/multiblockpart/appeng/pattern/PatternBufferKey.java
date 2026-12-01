@@ -19,8 +19,10 @@ public final class PatternBufferKey {
     }
 
     public boolean matches(PatternBufferStorage storage, PatternBufferBatch batch) {
-        return this.batch == batch.getId() && buffer.equals(storage.getIdentity()) &&
-                incarnation.equals(storage.getIncarnation()) && observedRevision == storage.getRevision();
+        return this.batch == batch.getId()
+                && buffer.equals(storage.getIdentity())
+                && incarnation.equals(storage.getIncarnation())
+                && observedRevision == storage.getRevision();
     }
 
     @Override

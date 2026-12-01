@@ -1,5 +1,8 @@
 package gregtech.api.capability;
 
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.List;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.INBTSerializable;
@@ -8,13 +11,8 @@ import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Comparator;
-import java.util.Iterator;
-import java.util.List;
 
 /**
  * Base class for multi-tank fluid handlers. Handles insertion logic, along with other standard
@@ -125,7 +123,8 @@ public interface IMultipleTankHandler extends IFluidHandler, Iterable<IMultipleT
             } else if (getDelegate() instanceof INBTSerializable<?> serializable) {
                 try {
                     ((INBTSerializable<NBTBase>) serializable).deserializeNBT(nbt);
-                } catch (ClassCastException ignored) {}
+                } catch (ClassCastException ignored) {
+                }
             }
         }
 

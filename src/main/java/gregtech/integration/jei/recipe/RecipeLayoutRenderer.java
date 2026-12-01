@@ -1,15 +1,13 @@
 package gregtech.integration.jei.recipe;
 
+import com.cleanroommc.modularui.drawable.GuiDraw;
+import com.cleanroommc.modularui.drawable.UITexture;
 import gregtech.api.recipes.ui.RecipeLayoutElement;
 import gregtech.api.recipes.ui.RecipeLayoutImage;
 import gregtech.api.recipes.ui.RecipeLayoutProgress;
 import gregtech.api.recipes.ui.RecipeLayoutSlot;
 import gregtech.api.recipes.ui.RecipeMapLayout;
-
 import net.minecraft.client.renderer.GlStateManager;
-
-import com.cleanroommc.modularui.drawable.GuiDraw;
-import com.cleanroommc.modularui.drawable.UITexture;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -73,8 +71,8 @@ final class RecipeLayoutRenderer {
     }
 
     /** Fills the four quarters in turn: the lower left upwards, the upper left rightwards, then on clockwise. */
-    private static void drawCircular(@NotNull UITexture texture, float x, float y, float width, float height,
-                                     float progress, boolean smooth) {
+    private static void drawCircular(
+            @NotNull UITexture texture, float x, float y, float width, float height, float progress, boolean smooth) {
         float halfWidth = width / 2;
         float halfHeight = height / 2;
         float lowerLeft = step(quarter(progress, 0) * halfHeight, smooth);
@@ -84,8 +82,16 @@ final class RecipeLayoutRenderer {
         drawFull(texture, x, y + height - lowerLeft, halfWidth, lowerLeft, 0, 1 - lowerLeft / height, 0.5f, 1);
         drawFull(texture, x, y, upperLeft, halfHeight, 0, 0, upperLeft / width, 0.5f);
         drawFull(texture, x + halfWidth, y, halfWidth, upperRight, 0.5f, 0, 1, upperRight / height);
-        drawFull(texture, x + width - lowerRight, y + halfHeight, lowerRight, halfHeight, 1 - lowerRight / width,
-                0.5f, 1, 1);
+        drawFull(
+                texture,
+                x + width - lowerRight,
+                y + halfHeight,
+                lowerRight,
+                halfHeight,
+                1 - lowerRight / width,
+                0.5f,
+                1,
+                1);
     }
 
     private static float quarter(float progress, int quarter) {
@@ -97,18 +103,42 @@ final class RecipeLayoutRenderer {
     }
 
     /** Draws part of the full bar, the texture's lower half, with coordinates relative to that half. */
-    private static void drawFull(@NotNull UITexture texture, float x, float y, float width, float height, float u0,
-                                 float v0, float u1, float v1) {
+    private static void drawFull(
+            @NotNull UITexture texture,
+            float x,
+            float y,
+            float width,
+            float height,
+            float u0,
+            float v0,
+            float u1,
+            float v1) {
         if (width <= 0 || height <= 0) return;
         drawSubArea(texture, x, y, width, height, u0, 0.5f + v0 / 2, u1, 0.5f + v1 / 2);
     }
 
-    private static void drawSubArea(@NotNull UITexture texture, float x, float y, float width, float height,
-                                    float u0, float v0, float u1, float v1) {
+    private static void drawSubArea(
+            @NotNull UITexture texture,
+            float x,
+            float y,
+            float width,
+            float height,
+            float u0,
+            float v0,
+            float u1,
+            float v1) {
         float textureWidth = texture.u1 - texture.u0;
         float textureHeight = texture.v1 - texture.v0;
-        GuiDraw.drawTexture(texture.location, x, y, x + width, y + height, texture.u0 + u0 * textureWidth,
-                texture.v0 + v0 * textureHeight, texture.u0 + u1 * textureWidth, texture.v0 + v1 * textureHeight,
+        GuiDraw.drawTexture(
+                texture.location,
+                x,
+                y,
+                x + width,
+                y + height,
+                texture.u0 + u0 * textureWidth,
+                texture.v0 + v0 * textureHeight,
+                texture.u0 + u1 * textureWidth,
+                texture.v0 + v1 * textureHeight,
                 texture.nonOpaque);
     }
 }

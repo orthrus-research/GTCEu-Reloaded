@@ -1,5 +1,8 @@
 package gregtech.common.worldgen;
 
+import com.google.common.collect.Lists;
+import com.google.gson.*;
+import java.util.*;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.JsonUtils;
 import net.minecraft.util.math.MathHelper;
@@ -7,12 +10,7 @@ import net.minecraft.world.storage.loot.LootEntry;
 import net.minecraft.world.storage.loot.conditions.LootCondition;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import com.google.common.collect.Lists;
-import com.google.gson.*;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.*;
 
 public class LootTableHelper {
 
@@ -20,8 +18,12 @@ public class LootTableHelper {
 
     public interface LootTableEntrySerializer<T extends LootEntry> {
 
-        T deserialize(JsonObject object, JsonDeserializationContext deserializationContext, int weightIn, int qualityIn,
-                      LootCondition[] conditionsIn);
+        T deserialize(
+                JsonObject object,
+                JsonDeserializationContext deserializationContext,
+                int weightIn,
+                int qualityIn,
+                LootCondition[] conditionsIn);
     }
 
     public interface SerializableLootEntry {
@@ -58,7 +60,8 @@ public class LootTableHelper {
         if (!json.isJsonObject()) return null;
         JsonObject jsonobject = json.getAsJsonObject();
         if (!jsonobject.has("type") || !jsonobject.get("type").isJsonPrimitive()) return null;
-        LootTableEntrySerializer<?> serializer = serializerMap.get(jsonobject.get("type").getAsString());
+        LootTableEntrySerializer<?> serializer =
+                serializerMap.get(jsonobject.get("type").getAsString());
         if (serializer == null) return null;
         int weight = JsonUtils.getInt(jsonobject, "weight", 1);
         int quality = JsonUtils.getInt(jsonobject, "quality", 0);

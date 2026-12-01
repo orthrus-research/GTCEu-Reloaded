@@ -1,12 +1,5 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.util.TextFormattingUtil;
-import gregtech.client.utils.RenderUtil;
-
-import net.minecraft.client.Minecraft;
-import net.minecraft.item.ItemStack;
-
 import appeng.api.storage.data.IAEStack;
 import com.cleanroommc.modularui.api.ITheme;
 import com.cleanroommc.modularui.api.UpOrDown;
@@ -20,6 +13,11 @@ import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.widget.Widget;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.util.TextFormattingUtil;
+import gregtech.client.utils.RenderUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  * the part is stocking, where amounts mean nothing; while auto-pull manages the slot it is dark and takes no edits.
  */
 final class MEConfigSlotWidget<T extends IAEStack<T>, N> extends Widget<MEConfigSlotWidget<T, N>>
-                              implements Interactable, RecipeViewerGhostIngredientSlot<N> {
+        implements Interactable, RecipeViewerGhostIngredientSlot<N> {
 
     private final MEConfigSyncHandler<T, N> config;
     private final int index;
@@ -68,8 +66,8 @@ final class MEConfigSlotWidget<T extends IAEStack<T>, N> extends Widget<MEConfig
         if (stack != null) {
             config.getStackType().draw(stack, 1, 1);
             if (!config.isStocking()) {
-                String amount = TextFormattingUtil.formatLongToCompactString(stack.getStackSize(), 4) +
-                        config.getStackType().unit();
+                String amount = TextFormattingUtil.formatLongToCompactString(stack.getStackSize(), 4)
+                        + config.getStackType().unit();
                 this.textRenderer.setAlignment(Alignment.CenterRight, getArea().width - 1f);
                 this.textRenderer.setPos(0, 12);
                 this.textRenderer.draw(amount);

@@ -1,19 +1,17 @@
 package gregtech.common.items.behaviors;
 
-import gregtech.BootstrapExtension;
-import gregtech.common.items.MetaItems;
-import gregtech.common.metatileentities.MetaTileEntityClipboard;
-
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import gregtech.BootstrapExtension;
+import gregtech.common.items.MetaItems;
+import gregtech.common.metatileentities.MetaTileEntityClipboard;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /** The clipboard's setters take what a client sent, so they keep it within the clipboard's limits. */
 @ExtendWith(BootstrapExtension.class)
@@ -31,8 +29,12 @@ public class ClipboardBehaviorTest {
         assertTrue(ClipboardBehavior.setTitle(stack, "t".repeat(40)));
         assertTrue(ClipboardBehavior.setString(stack, 3, "s".repeat(40)));
 
-        assertEquals(ClipboardBehavior.MAX_TITLE_LENGTH, ClipboardBehavior.getTitle(stack).length());
-        assertEquals(ClipboardBehavior.MAX_TASK_LENGTH, ClipboardBehavior.getString(stack, 3).length());
+        assertEquals(
+                ClipboardBehavior.MAX_TITLE_LENGTH,
+                ClipboardBehavior.getTitle(stack).length());
+        assertEquals(
+                ClipboardBehavior.MAX_TASK_LENGTH,
+                ClipboardBehavior.getString(stack, 3).length());
     }
 
     @Test
@@ -126,7 +128,7 @@ public class ClipboardBehaviorTest {
         ItemStack stack = clipboard();
         assertFalse(MetaTileEntityClipboard.clickPage(stack, 100, 100, false));
         assertFalse(MetaTileEntityClipboard.clickPage(stack, -1, -1, false));
-        assertFalse(MetaTileEntityClipboard.clickPage(stack, MetaTileEntityClipboard.PAGE_WIDTH + 1,
-                MetaTileEntityClipboard.PAGE_HEIGHT + 1, false));
+        assertFalse(MetaTileEntityClipboard.clickPage(
+                stack, MetaTileEntityClipboard.PAGE_WIDTH + 1, MetaTileEntityClipboard.PAGE_HEIGHT + 1, false));
     }
 }

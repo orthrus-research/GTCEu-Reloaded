@@ -1,16 +1,15 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.slot;
 
+import appeng.api.storage.data.IAEStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.INBTSerializable;
-
-import appeng.api.storage.data.IAEStack;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class ExportOnlyAESlot<T extends IAEStack<T>>
-                                      implements IConfigurableSlot<T>, INBTSerializable<NBTTagCompound> {
+        implements IConfigurableSlot<T>, INBTSerializable<NBTTagCompound> {
 
-    protected final static String CONFIG_TAG = "config";
-    protected final static String STOCK_TAG = "stock";
+    protected static final String CONFIG_TAG = "config";
+    protected static final String STOCK_TAG = "stock";
     protected T config;
     protected T stock;
 

@@ -4,11 +4,9 @@ import gregtech.api.pipenet.PipeNet;
 import gregtech.api.pipenet.WorldPipeNet;
 import gregtech.common.pipelike.beam.net.BeamPipeNet;
 import gregtech.common.pipelike.laser.LaserPipeProperties;
-
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.Nullable;
 
 public class LaserPipeNet extends BeamPipeNet<LaserPipeProperties, LaserRoutePath> {

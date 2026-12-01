@@ -5,7 +5,6 @@ import gregtech.api.pipenet.Node;
 import gregtech.api.pipenet.PipeNet;
 import gregtech.api.pipenet.WorldPipeNet;
 import gregtech.api.unification.material.properties.FluidPipeProperties;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -42,9 +41,8 @@ public class FluidPipeNet extends PipeNet<FluidPipeProperties> {
         boolean cryoProof = tagCompound.getBoolean("cryo_proof");
         boolean plasmaProof = tagCompound.getBoolean("plasma_proof");
         int channels = tagCompound.getInteger("channels");
-        var properties = new FluidPipeProperties(maxTemperature, throughput, gasProof, acidProof, cryoProof,
-                plasmaProof,
-                channels);
+        var properties = new FluidPipeProperties(
+                maxTemperature, throughput, gasProof, acidProof, cryoProof, plasmaProof, channels);
         if (tagCompound.hasKey("attributes")) {
             if (!tagCompound.hasKey("attributes", NBT.TAG_COMPOUND)) {
                 throw new IllegalArgumentException("Fluid pipe attributes must be a compound");
@@ -67,15 +65,24 @@ public class FluidPipeNet extends PipeNet<FluidPipeProperties> {
         Node<FluidPipeProperties> node = getNodeAt(position);
         if (node == null) return false;
         FluidPipeProperties saved = node.data;
-        if (saved.equals(current) || saved.getThroughput() != current.getThroughput() ||
-                saved.getTanks() != current.getTanks() ||
-                saved.getMaxFluidTemperature() != current.getMaxFluidTemperature() ||
-                saved.isGasProof() != current.isGasProof() || saved.isAcidProof() != current.isAcidProof() ||
-                saved.isCryoProof() != current.isCryoProof() || saved.isPlasmaProof() != current.isPlasmaProof()) {
+        if (saved.equals(current)
+                || saved.getThroughput() != current.getThroughput()
+                || saved.getTanks() != current.getTanks()
+                || saved.getMaxFluidTemperature() != current.getMaxFluidTemperature()
+                || saved.isGasProof() != current.isGasProof()
+                || saved.isAcidProof() != current.isAcidProof()
+                || saved.isCryoProof() != current.isCryoProof()
+                || saved.isPlasmaProof() != current.isPlasmaProof()) {
             return false;
         }
-        var restored = new FluidPipeProperties(saved.getMaxFluidTemperature(), saved.getThroughput(),
-                saved.isGasProof(), saved.isAcidProof(), saved.isCryoProof(), saved.isPlasmaProof(), saved.getTanks());
+        var restored = new FluidPipeProperties(
+                saved.getMaxFluidTemperature(),
+                saved.getThroughput(),
+                saved.isGasProof(),
+                saved.isAcidProof(),
+                saved.isCryoProof(),
+                saved.isPlasmaProof(),
+                saved.getTanks());
         for (FluidAttribute attribute : current.getContainedAttributes()) {
             restored.setCanContain(attribute, current.canContain(attribute));
         }

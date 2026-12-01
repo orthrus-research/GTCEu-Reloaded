@@ -6,30 +6,23 @@ import java.text.NumberFormat;
 public class TextFormattingUtil {
 
     private static final long[] metricSuffixValues = {
-            1_000L,
-            1_000_000L,
-            1_000_000_000L,
-            1_000_000_000_000L,
-            1_000_000_000_000_000L,
-            1_000_000_000_000_000_000L
+        1_000L, 1_000_000L, 1_000_000_000L, 1_000_000_000_000L, 1_000_000_000_000_000L, 1_000_000_000_000_000_000L
     };
 
     private static final BigInteger[] metricBigSuffixValues = {
-            BigInteger.TEN.pow(3),
-            BigInteger.TEN.pow(6),
-            BigInteger.TEN.pow(9),
-            BigInteger.TEN.pow(12),
-            BigInteger.TEN.pow(15),
-            BigInteger.TEN.pow(18),
-            BigInteger.TEN.pow(21),
-            BigInteger.TEN.pow(24),
-            BigInteger.TEN.pow(27),
-            BigInteger.TEN.pow(30)
+        BigInteger.TEN.pow(3),
+        BigInteger.TEN.pow(6),
+        BigInteger.TEN.pow(9),
+        BigInteger.TEN.pow(12),
+        BigInteger.TEN.pow(15),
+        BigInteger.TEN.pow(18),
+        BigInteger.TEN.pow(21),
+        BigInteger.TEN.pow(24),
+        BigInteger.TEN.pow(27),
+        BigInteger.TEN.pow(30)
     };
 
-    private static final char[] metricSuffixChars = {
-            'k', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y', 'R', 'Q'
-    };
+    private static final char[] metricSuffixChars = {'k', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y', 'R', 'Q'};
 
     private static final NumberFormat NUMBER_FORMAT = NumberFormat.getInstance();
 
@@ -112,7 +105,7 @@ public class TextFormattingUtil {
     /**
      * Formats a string to multiple lines, attempting to place a new line at the closest space from "maxLength"
      * characters away.
-     * 
+     *
      * @param toFormat  the string to be formatted to multiple lines.
      * @param maxLength the length where a newline should be placed in the nearest space.
      * @return a string formatted with newlines.
@@ -131,8 +124,7 @@ public class TextFormattingUtil {
                 continue;
             }
 
-            if (builder.length() != 0)
-                builder.append(" ");
+            if (builder.length() != 0) builder.append(" ");
 
             builder.append(s);
         }

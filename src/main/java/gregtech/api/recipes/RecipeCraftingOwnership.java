@@ -1,12 +1,10 @@
 package gregtech.api.recipes;
 
 import gregtech.api.definition.SourceOrigin;
-
-import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.util.ResourceLocation;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.util.ResourceLocation;
 
 /**
  * Shared name claims and per-owner baselines; accessed only during quiescent registration.
@@ -30,15 +28,16 @@ final class RecipeCraftingOwnership {
         Map<ResourceLocation, IRecipe> replacements = new LinkedHashMap<>();
         if (previous != null) {
             previousBaseline.verifyCurrent();
-            previousBaseline.names().stream().filter(name -> !incoming.containsKey(name))
+            previousBaseline.names().stream()
+                    .filter(name -> !incoming.containsKey(name))
                     .filter(name -> !previousBaseline.retains(name, null))
                     .forEach(name -> replacements.put(name, null));
         }
         for (var entry : incoming.entrySet()) {
             var other = claims.get(entry.getKey());
             if (other != null && !other.equals(addressed))
-                throw new RecipeRegistrationException("crafting.owner", source,
-                        "Crafting name is already owned by another group: " + entry.getKey());
+                throw new RecipeRegistrationException(
+                        "crafting.owner", source, "Crafting name is already owned by another group: " + entry.getKey());
             if (previousBaseline == null || !previousBaseline.retains(entry.getKey(), entry.getValue()))
                 replacements.put(entry.getKey(), entry.getValue());
         }
@@ -52,8 +51,9 @@ final class RecipeCraftingOwnership {
         }
         if (baseline != null) {
             if (!baseline.names().isEmpty()) {
-                nextGroups.put(group, new OwnedCraftingGroup(baseline, source,
-                        (int) incoming.values().stream().filter(recipe -> recipe != null).count()));
+                nextGroups.put(group, new OwnedCraftingGroup(baseline, source, (int) incoming.values().stream()
+                        .filter(recipe -> recipe != null)
+                        .count()));
                 baseline.names().forEach(name -> nextClaims.put(name, addressed));
             }
         }
@@ -68,8 +68,8 @@ final class RecipeCraftingOwnership {
                 current.verifyCurrent();
                 baseline = baseline == null ? current : baseline.then(current);
             } catch (IllegalStateException conflict) {
-                throw new RecipeRegistrationException("crafting.ownership.changed", group.origin(),
-                        conflict.getMessage());
+                throw new RecipeRegistrationException(
+                        "crafting.ownership.changed", group.origin(), conflict.getMessage());
             }
         }
         var nextClaims = new LinkedHashMap<>(claims);
@@ -90,8 +90,11 @@ final class RecipeCraftingOwnership {
         private final CraftingRegistryRestoration observed;
         private boolean published;
 
-        private Change(CraftingRegistryTransaction transaction, Map<String, OwnedCraftingGroup> nextGroups,
-                       Map<ResourceLocation, CraftingClaim> nextClaims, CraftingRegistryRestoration observed) {
+        private Change(
+                CraftingRegistryTransaction transaction,
+                Map<String, OwnedCraftingGroup> nextGroups,
+                Map<ResourceLocation, CraftingClaim> nextClaims,
+                CraftingRegistryRestoration observed) {
             this.transaction = transaction;
             this.nextGroups = nextGroups;
             this.nextClaims = nextClaims;
@@ -99,8 +102,9 @@ final class RecipeCraftingOwnership {
         }
 
         boolean isCurrent() {
-            return !published && expectedGeneration == generation &&
-                    (transaction == null ? observed == null || observed.isCurrent() : transaction.isCurrent());
+            return !published
+                    && expectedGeneration == generation
+                    && (transaction == null ? observed == null || observed.isCurrent() : transaction.isCurrent());
         }
 
         void publish() {

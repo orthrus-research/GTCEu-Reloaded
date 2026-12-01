@@ -2,9 +2,7 @@ package gregtech.common.pipelike.beam.net;
 
 import gregtech.api.pipenet.IRoutePath;
 import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
-
 import net.minecraft.util.EnumFacing;
-
 import org.jetbrains.annotations.NotNull;
 
 /**

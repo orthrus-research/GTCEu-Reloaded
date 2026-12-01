@@ -2,12 +2,10 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.capability.IFilter;
 import gregtech.api.capability.IFilteredFluidContainer;
-
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
 import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -63,7 +61,7 @@ public class GTFluidHandlerItemStack extends FluidHandlerItemStack implements IF
     @Override
     public IFluidTankProperties[] getTankProperties() {
         if (properties == null) {
-            return properties = new IFluidTankProperties[] { new TankProperties() };
+            return properties = new IFluidTankProperties[] {new TankProperties()};
         }
         return properties;
     }

@@ -1,10 +1,5 @@
 package gregtech.api.mui.widget;
 
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.recipes.logic.RecipeFailure;
-import gregtech.api.recipes.logic.RecipeFailureReason;
-import gregtech.api.util.LocalizationUtils;
-
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.DynamicDrawable;
@@ -12,9 +7,12 @@ import com.cleanroommc.modularui.drawable.UITexture;
 import com.cleanroommc.modularui.value.sync.GenericSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widget.Widget;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.recipes.logic.RecipeFailure;
+import gregtech.api.recipes.logic.RecipeFailureReason;
+import gregtech.api.util.LocalizationUtils;
 import java.util.function.Supplier;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * An icon shown while a machine cannot run its recipe, with the reason in its tooltip: the machine's missing energy or
@@ -49,9 +47,10 @@ public class RecipeFailureWidget extends Widget<RecipeFailureWidget> {
      * @param energyTexture the icon shown when the machine lacks energy or steam
      * @return the indicator
      */
-    public static @NotNull RecipeFailureWidget create(@NotNull PanelSyncManager syncManager,
-                                                      @NotNull Supplier<RecipeFailure> failure,
-                                                      @NotNull UITexture energyTexture) {
+    public static @NotNull RecipeFailureWidget create(
+            @NotNull PanelSyncManager syncManager,
+            @NotNull Supplier<RecipeFailure> failure,
+            @NotNull UITexture energyTexture) {
         GenericSyncValue<RecipeFailure> value = createSyncValue(failure);
         syncManager.syncValue("recipe_failure", value);
         return new RecipeFailureWidget(value::getValue, energyTexture);
@@ -74,7 +73,8 @@ public class RecipeFailureWidget extends Widget<RecipeFailureWidget> {
     /** @return the icon of the reason shown */
     public @NotNull IDrawable getIcon() {
         RecipeFailureReason reason = failure.get().getReason();
-        return reason == RecipeFailureReason.NOT_ENOUGH_ENERGY || reason == RecipeFailureReason.NOT_ENOUGH_STEAM ?
-                energyTexture : GTGuiTextures.INFO_ICON;
+        return reason == RecipeFailureReason.NOT_ENOUGH_ENERGY || reason == RecipeFailureReason.NOT_ENOUGH_STEAM
+                ? energyTexture
+                : GTGuiTextures.INFO_ICON;
     }
 }

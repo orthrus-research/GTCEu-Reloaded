@@ -5,14 +5,12 @@ import gregtech.api.definition.MaterialReplacementException;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.registry.MaterialRegistry;
 import gregtech.core.CoreModule;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class MaterialRegistryImpl extends MaterialRegistry {
 
@@ -39,7 +37,8 @@ public class MaterialRegistryImpl extends MaterialRegistry {
     public void register(int id, @NotNull String key, @NotNull Material value) {
         if (isRegistryClosed) {
             CoreModule.logger.error(
-                    "Materials cannot be registered in the PostMaterialEvent (or after)! Must be added in the MaterialEvent. Skipping material {}...",
+                    "Materials cannot be registered in the PostMaterialEvent (or after)! Must be added in the"
+                            + " MaterialEvent. Skipping material {}...",
                     key);
             return;
         }
@@ -60,20 +59,32 @@ public class MaterialRegistryImpl extends MaterialRegistry {
         Material expected = replacement.expected();
         String identity = material.getRegistryName();
         if (isRegistryClosed || isFrozen()) {
-            throw new MaterialReplacementException("material.phase", replacement.origin(), "registration",
+            throw new MaterialReplacementException(
+                    "material.phase",
+                    replacement.origin(),
+                    "registration",
                     "Material replacement requires the open MaterialEvent phase");
         }
         if (!identity.equals(expected.getRegistryName())) {
-            throw new MaterialReplacementException("material.identity", replacement.origin(), "material",
+            throw new MaterialReplacementException(
+                    "material.identity",
+                    replacement.origin(),
+                    "material",
                     "Replacement " + identity + " does not match expected " + expected.getRegistryName());
         }
         if (qualifiedMaterials.get(identity) != expected || getObjectById(expected.getId()) != expected) {
-            throw new MaterialReplacementException("material.stale", replacement.origin(), "expected",
+            throw new MaterialReplacementException(
+                    "material.stale",
+                    replacement.origin(),
+                    "expected",
                     "Expected material is not the current declaration: " + identity + " (" + expected.getId() + ")");
         }
         int id = material.getId();
         if (id < 0 || id >= maxId || getObjectById(id) != null) {
-            throw new MaterialReplacementException("material.numeric_id", replacement.origin(), "id",
+            throw new MaterialReplacementException(
+                    "material.numeric_id",
+                    replacement.origin(),
+                    "id",
                     "Replacement requires a new unoccupied numeric ID: " + id);
         }
         super.register(id, material.toString(), material);

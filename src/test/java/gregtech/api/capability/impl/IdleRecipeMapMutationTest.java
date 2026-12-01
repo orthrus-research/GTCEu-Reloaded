@@ -1,20 +1,18 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.capability.impl.IdleRecipeSchedulingTest.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.ui.RecipeMapUI;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.api.capability.impl.IdleRecipeSchedulingTest.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class IdleRecipeMapMutationTest {
 
@@ -32,8 +30,13 @@ class IdleRecipeMapMutationTest {
         assertEquals(0, map.getRecipeRevision());
         Recipe recipe = add(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)));
         assertEquals(1, map.getRecipeRevision());
-        Recipe conflict = map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .outputs(new ItemStack(Items.DIAMOND)).EUt(1).duration(8).build().getResult();
+        Recipe conflict = map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .EUt(1)
+                .duration(8)
+                .build()
+                .getResult();
         assertFalse(map.compileRecipe(conflict));
         assertEquals(1, map.getRecipeRevision());
         assertTrue(map.removeRecipe(recipe));
@@ -95,8 +98,13 @@ class IdleRecipeMapMutationTest {
         machine.tick(1);
         assertSame(original, machine.logic().getPreviousRecipe());
         assertTrue(map.removeRecipe(original));
-        Recipe replacement = map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .outputs(new ItemStack(Items.DIAMOND)).EUt(1).duration(8).build().getResult();
+        Recipe replacement = map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .EUt(1)
+                .duration(8)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(replacement));
         NBTTagCompound before = machine.logic().serializeNBT();
         for (int i = 0; i < 50; i++) assertTrue(machine.logic().shouldUpdateRecipeLogic());
@@ -104,7 +112,8 @@ class IdleRecipeMapMutationTest {
         long tick = 2;
         while (machine.logic().getProgress() > 0 && tick < 30) machine.tick(tick++);
         assertEquals(0, machine.logic().getProgress());
-        assertEquals(Items.GOLD_INGOT, machine.getExportItems().getStackInSlot(0).getItem());
+        assertEquals(
+                Items.GOLD_INGOT, machine.getExportItems().getStackInSlot(0).getItem());
         assertEquals(1, machine.getImportItems().getStackInSlot(0).getCount());
         assertEquals(1, machine.logic().searches);
         machine.tick(tick);
@@ -116,9 +125,14 @@ class IdleRecipeMapMutationTest {
 
     @Test
     void untrackedMapSubclassesRemainContinuousUntilTheyExplicitlyOptIn() {
-        RecipeMap<SimpleRecipeBuilder> unknown = new RecipeMap<SimpleRecipeBuilder>("idle_unknown_map",
-                new SimpleRecipeBuilder(), map -> new RecipeMapUI<>(map, true, true, true, true, false),
-                2, 2, 1, 1) {};
+        RecipeMap<SimpleRecipeBuilder> unknown = new RecipeMap<SimpleRecipeBuilder>(
+                "idle_unknown_map",
+                new SimpleRecipeBuilder(),
+                map -> new RecipeMapUI<>(map, true, true, true, true, false),
+                2,
+                2,
+                1,
+                1) {};
         assertFalse(unknown.supportsRecipeRevisionTracking());
         IdleRecipeTestMachine continuous = new IdleRecipeTestMachine(unknown);
         IdleRecipeTestMachine optedIn = new IdleRecipeTestMachine(new IdleRecipeTrackedMap());
@@ -146,7 +160,8 @@ class IdleRecipeMapMutationTest {
         machine.logic().beforeProgress = null;
         assertEquals(0, machine.logic().getProgress());
         assertEquals(1, machine.logic().searches);
-        assertEquals(Items.GOLD_INGOT, machine.getExportItems().getStackInSlot(0).getItem());
+        assertEquals(
+                Items.GOLD_INGOT, machine.getExportItems().getStackInSlot(0).getItem());
         assertEquals(1, machine.getExportItems().getStackInSlot(0).getCount());
         assertEquals(1, machine.getImportItems().getStackInSlot(0).getCount());
         assertTrue(machine.logic().shouldUpdateRecipeLogic());

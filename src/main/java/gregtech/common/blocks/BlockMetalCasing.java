@@ -4,7 +4,6 @@ import gregtech.api.block.IStateHarvestLevel;
 import gregtech.api.block.IStateSoundType;
 import gregtech.api.block.VariantBlock;
 import gregtech.api.items.toolitem.ToolClasses;
-
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -12,7 +11,6 @@ import net.minecraft.entity.EntityLiving.SpawnPlacementType;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
-
 import org.jetbrains.annotations.NotNull;
 
 public class BlockMetalCasing extends VariantBlock<BlockMetalCasing.MetalCasingType> {
@@ -27,13 +25,15 @@ public class BlockMetalCasing extends VariantBlock<BlockMetalCasing.MetalCasingT
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull SpawnPlacementType type) {
         return false;
     }
 
     public enum MetalCasingType implements IStringSerializable, IStateHarvestLevel, IStateSoundType {
-
         BRONZE_BRICKS("bronze_bricks", 1),
         PRIMITIVE_BRICKS("primitive_bricks", 1, SoundType.STONE),
         INVAR_HEATPROOF("invar_heatproof", 1),

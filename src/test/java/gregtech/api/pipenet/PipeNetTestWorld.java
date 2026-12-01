@@ -22,7 +22,9 @@ final class PipeNetTestWorld extends WorldPipeNet<Integer, PipeNetTestNetwork> {
     }
 
     int networksInChunk(ChunkPos chunk) {
-        return this.pipeNetsByChunk.getOrDefault(chunk, java.util.Collections.emptyList()).size();
+        return this.pipeNetsByChunk
+                .getOrDefault(chunk, java.util.Collections.emptyList())
+                .size();
     }
 
     java.util.List<PipeNetTestNetwork> networks() {

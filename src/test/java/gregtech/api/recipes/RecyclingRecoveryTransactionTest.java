@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
@@ -12,20 +14,15 @@ import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.ItemAndMetadata;
 import gregtech.api.unification.stack.MaterialStack;
 import gregtech.api.unification.stack.RecyclingData;
-
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class RecyclingRecoveryTransactionTest {
 
@@ -51,32 +48,55 @@ class RecyclingRecoveryTransactionTest {
         var key = new ItemAndMetadata(input);
         var baselineData = new RecyclingData(new MaterialStack(Materials.Copper, GTValues.M));
         manager.registerRecyclingData(key, baselineData);
-        var baseline = RecipeMaps.MACERATOR_RECIPES.recipeBuilder().inputs(input).outputs(new ItemStack(Items.COAL))
-                .duration(20).EUt(8).buildAndRegisterWithReceipt().orElseThrow();
+        var baseline = RecipeMaps.MACERATOR_RECIPES
+                .recipeBuilder()
+                .inputs(input)
+                .outputs(new ItemStack(Items.COAL))
+                .duration(20)
+                .EUt(8)
+                .buildAndRegisterWithReceipt()
+                .orElseThrow();
         var graph = manager.ownership();
         var policy = policy(input, false);
         try {
-            var prepared = graph.prepareRecovery(owner, "recovery", List.of(fixed(input, 2 * GTValues.M)),
-                    List.of(policy), List.of(baseline), false);
+            var prepared = graph.prepareRecovery(
+                    owner,
+                    "recovery",
+                    List.of(fixed(input, 2 * GTValues.M)),
+                    List.of(policy),
+                    List.of(baseline),
+                    false);
             assertSame(baselineData, manager.getRecyclingData(key));
             assertSame(baseline.recipe(), find(input));
-            assertEquals(2 * GTValues.M, prepared.resolved().get(key).getMaterials().getFirst().amount);
-            assertThrows(UnsupportedOperationException.class, () -> prepared.resolved().clear());
+            assertEquals(
+                    2 * GTValues.M, prepared.resolved().get(key).getMaterials().getFirst().amount);
+            assertThrows(
+                    UnsupportedOperationException.class,
+                    () -> prepared.resolved().clear());
             prepared.publish();
             assertThrows(IllegalStateException.class, prepared::publish);
             assertEquals(2, find(input).getOutputs().getFirst().getCount());
-            assertEquals(2 * GTValues.M, manager.getRecyclingData(key).getMaterials().getFirst().amount);
+            assertEquals(
+                    2 * GTValues.M, manager.getRecyclingData(key).getMaterials().getFirst().amount);
             var previous = find(input);
-            assertThrows(RecipeRegistrationException.class, () -> graph.prepareRecovery(owner, "recovery",
-                    List.of(fixed(input, Long.MAX_VALUE)), List.of(policy), List.of(), false));
+            assertThrows(
+                    RecipeRegistrationException.class,
+                    () -> graph.prepareRecovery(
+                            owner,
+                            "recovery",
+                            List.of(fixed(input, Long.MAX_VALUE)),
+                            List.of(policy),
+                            List.of(),
+                            false));
             assertSame(previous, find(input));
-            assertEquals(2 * GTValues.M, manager.getRecyclingData(key).getMaterials().getFirst().amount);
+            assertEquals(
+                    2 * GTValues.M, manager.getRecyclingData(key).getMaterials().getFirst().amount);
             graph.prepareRecovery(owner, "recovery", List.of(fixed(input, 0)), List.of(policy), List.of(), false)
                     .publish();
             assertTrue(manager.getRecyclingData(key).getMaterials().isEmpty());
             assertNull(find(input));
-            graph.prepareRecovery(owner, "recovery", List.of(fixed(input, GTValues.M)), List.of(policy), List.of(),
-                    false)
+            graph.prepareRecovery(
+                            owner, "recovery", List.of(fixed(input, GTValues.M)), List.of(policy), List.of(), false)
                     .publish();
             assertEquals(1, find(input).getOutputs().getFirst().getCount());
             graph.prepare(owner, "all", List.of(), true).publish();
@@ -99,15 +119,35 @@ class RecyclingRecoveryTransactionTest {
         var registrar = new RecipeDefinitionRegistrar();
         try {
             manager.registerRecyclingData(raw, new RecyclingData(new MaterialStack(Materials.Iron, GTValues.M)));
-            assertTrue(registrar.replace("upstream", List.of(producer(raw, intermediate, 1))).value().isPresent());
-            var route = new RecyclingContribution(origin(), new ItemAndMetadata(recovered), 1,
-                    Map.of(new ItemAndMetadata(intermediate), 2L), Map.of(), RecyclingRoutePolicy.MINIMUM_INPUTS);
-            manager.ownership().prepareRecovery(downstream, "downstream", List.of(route),
-                    List.of(policy(recovered, false)), List.of(), false).publish();
+            assertTrue(registrar
+                    .replace("upstream", List.of(producer(raw, intermediate, 1)))
+                    .value()
+                    .isPresent());
+            var route = new RecyclingContribution(
+                    origin(),
+                    new ItemAndMetadata(recovered),
+                    1,
+                    Map.of(new ItemAndMetadata(intermediate), 2L),
+                    Map.of(),
+                    RecyclingRoutePolicy.MINIMUM_INPUTS);
+            manager.ownership()
+                    .prepareRecovery(
+                            downstream,
+                            "downstream",
+                            List.of(route),
+                            List.of(policy(recovered, false)),
+                            List.of(),
+                            false)
+                    .publish();
             assertEquals(2, find(recovered).getOutputs().getFirst().getCount());
-            assertTrue(registrar.replace("upstream", List.of(producer(raw, intermediate, 2))).value().isPresent());
+            assertTrue(registrar
+                    .replace("upstream", List.of(producer(raw, intermediate, 2)))
+                    .value()
+                    .isPresent());
             assertEquals(4, find(recovered).getOutputs().getFirst().getCount());
-            assertEquals(4 * GTValues.M, manager.getRecyclingData(recovered).getMaterials().getFirst().amount);
+            assertEquals(
+                    4 * GTValues.M,
+                    manager.getRecyclingData(recovered).getMaterials().getFirst().amount);
             var twoRaw = raw.copy();
             twoRaw.setCount(2);
             assertNotNull(find(twoRaw), "Direct recipe must survive the dependent index update in the same map");
@@ -133,21 +173,34 @@ class RecyclingRecoveryTransactionTest {
         var owner = new RecyclingOwner();
         var input = input();
         var policy = policy(input, true);
-        var blocker = RecipeMaps.ARC_FURNACE_RECIPES.recipeBuilder().inputs(input).outputs(new ItemStack(Items.COAL))
-                .duration(20).EUt(8).buildAndRegisterWithReceipt().orElseThrow();
+        var blocker = RecipeMaps.ARC_FURNACE_RECIPES
+                .recipeBuilder()
+                .inputs(input)
+                .outputs(new ItemStack(Items.COAL))
+                .duration(20)
+                .EUt(8)
+                .buildAndRegisterWithReceipt()
+                .orElseThrow();
         try {
-            assertThrows(RecipeRegistrationException.class, () -> graph.prepareRecovery(owner, "recovery",
-                    List.of(fixed(input, GTValues.M)), List.of(policy), List.of(), false));
+            assertThrows(
+                    RecipeRegistrationException.class,
+                    () -> graph.prepareRecovery(
+                            owner, "recovery", List.of(fixed(input, GTValues.M)), List.of(policy), List.of(), false));
             assertNull(manager.getRecyclingData(input));
             assertNull(find(input));
             assertNull(RecipeMaps.EXTRACTOR_RECIPES.findRecipe(Long.MAX_VALUE, List.of(input), List.of()));
             blocker.map().removeRecipe(blocker.recipe());
-            var pending = graph.prepareRecovery(owner, "recovery", List.of(fixed(input, GTValues.M)),
-                    List.of(policy), List.of(), false);
+            var pending = graph.prepareRecovery(
+                    owner, "recovery", List.of(fixed(input, GTValues.M)), List.of(policy), List.of(), false);
             var unrelated = input();
-            var outside = RecipeMaps.MACERATOR_RECIPES.recipeBuilder().inputs(unrelated)
+            var outside = RecipeMaps.MACERATOR_RECIPES
+                    .recipeBuilder()
+                    .inputs(unrelated)
                     .outputs(new ItemStack(Items.COAL))
-                    .duration(20).EUt(8).buildAndRegisterWithReceipt().orElseThrow();
+                    .duration(20)
+                    .EUt(8)
+                    .buildAndRegisterWithReceipt()
+                    .orElseThrow();
             try {
                 assertFalse(pending.isCurrent());
                 assertThrows(IllegalStateException.class, pending::publish);
@@ -179,8 +232,14 @@ class RecyclingRecoveryTransactionTest {
     private static RecipeDefinition producer(ItemStack input, ItemStack output, int count) {
         var stack = input.copy();
         stack.setCount(count);
-        return new RecipeDefinition(origin(), RecipeMaps.MACERATOR_RECIPES.unlocalizedName,
-                List.of(ItemIngredient.exact(stack)), List.of(ItemValue.of(output)), 20, 8, false)
+        return new RecipeDefinition(
+                        origin(),
+                        RecipeMaps.MACERATOR_RECIPES.unlocalizedName,
+                        List.of(ItemIngredient.exact(stack)),
+                        List.of(ItemValue.of(output)),
+                        20,
+                        8,
+                        false)
                 .withAttributes(new RecipeAttribute.Recycling());
     }
 
@@ -189,31 +248,69 @@ class RecyclingRecoveryTransactionTest {
         var input = input();
         var directInput = input();
         var replacementInput = input();
-        var baseline = RecipeMaps.MACERATOR_RECIPES.recipeBuilder().inputs(input).outputs(new ItemStack(Items.COAL))
-                .duration(20).EUt(8).buildAndRegisterWithReceipt().orElseThrow();
+        var baseline = RecipeMaps.MACERATOR_RECIPES
+                .recipeBuilder()
+                .inputs(input)
+                .outputs(new ItemStack(Items.COAL))
+                .duration(20)
+                .EUt(8)
+                .buildAndRegisterWithReceipt()
+                .orElseThrow();
         var manager = GregTechAPI.RECYCLING_MANAGER;
         var original = manager.snapshot().get(new ItemAndMetadata(replacementInput));
         var registrar = new RecipeDefinitionRegistrar();
         NativeRecipeRegistration blocker = null;
         try {
-            var direct = new RecipeDefinition(origin(), RecipeMaps.MACERATOR_RECIPES.unlocalizedName,
-                    List.of(ItemIngredient.exact(directInput)), List.of(ItemValue.of(new ItemStack(Items.COAL))),
-                    20, 8, false);
+            var direct = new RecipeDefinition(
+                    origin(),
+                    RecipeMaps.MACERATOR_RECIPES.unlocalizedName,
+                    List.of(ItemIngredient.exact(directInput)),
+                    List.of(ItemValue.of(new ItemStack(Items.COAL))),
+                    20,
+                    8,
+                    false);
             assertTrue(registrar.replace("direct", List.of(direct)).value().isPresent());
-            assertEquals(1, registrar.replaceRecovery("derived", List.of(fixed(replacementInput, GTValues.M)),
-                    List.of(policy(replacementInput, false)), List.of(baseline)).value().orElseThrow().recipes());
-            assertEquals("recipe.group.owner", registrar.replaceRecycling("derived", List.of())
-                    .diagnostics().getFirst().code());
-            assertEquals("recipe.group.owner", registrar.replaceRecovery("direct", List.of(), List.of(), List.of())
-                    .diagnostics().getFirst().code());
+            assertEquals(
+                    1,
+                    registrar
+                            .replaceRecovery(
+                                    "derived",
+                                    List.of(fixed(replacementInput, GTValues.M)),
+                                    List.of(policy(replacementInput, false)),
+                                    List.of(baseline))
+                            .value()
+                            .orElseThrow()
+                            .recipes());
+            assertEquals(
+                    "recipe.group.owner",
+                    registrar
+                            .replaceRecycling("derived", List.of())
+                            .diagnostics()
+                            .getFirst()
+                            .code());
+            assertEquals(
+                    "recipe.group.owner",
+                    registrar
+                            .replaceRecovery("direct", List.of(), List.of(), List.of())
+                            .diagnostics()
+                            .getFirst()
+                            .code());
             var current = find(replacementInput);
             var directCurrent = find(directInput);
-            blocker = RecipeMaps.MACERATOR_RECIPES.recipeBuilder().inputs(input).outputs(new ItemStack(Items.DIAMOND))
-                    .duration(20).EUt(8).buildAndRegisterWithReceipt().orElseThrow();
+            blocker = RecipeMaps.MACERATOR_RECIPES
+                    .recipeBuilder()
+                    .inputs(input)
+                    .outputs(new ItemStack(Items.DIAMOND))
+                    .duration(20)
+                    .EUt(8)
+                    .buildAndRegisterWithReceipt()
+                    .orElseThrow();
             assertTrue(registrar.clear().value().isEmpty());
             assertSame(current, find(replacementInput));
             assertSame(directCurrent, find(directInput));
-            assertEquals(GTValues.M, manager.getRecyclingData(replacementInput).getMaterials().getFirst().amount);
+            assertEquals(
+                    GTValues.M,
+                    manager.getRecyclingData(replacementInput).getMaterials().getFirst().amount);
             blocker.map().removeRecipe(blocker.recipe());
             assertEquals(2, registrar.clear().value().orElseThrow());
             assertNull(find(replacementInput));
@@ -228,13 +325,18 @@ class RecyclingRecoveryTransactionTest {
     }
 
     private static RecyclingContribution fixed(ItemStack output, long amount) {
-        return new RecyclingContribution(origin(), new ItemAndMetadata(output), 1, Map.of(),
-                amount == 0 ? Map.of() : Map.of(Materials.Iron, amount), RecyclingRoutePolicy.REPLACE);
+        return new RecyclingContribution(
+                origin(),
+                new ItemAndMetadata(output),
+                1,
+                Map.of(),
+                amount == 0 ? Map.of() : Map.of(Materials.Iron, amount),
+                RecyclingRoutePolicy.REPLACE);
     }
 
     private static RecyclingRecoveryDefinition policy(ItemStack input, boolean allMaps) {
-        return new RecyclingRecoveryDefinition(origin(), ItemValue.of(input), !allMaps,
-                allMaps ? OrePrefix.toolHeadDrill : null);
+        return new RecyclingRecoveryDefinition(
+                origin(), ItemValue.of(input), !allMaps, allMaps ? OrePrefix.toolHeadDrill : null);
     }
 
     private static ItemStack input() {

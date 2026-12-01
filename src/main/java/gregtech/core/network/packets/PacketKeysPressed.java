@@ -3,13 +3,10 @@ package gregtech.core.network.packets;
 import gregtech.api.network.IPacket;
 import gregtech.api.network.IServerExecutor;
 import gregtech.api.util.input.KeyBind;
-
+import java.util.List;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.PacketBuffer;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public class PacketKeysPressed implements IPacket, IServerExecutor {
 

@@ -1,5 +1,9 @@
 package gregtech.api.metatileentity.multiblock;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.google.common.collect.Lists;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IControllable;
 import gregtech.api.capability.IDistinctBusController;
@@ -21,7 +25,8 @@ import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.TextFormattingUtil;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.ResourceLocation;
@@ -31,20 +36,11 @@ import net.minecraft.util.text.Style;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.google.common.collect.Lists;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-
-public abstract class RecipeMapMultiblockController extends MultiblockWithDisplayBase implements IDataInfoProvider,
-                                                    ICleanroomReceiver, IDistinctBusController,
-                                                    IControllable {
+public abstract class RecipeMapMultiblockController extends MultiblockWithDisplayBase
+        implements IDataInfoProvider, ICleanroomReceiver, IDistinctBusController, IControllable {
 
     public final RecipeMap<?> recipeMap;
     protected MultiblockRecipeLogic recipeMapWorkable;
@@ -175,13 +171,14 @@ public abstract class RecipeMapMultiblockController extends MultiblockWithDispla
     protected void initializeAbilities() {
         recipeInputViews.invalidate();
         this.inputInventory = new ItemHandlerList(getAbilities(MultiblockAbility.IMPORT_ITEMS));
-        this.inputFluidInventory = new FluidTankList(allowSameFluidFillForOutputs(),
-                MultiblockFluidInputs.shared(getAbilities(MultiblockAbility.IMPORT_FLUIDS),
-                        getAbilities(MultiblockAbility.IMPORT_ITEMS)));
+        this.inputFluidInventory = new FluidTankList(
+                allowSameFluidFillForOutputs(),
+                MultiblockFluidInputs.shared(
+                        getAbilities(MultiblockAbility.IMPORT_FLUIDS), getAbilities(MultiblockAbility.IMPORT_ITEMS)));
         this.extendedFluidInputs = extendedImportFluidList(this.inputFluidInventory);
         this.outputInventory = new ItemHandlerList(getAbilities(MultiblockAbility.EXPORT_ITEMS));
-        this.outputFluidInventory = new FluidTankList(allowSameFluidFillForOutputs(),
-                getAbilities(MultiblockAbility.EXPORT_FLUIDS));
+        this.outputFluidInventory =
+                new FluidTankList(allowSameFluidFillForOutputs(), getAbilities(MultiblockAbility.EXPORT_FLUIDS));
 
         List<IEnergyContainer> inputEnergy = new ArrayList<>(getAbilities(MultiblockAbility.INPUT_ENERGY));
         inputEnergy.addAll(getAbilities(MultiblockAbility.SUBSTATION_INPUT_ENERGY));
@@ -227,39 +224,45 @@ public abstract class RecipeMapMultiblockController extends MultiblockWithDispla
         return autoAbilities(true, true, true, true, true, true, true);
     }
 
-    public TraceabilityPredicate autoAbilities(boolean checkEnergyIn,
-                                               boolean checkMaintenance,
-                                               boolean checkItemIn,
-                                               boolean checkItemOut,
-                                               boolean checkFluidIn,
-                                               boolean checkFluidOut,
-                                               boolean checkMuffler) {
+    public TraceabilityPredicate autoAbilities(
+            boolean checkEnergyIn,
+            boolean checkMaintenance,
+            boolean checkItemIn,
+            boolean checkItemOut,
+            boolean checkFluidIn,
+            boolean checkFluidOut,
+            boolean checkMuffler) {
         TraceabilityPredicate predicate = super.autoAbilities(checkMaintenance, checkMuffler);
 
         if (checkEnergyIn) {
-            predicate = predicate.or(abilities(MultiblockAbility.INPUT_ENERGY).setMinGlobalLimited(1)
+            predicate = predicate.or(abilities(MultiblockAbility.INPUT_ENERGY)
+                    .setMinGlobalLimited(1)
                     .setMaxGlobalLimited(2)
                     .setPreviewCount(1));
         }
 
         if (checkItemIn) {
             if (recipeMap.getMaxInputs() > 0) {
-                predicate = predicate.or(abilities(MultiblockAbility.IMPORT_ITEMS).setPreviewCount(1));
+                predicate =
+                        predicate.or(abilities(MultiblockAbility.IMPORT_ITEMS).setPreviewCount(1));
             }
         }
         if (checkItemOut) {
             if (recipeMap.getMaxOutputs() > 0) {
-                predicate = predicate.or(abilities(MultiblockAbility.EXPORT_ITEMS).setPreviewCount(1));
+                predicate =
+                        predicate.or(abilities(MultiblockAbility.EXPORT_ITEMS).setPreviewCount(1));
             }
         }
         if (checkFluidIn) {
             if (recipeMap.getMaxFluidInputs() > 0) {
-                predicate = predicate.or(abilities(MultiblockAbility.IMPORT_FLUIDS).setPreviewCount(1));
+                predicate =
+                        predicate.or(abilities(MultiblockAbility.IMPORT_FLUIDS).setPreviewCount(1));
             }
         }
         if (checkFluidOut) {
             if (recipeMap.getMaxFluidOutputs() > 0) {
-                predicate = predicate.or(abilities(MultiblockAbility.EXPORT_FLUIDS).setPreviewCount(1));
+                predicate =
+                        predicate.or(abilities(MultiblockAbility.EXPORT_FLUIDS).setPreviewCount(1));
             }
         }
         return predicate;
@@ -268,8 +271,14 @@ public abstract class RecipeMapMultiblockController extends MultiblockWithDispla
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        this.getFrontOverlay().renderOrientedState(renderState, translation, pipeline, getFrontFacing(),
-                recipeMapWorkable.isActive(), recipeMapWorkable.isWorkingEnabled());
+        this.getFrontOverlay()
+                .renderOrientedState(
+                        renderState,
+                        translation,
+                        pipeline,
+                        getFrontFacing(),
+                        recipeMapWorkable.isActive(),
+                        recipeMapWorkable.isWorkingEnabled());
     }
 
     @Override
@@ -322,8 +331,7 @@ public abstract class RecipeMapMultiblockController extends MultiblockWithDispla
         getMultiblockParts().forEach(part -> part.onDistinctChange(isDistinct));
         // mark buses as changed on distinct toggle
         if (this.isDistinct) {
-            this.notifiedItemInputList
-                    .addAll(this.getAbilities(MultiblockAbility.IMPORT_ITEMS));
+            this.notifiedItemInputList.addAll(this.getAbilities(MultiblockAbility.IMPORT_ITEMS));
         } else {
             this.notifiedItemInputList.add(this.inputInventory);
         }
@@ -339,43 +347,49 @@ public abstract class RecipeMapMultiblockController extends MultiblockWithDispla
     public List<ITextComponent> getDataInfo() {
         List<ITextComponent> list = new ArrayList<>();
         if (recipeMapWorkable.getMaxProgress() > 0) {
-            list.add(new TextComponentTranslation("behavior.tricorder.workable_progress",
+            list.add(new TextComponentTranslation(
+                    "behavior.tricorder.workable_progress",
                     new TextComponentTranslation(TextFormattingUtil.formatNumbers(recipeMapWorkable.getProgress() / 20))
                             .setStyle(new Style().setColor(TextFormatting.GREEN)),
                     new TextComponentTranslation(
-                            TextFormattingUtil.formatNumbers(recipeMapWorkable.getMaxProgress() / 20))
+                                    TextFormattingUtil.formatNumbers(recipeMapWorkable.getMaxProgress() / 20))
                             .setStyle(new Style().setColor(TextFormatting.YELLOW))));
         }
 
-        list.add(new TextComponentTranslation("behavior.tricorder.energy_container_storage",
+        list.add(new TextComponentTranslation(
+                "behavior.tricorder.energy_container_storage",
                 new TextComponentTranslation(TextFormattingUtil.formatNumbers(energyContainer.getEnergyStored()))
                         .setStyle(new Style().setColor(TextFormatting.GREEN)),
                 new TextComponentTranslation(TextFormattingUtil.formatNumbers(energyContainer.getEnergyCapacity()))
                         .setStyle(new Style().setColor(TextFormatting.YELLOW))));
 
         if (recipeMapWorkable.getRecipeEUt() > 0) {
-            list.add(new TextComponentTranslation("behavior.tricorder.workable_consumption",
+            list.add(new TextComponentTranslation(
+                    "behavior.tricorder.workable_consumption",
                     new TextComponentTranslation(TextFormattingUtil.formatNumbers(recipeMapWorkable.getRecipeEUt()))
                             .setStyle(new Style().setColor(TextFormatting.RED)),
                     new TextComponentTranslation(
-                            TextFormattingUtil.formatNumbers(recipeMapWorkable.getRecipeEUt() == 0 ? 0 : 1))
+                                    TextFormattingUtil.formatNumbers(recipeMapWorkable.getRecipeEUt() == 0 ? 0 : 1))
                             .setStyle(new Style().setColor(TextFormatting.RED))));
         }
 
-        list.add(new TextComponentTranslation("behavior.tricorder.multiblock_energy_input",
+        list.add(new TextComponentTranslation(
+                "behavior.tricorder.multiblock_energy_input",
                 new TextComponentTranslation(TextFormattingUtil.formatNumbers(energyContainer.getInputVoltage()))
                         .setStyle(new Style().setColor(TextFormatting.YELLOW)),
                 new TextComponentTranslation(GTValues.VN[GTUtility.getTierByVoltage(energyContainer.getInputVoltage())])
                         .setStyle(new Style().setColor(TextFormatting.YELLOW))));
 
         if (GTConfig.get().enableMaintenance() && hasMaintenanceMechanics()) {
-            list.add(new TextComponentTranslation("behavior.tricorder.multiblock_maintenance",
+            list.add(new TextComponentTranslation(
+                    "behavior.tricorder.multiblock_maintenance",
                     new TextComponentTranslation(TextFormattingUtil.formatNumbers(getNumMaintenanceProblems()))
                             .setStyle(new Style().setColor(TextFormatting.RED))));
         }
 
         if (recipeMapWorkable.getParallelLimit() > 1) {
-            list.add(new TextComponentTranslation("behavior.tricorder.multiblock_parallel",
+            list.add(new TextComponentTranslation(
+                    "behavior.tricorder.multiblock_parallel",
                     new TextComponentTranslation(TextFormattingUtil.formatNumbers(recipeMapWorkable.getParallelLimit()))
                             .setStyle(new Style().setColor(TextFormatting.GREEN))));
         }

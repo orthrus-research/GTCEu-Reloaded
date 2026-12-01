@@ -1,21 +1,19 @@
 package gregtech.api.recipes.ui;
 
+import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.widgets.ProgressWidget;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.function.impl.TimedProgressSupplier;
-
-import com.cleanroommc.modularui.drawable.UITexture;
-import com.cleanroommc.modularui.widgets.ProgressWidget;
 import it.unimi.dsi.fastutil.bytes.Byte2ObjectMap;
 import it.unimi.dsi.fastutil.bytes.Byte2ObjectOpenHashMap;
+import java.util.function.DoubleSupplier;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
-
-import java.util.function.DoubleSupplier;
 
 /**
  * The screen of a recipe map: how its machines and its recipe viewer category lay out their slots, tanks, progress
@@ -55,8 +53,13 @@ public class RecipeMapUI<R extends RecipeMap<?>> {
      * @param modifyFluidInputs  if fluid input amounts can be modified
      * @param modifyFluidOutputs if fluid output amounts can be modified
      */
-    public RecipeMapUI(@NotNull R recipeMap, boolean modifyItemInputs, boolean modifyItemOutputs,
-                       boolean modifyFluidInputs, boolean modifyFluidOutputs, boolean isGenerator) {
+    public RecipeMapUI(
+            @NotNull R recipeMap,
+            boolean modifyItemInputs,
+            boolean modifyItemOutputs,
+            boolean modifyFluidInputs,
+            boolean modifyFluidOutputs,
+            boolean isGenerator) {
         this.recipeMap = recipeMap;
         this.modifyItemInputs = modifyItemInputs;
         this.modifyItemOutputs = modifyItemOutputs;
@@ -108,7 +111,7 @@ public class RecipeMapUI<R extends RecipeMap<?>> {
                 itemSlotsToDown = itemSlotsToLeft;
             }
         }
-        return new int[] { itemSlotsToLeft, itemSlotsToDown };
+        return new int[] {itemSlotsToLeft, itemSlotsToDown};
     }
 
     /**
@@ -121,10 +124,15 @@ public class RecipeMapUI<R extends RecipeMap<?>> {
      * @param exportFluids the fluid outputs shown
      * @return the layout
      */
-    public @NotNull RecipeMapLayout createJeiLayout(int importItems, int exportItems, int importFluids,
-                                                    int exportFluids) {
-        return createLayout(new TimedProgressSupplier(VIEWER_PROGRESS_TICKS, 20, false), importItems, exportItems,
-                importFluids, exportFluids, 0);
+    public @NotNull RecipeMapLayout createJeiLayout(
+            int importItems, int exportItems, int importFluids, int exportFluids) {
+        return createLayout(
+                new TimedProgressSupplier(VIEWER_PROGRESS_TICKS, 20, false),
+                importItems,
+                exportItems,
+                importFluids,
+                exportFluids,
+                0);
     }
 
     /**
@@ -139,8 +147,13 @@ public class RecipeMapUI<R extends RecipeMap<?>> {
      * @param yOffset      how far the slots are moved down
      * @return the layout
      */
-    public @NotNull RecipeMapLayout createLayout(@NotNull DoubleSupplier progress, int importItems, int exportItems,
-                                                 int importFluids, int exportFluids, int yOffset) {
+    public @NotNull RecipeMapLayout createLayout(
+            @NotNull DoubleSupplier progress,
+            int importItems,
+            int exportItems,
+            int importFluids,
+            int exportFluids,
+            int yOffset) {
         RecipeMapLayout layout = new RecipeMapLayout(WIDTH, HEIGHT + yOffset);
         layout.progressBar(78, 23 + yOffset, 20, 20, progressBarTexture, progressBarDirection, progress, recipeMap);
         addInventorySlotGroup(layout, importItems, importFluids, false, yOffset);
@@ -156,8 +169,8 @@ public class RecipeMapUI<R extends RecipeMap<?>> {
      * @param isOutputs  if slots should be output slots
      * @param yOffset    the y offset for the gui
      */
-    protected void addInventorySlotGroup(@NotNull RecipeMapLayout layout, int itemCount, int fluidCount,
-                                         boolean isOutputs, int yOffset) {
+    protected void addInventorySlotGroup(
+            @NotNull RecipeMapLayout layout, int itemCount, int fluidCount, boolean isOutputs, int yOffset) {
         int itemInputsCount = itemCount;
         int fluidInputsCount = fluidCount;
         boolean invertFluids = false;
@@ -195,8 +208,9 @@ public class RecipeMapUI<R extends RecipeMap<?>> {
             } else {
                 int startSpecY = startInputsY + itemSlotsToDown * 18;
                 for (int i = 0; i < fluidInputsCount; i++) {
-                    int x = isOutputs ? startInputsX + 18 * (i % 3) :
-                            startInputsX + itemSlotsToLeft * 18 - 18 - 18 * (i % 3);
+                    int x = isOutputs
+                            ? startInputsX + 18 * (i % 3)
+                            : startInputsX + itemSlotsToLeft * 18 - 18 - 18 * (i % 3);
                     int y = startSpecY + (i / 3) * 18;
                     addSlot(layout, x, y, i, itemCount, fluidCount, !invertFluids, isOutputs);
                 }
@@ -216,8 +230,15 @@ public class RecipeMapUI<R extends RecipeMap<?>> {
      * @param isFluid    if the slot is a fluid slot
      * @param isOutputs  if slots should be output slots
      */
-    protected void addSlot(@NotNull RecipeMapLayout layout, int x, int y, int slotIndex, int itemCount,
-                           int fluidCount, boolean isFluid, boolean isOutputs) {
+    protected void addSlot(
+            @NotNull RecipeMapLayout layout,
+            int x,
+            int y,
+            int slotIndex,
+            int itemCount,
+            int fluidCount,
+            boolean isFluid,
+            boolean isOutputs) {
         boolean isLast = slotIndex == (isFluid ? fluidCount : itemCount) - 1;
         layout.slot(isOutputs, isFluid, slotIndex, x, y, getOverlaysForSlot(isOutputs, isFluid, isLast));
     }
@@ -231,7 +252,7 @@ public class RecipeMapUI<R extends RecipeMap<?>> {
     protected @NotNull UITexture @NotNull [] getOverlaysForSlot(boolean isOutput, boolean isFluid, boolean isLast) {
         UITexture base = isFluid ? GTGuiTextures.FLUID_SLOT : GTGuiTextures.SLOT;
         UITexture overlay = slotOverlays.get(computeOverlayKey(isOutput, isFluid, isLast));
-        return overlay == null ? new UITexture[] { base } : new UITexture[] { base, overlay };
+        return overlay == null ? new UITexture[] {base} : new UITexture[] {base, overlay};
     }
 
     /**
@@ -254,8 +275,8 @@ public class RecipeMapUI<R extends RecipeMap<?>> {
      * @return widgets should be shifted
      */
     private boolean shouldShiftWidgets() {
-        return recipeMap.getMaxInputs() + recipeMap.getMaxOutputs() >= 6 ||
-                recipeMap.getMaxFluidInputs() + recipeMap.getMaxFluidOutputs() >= 6;
+        return recipeMap.getMaxInputs() + recipeMap.getMaxOutputs() >= 6
+                || recipeMap.getMaxFluidInputs() + recipeMap.getMaxFluidOutputs() >= 6;
     }
 
     /**
@@ -303,7 +324,7 @@ public class RecipeMapUI<R extends RecipeMap<?>> {
      * @param height         the height of the texture
      */
     public void setSpecialTexture(@NotNull UITexture specialTexture, int x, int y, int width, int height) {
-        setSpecialTexture(specialTexture, new int[] { x, y, width, height });
+        setSpecialTexture(specialTexture, new int[] {x, y, width, height});
     }
 
     /**
@@ -336,8 +357,12 @@ public class RecipeMapUI<R extends RecipeMap<?>> {
      */
     public void addSpecialTexture(@NotNull RecipeMapLayout layout) {
         if (specialTexture != null && specialTexturePosition != null) {
-            layout.image(specialTexturePosition[0], specialTexturePosition[1], specialTexturePosition[2],
-                    specialTexturePosition[3], specialTexture);
+            layout.image(
+                    specialTexturePosition[0],
+                    specialTexturePosition[1],
+                    specialTexturePosition[2],
+                    specialTexturePosition[3],
+                    specialTexture);
         }
     }
 

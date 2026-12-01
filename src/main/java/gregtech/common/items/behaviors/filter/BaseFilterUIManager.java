@@ -1,12 +1,16 @@
 package gregtech.common.items.behaviors.filter;
 
+import com.cleanroommc.modularui.factory.HandGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.cover.CoverWithUI;
 import gregtech.api.items.gui.ItemUIFactory;
 import gregtech.api.items.metaitem.stats.IItemBehaviour;
 import gregtech.api.mui.GTGuiTheme;
 import gregtech.api.mui.GTGuis;
 import gregtech.api.mui.factory.MetaItemGuiFactory;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -14,13 +18,6 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.world.World;
-
-import com.cleanroommc.modularui.factory.HandGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-
-import java.util.List;
 
 public abstract class BaseFilterUIManager implements IItemBehaviour, ItemUIFactory {
 
@@ -40,8 +37,7 @@ public abstract class BaseFilterUIManager implements IItemBehaviour, ItemUIFacto
     public abstract ModularPanel buildUI(HandGuiData guiData, PanelSyncManager guiSyncManager, UISettings settings);
 
     protected final ModularPanel createBasePanel(ItemStack stack) {
-        return GTGuis.createPanel(stack, 176, 188)
-                .child(CoverWithUI.createTitleRow(stack));
+        return GTGuis.createPanel(stack, 176, 188).child(CoverWithUI.createTitleRow(stack));
     }
 
     @Override

@@ -1,11 +1,10 @@
 package gregtech.api.unification.stack;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.UnmodifiableView;
-
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.UnmodifiableView;
 
 public final class RecyclingData {
 
@@ -21,7 +20,7 @@ public final class RecyclingData {
         return EMPTY;
     }
 
-    public RecyclingData(@NotNull MaterialStack @NotNull... materials) {
+    public RecyclingData(@NotNull MaterialStack @NotNull ... materials) {
         this(Arrays.asList(materials));
     }
 
@@ -54,8 +53,6 @@ public final class RecyclingData {
 
     @Override
     public String toString() {
-        return "RecyclingData{" +
-                "materials=" + materials +
-                '}';
+        return "RecyclingData{" + "materials=" + materials + '}';
     }
 }

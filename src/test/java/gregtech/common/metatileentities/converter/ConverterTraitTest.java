@@ -1,23 +1,21 @@
 package gregtech.common.metatileentities.converter;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.util.GTUtility;
 import gregtech.common.ConfigHolder;
-
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.energy.IEnergyStorage;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ConverterTraitTest {
 
@@ -49,8 +47,8 @@ public class ConverterTraitTest {
         converter_1A.setFeToEu(true);
 
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.SOUTH);
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.NORTH);
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.NORTH);
         assertNotNull(storage);
         assertNotNull(container);
 
@@ -74,8 +72,8 @@ public class ConverterTraitTest {
         converter_1A.setFeToEu(true);
 
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.SOUTH);
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.NORTH);
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.NORTH);
         assertNotNull(storage);
         assertNotNull(container);
 
@@ -99,8 +97,8 @@ public class ConverterTraitTest {
         converter_1A.setFeToEu(true);
 
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.SOUTH);
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.NORTH);
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.NORTH);
         assertNotNull(storage);
         assertNotNull(container);
 
@@ -116,8 +114,8 @@ public class ConverterTraitTest {
         resetEnergyStorage();
         converter_1A.setFeToEu(false);
 
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.SOUTH);
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.SOUTH);
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.NORTH);
         assertNotNull(container);
         assertNotNull(storage);
@@ -141,8 +139,8 @@ public class ConverterTraitTest {
         resetEnergyStorage();
         converter_1A.setFeToEu(false);
 
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.SOUTH);
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.SOUTH);
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.NORTH);
         assertNotNull(container);
         assertNotNull(storage);
@@ -202,8 +200,8 @@ public class ConverterTraitTest {
 
     private static void assertNonIdenticalRatioConversion() {
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.SOUTH);
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.NORTH);
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.NORTH);
         assertNotNull(storage);
         assertNotNull(container);
 
@@ -246,11 +244,15 @@ public class ConverterTraitTest {
         public <T> T getCapability(Capability<T> capability, EnumFacing side) {
             if (side == null) return (T) converterTrait;
             if (isFeToEu()) {
-                return (T) (side == getFrontFacing() ? converterTrait.getEnergyEUContainer() :
-                        converterTrait.getEnergyFEContainer());
+                return (T)
+                        (side == getFrontFacing()
+                                ? converterTrait.getEnergyEUContainer()
+                                : converterTrait.getEnergyFEContainer());
             }
-            return (T) (side == getFrontFacing() ? converterTrait.getEnergyFEContainer() :
-                    converterTrait.getEnergyEUContainer());
+            return (T)
+                    (side == getFrontFacing()
+                            ? converterTrait.getEnergyFEContainer()
+                            : converterTrait.getEnergyEUContainer());
         }
 
         @Override

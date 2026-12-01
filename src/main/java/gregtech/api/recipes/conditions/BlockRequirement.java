@@ -34,8 +34,8 @@ public final class BlockRequirement {
     }
 
     public boolean matches(IBlockState state) {
-        return block.equals(state.getBlock().getRegistryName()) &&
-                (metadata == -1 || state.getBlock().getMetaFromState(state) == metadata);
+        return block.equals(state.getBlock().getRegistryName())
+                && (metadata == -1 || state.getBlock().getMetaFromState(state) == metadata);
     }
 
     NBTTagCompound serialize() {

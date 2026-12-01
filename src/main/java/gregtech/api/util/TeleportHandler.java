@@ -52,8 +52,8 @@ public class TeleportHandler {
      * @param teleportToY y position that the entity is teleporting to
      * @param teleportToZ z position that the entity is teleporting to
      */
-    public static void teleport(Entity teleporter, int dimension, double teleportToX, double teleportToY,
-                                double teleportToZ) {
+    public static void teleport(
+            Entity teleporter, int dimension, double teleportToX, double teleportToY, double teleportToZ) {
         if (teleporter.world.isRemote || teleporter.isDead) {
             return;
         }
@@ -85,8 +85,13 @@ public class TeleportHandler {
      * @param teleportToY      y position that the entity is teleporting to
      * @param teleportToZ      z position that the entity is teleporting to
      */
-    public static void teleport(Entity teleporter, int dimension, ITeleporter customTeleporter, double teleportToX,
-                                double teleportToY, double teleportToZ) {
+    public static void teleport(
+            Entity teleporter,
+            int dimension,
+            ITeleporter customTeleporter,
+            double teleportToX,
+            double teleportToY,
+            double teleportToZ) {
         if (teleporter.world.isRemote || teleporter.isDead) {
             return;
         }

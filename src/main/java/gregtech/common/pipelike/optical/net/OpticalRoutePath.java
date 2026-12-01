@@ -6,9 +6,7 @@ import gregtech.api.capability.IOpticalComputationProvider;
 import gregtech.api.capability.IOpticalDataAccessHatch;
 import gregtech.common.pipelike.beam.net.BeamRoutePath;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
-
 import net.minecraft.util.EnumFacing;
-
 import org.jetbrains.annotations.Nullable;
 
 public class OpticalRoutePath extends BeamRoutePath<TileEntityOpticalPipe> {

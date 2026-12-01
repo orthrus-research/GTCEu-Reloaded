@@ -1,15 +1,12 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.slot;
 
+import appeng.api.storage.data.IAEItemStack;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedItemStack;
-
+import java.util.function.Consumer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import appeng.api.storage.data.IAEItemStack;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.Consumer;
 
 public class ExportOnlyAEItemSlot extends ExportOnlyAESlot<IAEItemStack> implements IItemHandlerModifiable {
 
@@ -40,8 +37,7 @@ public class ExportOnlyAEItemSlot extends ExportOnlyAESlot<IAEItemStack> impleme
     @Override
     public ExportOnlyAEItemSlot copy() {
         return new ExportOnlyAEItemSlot(
-                this.config == null ? null : this.config.copy(),
-                this.stock == null ? null : this.stock.copy());
+                this.config == null ? null : this.config.copy(), this.stock == null ? null : this.stock.copy());
     }
 
     @Override

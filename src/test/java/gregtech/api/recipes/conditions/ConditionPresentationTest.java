@@ -1,16 +1,13 @@
 package gregtech.api.recipes.conditions;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.properties.impl.ConditionProperty;
-
+import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class ConditionPresentationTest {
 
@@ -34,8 +31,8 @@ class ConditionPresentationTest {
         assertTrue(description.arguments().get(1).endsWith("..."));
         assertTrue(description.arguments().get(1).length() <= 128);
         assertEquals(ConditionState.UNAVAILABLE, condition.test(new TestRecipeConditionContext()));
-        List<String> lines = ConditionProperty.describe(RecipeConditionSet.EMPTY.add(condition),
-                ConditionPresentationTest::translate);
+        List<String> lines = ConditionProperty.describe(
+                RecipeConditionSet.EMPTY.add(condition), ConditionPresentationTest::translate);
         assertTrue(lines.stream().anyMatch(line -> line.contains("adjacent(8,")));
         assertTrue(lines.stream().anyMatch(line -> line.contains("ellipsis")));
         assertEquals(saved, condition.serialize());
@@ -63,7 +60,8 @@ class ConditionPresentationTest {
         RecipeConditionSet alternatives = RecipeConditionSet.EMPTY
                 .add(RecipeConditions.biome("minecraft:plains", false))
                 .add(RecipeConditions.biome("minecraft:forest", true));
-        String clause = ConditionProperty.describe(alternatives, ConditionPresentationTest::translate).get(1);
+        String clause = ConditionProperty.describe(alternatives, ConditionPresentationTest::translate)
+                .get(1);
         assertTrue(clause.contains("biome(minecraft:plains) or() not(biome(minecraft:forest))"));
     }
 

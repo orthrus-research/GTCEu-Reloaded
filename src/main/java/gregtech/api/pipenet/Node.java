@@ -23,6 +23,7 @@ public final class Node<NodeDataType> {
      * one of marks is default one
      */
     public int mark;
+
     public boolean isActive;
 
     public Node(NodeDataType data, int openConnections, int mark, boolean isActive) {

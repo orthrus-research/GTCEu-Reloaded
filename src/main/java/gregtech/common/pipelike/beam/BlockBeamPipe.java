@@ -10,13 +10,11 @@ import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.common.creativetab.GTCreativeTabs;
 import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
-
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,9 +23,11 @@ import org.jetbrains.annotations.Nullable;
  * every pipe of the family shares. Pipes and items of a family are told apart by their pipe type, as the pipe net
  * framework does. The family's block names its net, tile and renderer, and the blocks its pipes connect to.
  */
-public abstract class BlockBeamPipe<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>, NodeDataType,
-        WorldPipeNetType extends WorldPipeNet<NodeDataType, ? extends PipeNet<NodeDataType>>>
-                                   extends BlockPipe<PipeType, NodeDataType, WorldPipeNetType> {
+public abstract class BlockBeamPipe<
+                PipeType extends Enum<PipeType> & IPipeType<NodeDataType>,
+                NodeDataType,
+                WorldPipeNetType extends WorldPipeNet<NodeDataType, ? extends PipeNet<NodeDataType>>>
+        extends BlockPipe<PipeType, NodeDataType, WorldPipeNetType> {
 
     private final PipeType pipeType;
     private final NodeDataType properties;
@@ -69,8 +69,7 @@ public abstract class BlockBeamPipe<PipeType extends Enum<PipeType> & IPipeType<
     }
 
     @Override
-    public void setTileEntityData(@NotNull TileEntityPipeBase<PipeType, NodeDataType> pipeTile,
-                                  ItemStack itemStack) {
+    public void setTileEntityData(@NotNull TileEntityPipeBase<PipeType, NodeDataType> pipeTile, ItemStack itemStack) {
         pipeTile.setPipeData(this, pipeType);
     }
 
@@ -85,8 +84,8 @@ public abstract class BlockBeamPipe<PipeType extends Enum<PipeType> & IPipeType<
     }
 
     @Override
-    public boolean canPipesConnect(IPipeTile<PipeType, NodeDataType> selfTile, EnumFacing side,
-                                   IPipeTile<PipeType, NodeDataType> sideTile) {
+    public boolean canPipesConnect(
+            IPipeTile<PipeType, NodeDataType> selfTile, EnumFacing side, IPipeTile<PipeType, NodeDataType> sideTile) {
         return isFamilyPipe(selfTile) && isFamilyPipe(sideTile);
     }
 
@@ -107,9 +106,9 @@ public abstract class BlockBeamPipe<PipeType extends Enum<PipeType> & IPipeType<
     @Nullable
     @SuppressWarnings("unchecked")
     private BlockBeamPipe<PipeType, NodeDataType, ?> getItemBlock(ItemStack stack) {
-        if (stack.getItem() instanceof ItemBlockBeamPipe<?, ?> item &&
-                item.getBlock() instanceof BlockBeamPipe<?, ?, ?> block &&
-                block.getPipeTypeClass() == getPipeTypeClass()) {
+        if (stack.getItem() instanceof ItemBlockBeamPipe<?, ?> item
+                && item.getBlock() instanceof BlockBeamPipe<?, ?, ?> block
+                && block.getPipeTypeClass() == getPipeTypeClass()) {
             return (BlockBeamPipe<PipeType, NodeDataType, ?>) block;
         }
         return null;

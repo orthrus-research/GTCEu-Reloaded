@@ -7,10 +7,8 @@ import gregtech.integration.probe.ProbeInfoProducer;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
-
-import net.minecraft.util.text.TextFormatting;
-
 import java.util.List;
+import net.minecraft.util.text.TextFormatting;
 
 /** The water a primitive pump produces each second. */
 public class PrimitivePumpProbeInfo implements ProbeInfoProducer {

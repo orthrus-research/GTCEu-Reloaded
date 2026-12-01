@@ -1,15 +1,13 @@
 package gregtech.integration.probe;
 
 import gregtech.api.recipes.logic.RecipeFailure;
-
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.text.TextFormatting;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * Probe text kept as runs of literal text, translations, styles and quantities, so that each probe translates and

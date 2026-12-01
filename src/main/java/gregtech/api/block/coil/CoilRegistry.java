@@ -1,9 +1,7 @@
 package gregtech.api.block.coil;
 
 import gregtech.api.util.GTControlledRegistry;
-
 import net.minecraft.util.ResourceLocation;
-
 import org.jetbrains.annotations.NotNull;
 
 public class CoilRegistry extends GTControlledRegistry<ResourceLocation, CustomCoilBlock> implements BuilderFactory {

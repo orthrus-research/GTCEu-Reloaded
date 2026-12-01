@@ -1,8 +1,9 @@
 package gregtech.api.recipes.ui;
 
-import com.cleanroommc.modularui.drawable.UITexture;
-import org.jetbrains.annotations.NotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+import com.cleanroommc.modularui.drawable.UITexture;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -10,9 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Describes recipe map layouts one line per element, and compares them with the listings under
@@ -33,16 +32,24 @@ public final class RecipeLayoutListing {
     public static @NotNull List<String> describe(@NotNull RecipeMapLayout layout) {
         List<String> lines = new ArrayList<>();
         for (RecipeLayoutElement element : layout.getElements()) {
-            String place = String.format("at %d,%d %dx%d", element.x(), element.y(), element.width(),
-                    element.height());
+            String place = String.format("at %d,%d %dx%d", element.x(), element.y(), element.width(), element.height());
             if (element instanceof RecipeLayoutSlot slot) {
                 List<String> textures = new ArrayList<>();
                 for (UITexture texture : slot.background()) textures.add(texture.location.toString());
-                lines.add(String.format("%s %s %d %s %s", slot.isFluid() ? "fluid" : "item",
-                        slot.isOutput() ? "out" : "in", slot.index(), place, textures));
+                lines.add(String.format(
+                        "%s %s %d %s %s",
+                        slot.isFluid() ? "fluid" : "item",
+                        slot.isOutput() ? "out" : "in",
+                        slot.index(),
+                        place,
+                        textures));
             } else if (element instanceof RecipeLayoutProgress progress) {
-                lines.add(String.format("progress %s %s %s%s", place, progress.texture().location,
-                        progress.direction(), progress.recipeMap() == null ? "" : " recipes"));
+                lines.add(String.format(
+                        "progress %s %s %s%s",
+                        place,
+                        progress.texture().location,
+                        progress.direction(),
+                        progress.recipeMap() == null ? "" : " recipes"));
             } else if (element instanceof RecipeLayoutImage image) {
                 lines.add(String.format("image %s %s", place, image.texture().location));
             }
@@ -71,10 +78,13 @@ public final class RecipeLayoutListing {
         Path written = ACTUAL.resolve(file);
         Files.write(written, found, StandardCharsets.UTF_8);
         int line = 0;
-        while (line < expected.size() && line < found.size() && expected.get(line).equals(found.get(line))) line++;
-        assertEquals(line < expected.size() ? expected.get(line) : "(end of listing)",
+        while (line < expected.size()
+                && line < found.size()
+                && expected.get(line).equals(found.get(line))) line++;
+        assertEquals(
+                line < expected.size() ? expected.get(line) : "(end of listing)",
                 line < found.size() ? found.get(line) : "(end of layouts)",
-                file + " differs at entry line " + (line + 1) + "; the layouts found are in " +
-                        written.toAbsolutePath());
+                file + " differs at entry line " + (line + 1) + "; the layouts found are in "
+                        + written.toAbsolutePath());
     }
 }

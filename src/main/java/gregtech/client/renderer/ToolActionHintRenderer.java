@@ -1,11 +1,11 @@
 package gregtech.client.renderer;
 
+import com.cleanroommc.modularui.drawable.UITexture;
 import gregtech.api.GTValues;
 import gregtech.api.items.toolitem.ToolAction;
 import gregtech.api.items.toolitem.ToolActionHints;
 import gregtech.api.items.toolitem.ToolGrid;
 import gregtech.api.metatileentity.MetaTileEntity;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -19,8 +19,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.cleanroommc.modularui.drawable.UITexture;
 import org.lwjgl.opengl.GL11;
 
 @SideOnly(Side.CLIENT)
@@ -39,12 +37,19 @@ public final class ToolActionHintRenderer {
     private ToolActionHintRenderer() {}
 
     /** Called inside the existing grid renderer, with blending enabled, textures disabled and depth writes disabled. */
-    public static void draw(MetaTileEntity machine, EntityPlayer player, BlockPos pos, EnumFacing viewedFace,
-                            double cameraX, double cameraY, double cameraZ) {
+    public static void draw(
+            MetaTileEntity machine,
+            EntityPlayer player,
+            BlockPos pos,
+            EnumFacing viewedFace,
+            double cameraX,
+            double cameraY,
+            double cameraZ) {
         ItemStack stack = player.getHeldItemMainhand();
-        if (viewedFace == null || player.isSpectator() || stack.isEmpty() ||
-                !player.canPlayerEdit(pos, viewedFace, stack))
-            return;
+        if (viewedFace == null
+                || player.isSpectator()
+                || stack.isEmpty()
+                || !player.canPlayerEdit(pos, viewedFace, stack)) return;
 
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         boolean lighting = GL11.glIsEnabled(GL11.GL_LIGHTING);
@@ -93,23 +98,38 @@ public final class ToolActionHintRenderer {
         };
     }
 
-    private static void drawTexture(UITexture texture, Vec3d origin, EnumFacing face,
-                                    double right, double up, double outward) {
+    private static void drawTexture(
+            UITexture texture, Vec3d origin, EnumFacing face, double right, double up, double outward) {
         Minecraft.getMinecraft().getTextureManager().bindTexture(texture.location);
         BufferBuilder buffer = Tessellator.getInstance().getBuffer();
         buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        vertex(buffer, origin.add(ToolGrid.pointOnFace(face, right - 0.09, up - 0.09, outward)),
-                texture.u0, texture.v1);
-        vertex(buffer, origin.add(ToolGrid.pointOnFace(face, right + 0.09, up - 0.09, outward)),
-                texture.u1, texture.v1);
-        vertex(buffer, origin.add(ToolGrid.pointOnFace(face, right + 0.09, up + 0.09, outward)),
-                texture.u1, texture.v0);
-        vertex(buffer, origin.add(ToolGrid.pointOnFace(face, right - 0.09, up + 0.09, outward)),
-                texture.u0, texture.v0);
+        vertex(
+                buffer,
+                origin.add(ToolGrid.pointOnFace(face, right - 0.09, up - 0.09, outward)),
+                texture.u0,
+                texture.v1);
+        vertex(
+                buffer,
+                origin.add(ToolGrid.pointOnFace(face, right + 0.09, up - 0.09, outward)),
+                texture.u1,
+                texture.v1);
+        vertex(
+                buffer,
+                origin.add(ToolGrid.pointOnFace(face, right + 0.09, up + 0.09, outward)),
+                texture.u1,
+                texture.v0);
+        vertex(
+                buffer,
+                origin.add(ToolGrid.pointOnFace(face, right - 0.09, up + 0.09, outward)),
+                texture.u0,
+                texture.v0);
         Tessellator.getInstance().draw();
     }
 
     private static void vertex(BufferBuilder buffer, Vec3d point, double u, double v) {
-        buffer.pos(point.x, point.y, point.z).tex(u, v).color(255, 255, 255, 230).endVertex();
+        buffer.pos(point.x, point.y, point.z)
+                .tex(u, v)
+                .color(255, 255, 255, 230)
+                .endVertex();
     }
 }

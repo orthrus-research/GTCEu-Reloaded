@@ -1,9 +1,8 @@
 package gregtech.integration.probe;
 
+import java.util.List;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.capabilities.Capability;
-
-import java.util.List;
 
 /** A producer for tile entities that expose a capability, on the unsided face. */
 public abstract class CapabilityProbeInfoProducer<T> implements ProbeInfoProducer {

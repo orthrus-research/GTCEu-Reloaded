@@ -1,11 +1,9 @@
 package gregtech.api.recipes.definition;
 
 import gregtech.api.GTValues;
-
+import java.util.Objects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
-import java.util.Objects;
 
 /** Owns a stack snapshot using Forge's copy/serialized-capability contract; callers only receive copies. */
 public final class ItemValue {
@@ -31,15 +29,17 @@ public final class ItemValue {
     }
 
     boolean matchesCapabilities(ItemStack candidate) {
-        return prototype.getItem() == candidate.getItem() &&
-                (prototype.getMetadata() == GTValues.W || prototype.getMetadata() == candidate.getMetadata()) &&
-                prototype.areCapsCompatible(candidate);
+        return prototype.getItem() == candidate.getItem()
+                && (prototype.getMetadata() == GTValues.W || prototype.getMetadata() == candidate.getMetadata())
+                && prototype.areCapsCompatible(candidate);
     }
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof ItemValue value && prototype.getItem() == value.prototype.getItem() &&
-                prototype.getCount() == value.prototype.getCount() && serialized.equals(value.serialized);
+        return other instanceof ItemValue value
+                && prototype.getItem() == value.prototype.getItem()
+                && prototype.getCount() == value.prototype.getCount()
+                && serialized.equals(value.serialized);
     }
 
     @Override

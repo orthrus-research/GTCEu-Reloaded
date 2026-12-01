@@ -7,11 +7,9 @@ import gregtech.integration.probe.ProbeInfoProducer;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
-
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
-
-import java.util.List;
 
 /** While the player sneaks, what an ore in a stone that is not dropped itself drops. */
 public class BlockOreProbeInfo implements ProbeInfoProducer {

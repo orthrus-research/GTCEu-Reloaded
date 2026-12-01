@@ -1,8 +1,7 @@
 package gregtech.common.pipelike.cable.tile;
 
-import net.minecraft.world.World;
-
 import java.util.Arrays;
+import net.minecraft.world.World;
 
 public class AveragingPerTickCounter {
 
@@ -39,13 +38,11 @@ public class AveragingPerTickCounter {
                 currentIndex = 0;
             } else {
                 currentIndex += dif;
-                if (currentIndex > values.length - 1)
-                    currentIndex -= values.length;
+                if (currentIndex > values.length - 1) currentIndex -= values.length;
                 int index;
                 for (int i = 0, n = values.length; i < dif; i++) {
                     index = i + currentIndex;
-                    if (index >= n)
-                        index -= n;
+                    if (index >= n) index -= n;
                     values[index] = defaultValue;
                 }
             }
@@ -67,8 +64,7 @@ public class AveragingPerTickCounter {
      */
     public double getAverage(World world) {
         checkValueState(world);
-        if (!dirty)
-            return lastAverage;
+        if (!dirty) return lastAverage;
         dirty = false;
         return lastAverage = Arrays.stream(values).sum() / (double) (values.length);
     }

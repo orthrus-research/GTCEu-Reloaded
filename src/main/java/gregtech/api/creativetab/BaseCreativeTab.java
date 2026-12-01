@@ -1,14 +1,11 @@
 package gregtech.api.creativetab;
 
 import gregtech.api.util.GTLog;
-
+import java.util.function.Supplier;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.Supplier;
 
 public class BaseCreativeTab extends CreativeTabs {
 

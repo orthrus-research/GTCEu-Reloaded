@@ -9,7 +9,7 @@ import gregtech.api.recipes.ui.RecipeMapLayout;
 import gregtech.client.particle.IMachineParticleEffect;
 import gregtech.client.particle.VanillaParticleEffects;
 import gregtech.common.ConfigHolder;
-
+import java.util.function.DoubleSupplier;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
@@ -18,10 +18,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.DoubleSupplier;
 
 /**
  * A steam single-block machine, bronze or at high pressure steel, whose recipe map, overlay, casing, screen and
@@ -34,8 +31,10 @@ public class SimpleSteamMachine extends SteamMetaTileEntity {
 
     private final SteamMachineDefinition definition;
 
-    public SimpleSteamMachine(@NotNull ResourceLocation metaTileEntityId, @NotNull SteamMachineDefinition definition,
-                              boolean isHighPressure) {
+    public SimpleSteamMachine(
+            @NotNull ResourceLocation metaTileEntityId,
+            @NotNull SteamMachineDefinition definition,
+            boolean isHighPressure) {
         // assigned before the super constructor, which creates the inventory the definition sizes
         this.definition = definition;
         super(metaTileEntityId, definition.recipeMap, definition.overlay, isHighPressure);
@@ -55,8 +54,16 @@ public class SimpleSteamMachine extends SteamMetaTileEntity {
 
             if (ConfigHolder.machines.machineSounds && GTValues.RNG.nextDouble() < 0.1) {
                 BlockPos pos = mte.getPos();
-                mte.getWorld().playSound(pos.getX(), pos.getY(), pos.getZ(), SoundEvents.BLOCK_FURNACE_FIRE_CRACKLE,
-                        SoundCategory.BLOCKS, 1.0F, 1.0F, false);
+                mte.getWorld()
+                        .playSound(
+                                pos.getX(),
+                                pos.getY(),
+                                pos.getZ(),
+                                SoundEvents.BLOCK_FURNACE_FIRE_CRACKLE,
+                                SoundCategory.BLOCKS,
+                                1.0F,
+                                1.0F,
+                                false);
             }
         };
     }

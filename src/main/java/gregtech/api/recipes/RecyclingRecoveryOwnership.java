@@ -5,7 +5,6 @@ import gregtech.api.recipes.definition.RecyclingMaterial;
 import gregtech.api.recipes.definition.RecyclingRecipeDefinition;
 import gregtech.api.recipes.definition.RecyclingRecoveryDefinition;
 import gregtech.api.unification.stack.ItemAndMetadata;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -26,15 +25,23 @@ final class RecyclingRecoveryOwnership {
 
     List<NativeRecipeRegistration> generated(RecyclingGroup group) {
         return generated.getOrDefault(group, List.of()).stream()
-                .map(recipe -> new NativeRecipeRegistration(recipe.map(), recipe.recipe())).toList();
+                .map(recipe -> new NativeRecipeRegistration(recipe.map(), recipe.recipe()))
+                .toList();
     }
 
-    Change prepare(RecyclingOwnershipRegistry.Change composition, RecyclingGroup addressed, boolean removed,
-                   boolean clear, List<RecoveryDefinition> requested, List<NativeRecipeRegistration> adopted,
-                   List<OwnedRecipeDefinition> directRemoved, List<OwnedRecipeDefinition> directAdded) {
+    Change prepare(
+            RecyclingOwnershipRegistry.Change composition,
+            RecyclingGroup addressed,
+            boolean removed,
+            boolean clear,
+            List<RecoveryDefinition> requested,
+            List<NativeRecipeRegistration> adopted,
+            List<OwnedRecipeDefinition> directRemoved,
+            List<OwnedRecipeDefinition> directAdded) {
         var nextDefinitions = new LinkedHashMap<>(definitions);
         var nextBaselines = new LinkedHashMap<>(baselines);
-        var previousGenerated = generated.values().stream().flatMap(List::stream).toList();
+        var previousGenerated =
+                generated.values().stream().flatMap(List::stream).toList();
         Map<RecipeMap<?>, Long> observedRevisions = new IdentityHashMap<>();
         Map<RecipeMap<?>, Set<Recipe>> present = new IdentityHashMap<>();
         for (var recipe : previousGenerated) observe(recipe.map(), present, observedRevisions);
@@ -42,7 +49,9 @@ final class RecyclingRecoveryOwnership {
             observe(recipe.map(), present, observedRevisions);
         for (var recipe : previousGenerated) {
             if (!present.get(recipe.map()).contains(recipe.recipe()))
-                throw new RecipeRegistrationException("recipe.ownership.changed", recipe.origin(),
+                throw new RecipeRegistrationException(
+                        "recipe.ownership.changed",
+                        recipe.origin(),
                         "An owned recovery recipe was removed outside its registration group");
         }
         List<OwnedRecipeDefinition> toRemove = new ArrayList<>(previousGenerated);
@@ -57,7 +66,9 @@ final class RecyclingRecoveryOwnership {
                     released.add(baseline.recipe());
                     continue;
                 }
-                throw new RecipeRegistrationException("recipe.baseline.changed", baseline.origin(),
+                throw new RecipeRegistrationException(
+                        "recipe.baseline.changed",
+                        baseline.origin(),
                         "A displaced recovery baseline was registered outside its owning group");
             }
         }
@@ -65,7 +76,9 @@ final class RecyclingRecoveryOwnership {
             nextDefinitions.keySet().removeIf(key -> key.owner() == addressed.owner());
             nextBaselines.entrySet().removeIf(entry -> {
                 if (entry.getKey().owner() != addressed.owner()) return false;
-                entry.getValue().stream().filter(recipe -> !released.contains(recipe.recipe())).forEach(toAdd::add);
+                entry.getValue().stream()
+                        .filter(recipe -> !released.contains(recipe.recipe()))
+                        .forEach(toAdd::add);
                 return true;
             });
         } else if (requested != null) {
@@ -73,23 +86,28 @@ final class RecyclingRecoveryOwnership {
             else nextDefinitions.put(addressed, requested);
         } else if (removed) nextDefinitions.remove(addressed);
         if (!adopted.isEmpty()) {
-            var source = requested.isEmpty() ?
-                    new gregtech.api.definition.SourceOrigin("java", "recovery", 0, 0, addressed.name(), "recipes") :
-                    requested.getFirst().origin();
+            var source = requested.isEmpty()
+                    ? new gregtech.api.definition.SourceOrigin("java", "recovery", 0, 0, addressed.name(), "recipes")
+                    : requested.getFirst().origin();
             List<OwnedRecipeDefinition> displaced = new ArrayList<>();
             for (var receipt : adopted) {
-                if (receipt.map() != RecipeMaps.MACERATOR_RECIPES && receipt.map() != RecipeMaps.EXTRACTOR_RECIPES &&
-                        receipt.map() != RecipeMaps.ARC_FURNACE_RECIPES)
-                    throw new RecipeRegistrationException("recipe.baseline.identity", source,
+                if (receipt.map() != RecipeMaps.MACERATOR_RECIPES
+                        && receipt.map() != RecipeMaps.EXTRACTOR_RECIPES
+                        && receipt.map() != RecipeMaps.ARC_FURNACE_RECIPES)
+                    throw new RecipeRegistrationException(
+                            "recipe.baseline.identity",
+                            source,
                             "Recovery baseline must belong to a native recovery map");
                 if (displaced.stream()
-                        .anyMatch(value -> value.map() == receipt.map() && value.recipe() == receipt.recipe()) ||
-                        baselines.values().stream().flatMap(List::stream)
-                                .anyMatch(
-                                        value -> value.map() == receipt.map() && value.recipe() == receipt.recipe()) ||
-                        previousGenerated.stream()
+                                .anyMatch(value -> value.map() == receipt.map() && value.recipe() == receipt.recipe())
+                        || baselines.values().stream()
+                                .flatMap(List::stream)
+                                .anyMatch(value -> value.map() == receipt.map() && value.recipe() == receipt.recipe())
+                        || previousGenerated.stream()
                                 .anyMatch(value -> value.map() == receipt.map() && value.recipe() == receipt.recipe()))
-                    throw new RecipeRegistrationException("recipe.baseline.identity", source,
+                    throw new RecipeRegistrationException(
+                            "recipe.baseline.identity",
+                            source,
                             "Recovery baseline is duplicated or already managed by the shared graph");
                 displaced.add(new OwnedRecipeDefinition(receipt.map(), receipt.recipe(), source, false, List.of()));
             }
@@ -109,24 +127,37 @@ final class RecyclingRecoveryOwnership {
             for (var definition : entry.getValue()) {
                 var key = new ItemAndMetadata(definition.input().stack());
                 if (!inputs.add(key))
-                    throw new RecipeRegistrationException("recipe.recovery.owner", definition.origin(),
+                    throw new RecipeRegistrationException(
+                            "recipe.recovery.owner",
+                            definition.origin(),
                             "Recovery inputs must be unique within their group");
                 RecyclingRecipeDefinition compiled = switch (definition) {
                     case RecyclingRecipeDefinition fixed -> fixed;
                     case RecyclingRecoveryDefinition derived -> {
                         if (!composition.owns(entry.getKey(), key))
-                            throw new RecipeRegistrationException("recipe.recovery.owner", definition.origin(),
+                            throw new RecipeRegistrationException(
+                                    "recipe.recovery.owner",
+                                    definition.origin(),
                                     "Composition-derived recovery needs a contribution owned by its group");
                         var data = composition.resolved().get(key);
-                        var materials = data == null ? List.<RecyclingMaterial>of() : data.getMaterials().stream()
-                                .filter(value -> value.amount > 0)
-                                .map(value -> new RecyclingMaterial(value.material, value.amount)).toList();
-                        yield new RecyclingRecipeDefinition(derived.origin(), derived.input(), materials,
-                                derived.ignoreArcSmelting(), derived.prefix());
+                        var materials = data == null
+                                ? List.<RecyclingMaterial>of()
+                                : data.getMaterials().stream()
+                                        .filter(value -> value.amount > 0)
+                                        .map(value -> new RecyclingMaterial(value.material, value.amount))
+                                        .toList();
+                        yield new RecyclingRecipeDefinition(
+                                derived.origin(),
+                                derived.input(),
+                                materials,
+                                derived.ignoreArcSmelting(),
+                                derived.prefix());
                     }
                 };
                 var previous = prepared.getOrDefault(entry.getKey(), Map.of()).get(key);
-                if (previous != null && previous.declaration() == definition && previous.effective().equals(compiled)) {
+                if (previous != null
+                        && previous.declaration() == definition
+                        && previous.effective().equals(compiled)) {
                     groupRecipes.addAll(previous.recipes());
                     previous.recipes().forEach(recipe -> retainedRecipes.add(recipe.recipe()));
                     groupPrepared.put(key, previous);
@@ -138,8 +169,12 @@ final class RecyclingRecoveryOwnership {
                     throw new RecipeRegistrationException(result.diagnostics().getFirst());
                 }
                 var recipes = result.value().orElseThrow();
-                if (recipes.stream().anyMatch(recipe -> recipe.recycling() || !recipe.furnace().isEmpty()))
-                    throw new RecipeRegistrationException("recipe.recovery.effects", definition.origin(),
+                if (recipes.stream()
+                        .anyMatch(recipe ->
+                                recipe.recycling() || !recipe.furnace().isEmpty()))
+                    throw new RecipeRegistrationException(
+                            "recipe.recovery.effects",
+                            definition.origin(),
                             "Generated recovery cannot recursively add composition or furnace effects");
                 groupRecipes.addAll(recipes);
                 groupPrepared.put(key, new PreparedRecovery(definition, compiled, recipes));
@@ -151,21 +186,31 @@ final class RecyclingRecoveryOwnership {
         for (var direct : directRemoved) {
             if (previousGenerated.stream()
                     .anyMatch(recipe -> recipe.map() == direct.map() && recipe.recipe() == direct.recipe()))
-                throw new RecipeRegistrationException("recipe.recovery.owner", direct.origin(),
+                throw new RecipeRegistrationException(
+                        "recipe.recovery.owner",
+                        direct.origin(),
                         "Generated recovery must be changed through its composition owner");
         }
         toRemove.addAll(directRemoved);
         toRemove.removeIf(recipe -> retainedRecipes.contains(recipe.recipe()));
-        nextGenerated.values().forEach(values -> values.stream()
-                .filter(recipe -> !retainedRecipes.contains(recipe.recipe())).forEach(toAdd::add));
+        nextGenerated
+                .values()
+                .forEach(values -> values.stream()
+                        .filter(recipe -> !retainedRecipes.contains(recipe.recipe()))
+                        .forEach(toAdd::add));
         toAdd.addAll(directAdded);
-        return new Change(RecipeRegistrationBatch.prepare(toRemove, toAdd), nextDefinitions, nextBaselines,
-                Collections.unmodifiableMap(nextGenerated), Map.copyOf(nextCounts), Map.copyOf(nextPrepared),
+        return new Change(
+                RecipeRegistrationBatch.prepare(toRemove, toAdd),
+                nextDefinitions,
+                nextBaselines,
+                Collections.unmodifiableMap(nextGenerated),
+                Map.copyOf(nextCounts),
+                Map.copyOf(nextPrepared),
                 Map.copyOf(observedRevisions));
     }
 
-    private static void observe(RecipeMap<?> map, Map<RecipeMap<?>, Set<Recipe>> present,
-                                Map<RecipeMap<?>, Long> revisions) {
+    private static void observe(
+            RecipeMap<?> map, Map<RecipeMap<?>, Set<Recipe>> present, Map<RecipeMap<?>, Long> revisions) {
         if (present.containsKey(map)) return;
         revisions.put(map, map.getRecipeRevision());
         Set<Recipe> identities = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -173,8 +218,8 @@ final class RecyclingRecoveryOwnership {
         present.put(map, identities);
     }
 
-    private record PreparedRecovery(RecoveryDefinition declaration, RecyclingRecipeDefinition effective,
-                                    List<OwnedRecipeDefinition> recipes) {}
+    private record PreparedRecovery(
+            RecoveryDefinition declaration, RecyclingRecipeDefinition effective, List<OwnedRecipeDefinition> recipes) {}
 
     final class Change {
 
@@ -187,13 +232,14 @@ final class RecyclingRecoveryOwnership {
         private final Map<RecyclingGroup, Map<ItemAndMetadata, PreparedRecovery>> nextPrepared;
         private final Map<RecipeMap<?>, Long> observedRevisions;
 
-        private Change(List<PreparedRecipeMapChange> recipes,
-                       Map<RecyclingGroup, List<RecoveryDefinition>> nextDefinitions,
-                       Map<RecyclingGroup, List<OwnedRecipeDefinition>> nextBaselines,
-                       Map<RecyclingGroup, List<OwnedRecipeDefinition>> nextGenerated,
-                       Map<RecyclingGroup, Integer> nextCounts,
-                       Map<RecyclingGroup, Map<ItemAndMetadata, PreparedRecovery>> nextPrepared,
-                       Map<RecipeMap<?>, Long> observedRevisions) {
+        private Change(
+                List<PreparedRecipeMapChange> recipes,
+                Map<RecyclingGroup, List<RecoveryDefinition>> nextDefinitions,
+                Map<RecyclingGroup, List<OwnedRecipeDefinition>> nextBaselines,
+                Map<RecyclingGroup, List<OwnedRecipeDefinition>> nextGenerated,
+                Map<RecyclingGroup, Integer> nextCounts,
+                Map<RecyclingGroup, Map<ItemAndMetadata, PreparedRecovery>> nextPrepared,
+                Map<RecipeMap<?>, Long> observedRevisions) {
             this.recipes = recipes;
             this.nextDefinitions = nextDefinitions;
             this.nextBaselines = nextBaselines;
@@ -208,13 +254,16 @@ final class RecyclingRecoveryOwnership {
         }
 
         int previousRecipes(RecyclingOwner owner) {
-            return previousCounts.entrySet().stream().filter(entry -> entry.getKey().owner() == owner)
-                    .mapToInt(Map.Entry::getValue).sum();
+            return previousCounts.entrySet().stream()
+                    .filter(entry -> entry.getKey().owner() == owner)
+                    .mapToInt(Map.Entry::getValue)
+                    .sum();
         }
 
         boolean isCurrent() {
-            return RecipeRegistrationBatch.isCurrent(recipes) && observedRevisions.entrySet().stream()
-                    .allMatch(entry -> entry.getKey().getRecipeRevision() == entry.getValue());
+            return RecipeRegistrationBatch.isCurrent(recipes)
+                    && observedRevisions.entrySet().stream()
+                            .allMatch(entry -> entry.getKey().getRecipeRevision() == entry.getValue());
         }
 
         void publish() {

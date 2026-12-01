@@ -1,10 +1,5 @@
 package gregtech.client.utils.image;
 
-import net.minecraft.client.Minecraft;
-
-import org.apache.commons.codec.digest.DigestUtils;
-import org.apache.commons.io.IOUtils;
-
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,6 +7,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
+import net.minecraft.client.Minecraft;
+import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.io.IOUtils;
 
 public class TextureCache {
 
@@ -105,7 +103,8 @@ public class TextureCache {
 
     private static File getFile(String url) {
         // a hash: Base64 of the URL can contain '/' and passes file name length limits for long URLs
-        return new File(DownloadThread.TEXTURE_CACHE.cacheDirectory,
+        return new File(
+                DownloadThread.TEXTURE_CACHE.cacheDirectory,
                 DigestUtils.sha256Hex(url.getBytes(StandardCharsets.UTF_8)));
     }
 

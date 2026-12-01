@@ -1,5 +1,6 @@
 package gregtech.common.items;
 
+import com.google.common.base.CaseFormat;
 import gregtech.api.GregTechAPI;
 import gregtech.api.items.armor.ArmorMetaItem;
 import gregtech.api.items.materialitem.MetaPrefixItem;
@@ -13,7 +14,7 @@ import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
 import gregtech.client.renderer.handler.FacadeRenderer;
 import gregtech.common.items.armor.MetaArmor;
-
+import java.util.*;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.EnumDyeColor;
@@ -22,10 +23,6 @@ import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.google.common.base.CaseFormat;
-
-import java.util.*;
 
 public final class MetaItems {
 
@@ -516,10 +513,10 @@ public final class MetaItems {
     public static MetaItem<?>.MetaValueItem CAMERA;
     public static MetaItem<?>.MetaValueItem TERMINAL;
 
-    public static final MetaItem<?>.MetaValueItem[] DYE_ONLY_ITEMS = new MetaItem.MetaValueItem[EnumDyeColor
-            .values().length];
-    public static final MetaItem<?>.MetaValueItem[] SPRAY_CAN_DYES = new MetaItem.MetaValueItem[EnumDyeColor
-            .values().length];
+    public static final MetaItem<?>.MetaValueItem[] DYE_ONLY_ITEMS =
+            new MetaItem.MetaValueItem[EnumDyeColor.values().length];
+    public static final MetaItem<?>.MetaValueItem[] SPRAY_CAN_DYES =
+            new MetaItem.MetaValueItem[EnumDyeColor.values().length];
 
     public static MetaItem<?>.MetaValueItem TURBINE_ROTOR;
 
@@ -645,8 +642,8 @@ public final class MetaItems {
             // Register "craftingLensWhite" for example
             OreDictUnifier.registerOre(entry.getValue().getStackForm(), OrePrefix.craftingLens, entry.getKey());
             // Register "craftingLensGlass", intended only for recipes to dye lenses and not in the Engraver
-            OreDictUnifier.registerOre(entry.getValue().getStackForm(),
-                    String.format("%s%s", OrePrefix.craftingLens.name(), "Glass"));
+            OreDictUnifier.registerOre(
+                    entry.getValue().getStackForm(), String.format("%s%s", OrePrefix.craftingLens.name(), "Glass"));
         }
     }
 
@@ -673,9 +670,9 @@ public final class MetaItems {
     }
 
     @SideOnly(Side.CLIENT)
-    @SuppressWarnings({ "unchecked", "rawtypes" })
-    private static void registerSpecialItemModel(ModelBakeEvent event, MetaValueItem metaValueItem,
-                                                 IBakedModel bakedModel) {
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void registerSpecialItemModel(
+            ModelBakeEvent event, MetaValueItem metaValueItem, IBakedModel bakedModel) {
         // noinspection RedundantCast
         ResourceLocation modelPath = ((MetaItem) metaValueItem.getMetaItem()).createItemModelPath(metaValueItem, "");
         ModelResourceLocation modelResourceLocation = new ModelResourceLocation(modelPath, "inventory");

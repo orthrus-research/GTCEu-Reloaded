@@ -2,10 +2,8 @@ package gregtech.integration.jei.utils;
 
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.util.GTUtility;
-
-import net.minecraft.item.ItemStack;
-
 import mezz.jei.api.ISubtypeRegistry.ISubtypeInterpreter;
+import net.minecraft.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 public class MachineSubtypeHandler implements ISubtypeInterpreter {

@@ -1,14 +1,12 @@
 package gregtech.datafix.migration.impl;
 
-import gregtech.datafix.migration.api.MTEMigrator;
+import static gregtech.datafix.util.DataFixConstants.*;
 
+import gregtech.datafix.migration.api.MTEMigrator;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.datafix.IFixableData;
-
 import org.jetbrains.annotations.NotNull;
-
-import static gregtech.datafix.util.DataFixConstants.*;
 
 public class MigrateMTEItems implements IFixableData {
 

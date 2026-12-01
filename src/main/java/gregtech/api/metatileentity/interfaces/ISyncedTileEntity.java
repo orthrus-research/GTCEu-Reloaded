@@ -4,17 +4,14 @@ import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverableView;
 import gregtech.api.util.GTLog;
-
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.math.BlockPos;
-
 import io.netty.buffer.ByteBuf;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.function.Consumer;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Functions which sync data between the Server and Client sides in a TileEntity.
@@ -126,12 +123,16 @@ public interface ISyncedTileEntity {
     static void checkData(@NotNull ByteBuf buf) {
         if (buf.readableBytes() != 0) {
             if (datacodes.isEmpty()) {
-                GTLog.logger.error("Class {} failed to finish reading initialSyncData with {} bytes remaining",
-                        stringify(tracked.get()), buf.readableBytes());
+                GTLog.logger.error(
+                        "Class {} failed to finish reading initialSyncData with {} bytes remaining",
+                        stringify(tracked.get()),
+                        buf.readableBytes());
             } else {
                 GTLog.logger.error(
                         "Class {} failed to finish reading receiveCustomData at code path [{}] with {} bytes remaining",
-                        stringify(tracked.get()), getCodePath(), buf.readableBytes());
+                        stringify(tracked.get()),
+                        getCodePath(),
+                        buf.readableBytes());
             }
         }
 
@@ -139,8 +140,7 @@ public interface ISyncedTileEntity {
     }
 
     static String stringify(Object obj) {
-        if (obj instanceof IGregTechTileEntity gtte && gtte.getMetaTileEntity() != null)
-            obj = gtte.getMetaTileEntity();
+        if (obj instanceof IGregTechTileEntity gtte && gtte.getMetaTileEntity() != null) obj = gtte.getMetaTileEntity();
 
         StringBuilder builder = new StringBuilder(obj.getClass().getSimpleName());
 
@@ -154,10 +154,14 @@ public interface ISyncedTileEntity {
             builder.append("[side=").append(cover.getAttachedSide()).append("]");
         }
 
-        if (pos != null) builder.append(" @ {")
-                .append(pos.getX()).append("X, ")
-                .append(pos.getY()).append("Y, ")
-                .append(pos.getZ()).append("Z}");
+        if (pos != null)
+            builder.append(" @ {")
+                    .append(pos.getX())
+                    .append("X, ")
+                    .append(pos.getY())
+                    .append("Y, ")
+                    .append(pos.getZ())
+                    .append("Z}");
 
         return builder.toString();
     }

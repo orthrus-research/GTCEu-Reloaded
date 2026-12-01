@@ -1,5 +1,11 @@
 package gregtech.common.metatileentities.multi;
 
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.utils.Alignment;
 import gregtech.api.capability.impl.FilteredFluidHandler;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.capability.impl.PropertyFluidFilter;
@@ -19,7 +25,7 @@ import gregtech.common.blocks.BlockSteamCasing;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.metatileentities.MetaTileEntities;
 import gregtech.common.mui.widget.GTFluidSlot;
-
+import java.util.List;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
@@ -33,17 +39,8 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.utils.Alignment;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class MetaTileEntityMultiblockTank extends MultiblockWithDisplayBase {
 
@@ -86,21 +83,22 @@ public class MetaTileEntityMultiblockTank extends MultiblockWithDisplayBase {
                 .aisle("XXX", "X X", "XXX")
                 .aisle("XXX", "XSX", "XXX")
                 .where('S', selfPredicate())
-                .where('X', states(getCasingState()).setMinGlobalLimited(23)
-                        .or(metaTileEntities(getValve()).setMaxGlobalLimited(2)))
+                .where(
+                        'X',
+                        states(getCasingState())
+                                .setMinGlobalLimited(23)
+                                .or(metaTileEntities(getValve()).setMaxGlobalLimited(2)))
                 .where(' ', air())
                 .build();
     }
 
     private IBlockState getCasingState() {
-        if (isMetal)
-            return MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.STEEL_SOLID);
+        if (isMetal) return MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.STEEL_SOLID);
         return MetaBlocks.STEAM_CASING.getState(BlockSteamCasing.SteamCasingType.WOOD_WALL);
     }
 
     private MetaTileEntity getValve() {
-        if (isMetal)
-            return MetaTileEntities.STEEL_TANK_VALVE;
+        if (isMetal) return MetaTileEntities.STEEL_TANK_VALVE;
         return MetaTileEntities.WOODEN_TANK_VALVE;
     }
 
@@ -108,8 +106,7 @@ public class MetaTileEntityMultiblockTank extends MultiblockWithDisplayBase {
     @Override
     @NotNull
     public ICubeRenderer getBaseTexture(IMultiblockPart sourcePart) {
-        if (isMetal)
-            return Textures.SOLID_STEEL_CASING;
+        if (isMetal) return Textures.SOLID_STEEL_CASING;
         return Textures.WOOD_WALL;
     }
 
@@ -125,10 +122,9 @@ public class MetaTileEntityMultiblockTank extends MultiblockWithDisplayBase {
     }
 
     @Override
-    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                CuboidRayTraceResult hitResult) {
-        if (!isStructureFormed())
-            return false;
+    public boolean onRightClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+        if (!isStructureFormed()) return false;
         return super.onRightClick(playerIn, hand, facing, hitResult);
     }
 
@@ -144,14 +140,13 @@ public class MetaTileEntityMultiblockTank extends MultiblockWithDisplayBase {
                 .disableDisplay()
                 .disableButtons()
                 .addScreenChildren((parent, syncManager) -> {
-                    parent.child(IKey.lang(getMetaFullName())
-                            .asWidget()
-                            .pos(5, 5));
+                    parent.child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5));
                     parent.child(new GTFluidSlot()
                             .pos(52, 18)
                             .size(72, 61)
                             // todo this looks ugly
-                            .overlay(GTGuiTextures.PRIMITIVE_LARGE_FLUID_TANK_OVERLAY.asIcon()
+                            .overlay(GTGuiTextures.PRIMITIVE_LARGE_FLUID_TANK_OVERLAY
+                                    .asIcon()
                                     .alignment(Alignment.CenterLeft)
                                     .size(30, 58))
                             .syncHandler(GTFluidSlot.sync(importFluids.getTankAt(0))
@@ -174,8 +169,8 @@ public class MetaTileEntityMultiblockTank extends MultiblockWithDisplayBase {
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.multiblock.tank.tooltip"));
         tooltip.add(I18n.format("gregtech.universal.tooltip.fluid_storage_capacity", capacity));

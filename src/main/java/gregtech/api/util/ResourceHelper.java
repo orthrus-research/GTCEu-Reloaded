@@ -1,21 +1,18 @@
 package gregtech.api.util;
 
 import gregtech.api.GTValues;
-
+import java.io.IOException;
+import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.apache.commons.io.IOUtils;
 import org.jetbrains.annotations.NotNull;
-
-import java.io.IOException;
-import java.net.URL;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Original copied from com.brandon3055.draconicevolution.helpers;
@@ -29,7 +26,9 @@ public final class ResourceHelper {
     private static final Map<String, ResourceLocation> cachedResources = new HashMap<>();
     private static final String DIR_FORMAT = "textures/%s.png";
 
-    private ResourceHelper() {/**/}
+    private ResourceHelper() {
+        /**/
+    }
 
     public static void bindTexture(ResourceLocation texture) {
         Minecraft.getMinecraft().renderEngine.bindTexture(texture);
@@ -70,8 +69,8 @@ public final class ResourceHelper {
      * @return if the resource exists
      */
     @SideOnly(Side.CLIENT)
-    public static boolean doResourcepacksHaveTexture(@NotNull String modid, @NotNull String textureResource,
-                                                     boolean format) {
+    public static boolean doResourcepacksHaveTexture(
+            @NotNull String modid, @NotNull String textureResource, boolean format) {
         if (format) textureResource = String.format(DIR_FORMAT, textureResource);
         return doResourcepacksHaveResource(modid, textureResource);
     }

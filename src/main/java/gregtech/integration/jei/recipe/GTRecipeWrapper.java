@@ -30,7 +30,14 @@ import gregtech.client.utils.TooltipHelper;
 import gregtech.integration.RecipeCompatUtil;
 import gregtech.integration.jei.utils.AdvancedRecipeWrapper;
 import gregtech.integration.jei.utils.JeiButton;
-
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
+import mezz.jei.api.ingredients.IIngredients;
+import mezz.jei.api.ingredients.VanillaTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
@@ -38,18 +45,8 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.fluids.FluidStack;
-
-import mezz.jei.api.ingredients.IIngredients;
-import mezz.jei.api.ingredients.VanillaTypes;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.function.BooleanSupplier;
-import java.util.stream.Collectors;
 
 public class GTRecipeWrapper extends AdvancedRecipeWrapper {
 
@@ -69,7 +66,8 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
     public GTRecipeWrapper(RecipeMap<?> recipeMap, Recipe recipe) {
         this.recipeMap = recipeMap;
         this.recipe = recipe;
-        this.overclockPreview = new RecipeOverclockPreview(recipe, recipeMap.getRecipeMapUI().isGenerator());
+        this.overclockPreview =
+                new RecipeOverclockPreview(recipe, recipeMap.getRecipeMapUI().isGenerator());
 
         this.sortedInputs = new ArrayList<>(recipe.getInputs());
         this.sortedInputs.sort(GTRecipeInput.RECIPE_INPUT_COMPARATOR);
@@ -86,11 +84,11 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
         if (overclockButton != null) this.buttons.remove(overclockButton);
 
         this.overclockButton = new JeiButton(0, recipeHeight - 12, recipeWidth, 12)
-                .setTextures(JeiButton.texture(GTGuiTextures.BUTTON),
-                        JeiButton.label(this::getOverclockLabel, 0x111111))
+                .setTextures(
+                        JeiButton.texture(GTGuiTextures.BUTTON), JeiButton.label(this::getOverclockLabel, 0x111111))
                 .setTooltipBuilder(this::addOverclockTooltip)
-                .setClickAction((minecraft, mouseX, mouseY, mouseButton) -> overclockPreview.click(mouseButton,
-                        GuiScreen.isShiftKeyDown()));
+                .setClickAction((minecraft, mouseX, mouseY, mouseButton) ->
+                        overclockPreview.click(mouseButton, GuiScreen.isShiftKeyDown()));
         this.buttons.add(overclockButton);
     }
 
@@ -98,8 +96,8 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
         if (overclockPreview.unavailableReason() != null) {
             return LocalizationUtils.format("gregtech.jei.overclock.unavailable");
         }
-        return LocalizationUtils.format(overclockPreview.isPerfect() ?
-                "gregtech.jei.overclock.perfect" : "gregtech.jei.overclock.normal",
+        return LocalizationUtils.format(
+                overclockPreview.isPerfect() ? "gregtech.jei.overclock.perfect" : "gregtech.jei.overclock.normal",
                 GTValues.VN[overclockPreview.tier()]);
     }
 
@@ -142,10 +140,10 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
         }
 
         // Outputs
-        if (!recipe.getOutputs().isEmpty() || !recipe.getChancedOutputs().getChancedEntries().isEmpty()) {
-            List<ItemStack> recipeOutputs = recipe.getOutputs()
-                    .stream().map(ItemStack::copy)
-                    .collect(Collectors.toList());
+        if (!recipe.getOutputs().isEmpty()
+                || !recipe.getChancedOutputs().getChancedEntries().isEmpty()) {
+            List<ItemStack> recipeOutputs =
+                    recipe.getOutputs().stream().map(ItemStack::copy).collect(Collectors.toList());
 
             List<ItemStack> scannerPossibilities = null;
             if (this.recipeMap instanceof IScannerRecipeMap) {
@@ -157,8 +155,8 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
                     if (researchId != null) break;
                 }
                 if (researchId != null) {
-                    Collection<Recipe> possibleRecipes = ((IResearchRecipeMap) RecipeMaps.ASSEMBLY_LINE_RECIPES)
-                            .getDataStickEntry(researchId);
+                    Collection<Recipe> possibleRecipes =
+                            ((IResearchRecipeMap) RecipeMaps.ASSEMBLY_LINE_RECIPES).getDataStickEntry(researchId);
                     if (possibleRecipes != null) {
                         for (Recipe r : possibleRecipes) {
                             ItemStack researchItem = r.getOutputs().get(0);
@@ -178,7 +176,8 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
                 }
             }
 
-            List<ChancedItemOutput> chancedOutputs = new ArrayList<>(recipe.getChancedOutputs().getChancedEntries());
+            List<ChancedItemOutput> chancedOutputs =
+                    new ArrayList<>(recipe.getChancedOutputs().getChancedEntries());
             for (ChancedItemOutput chancedEntry : chancedOutputs) {
                 recipeOutputs.add(chancedEntry.getIngredient());
             }
@@ -191,13 +190,13 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
         }
 
         // Fluid Outputs
-        if (!recipe.getFluidOutputs().isEmpty() || !recipe.getChancedFluidOutputs().getChancedEntries().isEmpty()) {
-            List<FluidStack> recipeOutputs = recipe.getFluidOutputs().stream()
-                    .map(FluidStack::copy)
-                    .collect(Collectors.toList());
+        if (!recipe.getFluidOutputs().isEmpty()
+                || !recipe.getChancedFluidOutputs().getChancedEntries().isEmpty()) {
+            List<FluidStack> recipeOutputs =
+                    recipe.getFluidOutputs().stream().map(FluidStack::copy).collect(Collectors.toList());
 
-            List<ChancedFluidOutput> chancedOutputs = new ArrayList<>(
-                    recipe.getChancedFluidOutputs().getChancedEntries());
+            List<ChancedFluidOutput> chancedOutputs =
+                    new ArrayList<>(recipe.getChancedFluidOutputs().getChancedEntries());
             for (ChancedFluidOutput chancedEntry : chancedOutputs) {
                 recipeOutputs.add(chancedEntry.getIngredient());
             }
@@ -214,13 +213,15 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
             if (!recipe.getChancedOutputs().getChancedEntries().isEmpty()) {
                 int outputIndex = slotIndex - RecipeMapCategory.importSlotCount(recipeMap);
                 if (outputIndex >= recipe.getOutputs().size()) {
-                    entry = recipe.getChancedOutputs().getChancedEntries()
+                    entry = recipe.getChancedOutputs()
+                            .getChancedEntries()
                             .get(outputIndex - recipe.getOutputs().size());
                 }
             }
         }
 
-        addIngredientTooltips(tooltip, notConsumed, input, entry, recipe.getChancedOutputs().getChancedOutputLogic());
+        addIngredientTooltips(
+                tooltip, notConsumed, input, entry, recipe.getChancedOutputs().getChancedOutputLogic());
         addIngredientTooltips(tooltip, notConsumed, input, ingredient, null);
     }
 
@@ -234,36 +235,50 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
         if (!recipe.getChancedFluidOutputs().getChancedEntries().isEmpty()) {
             int outputIndex = slotIndex - recipeMap.getMaxFluidInputs();
             if (outputIndex >= recipe.getFluidOutputs().size()) {
-                entry = recipe.getChancedFluidOutputs().getChancedEntries()
+                entry = recipe.getChancedFluidOutputs()
+                        .getChancedEntries()
                         .get(outputIndex - recipe.getFluidOutputs().size());
             }
         }
 
-        addIngredientTooltips(tooltip, notConsumed, input, entry,
+        addIngredientTooltips(
+                tooltip,
+                notConsumed,
+                input,
+                entry,
                 recipe.getChancedFluidOutputs().getChancedOutputLogic());
         addIngredientTooltips(tooltip, notConsumed, input, ingredient, null);
     }
 
-    public void addIngredientTooltips(@NotNull Collection<String> tooltip, boolean notConsumed, boolean input,
-                                      @Nullable Object ingredient, @Nullable Object ingredient2) {
+    public void addIngredientTooltips(
+            @NotNull Collection<String> tooltip,
+            boolean notConsumed,
+            boolean input,
+            @Nullable Object ingredient,
+            @Nullable Object ingredient2) {
         if (ingredient2 instanceof ChancedOutputLogic logic) {
             if (ingredient instanceof BoostableChanceEntry<?> entry) {
                 double chance = entry.getChance() / 100.0;
                 double boost = entry.getChanceBoost() / 100.0;
                 if (logic != ChancedOutputLogic.NONE && logic != ChancedOutputLogic.OR) {
-                    tooltip.add(TooltipHelper.BLINKING_CYAN + I18n.format("gregtech.recipe.chance_logic",
-                            chance, boost, I18n.format(logic.getTranslationKey())));
+                    tooltip.add(TooltipHelper.BLINKING_CYAN
+                            + I18n.format(
+                                    "gregtech.recipe.chance_logic",
+                                    chance,
+                                    boost,
+                                    I18n.format(logic.getTranslationKey())));
                 } else {
-                    tooltip.add(TooltipHelper.BLINKING_CYAN + I18n.format("gregtech.recipe.chance",
-                            chance, boost));
+                    tooltip.add(TooltipHelper.BLINKING_CYAN + I18n.format("gregtech.recipe.chance", chance, boost));
                 }
             }
         } else if (notConsumed) {
             tooltip.add(TooltipHelper.BLINKING_CYAN + I18n.format("gregtech.recipe.not_consumed"));
         }
 
-        if (!input && this.recipeMap instanceof IScannerRecipeMap && ingredient instanceof ItemStack stack &&
-                !stack.isEmpty()) {
+        if (!input
+                && this.recipeMap instanceof IScannerRecipeMap
+                && ingredient instanceof ItemStack stack
+                && !stack.isEmpty()) {
             // check for "normal" data items
             if (stack.getItem() instanceof IDataItem) return;
             // check for metaitem data items
@@ -306,11 +321,11 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
         if (drawTotalEU) {
             long eu = overclockPreview.eut() * overclockPreview.duration();
             // sadly we still need a custom override here, since computation uses duration and EU/t very differently
-            if (storage.contains(TotalComputationProperty.getInstance()) &&
-                    storage.contains(ComputationProperty.getInstance())) {
+            if (storage.contains(TotalComputationProperty.getInstance())
+                    && storage.contains(ComputationProperty.getInstance())) {
                 int minimumCWUt = storage.get(ComputationProperty.getInstance(), 1);
-                minecraft.fontRenderer.drawString(I18n.format("gregtech.recipe.max_eu", eu / minimumCWUt), 0, yPosition,
-                        0x111111);
+                minecraft.fontRenderer.drawString(
+                        I18n.format("gregtech.recipe.max_eu", eu / minimumCWUt), 0, yPosition, 0x111111);
             } else {
                 minecraft.fontRenderer.drawString(I18n.format("gregtech.recipe.total", eu), 0, yPosition, 0x111111);
             }
@@ -318,16 +333,23 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
         if (drawEUt) {
             minecraft.fontRenderer.drawString(
                     I18n.format(
-                            recipeMap.getRecipeMapUI().isGenerator() ? "gregtech.recipe.eu_inverted" :
-                                    "gregtech.recipe.eu",
-                            overclockPreview.eut(), GTValues.VN[GTUtility.getTierByVoltage(overclockPreview.eut())]),
-                    0, yPosition += LINE_HEIGHT, 0x111111);
+                            recipeMap.getRecipeMapUI().isGenerator()
+                                    ? "gregtech.recipe.eu_inverted"
+                                    : "gregtech.recipe.eu",
+                            overclockPreview.eut(),
+                            GTValues.VN[GTUtility.getTierByVoltage(overclockPreview.eut())]),
+                    0,
+                    yPosition += LINE_HEIGHT,
+                    0x111111);
         }
         if (drawDuration) {
             minecraft.fontRenderer.drawString(
-                    I18n.format("gregtech.recipe.duration",
+                    I18n.format(
+                            "gregtech.recipe.duration",
                             TextFormattingUtil.formatNumbers(overclockPreview.duration() / 20.0)),
-                    0, yPosition += LINE_HEIGHT, 0x111111);
+                    0,
+                    yPosition += LINE_HEIGHT,
+                    0x111111);
         }
 
         // Property custom entries
@@ -335,8 +357,8 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
             if (!propertyEntry.getKey().isHidden()) {
                 RecipeProperty<?> property = propertyEntry.getKey();
                 var value = propertyEntry.getValue();
-                property.drawInfo(minecraft, 0, yPosition += property.getInfoHeight(value), 0x111111, value, mouseX,
-                        mouseY);
+                property.drawInfo(
+                        minecraft, 0, yPosition += property.getInfoHeight(value), 0x111111, value, mouseX, mouseY);
                 if (property instanceof ConditionProperty) this.conditionInfoY = yPosition;
             }
         }
@@ -348,8 +370,11 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
     @Override
     public List<String> getTooltipStrings(int mouseX, int mouseY) {
         List<String> tooltips = new ArrayList<>();
-        if (conditionInfoY >= 0 && mouseX >= 0 && mouseX < conditionInfoWidth &&
-                mouseY >= conditionInfoY && mouseY < conditionInfoY + LINE_HEIGHT) {
+        if (conditionInfoY >= 0
+                && mouseX >= 0
+                && mouseX < conditionInfoWidth
+                && mouseY >= conditionInfoY
+                && mouseY < conditionInfoY + LINE_HEIGHT) {
             var conditions = recipe.getProperty(ConditionProperty.getInstance(), null);
             if (conditions != null) {
                 for (String line : ConditionProperty.describe(conditions, I18n::format)) {
@@ -372,19 +397,18 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
         // do not add the info or X button if no tweaker mod is present
         if (!RecipeCompatUtil.isTweakerLoaded()) return;
 
-        BooleanSupplier creativePlayerPredicate = () -> Minecraft.getMinecraft().player != null &&
-                Minecraft.getMinecraft().player.isCreative();
-        BooleanSupplier creativeTweaker = () -> creativePlayerPredicate.getAsBoolean() &&
-                (recipe.isAuthoredRecipe() || recipe.isGroovyRecipe());
-        BooleanSupplier creativeDefault = () -> creativePlayerPredicate.getAsBoolean() && !recipe.isAuthoredRecipe() &&
-                !recipe.isGroovyRecipe();
+        BooleanSupplier creativePlayerPredicate = () -> Minecraft.getMinecraft().player != null
+                && Minecraft.getMinecraft().player.isCreative();
+        BooleanSupplier creativeTweaker =
+                () -> creativePlayerPredicate.getAsBoolean() && (recipe.isAuthoredRecipe() || recipe.isGroovyRecipe());
+        BooleanSupplier creativeDefault =
+                () -> creativePlayerPredicate.getAsBoolean() && !recipe.isAuthoredRecipe() && !recipe.isGroovyRecipe();
 
         // X Button
         buttons.add(new JeiButton(166, 2, 10, 10)
                 .setTextures(GTGuiTextures.BUTTON_CLEAR_GRID)
-                .setTooltipBuilder(lines -> lines.add(
-                        LocalizationUtils.format("gregtech.jei.remove_recipe.tooltip",
-                                RecipeCompatUtil.getTweakerName())))
+                .setTooltipBuilder(lines -> lines.add(LocalizationUtils.format(
+                        "gregtech.jei.remove_recipe.tooltip", RecipeCompatUtil.getTweakerName())))
                 .setClickAction((minecraft, mouseX, mouseY, mouseButton) -> {
                     String recipeLine = RecipeCompatUtil.getRecipeRemoveLine(recipeMap, recipe);
                     String output = RecipeCompatUtil.getFirstOutputString(recipe);
@@ -393,8 +417,10 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
                     }
                     String copyString = output + recipeLine + "\n";
                     ClipboardUtil.copyToClipboard(copyString);
-                    Minecraft.getMinecraft().player.sendMessage(
-                            new TextComponentString("Copied [\u00A76" + recipeLine + "\u00A7r] to the clipboard"));
+                    Minecraft.getMinecraft()
+                            .player
+                            .sendMessage(new TextComponentString(
+                                    "Copied [\u00A76" + recipeLine + "\u00A7r] to the clipboard"));
                     return true;
                 })
                 .setActiveSupplier(creativeDefault));
@@ -402,9 +428,10 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
         // Authoring provenance
         buttons.add(new JeiButton(166, 2, 10, 10)
                 .setTextures(GTGuiTextures.INFO_ICON)
-                .setTooltipBuilder(lines -> lines.add(recipe.isGroovyRecipe() ?
-                        LocalizationUtils.format("gregtech.jei.gs_recipe.tooltip") :
-                        LocalizationUtils.format("gregtech.jei.authored_recipe.tooltip")))
+                .setTooltipBuilder(lines -> lines.add(
+                        recipe.isGroovyRecipe()
+                                ? LocalizationUtils.format("gregtech.jei.gs_recipe.tooltip")
+                                : LocalizationUtils.format("gregtech.jei.authored_recipe.tooltip")))
                 .setClickAction((mc, x, y, button) -> false)
                 .setActiveSupplier(creativeTweaker));
     }
@@ -432,6 +459,7 @@ public class GTRecipeWrapper extends AdvancedRecipeWrapper {
     }
 
     public boolean isNotConsumedFluid(int slot) {
-        return slot < this.sortedFluidInputs.size() && this.sortedFluidInputs.get(slot).isNonConsumable();
+        return slot < this.sortedFluidInputs.size()
+                && this.sortedFluidInputs.get(slot).isNonConsumable();
     }
 }

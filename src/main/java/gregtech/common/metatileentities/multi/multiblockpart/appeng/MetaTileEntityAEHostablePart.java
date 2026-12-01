@@ -1,17 +1,6 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.api.capability.IControllable;
-import gregtech.common.ConfigHolder;
-import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockNotifiablePart;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.text.TextComponentTranslation;
+import static gregtech.api.capability.GregtechDataCodes.UPDATE_ONLINE_STATUS;
 
 import appeng.api.AEApi;
 import appeng.api.networking.GridFlags;
@@ -28,17 +17,25 @@ import appeng.me.helpers.BaseActionSource;
 import appeng.me.helpers.IGridProxyable;
 import appeng.me.helpers.MachineSource;
 import codechicken.lib.raytracer.CuboidRayTraceResult;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.capability.IControllable;
+import gregtech.common.ConfigHolder;
+import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockNotifiablePart;
 import java.io.IOException;
 import java.util.EnumSet;
 import java.util.List;
-
-import static gregtech.api.capability.GregtechDataCodes.UPDATE_ONLINE_STATUS;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextComponentTranslation;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public abstract class MetaTileEntityAEHostablePart<T extends IAEStack<T>> extends MetaTileEntityMultiblockNotifiablePart
-                                                  implements IControllable {
+        implements IControllable {
 
     private final Class<? extends IStorageChannel<T>> storageChannel;
     private AENetworkProxy aeProxy;
@@ -47,8 +44,11 @@ public abstract class MetaTileEntityAEHostablePart<T extends IAEStack<T>> extend
     private boolean allowExtraConnections;
     protected boolean meStatusChanged = false;
 
-    public MetaTileEntityAEHostablePart(ResourceLocation metaTileEntityId, int tier, boolean isExportHatch,
-                                        Class<? extends IStorageChannel<T>> storageChannel) {
+    public MetaTileEntityAEHostablePart(
+            ResourceLocation metaTileEntityId,
+            int tier,
+            boolean isExportHatch,
+            Class<? extends IStorageChannel<T>> storageChannel) {
         super(metaTileEntityId, tier, isExportHatch);
         this.meUpdateTick = 0;
         this.storageChannel = storageChannel;
@@ -150,7 +150,7 @@ public abstract class MetaTileEntityAEHostablePart<T extends IAEStack<T>> extend
 
     /**
      * Get the me network connection status, updating it if on serverside.
-     * 
+     *
      * @return the updated status.
      */
     public boolean updateMEStatus() {
@@ -227,14 +227,17 @@ public abstract class MetaTileEntityAEHostablePart<T extends IAEStack<T>> extend
     }
 
     @Override
-    public boolean onWireCutterClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                     CuboidRayTraceResult hitResult) {
+    public boolean onWireCutterClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         this.allowExtraConnections = !this.allowExtraConnections;
         updateConnectableSides();
 
         if (!getWorld().isRemote) {
-            playerIn.sendStatusMessage(new TextComponentTranslation(this.allowExtraConnections ?
-                    "gregtech.machine.me.extra_connections.enabled" : "gregtech.machine.me.extra_connections.disabled"),
+            playerIn.sendStatusMessage(
+                    new TextComponentTranslation(
+                            this.allowExtraConnections
+                                    ? "gregtech.machine.me.extra_connections.enabled"
+                                    : "gregtech.machine.me.extra_connections.disabled"),
                     true);
         }
 

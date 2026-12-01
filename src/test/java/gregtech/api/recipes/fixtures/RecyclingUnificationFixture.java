@@ -4,13 +4,7 @@ import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.ore.OrePrefix;
-
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.oredict.OreDictionary;
-
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,6 +12,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.OreDictionary;
 
 /** Minimal native output forms, restored after tests; no global OreDictionary or item registry writes. */
 public final class RecyclingUnificationFixture implements AutoCloseable {
@@ -28,15 +25,20 @@ public final class RecyclingUnificationFixture implements AutoCloseable {
 
     @SuppressWarnings("unchecked")
     public RecyclingUnificationFixture() throws ReflectiveOperationException {
-        this(List.of(Materials.Iron, Materials.Copper, Materials.WroughtIron),
+        this(
+                List.of(Materials.Iron, Materials.Copper, Materials.WroughtIron),
                 List.of(OrePrefix.dust, OrePrefix.ingot));
     }
 
     @SuppressWarnings("unchecked")
     public RecyclingUnificationFixture(List<Material> materials, List<OrePrefix> prefixes)
-                                                                                           throws ReflectiveOperationException {
-        for (String name : List.of("stackUnificationInfo", "stackUnificationItems", "stackOreDictName",
-                "oreDictNameStacks", "oreRegistrations")) {
+            throws ReflectiveOperationException {
+        for (String name : List.of(
+                "stackUnificationInfo",
+                "stackUnificationItems",
+                "stackOreDictName",
+                "oreDictNameStacks",
+                "oreRegistrations")) {
             var field = OreDictUnifier.class.getDeclaredField(name);
             field.setAccessible(true);
             Map<Object, Object> values = (Map<Object, Object>) field.get(null);
@@ -45,8 +47,8 @@ public final class RecyclingUnificationFixture implements AutoCloseable {
                 if (name.equals("oreRegistrations")) {
                     var variants = new Int2ObjectOpenHashMap<Map<String, Object>>();
                     ((Map<Integer, Map<String, Object>>) value)
-                            .forEach((meta, bindings) -> variants.put(meta.intValue(),
-                                    new java.util.LinkedHashMap<>(bindings)));
+                            .forEach((meta, bindings) ->
+                                    variants.put(meta.intValue(), new java.util.LinkedHashMap<>(bindings)));
                     copy.put(key, variants);
                 } else copy.put(key, value instanceof List<?> list ? new ArrayList<>(list) : value);
             });

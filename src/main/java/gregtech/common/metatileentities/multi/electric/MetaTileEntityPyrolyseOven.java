@@ -1,5 +1,6 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
 import gregtech.api.block.IHeatingCoilBlockStats;
 import gregtech.api.capability.impl.MultiblockRecipeLogic;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -20,7 +21,7 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMachineCasing.MachineCasingType;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -30,12 +31,8 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class MetaTileEntityPyrolyseOven extends RecipeMapMultiblockController {
 
@@ -97,10 +94,8 @@ public class MetaTileEntityPyrolyseOven extends RecipeMapMultiblockController {
     protected void formStructure(PatternMatchContext context) {
         super.formStructure(context);
         Object type = context.get("CoilType");
-        if (type instanceof IHeatingCoilBlockStats)
-            this.coilTier = ((IHeatingCoilBlockStats) type).getTier();
-        else
-            this.coilTier = 0;
+        if (type instanceof IHeatingCoilBlockStats) this.coilTier = ((IHeatingCoilBlockStats) type).getTier();
+        else this.coilTier = 0;
     }
 
     private TextFormatting getSpeedColor(int speed) {
@@ -127,10 +122,8 @@ public class MetaTileEntityPyrolyseOven extends RecipeMapMultiblockController {
                     int processingSpeed = tier == 0 ? 75 : 50 * (tier + 1);
                     IKey speed = KeyUtil.number(() -> getSpeedColor(processingSpeed), processingSpeed, "%");
 
-                    IKey body = KeyUtil.lang(TextFormatting.GRAY,
-                            "gregtech.multiblock.pyrolyse_oven.speed", speed);
-                    IKey hover = KeyUtil.lang(TextFormatting.GRAY,
-                            "gregtech.multiblock.pyrolyse_oven.speed_hover");
+                    IKey body = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.pyrolyse_oven.speed", speed);
+                    IKey hover = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.pyrolyse_oven.speed_hover");
                     textList.add(KeyUtil.setHover(body, hover));
                 })
                 .addParallelsLine(recipeMapWorkable.getParallelLimit())
@@ -177,8 +170,7 @@ public class MetaTileEntityPyrolyseOven extends RecipeMapMultiblockController {
             super.modifyOverclockPost(ocResult, storage);
 
             int coilTier = ((MetaTileEntityPyrolyseOven) metaTileEntity).getCoilTier();
-            if (coilTier == -1)
-                return;
+            if (coilTier == -1) return;
 
             if (coilTier == 0) {
                 // 75% speed with cupronickel (coilTier = 0)

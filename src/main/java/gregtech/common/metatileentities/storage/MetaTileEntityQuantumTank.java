@@ -1,5 +1,17 @@
 package gregtech.common.metatileentities.storage;
 
+import static gregtech.api.capability.GregtechDataCodes.*;
+import static net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack.FLUID_NBT_KEY;
+
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IDrawable;
+import com.cleanroommc.modularui.network.NetworkUtils;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IActiveOutputSide;
 import gregtech.api.capability.IFilter;
@@ -21,7 +33,8 @@ import gregtech.api.util.TextFormattingUtil;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.custom.QuantumStorageRenderer;
 import gregtech.common.mui.widget.GTFluidSlot;
-
+import java.io.IOException;
+import java.util.List;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
@@ -46,29 +59,13 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.ColourMultiplier;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.network.NetworkUtils;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.IOException;
-import java.util.List;
-
-import static gregtech.api.capability.GregtechDataCodes.*;
-import static net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack.FLUID_NBT_KEY;
-
 public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFluidTank>
-                                       implements ITieredMetaTileEntity, IActiveOutputSide, IFastRenderMetaTileEntity {
+        implements ITieredMetaTileEntity, IActiveOutputSide, IFastRenderMetaTileEntity {
 
     private final int tier;
     private final int maxFluidCapacity;
@@ -77,6 +74,7 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
 
     @Nullable
     protected FluidStack previousFluid;
+
     @Nullable
     private FluidStack lockedFluid;
 
@@ -123,24 +121,21 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
                 if (currentFluid == null) {
                     // tank had fluid, but now is empty
                     updatePreviousFluid(null);
-                } else if (previousFluid.getFluid().equals(currentFluid.getFluid()) &&
-                        previousFluid.amount != currentFluid.amount) {
-                            int currentFill = MathHelper
-                                    .floor(16 * ((float) currentFluid.amount) / fluidTank.getCapacity());
-                            int previousFill = MathHelper
-                                    .floor(16 * ((float) previousFluid.amount) / fluidTank.getCapacity());
-                            // tank has fluid with changed amount
-                            previousFluid.amount = currentFluid.amount;
-                            writeCustomData(UPDATE_FLUID_AMOUNT, buf -> {
-                                buf.writeInt(currentFluid.amount);
-                                buf.writeBoolean(currentFill != previousFill);
-                            });
+                } else if (previousFluid.getFluid().equals(currentFluid.getFluid())
+                        && previousFluid.amount != currentFluid.amount) {
+                    int currentFill = MathHelper.floor(16 * ((float) currentFluid.amount) / fluidTank.getCapacity());
+                    int previousFill = MathHelper.floor(16 * ((float) previousFluid.amount) / fluidTank.getCapacity());
+                    // tank has fluid with changed amount
+                    previousFluid.amount = currentFluid.amount;
+                    writeCustomData(UPDATE_FLUID_AMOUNT, buf -> {
+                        buf.writeInt(currentFluid.amount);
+                        buf.writeBoolean(currentFill != previousFill);
+                    });
 
-                        } else
-                    if (!previousFluid.equals(currentFluid)) {
-                        // tank has a different fluid from before
-                        updatePreviousFluid(currentFluid);
-                    }
+                } else if (!previousFluid.equals(currentFluid)) {
+                    // tank has a different fluid from before
+                    updatePreviousFluid(currentFluid);
+                }
             }
         }
     }
@@ -148,8 +143,10 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
     // should only be called on the server
     protected void updatePreviousFluid(FluidStack currentFluid) {
         previousFluid = currentFluid == null ? null : currentFluid.copy();
-        writeCustomData(UPDATE_FLUID, buf -> buf
-                .writeCompoundTag(currentFluid == null ? null : currentFluid.writeToNBT(new NBTTagCompound())));
+        writeCustomData(
+                UPDATE_FLUID,
+                buf -> buf.writeCompoundTag(
+                        currentFluid == null ? null : currentFluid.writeToNBT(new NBTTagCompound())));
     }
 
     @Override
@@ -228,8 +225,9 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
 
     @Override
     protected IItemHandlerModifiable createImportItemHandler() {
-        return new FilteredItemHandler(this, 1).setFillPredicate(
-                FilteredItemHandler.getCapabilityFilter(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY));
+        return new FilteredItemHandler(this, 1)
+                .setFillPredicate(
+                        FilteredItemHandler.getCapabilityFilter(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY));
     }
 
     @Override
@@ -239,8 +237,11 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
 
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        Textures.QUANTUM_STORAGE_RENDERER.renderMachine(renderState, translation,
-                ArrayUtils.add(pipeline,
+        Textures.QUANTUM_STORAGE_RENDERER.renderMachine(
+                renderState,
+                translation,
+                ArrayUtils.add(
+                        pipeline,
                         new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()))),
                 this);
         Textures.QUANTUM_TANK_OVERLAY.renderSided(EnumFacing.UP, renderState, translation, pipeline);
@@ -250,15 +251,14 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
                 Textures.FLUID_OUTPUT_OVERLAY.renderSided(outputFacing, renderState, translation, pipeline);
             }
         }
-        QuantumStorageRenderer.renderTankFluid(renderState, translation, pipeline, fluidTank, getWorld(), getPos(),
-                getFrontFacing());
+        QuantumStorageRenderer.renderTankFluid(
+                renderState, translation, pipeline, fluidTank, getWorld(), getPos(), getFrontFacing());
         renderIndicatorOverlay(renderState, translation, pipeline);
     }
 
     @Override
     public void renderMetaTileEntity(double x, double y, double z, float partialTicks) {
-        if (this.fluidTank.getFluid() == null || this.fluidTank.getFluid().amount == 0)
-            return;
+        if (this.fluidTank.getFluid() == null || this.fluidTank.getFluid().amount == 0) return;
 
         QuantumStorageRenderer.renderTankAmount(x, y, z, this.getFrontFacing(), this.fluidTank.getFluid().amount);
     }
@@ -278,7 +278,9 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
             if (tag.hasKey(FLUID_NBT_KEY, Constants.NBT.TAG_COMPOUND)) {
                 FluidStack fluidStack = FluidStack.loadFluidStackFromNBT(tag.getCompoundTag(FLUID_NBT_KEY));
                 if (fluidStack != null) {
-                    tooltip.add(I18n.format("gregtech.universal.tooltip.fluid_stored", fluidStack.getLocalizedName(),
+                    tooltip.add(I18n.format(
+                            "gregtech.universal.tooltip.fluid_stored",
+                            fluidStack.getLocalizedName(),
                             fluidStack.amount));
                 }
             }
@@ -299,21 +301,27 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
     protected void createWidgets(ModularPanel mainPanel, PanelSyncManager syncManager) {
         GTFluidSyncHandler fluidSyncHandler = GTFluidSlot.sync(fluidTank);
 
-        mainPanel.child(createQuantumDisplay("gregtech.gui.fluid_amount",
-                () -> {
-                    String name = fluidSyncHandler.getFluidLocalizedName();
-                    return name == null ? "" : name;
-                },
-                textWidget -> fluidSyncHandler.getFluidLocalizedName() != null,
-                () -> TextFormattingUtil.formatNumbers(fluidTank.getFluidAmount()) + " L"))
+        mainPanel
+                .child(createQuantumDisplay(
+                        "gregtech.gui.fluid_amount",
+                        () -> {
+                            String name = fluidSyncHandler.getFluidLocalizedName();
+                            return name == null ? "" : name;
+                        },
+                        textWidget -> fluidSyncHandler.getFluidLocalizedName() != null,
+                        () -> TextFormattingUtil.formatNumbers(fluidTank.getFluidAmount()) + " L"))
                 .child(new GTFluidSlot()
                         .background(IDrawable.NONE)
                         .syncHandler(fluidSyncHandler
                                 .accessibility(true, false)
-                                .handleLocking(() -> lockedFluid, fluidStack -> {
-                                    setLocked(fluidStack != null);
-                                    lockedFluid = fluidStack;
-                                }, this::setLocked, this::isLocked)
+                                .handleLocking(
+                                        () -> lockedFluid,
+                                        fluidStack -> {
+                                            setLocked(fluidStack != null);
+                                            lockedFluid = fluidStack;
+                                        },
+                                        this::setLocked,
+                                        this::isLocked)
                                 .showAmount(false, false))
                         .pos(148, 41));
     }
@@ -342,7 +350,8 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
             try {
                 this.fluidTank.setFluid(FluidStack.loadFluidStackFromNBT(buf.readCompoundTag()));
             } catch (IOException ignored) {
-                GTLog.logger.warn("Failed to load fluid from NBT in a quantum tank at {} on a routine fluid update",
+                GTLog.logger.warn(
+                        "Failed to load fluid from NBT in a quantum tank at {} on a routine fluid update",
                         this.getPos());
             }
             scheduleRenderUpdate();
@@ -353,8 +362,7 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
             FluidStack stack = fluidTank.getFluid();
             if (stack != null) {
                 stack.amount = Math.min(amount, fluidTank.getCapacity());
-                if (updateRendering)
-                    scheduleRenderUpdate();
+                if (updateRendering) scheduleRenderUpdate();
             }
         }
     }
@@ -395,8 +403,9 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
             }
             return null;
         } else if (capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) {
-            IFluidHandler fluidHandler = (side == getOutputFacing() && !isAllowInputFromOutputSideFluids()) ?
-                    outputFluidInventory : fluidInventory;
+            IFluidHandler fluidHandler = (side == getOutputFacing() && !isAllowInputFromOutputSideFluids())
+                    ? outputFluidInventory
+                    : fluidInventory;
             if (fluidHandler.getTankProperties().length > 0) {
                 return CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(fluidHandler);
             }
@@ -412,8 +421,8 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
     }
 
     @Override
-    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                 CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         if (!playerIn.isSneaking()) {
             if (getOutputFacing() == facing || getFrontFacing() == facing) {
                 return false;
@@ -427,8 +436,8 @@ public class MetaTileEntityQuantumTank extends MetaTileEntityQuantumStorage<IFlu
     }
 
     @Override
-    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                      CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         EnumFacing hitFacing = CoverRayTracer.determineGridSideHit(hitResult);
         if (facing == getOutputFacing() || (hitFacing == getOutputFacing() && playerIn.isSneaking())) {
             if (!getWorld().isRemote) {

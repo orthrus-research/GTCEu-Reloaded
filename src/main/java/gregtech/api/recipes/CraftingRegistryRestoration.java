@@ -1,17 +1,15 @@
 package gregtech.api.recipes;
 
-import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.registries.ForgeRegistry;
-import net.minecraftforge.registries.RegistryManager;
-
-import org.jetbrains.annotations.ApiStatus;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistry;
+import net.minecraftforge.registries.RegistryManager;
+import org.jetbrains.annotations.ApiStatus;
 
 /** Selective baseline for an ownership coordinator. This is not itself an owner or reload adapter. */
 @ApiStatus.Internal
@@ -22,20 +20,27 @@ public final class CraftingRegistryRestoration {
     private final List<Map<ResourceLocation, CraftingRegistryEntry>> expected;
     private final boolean managedStages;
 
-    CraftingRegistryRestoration(List<ForgeRegistry<IRecipe>> registries,
-                                List<Map<ResourceLocation, CraftingRegistryEntry>> original,
-                                List<Map<ResourceLocation, CraftingRegistryEntry>> expected) {
-        this(registries, original, expected,
+    CraftingRegistryRestoration(
+            List<ForgeRegistry<IRecipe>> registries,
+            List<Map<ResourceLocation, CraftingRegistryEntry>> original,
+            List<Map<ResourceLocation, CraftingRegistryEntry>> expected) {
+        this(
+                registries,
+                original,
+                expected,
                 registries.getFirst() == RegistryManager.ACTIVE.getRegistry(IRecipe.class));
     }
 
-    private CraftingRegistryRestoration(List<ForgeRegistry<IRecipe>> registries,
-                                        List<Map<ResourceLocation, CraftingRegistryEntry>> original,
-                                        List<Map<ResourceLocation, CraftingRegistryEntry>> expected,
-                                        boolean managedStages) {
+    private CraftingRegistryRestoration(
+            List<ForgeRegistry<IRecipe>> registries,
+            List<Map<ResourceLocation, CraftingRegistryEntry>> original,
+            List<Map<ResourceLocation, CraftingRegistryEntry>> expected,
+            boolean managedStages) {
         this.registries = List.copyOf(registries);
-        this.original = original.stream().map(CraftingRegistryRestoration::snapshot).toList();
-        this.expected = expected.stream().map(CraftingRegistryRestoration::snapshot).toList();
+        this.original =
+                original.stream().map(CraftingRegistryRestoration::snapshot).toList();
+        this.expected =
+                expected.stream().map(CraftingRegistryRestoration::snapshot).toList();
         this.managedStages = managedStages;
     }
 
@@ -54,8 +59,12 @@ public final class CraftingRegistryRestoration {
                 entry.getValue().restore(drafts.get(i), expected.get(i).get(entry.getKey()));
             before.get(i).preserveExistingOrder(drafts.get(i));
         }
-        return new CraftingRegistryTransaction(registries, before,
-                drafts.stream().map(CraftingRegistryImage::new).toList(), locks, null);
+        return new CraftingRegistryTransaction(
+                registries,
+                before,
+                drafts.stream().map(CraftingRegistryImage::new).toList(),
+                locks,
+                null);
     }
 
     List<ResourceLocation> names() {
@@ -64,8 +73,8 @@ public final class CraftingRegistryRestoration {
 
     boolean retains(ResourceLocation name, IRecipe recipe) {
         var entry = expected.getFirst().get(name);
-        return entry != null && (recipe == null ? entry.recipe() instanceof DisabledCraftingRecipe :
-                entry.recipe() == recipe);
+        return entry != null
+                && (recipe == null ? entry.recipe() instanceof DisabledCraftingRecipe : entry.recipe() == recipe);
     }
 
     boolean isCurrent() {
@@ -121,8 +130,7 @@ public final class CraftingRegistryRestoration {
         if (registries.equals(current)) {
             var activeNames = CraftingRegistryAccess.names(registries.getFirst());
             if (expected.getFirst().values().stream()
-                    .anyMatch(entry -> activeNames.get(entry.name()) != entry.recipe()))
-                return this;
+                    .anyMatch(entry -> activeNames.get(entry.name()) != entry.recipe())) return this;
             try {
                 return resyncActive();
             } catch (IllegalStateException notNativeCopy) {
@@ -137,11 +145,16 @@ public final class CraftingRegistryRestoration {
         return adoptFrozen(current, nativeFrozen);
     }
 
-    CraftingRegistryRestoration adoptFrozen(List<ForgeRegistry<IRecipe>> current,
-                                            ForgeRegistry<IRecipe> frozen) {
-        if (frozen == null || registries.contains(frozen) || current.size() != registries.size() + 1 ||
-                current.size() < 2 || current.get(1) != frozen ||
-                !current.stream().filter(registry -> registry != frozen).toList().equals(registries))
+    CraftingRegistryRestoration adoptFrozen(List<ForgeRegistry<IRecipe>> current, ForgeRegistry<IRecipe> frozen) {
+        if (frozen == null
+                || registries.contains(frozen)
+                || current.size() != registries.size() + 1
+                || current.size() < 2
+                || current.get(1) != frozen
+                || !current.stream()
+                        .filter(registry -> registry != frozen)
+                        .toList()
+                        .equals(registries))
             throw new IllegalStateException("Only a newly copied FROZEN crafting registry can be adopted");
         CraftingRegistryAccess.requireCrafting(frozen);
         Map<ResourceLocation, CraftingRegistryEntry> frozenOriginal = new LinkedHashMap<>();
@@ -152,7 +165,8 @@ public final class CraftingRegistryRestoration {
                 throw new IllegalStateException(
                         "Frozen crafting entry is not the expected native copy: " + entry.name());
             frozenExpected.put(entry.name(), copied);
-            frozenOriginal.put(entry.name(), original.getFirst().get(entry.name()).originalForFrozen(copied));
+            frozenOriginal.put(
+                    entry.name(), original.getFirst().get(entry.name()).originalForFrozen(copied));
         }
         var originals = new ArrayList<>(original);
         var expecteds = new ArrayList<>(expected);
@@ -182,8 +196,11 @@ public final class CraftingRegistryRestoration {
             if (!entry.matches(active) && !entry.matchesFrozenCopy(copied))
                 throw new IllegalStateException("Owned crafting entry is not a native resync: " + entry.name());
             activeExpected.put(entry.name(), copied);
-            activeOriginal.put(entry.name(), entry.matches(active) ? original.getFirst().get(entry.name()) :
-                    original.getFirst().get(entry.name()).originalForFrozen(copied));
+            activeOriginal.put(
+                    entry.name(),
+                    entry.matches(active)
+                            ? original.getFirst().get(entry.name())
+                            : original.getFirst().get(entry.name()).originalForFrozen(copied));
         }
         var originals = new ArrayList<>(original);
         var expecteds = new ArrayList<>(expected);

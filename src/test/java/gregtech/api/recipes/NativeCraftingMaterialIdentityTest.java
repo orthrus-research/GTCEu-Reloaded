@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
@@ -14,7 +16,10 @@ import gregtech.api.unification.stack.MaterialStack;
 import gregtech.api.unification.stack.RecyclingData;
 import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.core.unification.material.internal.MaterialRegistryManager;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.util.RecipeItemHelper;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -32,19 +37,11 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.registries.IForgeRegistryModifiable;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class NativeCraftingMaterialIdentityTest {
 
@@ -67,7 +64,9 @@ class NativeCraftingMaterialIdentityTest {
         GregTechAPI.materialManager = manager;
         manager.unfreezeRegistries();
         String name = "crafting_identity_" + IDS.incrementAndGet();
-        core = Material.builder(51, new ResourceLocation("gregtech", name)).dust().build();
+        core = Material.builder(51, new ResourceLocation("gregtech", name))
+                .dust()
+                .build();
         pack = Material.builder(52, new ResourceLocation("susy", name)).dust().build();
         manager.closeRegistries();
         manager.freezeRegistries();
@@ -84,7 +83,7 @@ class NativeCraftingMaterialIdentityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(booleans = {false, true})
     void qualifiedRecipesKeepOwnersAndFollowLateMembership(boolean shaped) {
         register(new ItemStack(Items.COAL), core);
         register(new ItemStack(Items.DIAMOND), pack);
@@ -106,7 +105,7 @@ class NativeCraftingMaterialIdentityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(booleans = {false, true})
     void emptyMaterialIngredientResolvesAfterRegistrationAndDisplayCopiesAreIsolated(boolean shaped) {
         IRecipe recipe = recipe(shaped, new UnificationEntry(OrePrefix.dust, core));
         assertFalse(recipe.matches(grid(new ItemStack(Items.COAL)), null));
@@ -114,22 +113,26 @@ class NativeCraftingMaterialIdentityTest {
         assertTrue(recipe.matches(grid(new ItemStack(Items.COAL)), null));
         recipe.getIngredients().getFirst().getMatchingStacks()[0].setCount(0);
         assertTrue(recipe.matches(grid(new ItemStack(Items.COAL)), null));
-        assertEquals(1, recipe.getIngredients().getFirst().getMatchingStacks()[0].getCount());
+        assertEquals(
+                1, recipe.getIngredients().getFirst().getMatchingStacks()[0].getCount());
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(booleans = {false, true})
     void containersAndNbtClearingRemainNative(boolean shaped) {
         register(new ItemStack(Items.WATER_BUCKET), core);
         IRecipe ordinary = recipe(shaped, new UnificationEntry(OrePrefix.dust, core));
         var inventory = grid(new ItemStack(Items.WATER_BUCKET));
         assertTrue(ordinary.matches(inventory, null));
-        assertEquals(Items.BUCKET, ordinary.getRemainingItems(inventory).getFirst().getItem());
+        assertEquals(
+                Items.BUCKET, ordinary.getRemainingItems(inventory).getFirst().getItem());
         String name = name();
-        if (shaped) ModHandler.addShapedNBTClearingRecipe(name, new ItemStack(Items.APPLE),
-                "A", 'A', new UnificationEntry(OrePrefix.dust, core));
-        else ModHandler.addShapelessNBTClearingRecipe(name, new ItemStack(Items.APPLE),
-                new UnificationEntry(OrePrefix.dust, core));
+        if (shaped)
+            ModHandler.addShapedNBTClearingRecipe(
+                    name, new ItemStack(Items.APPLE), "A", 'A', new UnificationEntry(OrePrefix.dust, core));
+        else
+            ModHandler.addShapelessNBTClearingRecipe(
+                    name, new ItemStack(Items.APPLE), new UnificationEntry(OrePrefix.dust, core));
         IRecipe clearing = ForgeRegistries.RECIPES.getValue(recipes.getLast());
         assertTrue(clearing.matches(inventory, null));
         assertTrue(clearing.getRemainingItems(inventory).getFirst().isEmpty());
@@ -139,8 +142,9 @@ class NativeCraftingMaterialIdentityTest {
     @Test
     void shapelessNativeIngredientsAndRenamedItemsPreserveCallerArguments() {
         register(new ItemStack(Items.COAL), core);
-        Object[] inputs = { new UnificationEntry(OrePrefix.dust, core),
-                Ingredient.fromStacks(new ItemStack(Items.DIAMOND)) };
+        Object[] inputs = {
+            new UnificationEntry(OrePrefix.dust, core), Ingredient.fromStacks(new ItemStack(Items.DIAMOND))
+        };
         Object[] before = inputs.clone();
         String name = name();
         ModHandler.addShapelessRecipe(name, new ItemStack(Items.APPLE), inputs);
@@ -154,7 +158,7 @@ class NativeCraftingMaterialIdentityTest {
     void shapedMirroringRetainsQualifiedMatching() {
         register(new ItemStack(Items.COAL), core);
         register(new ItemStack(Items.DIAMOND), pack);
-        Object[] inputs = { "AB", 'A', new UnificationEntry(OrePrefix.dust, core), 'B', Items.APPLE };
+        Object[] inputs = {"AB", 'A', new UnificationEntry(OrePrefix.dust, core), 'B', Items.APPLE};
         String ordinaryName = name();
         ModHandler.addShapedRecipe(ordinaryName, new ItemStack(Items.BREAD), inputs);
         IRecipe ordinary = ForgeRegistries.RECIPES.getValue(recipes.getLast());
@@ -188,9 +192,12 @@ class NativeCraftingMaterialIdentityTest {
         var broadIdentity = CraftingDefinitionCompiler.ingredientIdentity(broad).orElseThrow();
         assertEquals(ore, broadIdentity.oreName());
         assertNull(broadIdentity.material());
-        assertTrue(CraftingDefinitionCompiler.ingredientIdentity(Ingredient.fromItem(Items.COAL)).isEmpty());
+        assertTrue(CraftingDefinitionCompiler.ingredientIdentity(Ingredient.fromItem(Items.COAL))
+                .isEmpty());
         register(new ItemStack(Items.COAL), core);
-        assertEquals(identity, CraftingDefinitionCompiler.ingredientIdentity(qualified).orElseThrow());
+        assertEquals(
+                identity,
+                CraftingDefinitionCompiler.ingredientIdentity(qualified).orElseThrow());
         assertTrue(qualified.apply(new ItemStack(Items.COAL)));
     }
 
@@ -227,8 +234,7 @@ class NativeCraftingMaterialIdentityTest {
         assertEquals(expected.size(), ingredient.getValidItemStacksPacked().size());
         register(new ItemStack(Items.COAL), core);
         OreDictionary.getOres(ore).removeIf(stack -> stack.getItem() == Items.DYE);
-        assertEquals(List.of(RecipeItemHelper.pack(new ItemStack(Items.COAL))),
-                ingredient.getValidItemStacksPacked());
+        assertEquals(List.of(RecipeItemHelper.pack(new ItemStack(Items.COAL))), ingredient.getValidItemStacksPacked());
     }
 
     @Test
@@ -247,9 +253,11 @@ class NativeCraftingMaterialIdentityTest {
 
         var inputs = RecyclingHandler.shapedInputs("AA", 'A', ingredient);
         assertEquals(Map.of(new ItemAndMetadata(canonical), 2L), inputs);
-        var data = RecyclingHandler.getRecyclingIngredients(inputs, 1,
-                stack -> new RecyclingData(new MaterialStack(stack.getItem() == canonical.getItem() ? core : pack,
-                        GTValues.M)));
+        var data = RecyclingHandler.getRecyclingIngredients(
+                inputs,
+                1,
+                stack -> new RecyclingData(
+                        new MaterialStack(stack.getItem() == canonical.getItem() ? core : pack, GTValues.M)));
         assertNotNull(data);
         assertEquals(List.of(new MaterialStack(core, 2 * GTValues.M)), data.getMaterials());
     }
@@ -281,8 +289,11 @@ class NativeCraftingMaterialIdentityTest {
     }
 
     private static InventoryCrafting grid(ItemStack first) {
-        var inventory = new InventoryCrafting(new ContainerDispenser(new InventoryPlayer(null),
-                new InventoryBasic("crafting_material_identity", false, 9)), 2, 2);
+        var inventory = new InventoryCrafting(
+                new ContainerDispenser(
+                        new InventoryPlayer(null), new InventoryBasic("crafting_material_identity", false, 9)),
+                2,
+                2);
         inventory.setInventorySlotContents(0, first);
         return inventory;
     }

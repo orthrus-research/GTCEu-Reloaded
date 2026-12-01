@@ -1,8 +1,7 @@
 package gregtech.api.recipes.conditions;
 
-import net.minecraft.nbt.*;
-
 import java.util.Set;
+import net.minecraft.nbt.*;
 
 /** Validate before copying or decoding untrusted condition NBT. Bounds include unknown descriptors. */
 final class ConditionPayloads {
@@ -18,7 +17,7 @@ final class ConditionPayloads {
     }
 
     static boolean bounded(NBTBase value, int depth, int bytes, int nodes) {
-        return value != null && measure(value, 0, depth, new int[] { bytes, nodes });
+        return value != null && measure(value, 0, depth, new int[] {bytes, nodes});
     }
 
     private static boolean measure(NBTBase value, int depth, int maximumDepth, int[] remaining) {
@@ -28,9 +27,9 @@ final class ConditionPayloads {
             Set<String> keys = compound.getKeySet();
             if (keys.size() > remaining[1]) return false;
             for (String key : keys) {
-                if (key.length() > 128 || (remaining[0] -= key.length() * 3) < 0 ||
-                        !measure(compound.getTag(key), depth + 1, maximumDepth, remaining))
-                    return false;
+                if (key.length() > 128
+                        || (remaining[0] -= key.length() * 3) < 0
+                        || !measure(compound.getTag(key), depth + 1, maximumDepth, remaining)) return false;
             }
         } else if (value instanceof NBTTagList) {
             NBTTagList list = (NBTTagList) value;

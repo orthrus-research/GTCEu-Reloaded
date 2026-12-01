@@ -1,5 +1,15 @@
 package gregtech.api.items.behavior;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.value.IDoubleValue;
+import com.cleanroommc.modularui.factory.HandGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widget.ParentWidget;
+import com.cleanroommc.modularui.widgets.SliderWidget;
+import com.cleanroommc.modularui.widgets.layout.Flow;
 import gregtech.api.GregTechAPI;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.items.gui.ItemUIFactory;
@@ -10,7 +20,10 @@ import gregtech.api.mui.factory.MetaItemGuiFactory;
 import gregtech.api.util.IDirtyNotifiable;
 import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityMonitorScreen;
 import gregtech.core.network.packets.PacketPluginSynced;
-
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -25,23 +38,7 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.api.value.IDoubleValue;
-import com.cleanroommc.modularui.factory.HandGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widget.ParentWidget;
-import com.cleanroommc.modularui.widgets.SliderWidget;
-import com.cleanroommc.modularui.widgets.layout.Flow;
-import io.netty.buffer.Unpooled;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
-import java.util.Locale;
-import java.util.function.Consumer;
 
 public abstract class MonitorPluginBaseBehavior implements IItemBehaviour, ItemUIFactory, IDirtyNotifiable {
 
@@ -64,7 +61,7 @@ public abstract class MonitorPluginBaseBehavior implements IItemBehaviour, ItemU
         return screen;
     }
 
-    abstract public MonitorPluginBaseBehavior createPlugin();
+    public abstract MonitorPluginBaseBehavior createPlugin();
 
     /**
      * The size of this plugin's settings area, {@link #buildConfigUI}'s parent; zero when the plugin has no settings.
@@ -95,14 +92,14 @@ public abstract class MonitorPluginBaseBehavior implements IItemBehaviour, ItemU
      * Server / Client. Itemstack will be synced to client when init so... yeah normally you don't need to consider nbt
      * init.
      * this will be called when you markDirty.
-     * 
+     *
      * @param data nbtTag
      */
     public void writeToNBT(NBTTagCompound data) {}
 
     /***
      * Server / Client. Initialization of Server and Client.
-     * 
+     *
      * @param data nbtTag
      */
     public void readFromNBT(NBTTagCompound data) {
@@ -111,7 +108,7 @@ public abstract class MonitorPluginBaseBehavior implements IItemBehaviour, ItemU
 
     /***
      * Server. Same as writeCustomData in MetaTileEntity.
-     * 
+     *
      * @param id  PacketID
      * @param buf PacketBuffer
      */
@@ -126,7 +123,7 @@ public abstract class MonitorPluginBaseBehavior implements IItemBehaviour, ItemU
 
     /***
      * Client. Same as receiveCustomData in MetaTileEntity.
-     * 
+     *
      * @param id  PacketID
      * @param buf PacketBuffer
      */
@@ -134,7 +131,7 @@ public abstract class MonitorPluginBaseBehavior implements IItemBehaviour, ItemU
 
     /***
      * Client. Send data to Server.
-     * 
+     *
      * @param id         PacketID
      * @param dataWriter PacketBuffer
      */
@@ -144,12 +141,13 @@ public abstract class MonitorPluginBaseBehavior implements IItemBehaviour, ItemU
         GregTechAPI.networkHandler.sendToServer(new PacketPluginSynced(
                 this.getScreen().getWorld().provider.getDimension(),
                 this.getScreen().getPos(),
-                id, buffer));
+                id,
+                buffer));
     }
 
     /***
      * Server. receive data from client
-     * 
+     *
      * @param player player
      * @param id     PacketID
      * @param buf    PacketBuffer
@@ -158,14 +156,14 @@ public abstract class MonitorPluginBaseBehavior implements IItemBehaviour, ItemU
 
     /***
      * Server. Same as writeInitialSyncData in MetaTileEntity.
-     * 
+     *
      * @param buf PacketBuffer
      */
     public void writeInitialSyncData(PacketBuffer buf) {}
 
     /***
      * Client. Same as receiveInitialSyncData in MetaTileEntity.
-     * 
+     *
      * @param buf PacketBuffer
      */
     public void receiveInitialSyncData(PacketBuffer buf) {}
@@ -183,7 +181,7 @@ public abstract class MonitorPluginBaseBehavior implements IItemBehaviour, ItemU
 
     /***
      * Server / Client. Called when player touch the screen.
-     * 
+     *
      * @param playerIn Player
      * @param hand     Hand
      * @param facing   Facing
@@ -192,8 +190,8 @@ public abstract class MonitorPluginBaseBehavior implements IItemBehaviour, ItemU
      * @param y        yPos of the screen (0 ~ 1.0)
      * @return trigger result
      */
-    public boolean onClickLogic(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, boolean isRight, double x,
-                                double y) {
+    public boolean onClickLogic(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, boolean isRight, double x, double y) {
         return false;
     }
 
@@ -210,7 +208,7 @@ public abstract class MonitorPluginBaseBehavior implements IItemBehaviour, ItemU
 
     /***
      * Server / Client. Called when plugin is added or removed from the screen.
-     * 
+     *
      * @param screen
      * @param valid
      */

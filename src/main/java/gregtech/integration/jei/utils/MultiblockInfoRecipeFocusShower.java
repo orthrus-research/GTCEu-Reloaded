@@ -1,7 +1,6 @@
 package gregtech.integration.jei.utils;
 
 import gregtech.integration.jei.multiblock.MultiblockInfoRecipeWrapper;
-
 import mezz.jei.input.ClickedIngredient;
 import mezz.jei.input.IClickedIngredient;
 import mezz.jei.input.IShowsRecipeFocuses;

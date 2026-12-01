@@ -1,7 +1,6 @@
 package gregtech.api.configuration;
 
 import gregtech.api.util.world.DummySaveHandler;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;

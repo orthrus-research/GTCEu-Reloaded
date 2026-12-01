@@ -1,19 +1,8 @@
 package gregtech.common.items.behaviors.filter;
 
-import gregtech.api.util.world.DummyWorld;
-import gregtech.common.covers.filter.CompositeFilter;
-import gregtech.common.covers.filter.CompositeFilterTestSupport;
-import gregtech.common.covers.filter.IFilter.FilterType;
-import gregtech.common.items.MetaItems;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Items;
-import net.minecraft.inventory.ClickType;
-import net.minecraft.inventory.Slot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumHand;
+import static gregtech.common.covers.filter.CompositeFilterTestSupport.*;
+import static gregtech.common.covers.filter.IFilter.FilterType.ITEM;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
@@ -22,16 +11,24 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widget.WidgetTree;
 import com.cleanroommc.modularui.widgets.CycleButtonWidget;
 import com.mojang.authlib.GameProfile;
+import gregtech.api.util.world.DummyWorld;
+import gregtech.common.covers.filter.CompositeFilter;
+import gregtech.common.covers.filter.CompositeFilterTestSupport;
+import gregtech.common.covers.filter.IFilter.FilterType;
+import gregtech.common.items.MetaItems;
 import io.netty.buffer.Unpooled;
+import java.util.UUID;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.inventory.ClickType;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumHand;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.UUID;
-
-import static gregtech.common.covers.filter.CompositeFilterTestSupport.*;
-import static gregtech.common.covers.filter.IFilter.FilterType.ITEM;
-import static org.junit.jupiter.api.Assertions.*;
 
 class CompositeFilterOwnershipTest {
 
@@ -50,7 +47,8 @@ class CompositeFilterOwnershipTest {
     @Test
     void parentPickupShiftAndNumberKeyRoutesAreRejectedWithoutChangingCursorOrInventory() {
         EntityPlayer player = player();
-        ItemStack root = editable(ITEM, itemLeaf(new ItemStack(Items.IRON_INGOT))).getContainerStack();
+        ItemStack root =
+                editable(ITEM, itemLeaf(new ItemStack(Items.IRON_INGOT))).getContainerStack();
         player.inventory.currentItem = 2;
         player.setHeldItem(EnumHand.MAIN_HAND, root);
         CompositeFilterContainer container = new CompositeFilterContainer(player, EnumHand.MAIN_HAND, root);
@@ -92,8 +90,9 @@ class CompositeFilterOwnershipTest {
             }
             assertTrue(container.transferStackInSlot(player, 0).isEmpty());
             assertTrue(filter.getInventory().extractItem(0, 1, false).isEmpty());
-            assertFalse(
-                    filter.getInventory().insertItem(1, itemLeaf(new ItemStack(Items.GOLD_INGOT)), false).isEmpty());
+            assertFalse(filter.getInventory()
+                    .insertItem(1, itemLeaf(new ItemStack(Items.GOLD_INGOT)), false)
+                    .isEmpty());
             filter.getInventory().setStackInSlot(0, ItemStack.EMPTY);
             assertSame(cursor, player.inventory.getItemStack());
             assertEquals(before, root.writeToNBT(new NBTTagCompound()));
@@ -139,8 +138,7 @@ class CompositeFilterOwnershipTest {
         for (FilterType type : FilterType.values()) {
             CompositeFilter filter = editable(type);
             PanelSyncManager manager = new PanelSyncManager(new ModularSyncManager(false), true);
-            ModularPanel panel = filter.createPanel(manager)
-                    .child(filter.createEditableWidgets(manager, () -> true));
+            ModularPanel panel = filter.createPanel(manager).child(filter.createEditableWidgets(manager, () -> true));
             BooleanSyncValue blacklist = manager.findSyncHandler("composite_blacklist", BooleanSyncValue.class);
             BooleanSyncValue valid = manager.findSyncHandler("composite_valid", BooleanSyncValue.class);
             assertDoesNotThrow(() -> WidgetTree.collectSyncValues(manager, panel));
@@ -180,7 +178,8 @@ class CompositeFilterOwnershipTest {
     @Test
     void sneakRightClickRetainsRealChildrenAndUnrelatedItemData() {
         EntityPlayer player = player();
-        ItemStack root = editable(ITEM, itemLeaf(new ItemStack(Items.IRON_INGOT))).getContainerStack();
+        ItemStack root =
+                editable(ITEM, itemLeaf(new ItemStack(Items.IRON_INGOT))).getContainerStack();
         root.getTagCompound().setString("OtherData", "retained");
         NBTTagCompound before = root.writeToNBT(new NBTTagCompound());
         player.setHeldItem(EnumHand.MAIN_HAND, root);

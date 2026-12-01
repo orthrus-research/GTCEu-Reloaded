@@ -1,16 +1,13 @@
 package gregtech.client.model.pipeline;
 
 import gregtech.api.util.Mods;
-
+import java.util.Objects;
+import javax.vecmath.Vector3f;
 import net.minecraft.client.renderer.color.BlockColors;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.vertex.VertexFormatElement;
 import net.minecraftforge.client.model.pipeline.LightUtil;
 import net.minecraftforge.client.model.pipeline.VertexLighterFlat;
-
-import java.util.Objects;
-
-import javax.vecmath.Vector3f;
 
 public class VertexLighterFlatSpecial extends VertexLighterFlat {
 
@@ -79,8 +76,10 @@ public class VertexLighterFlatSpecial extends VertexLighterFlat {
         float[][] lightmap = quadData[lightmapIndex];
         float[][] color = quadData[colorIndex];
 
-        if (dataLength[normalIndex] >= 3 && (quadData[normalIndex][0][0] != -1 || quadData[normalIndex][0][1] != -1 ||
-                quadData[normalIndex][0][2] != -1)) {
+        if (dataLength[normalIndex] >= 3
+                && (quadData[normalIndex][0][0] != -1
+                        || quadData[normalIndex][0][1] != -1
+                        || quadData[normalIndex][0][2] != -1)) {
             normal = quadData[normalIndex];
         } else { // normals must be generated
             normal = new float[4][4];
@@ -100,7 +99,7 @@ public class VertexLighterFlatSpecial extends VertexLighterFlat {
             }
         }
 
-        int multiplier = 0xFFFFFFFF;// white
+        int multiplier = 0xFFFFFFFF; // white
         if (tint != -1) {
             multiplier = blockInfo.getColorMultiplier(tint);
         }
@@ -121,7 +120,7 @@ public class VertexLighterFlatSpecial extends VertexLighterFlat {
             y += normal[v][1] * .5f;
             z += normal[v][2] * .5f;
 
-            color[v][0] = color[v][1] = color[v][2] = color[v][3] = 1.0f;// Default to white
+            color[v][0] = color[v][1] = color[v][2] = color[v][3] = 1.0f; // Default to white
 
             float blockLight = lightmap[v][0];
             float skyLight = lightmap[v][1];

@@ -1,18 +1,16 @@
 package gregtech.api.recipes.chance.output;
 
-import gregtech.api.recipes.chance.ChanceEntry;
-import gregtech.api.recipes.chance.boost.ChanceBoostFunction;
-
-import com.google.common.collect.ImmutableList;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+
+import com.google.common.collect.ImmutableList;
+import gregtech.api.recipes.chance.ChanceEntry;
+import gregtech.api.recipes.chance.boost.ChanceBoostFunction;
+import java.util.List;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.Test;
 
 public class ChancedOutputLogicTest {
 
@@ -28,8 +26,8 @@ public class ChancedOutputLogicTest {
         }
     }
 
-    private static <I, T extends ChancedOutput<I>> void listsMatch(@NotNull List<T> original,
-                                                                   @Nullable List<T> rolled) {
+    private static <I, T extends ChancedOutput<I>> void listsMatch(
+            @NotNull List<T> original, @Nullable List<T> rolled) {
         assertNotNull(rolled);
         assertEquals(original.size(), rolled.size());
         for (int i = 0; i < original.size(); i++) {

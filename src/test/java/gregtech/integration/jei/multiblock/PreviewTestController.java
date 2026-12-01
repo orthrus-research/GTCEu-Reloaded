@@ -6,10 +6,8 @@ import gregtech.api.metatileentity.multiblock.IMultiblockPart;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.pattern.BlockPattern;
 import gregtech.client.renderer.ICubeRenderer;
-
-import net.minecraft.util.ResourceLocation;
-
 import java.util.function.Function;
+import net.minecraft.util.ResourceLocation;
 
 class PreviewTestController extends MultiblockControllerBase {
 

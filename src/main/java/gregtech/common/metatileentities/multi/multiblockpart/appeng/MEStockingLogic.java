@@ -1,12 +1,6 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAESlot;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.text.TextComponentTranslation;
+import static gregtech.api.capability.GregtechDataCodes.UPDATE_AUTO_PULL;
 
 import appeng.api.config.Actionable;
 import appeng.api.storage.IMEMonitor;
@@ -17,13 +11,16 @@ import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.ToggleButton;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAESlot;
 import java.util.Comparator;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-
-import static gregtech.api.capability.GregtechDataCodes.UPDATE_AUTO_PULL;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.text.TextComponentTranslation;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What the item and fluid stocking parts share: their slots show what the network holds instead of buffering it,
@@ -43,8 +40,8 @@ final class MEStockingLogic<T extends IAEStack<T>, N> {
     /**
      * @param configuredElsewhere whether another stocking part of the multiblock is configured with the stack
      */
-    MEStockingLogic(MetaTileEntityMEInputPart<T, ?> part, MEStackType<T, N> stackType,
-                    Predicate<N> configuredElsewhere) {
+    MEStockingLogic(
+            MetaTileEntityMEInputPart<T, ?> part, MEStackType<T, N> stackType, Predicate<N> configuredElsewhere) {
         this.part = part;
         this.stackType = stackType;
         this.configuredElsewhere = configuredElsewhere;
@@ -70,8 +67,12 @@ final class MEStockingLogic<T extends IAEStack<T>, N> {
 
     /** Runs after the input part's update: auto-pull on the legacy clock refreshes its list every 100 ticks. */
     void update() {
-        if (!part.getWorld().isRemote && part.isOnline && part.isWorkingEnabled() && autoPull &&
-                settings.getRefreshTicks() == 0 && part.getOffsetTimer() % 100 == 0) {
+        if (!part.getWorld().isRemote
+                && part.isOnline
+                && part.isWorkingEnabled()
+                && autoPull
+                && settings.getRefreshTicks() == 0
+                && part.getOffsetTimer() % 100 == 0) {
             refreshList();
             part.syncME();
         }
@@ -245,9 +246,8 @@ final class MEStockingLogic<T extends IAEStack<T>, N> {
     }
 
     private void refreshAbundant(IMEMonitor<T> monitor, IItemList<T> storageList) {
-        MEStockingSelection<MEStockingSelection.Candidate<T>> selected = new MEStockingSelection<>(
-                CONFIG_SIZE,
-                Comparator.<MEStockingSelection.Candidate<T>>naturalOrder());
+        MEStockingSelection<MEStockingSelection.Candidate<T>> selected =
+                new MEStockingSelection<>(CONFIG_SIZE, Comparator.<MEStockingSelection.Candidate<T>>naturalOrder());
         for (T stored : storageList) {
             if (stored.getStackSize() < settings.getMinimumStock()) continue;
             T extracted = monitor.extractItems(stored.copy(), Actionable.SIMULATE, part.getActionSource());
@@ -255,8 +255,8 @@ final class MEStockingLogic<T extends IAEStack<T>, N> {
             N identity = stackType.toNative(extracted.copy().setStackSize(1));
             if (identity == null) continue;
             if (autoPullTest != null && !autoPullTest.test(identity)) continue;
-            selected.offer(new MEStockingSelection.Candidate<>(extracted.copy(), extracted.getStackSize(),
-                    stackType::identity));
+            selected.offer(new MEStockingSelection.Candidate<>(
+                    extracted.copy(), extracted.getStackSize(), stackType::identity));
         }
 
         int index = 0;
@@ -293,7 +293,8 @@ final class MEStockingLogic<T extends IAEStack<T>, N> {
         });
         syncManager.syncValue("me_auto_pull", autoPullValue);
         panel.child(new ToggleButton()
-                .pos(7 + 18 * 4 + 1, 26).size(16)
+                .pos(7 + 18 * 4 + 1, 26)
+                .size(16)
                 .value(autoPullValue)
                 .background(false, GTGuiTextures.BUTTON_AUTO_PULL[0])
                 .background(true, GTGuiTextures.BUTTON_AUTO_PULL[1])

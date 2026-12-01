@@ -1,5 +1,10 @@
 package gregtech.common;
 
+import codechicken.lib.vec.Rotation;
+import codechicken.lib.vec.Scale;
+import codechicken.lib.vec.Transformation;
+import codechicken.lib.vec.Translation;
+import codechicken.lib.vec.Vector3;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.GregtechTileCapabilities;
@@ -23,7 +28,10 @@ import gregtech.api.util.TaskScheduler;
 import gregtech.client.renderer.ToolActionHintRenderer;
 import gregtech.common.items.tool.rotation.CustomBlockRotations;
 import gregtech.common.items.tool.rotation.ICustomRotationBehavior;
-
+import java.util.Iterator;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -57,20 +65,9 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.vec.Rotation;
-import codechicken.lib.vec.Scale;
-import codechicken.lib.vec.Transformation;
-import codechicken.lib.vec.Translation;
-import codechicken.lib.vec.Vector3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
-
-import java.util.Iterator;
-import java.util.Set;
-import java.util.function.BooleanSupplier;
-import java.util.function.Predicate;
 
 @Mod.EventBusSubscriber(modid = GTValues.MODID)
 public class ToolEventHandlers {
@@ -88,8 +85,8 @@ public class ToolEventHandlers {
             // Transfer over remaining charge to power units
             if (brokenStack.hasCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null) && def.isElectric()) {
                 long remainingCharge = def.getCharge(event.getOriginal());
-                IElectricItem electricStack = brokenStack.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM,
-                        null);
+                IElectricItem electricStack =
+                        brokenStack.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
                 if (electricStack != null) {
                     // update the max charge of the item, if possible
                     // applies to items like power units, which can have different max charges depending on their recipe
@@ -97,8 +94,8 @@ public class ToolEventHandlers {
                         ((ElectricItem) electricStack).setMaxChargeOverride(def.getMaxCharge(original));
                     }
 
-                    electricStack.charge(Math.min(remainingCharge, def.getMaxCharge(original)),
-                            def.getElectricTier(), true, false);
+                    electricStack.charge(
+                            Math.min(remainingCharge, def.getMaxCharge(original)), def.getElectricTier(), true, false);
                 }
             }
             if (!brokenStack.isEmpty()) {
@@ -151,13 +148,19 @@ public class ToolEventHandlers {
                 return;
             }
             if (!event.isSilkTouching()) {
-                ToolHelper.applyHammerDropConversion(stack, event.getState(), event.getDrops(), event.getFortuneLevel(),
-                        event.getDropChance(), player.getRNG());
+                ToolHelper.applyHammerDropConversion(
+                        stack,
+                        event.getState(),
+                        event.getDrops(),
+                        event.getFortuneLevel(),
+                        event.getDropChance(),
+                        player.getRNG());
             }
             NBTTagCompound behaviorTag = ToolHelper.getBehaviorsTag(stack);
             Block block = event.getState().getBlock();
-            if (!event.isSilkTouching() && (block == Blocks.ICE || block == Blocks.PACKED_ICE) &&
-                    behaviorTag.getBoolean(ToolHelper.HARVEST_ICE_KEY)) {
+            if (!event.isSilkTouching()
+                    && (block == Blocks.ICE || block == Blocks.PACKED_ICE)
+                    && behaviorTag.getBoolean(ToolHelper.HARVEST_ICE_KEY)) {
                 Item iceBlock = Item.getItemFromBlock(block);
                 if (event.getDrops().stream().noneMatch(drop -> drop.getItem() == iceBlock)) {
                     event.getDrops().add(new ItemStack(iceBlock));
@@ -183,8 +186,8 @@ public class ToolEventHandlers {
                     EntityItem drop = new EntityItem(event.getWorld());
                     drop.setItem(dropStack);
 
-                    if (ForgeEventFactory.onItemPickup(drop, player) == -1 ||
-                            player.addItemStackToInventory(dropStack)) {
+                    if (ForgeEventFactory.onItemPickup(drop, player) == -1
+                            || player.addItemStackToInventory(dropStack)) {
                         dropItr.remove();
                     }
                 }
@@ -228,8 +231,8 @@ public class ToolEventHandlers {
         boolean sneaking = player.isSneaking();
 
         // Grid overlays
-        if (shouldRenderGridOverlays(state, tile, stack, player.getHeldItemOffhand(), sneaking) &&
-                renderGridOverlays(player, pos, state, event.getTarget().sideHit, tile, event.getPartialTicks())) {
+        if (shouldRenderGridOverlays(state, tile, stack, player.getHeldItemOffhand(), sneaking)
+                && renderGridOverlays(player, pos, state, event.getTarget().sideHit, tile, event.getPartialTicks())) {
             event.setCanceled(true);
             return;
         }
@@ -239,14 +242,18 @@ public class ToolEventHandlers {
             state = state.getActualState(player.world, pos);
             if (!ToolHelper.isToolEffective(state, tool.getToolClasses(stack), tool.getTotalHarvestLevel(stack)))
                 return;
-            Set<BlockPos> validPositions = ToolHelper.getHarvestableBlocks(stack, player.world, player,
-                    event.getTarget());
+            Set<BlockPos> validPositions =
+                    ToolHelper.getHarvestableBlocks(stack, player.world, player, event.getTarget());
             if (validPositions.isEmpty()) return;
 
             float partialTicks = event.getPartialTicks();
             for (BlockPos validPosition : validPositions) {
-                event.getContext().drawSelectionBox(player,
-                        new RayTraceResult(Vec3d.ZERO, player.getHorizontalFacing(), validPosition), 0, partialTicks);
+                event.getContext()
+                        .drawSelectionBox(
+                                player,
+                                new RayTraceResult(Vec3d.ZERO, player.getHorizontalFacing(), validPosition),
+                                0,
+                                partialTicks);
             }
 
             DestroyBlockProgress progress = event.getContext().damagedBlocks.get(player.getEntityId());
@@ -267,8 +274,8 @@ public class ToolEventHandlers {
                         TileEntity tileEntity = mc.world.getTileEntity(validPosition);
                         if (tileEntity == null || tileEntity.canRenderBreaking()) {
                             TextureAtlasSprite sprite = event.getContext().destroyBlockIcons[damage];
-                            rendererDispatcher.renderBlockDamage(mc.world.getBlockState(validPosition), validPosition,
-                                    sprite, mc.world);
+                            rendererDispatcher.renderBlockDamage(
+                                    mc.world.getBlockState(validPosition), validPosition, sprite, mc.world);
                         }
                     }
                     Tessellator.getInstance().draw();
@@ -283,8 +290,11 @@ public class ToolEventHandlers {
      * Sets up for rendering blocks with break progress
      */
     private static void preRenderDamagedBlocks() {
-        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.DST_COLOR, GlStateManager.DestFactor.SRC_COLOR,
-                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        GlStateManager.tryBlendFuncSeparate(
+                GlStateManager.SourceFactor.DST_COLOR,
+                GlStateManager.DestFactor.SRC_COLOR,
+                GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ZERO);
         GlStateManager.enableBlend();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 0.5F);
         GlStateManager.doPolygonOffset(-3.0F, -3.0F);
@@ -308,34 +318,41 @@ public class ToolEventHandlers {
     }
 
     @SideOnly(Side.CLIENT)
-    private static boolean shouldRenderGridOverlays(@NotNull IBlockState state, @Nullable TileEntity tile,
-                                                    ItemStack mainHand, ItemStack offHand, boolean isSneaking) {
+    private static boolean shouldRenderGridOverlays(
+            @NotNull IBlockState state,
+            @Nullable TileEntity tile,
+            ItemStack mainHand,
+            ItemStack offHand,
+            boolean isSneaking) {
         if (state.getBlock() instanceof BlockPipe<?, ?, ?> pipe) {
-            if (isSneaking &&
-                    (mainHand.isEmpty() || mainHand.getItem().getClass() == Item.getItemFromBlock(pipe).getClass())) {
+            if (isSneaking
+                    && (mainHand.isEmpty()
+                            || mainHand.getItem().getClass()
+                                    == Item.getItemFromBlock(pipe).getClass())) {
                 return true;
             } else {
                 Set<String> mainToolClasses = mainHand.getItem().getToolClasses(mainHand);
                 Set<String> offToolClasses = offHand.getItem().getToolClasses(offHand);
-                if (mainToolClasses.stream().anyMatch(s -> pipe.isToolEffective(s, state)) ||
-                        offToolClasses.stream().anyMatch(s -> pipe.isToolEffective(s, state)))
-                    return true;
+                if (mainToolClasses.stream().anyMatch(s -> pipe.isToolEffective(s, state))
+                        || offToolClasses.stream().anyMatch(s -> pipe.isToolEffective(s, state))) return true;
 
                 BooleanSupplier hasCover;
                 Predicate<CoverDefinition> canCover;
                 if (tile instanceof IPipeTile<?, ?> pipeTile) {
-                    final boolean hasAnyCover = pipeTile.getCoverableImplementation().hasAnyCover();
+                    final boolean hasAnyCover =
+                            pipeTile.getCoverableImplementation().hasAnyCover();
                     if (hasAnyCover) {
                         if (mainToolClasses.contains(ToolClasses.SCREWDRIVER)) return true;
                         if (offToolClasses.contains(ToolClasses.SCREWDRIVER)) return true;
                     }
                     hasCover = () -> hasAnyCover;
 
-                    final boolean acceptsCovers = pipeTile.getCoverableImplementation().acceptsCovers();
+                    final boolean acceptsCovers =
+                            pipeTile.getCoverableImplementation().acceptsCovers();
                     canCover = coverDefinition -> acceptsCovers;
 
-                    if (GTUtility.isCoverBehaviorItem(mainHand, hasCover, canCover) ||
-                            GTUtility.isCoverBehaviorItem(offHand, hasCover, canCover)) {
+                    if (GTUtility.isCoverBehaviorItem(mainHand, hasCover, canCover)
+                            || GTUtility.isCoverBehaviorItem(offHand, hasCover, canCover)) {
                         return true;
                     }
                 }
@@ -373,12 +390,19 @@ public class ToolEventHandlers {
     private static float bColour;
 
     @SideOnly(Side.CLIENT)
-    private static boolean renderGridOverlays(@NotNull EntityPlayer player, BlockPos pos, IBlockState state,
-                                              EnumFacing facing, TileEntity tile, float partialTicks) {
+    private static boolean renderGridOverlays(
+            @NotNull EntityPlayer player,
+            BlockPos pos,
+            IBlockState state,
+            EnumFacing facing,
+            TileEntity tile,
+            float partialTicks) {
         if (player.world.getWorldBorder().contains(pos)) {
             GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                    GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+            GlStateManager.tryBlendFuncSeparate(
+                    GlStateManager.SourceFactor.SRC_ALPHA,
+                    GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                    GlStateManager.SourceFactor.ONE,
                     GlStateManager.DestFactor.ZERO);
             GlStateManager.glLineWidth(2.0F);
             GlStateManager.disableTexture2D();
@@ -386,22 +410,27 @@ public class ToolEventHandlers {
             double d3 = player.lastTickPosX + (player.posX - player.lastTickPosX) * (double) partialTicks;
             double d4 = player.lastTickPosY + (player.posY - player.lastTickPosY) * (double) partialTicks;
             double d5 = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * (double) partialTicks;
-            AxisAlignedBB box = state.getSelectedBoundingBox(player.world, pos).grow(0.002D).offset(-d3, -d4, -d5);
+            AxisAlignedBB box =
+                    state.getSelectedBoundingBox(player.world, pos).grow(0.002D).offset(-d3, -d4, -d5);
             RenderGlobal.drawSelectionBoundingBox(box, 1, 1, 1, 0.4F);
 
-            rColour = gColour = bColour = 0.2F +
-                    (float) Math.sin((float) (System.currentTimeMillis() % (Math.PI * 800)) / 800) / 2;
+            rColour = gColour =
+                    bColour = 0.2F + (float) Math.sin((float) (System.currentTimeMillis() % (Math.PI * 800)) / 800) / 2;
 
             if (tile instanceof TileEntityPipeBase) {
                 TileEntityPipeBase<?, ?> tepb = (TileEntityPipeBase<?, ?>) tile;
-                drawGridOverlays(facing, box, face -> tepb.isConnected(face) ||
-                        tepb.getCoverableImplementation().getCoverAtSide(face) != null);
+                drawGridOverlays(
+                        facing,
+                        box,
+                        face -> tepb.isConnected(face)
+                                || tepb.getCoverableImplementation().getCoverAtSide(face) != null);
             } else if (tile instanceof MetaTileEntityHolder) {
                 MetaTileEntity mte = ((MetaTileEntityHolder) tile).getMetaTileEntity();
                 drawGridOverlays(facing, box, mte::isSideUsed);
                 ToolActionHintRenderer.draw(mte, player, pos, facing, d3, d4, d5);
-                if (mte instanceof MultiblockControllerBase multi && multi.allowsExtendedFacing() &&
-                        ToolHelper.isTool(player.getHeldItemMainhand(), ToolClasses.WRENCH)) {
+                if (mte instanceof MultiblockControllerBase multi
+                        && multi.allowsExtendedFacing()
+                        && ToolHelper.isTool(player.getHeldItemMainhand(), ToolClasses.WRENCH)) {
                     // set up some render state first
                     GL11.glPushMatrix();
                     GL11.glTranslated(pos.getX() - (int) d3, pos.getY() - (int) d4, pos.getZ() - (int) d5);
@@ -420,8 +449,10 @@ public class ToolEventHandlers {
                     } else {
                         // render on the side of the grid
                         drawRotationMarker(
-                                ROTATION_MARKER_TRANSFORMS_SIDES_TRANSFORMS[ROTATION_MARKER_TRANSFORMS_SIDES[facing
-                                        .getIndex() * 6 + multi.getFrontFacing().getIndex()]],
+                                ROTATION_MARKER_TRANSFORMS_SIDES_TRANSFORMS[
+                                        ROTATION_MARKER_TRANSFORMS_SIDES[
+                                                facing.getIndex() * 6
+                                                        + multi.getFrontFacing().getIndex()]],
                                 player.isSneaking());
                     }
                     GL11.glPopMatrix();
@@ -622,16 +653,26 @@ public class ToolEventHandlers {
         }
         if (topBlocked) {
             startLine(buffer, topLeft.copy().add(shift));
-            endLine(buffer, topRight.copy().add(shift.copy().negate()).add(shiftVert.copy().negate()));
+            endLine(
+                    buffer,
+                    topRight.copy()
+                            .add(shift.copy().negate())
+                            .add(shiftVert.copy().negate()));
 
             startLine(buffer, topLeft.copy().add(shift).add(shiftVert.copy().negate()));
             endLine(buffer, topRight.copy().add(shift.copy().negate()));
         }
         if (rightBlocked) {
             startLine(buffer, topRight.copy().add(shiftVert.copy().negate()));
-            endLine(buffer, bottomRight.copy().add(shiftVert.copy()).add(shift.copy().negate()));
+            endLine(
+                    buffer,
+                    bottomRight.copy().add(shiftVert.copy()).add(shift.copy().negate()));
 
-            startLine(buffer, topRight.copy().add(shiftVert.copy().negate()).add(shift.copy().negate()));
+            startLine(
+                    buffer,
+                    topRight.copy()
+                            .add(shiftVert.copy().negate())
+                            .add(shift.copy().negate()));
             endLine(buffer, bottomRight.copy().add(shiftVert));
         }
         if (bottomBlocked) {
@@ -645,7 +686,11 @@ public class ToolEventHandlers {
             startLine(buffer, topLeft.copy().add(shift).add(shiftVert.copy().negate()));
             endLine(buffer, bottomRight.copy().add(shift.copy().negate()).add(shiftVert));
 
-            startLine(buffer, topRight.copy().add(shift.copy().negate()).add(shiftVert.copy().negate()));
+            startLine(
+                    buffer,
+                    topRight.copy()
+                            .add(shift.copy().negate())
+                            .add(shiftVert.copy().negate()));
             endLine(buffer, bottomLeft.copy().add(shift).add(shiftVert));
         }
         if (backBlocked) {
@@ -654,20 +699,29 @@ public class ToolEventHandlers {
                 Vector3 localXShiftVert = new Vector3(0, 0, 0);
                 for (int j = 0; j < 2; j++) {
                     startLine(buffer, topLeft.copy().add(localXShift).add(localXShiftVert));
-                    endLine(buffer,
-                            topLeft.copy().add(localXShift).add(localXShiftVert).add(shift).subtract(shiftVert));
+                    endLine(
+                            buffer,
+                            topLeft.copy()
+                                    .add(localXShift)
+                                    .add(localXShiftVert)
+                                    .add(shift)
+                                    .subtract(shiftVert));
 
-                    startLine(buffer, topLeft.copy().add(localXShift).add(localXShiftVert).add(shift));
-                    endLine(buffer, topLeft.copy().add(localXShift).add(localXShiftVert).subtract(shiftVert));
+                    startLine(
+                            buffer,
+                            topLeft.copy().add(localXShift).add(localXShiftVert).add(shift));
+                    endLine(
+                            buffer,
+                            topLeft.copy().add(localXShift).add(localXShiftVert).subtract(shiftVert));
 
                     localXShiftVert.add(bottomLeft.copy().subtract(topLeft).add(shiftVert)); // Move by the vector from
-                                                                                             // the top to the bottom,
-                                                                                             // minus the shift from the
-                                                                                             // edge.
+                    // the top to the bottom,
+                    // minus the shift from the
+                    // edge.
                 }
                 localXShift.add(topRight.copy().subtract(topLeft).subtract(shift)); // Move by the vector from the left
-                                                                                    // to the right, minus the shift
-                                                                                    // from the edge.
+                // to the right, minus the shift
+                // from the edge.
             }
         }
 
@@ -688,17 +742,21 @@ public class ToolEventHandlers {
     // do not question these
     private static final Transformation ROTATION_MARKER_TRANSFORM_CENTER = new Scale(0.5);
     private static final Transformation[] ROTATION_MARKER_TRANSFORMS_SIDES_TRANSFORMS = {
-            new Scale(0.25).with(new Translation(0, 0, 0.375)).compile(),
-            new Scale(0.25).with(new Translation(0.375, 0, 0)).compile(),
-            new Scale(0.25).with(new Translation(0, 0, -0.375)).compile(),
-            new Scale(0.25).with(new Translation(-0.375, 0, 0)).compile() };
-    private static final int[] ROTATION_MARKER_TRANSFORMS_SIDES = { -1, -1, 2, 0, 3, 1, -1, -1, 0, 2, 3, 1, 0, 2, -1,
-            -1, 3, 1, 2, 0, -1, -1, 3, 1, 1, 3, 2, 0, -1, -1, 3, 1, 2, 0, -1, -1 };
+        new Scale(0.25).with(new Translation(0, 0, 0.375)).compile(),
+        new Scale(0.25).with(new Translation(0.375, 0, 0)).compile(),
+        new Scale(0.25).with(new Translation(0, 0, -0.375)).compile(),
+        new Scale(0.25).with(new Translation(-0.375, 0, 0)).compile()
+    };
+    private static final int[] ROTATION_MARKER_TRANSFORMS_SIDES = {
+        -1, -1, 2, 0, 3, 1, -1, -1, 0, 2, 3, 1, 0, 2, -1, -1, 3, 1, 2, 0, -1, -1, 3, 1, 1, 3, 2, 0, -1, -1, 3, 1, 2, 0,
+        -1, -1
+    };
     private static final Transformation[] ROTATION_MARKER_TRANSFORMS_CORNER = {
-            new Scale(0.25).with(new Translation(0.375, 0, 0.375)).compile(),
-            new Scale(0.25).with(new Translation(-0.375, 0, 0.375)).compile(),
-            new Scale(0.25).with(new Translation(0.375, 0, -0.375)).compile(),
-            new Scale(0.25).with(new Translation(-0.375, 0, -0.375)).compile() };
+        new Scale(0.25).with(new Translation(0.375, 0, 0.375)).compile(),
+        new Scale(0.25).with(new Translation(-0.375, 0, 0.375)).compile(),
+        new Scale(0.25).with(new Translation(0.375, 0, -0.375)).compile(),
+        new Scale(0.25).with(new Translation(-0.375, 0, -0.375)).compile()
+    };
     private static int rotationMarkerDisplayList;
     private static boolean rotationMarkerDisplayListCompiled = false;
 
@@ -710,16 +768,11 @@ public class ToolEventHandlers {
             GL11.glNewList(rotationMarkerDisplayList, GL11.GL_COMPILE);
             GL11.glBegin(GL11.GL_LINE_LOOP);
             for (int i = 0; i <= 120; i++) {
-                GL11.glVertex3d(
-                        Math.cos(i * Math.PI * 1.75 / 120) * 0.4,
-                        0,
-                        Math.sin(i * Math.PI * 1.75 / 120) * 0.4);
+                GL11.glVertex3d(Math.cos(i * Math.PI * 1.75 / 120) * 0.4, 0, Math.sin(i * Math.PI * 1.75 / 120) * 0.4);
             }
             for (int i = 120; i >= 0; i--) {
                 GL11.glVertex3d(
-                        Math.cos(i * Math.PI * 1.75 / 120) * 0.24,
-                        0,
-                        Math.sin(i * Math.PI * 1.75 / 120) * 0.24);
+                        Math.cos(i * Math.PI * 1.75 / 120) * 0.24, 0, Math.sin(i * Math.PI * 1.75 / 120) * 0.24);
             }
             GL11.glVertex3d(0.141114561800, 0, 0);
             GL11.glVertex3d(0.32, 0, -0.178885438199);

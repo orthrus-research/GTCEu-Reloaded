@@ -3,14 +3,11 @@ package gregtech.api.recipes.ingredients;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher;
 import gregtech.common.items.MetaItems;
-
+import java.util.Objects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Objects;
 
 public class IntCircuitIngredient extends GTRecipeInput {
 
@@ -65,15 +62,16 @@ public class IntCircuitIngredient extends GTRecipeInput {
     @Override
     public ItemStack[] getInputStacks() {
         if (this.inputStacks == null) {
-            this.inputStacks = new ItemStack[] { getIntegratedCircuit(this.matchingConfigurations) };
+            this.inputStacks = new ItemStack[] {getIntegratedCircuit(this.matchingConfigurations)};
         }
         return this.inputStacks;
     }
 
     @Override
     public boolean acceptsStack(@Nullable ItemStack itemStack) {
-        return itemStack != null && MetaItems.INTEGRATED_CIRCUIT.isItemEqual(itemStack) &&
-                matchingConfigurations == getCircuitConfiguration(itemStack);
+        return itemStack != null
+                && MetaItems.INTEGRATED_CIRCUIT.isItemEqual(itemStack)
+                && matchingConfigurations == getCircuitConfiguration(itemStack);
     }
 
     @Override

@@ -2,11 +2,9 @@ package gregtech.api.recipes;
 
 import gregtech.api.recipes.definition.RecipeAttribute;
 import gregtech.api.recipes.definition.RecipeAttributeCodec;
-
-import net.minecraft.util.ResourceLocation;
-
 import java.util.Objects;
 import java.util.function.BiConsumer;
+import net.minecraft.util.ResourceLocation;
 
 /** A typed authoring handle. Its codec and native builder adapter run only while preparing recipes. */
 public final class RecipeAttributeType<B extends RecipeBuilder<?>, V> {
@@ -17,8 +15,12 @@ public final class RecipeAttributeType<B extends RecipeBuilder<?>, V> {
     private final RecipeAttributeCodec<V> codec;
     private final BiConsumer<B, V> apply;
 
-    RecipeAttributeType(ResourceLocation id, String propertyKey, Class<B> builderType,
-                        RecipeAttributeCodec<V> codec, BiConsumer<B, V> apply) {
+    RecipeAttributeType(
+            ResourceLocation id,
+            String propertyKey,
+            Class<B> builderType,
+            RecipeAttributeCodec<V> codec,
+            BiConsumer<B, V> apply) {
         this.id = id;
         this.propertyKey = propertyKey;
         this.builderType = builderType;

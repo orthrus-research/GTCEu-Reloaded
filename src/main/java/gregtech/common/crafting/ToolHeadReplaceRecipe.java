@@ -5,20 +5,17 @@ import gregtech.api.items.toolitem.IGTTool;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.UnificationEntry;
-
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.util.NonNullList;
 import net.minecraft.world.World;
 import net.minecraftforge.registries.IForgeRegistryEntry;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 // basically a modified RecipeRepairItem
 public class ToolHeadReplaceRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
@@ -27,8 +24,8 @@ public class ToolHeadReplaceRecipe extends IForgeRegistryEntry.Impl<IRecipe> imp
 
     public static void setToolHeadForTool(OrePrefix toolHead, IGTTool tool) {
         if (!tool.isElectric()) return;
-        TOOL_HEAD_TO_TOOL_MAP.computeIfAbsent(toolHead, p -> new IGTTool[GTValues.MAX + 1])[tool
-                .getElectricTier()] = tool;
+        TOOL_HEAD_TO_TOOL_MAP.computeIfAbsent(toolHead, p -> new IGTTool[GTValues.MAX + 1])[tool.getElectricTier()] =
+                tool;
     }
 
     @Override
@@ -102,8 +99,7 @@ public class ToolHeadReplaceRecipe extends IForgeRegistryEntry.Impl<IRecipe> imp
             IGTTool newTool = toolArray[tool.getElectricTier()];
             if (newTool == null) return ItemStack.EMPTY;
 
-            return newTool.get(toolHead.material,
-                    tool.getCharge(toolStack), tool.getMaxCharge(toolStack));
+            return newTool.get(toolHead.material, tool.getCharge(toolStack), tool.getMaxCharge(toolStack));
         }
         return ItemStack.EMPTY;
     }

@@ -4,7 +4,7 @@ import gregtech.api.block.IStateHarvestLevel;
 import gregtech.api.block.IStateSoundType;
 import gregtech.api.block.VariantBlock;
 import gregtech.api.items.toolitem.ToolClasses;
-
+import java.util.List;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -16,11 +16,8 @@ import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class BlockSteamCasing extends VariantBlock<BlockSteamCasing.SteamCasingType> {
 
@@ -34,14 +31,20 @@ public class BlockSteamCasing extends VariantBlock<BlockSteamCasing.SteamCasingT
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull EntityLiving.SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityLiving.SpawnPlacementType type) {
         return false;
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag advanced) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World player,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag advanced) {
         int ordinal = getState(stack).ordinal();
         if (ordinal < 2) {
             tooltip.add(I18n.format("tile.steam_casing.bronze.tooltip"));
@@ -53,7 +56,6 @@ public class BlockSteamCasing extends VariantBlock<BlockSteamCasing.SteamCasingT
     }
 
     public enum SteamCasingType implements IStringSerializable, IStateHarvestLevel, IStateSoundType {
-
         BRONZE_HULL("bronze_hull", 1),
         BRONZE_BRICKS_HULL("bronze_bricks_hull", 1),
         STEEL_HULL("steel_hull", 2),

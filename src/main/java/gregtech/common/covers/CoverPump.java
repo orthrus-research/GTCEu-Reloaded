@@ -1,5 +1,25 @@
 package gregtech.common.covers;
 
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IDrawable;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.drawable.DynamicDrawable;
+import com.cleanroommc.modularui.factory.GuiData;
+import com.cleanroommc.modularui.factory.SidedPosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.utils.Color;
+import com.cleanroommc.modularui.utils.MouseData;
+import com.cleanroommc.modularui.value.StringValue;
+import com.cleanroommc.modularui.value.sync.EnumSyncValue;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.ButtonWidget;
+import com.cleanroommc.modularui.widgets.layout.Flow;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IControllable;
@@ -21,7 +41,7 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleSidedCubeRenderer;
 import gregtech.common.covers.filter.FluidFilterContainer;
 import gregtech.common.mui.widget.GTTextFieldWidget;
-
+import java.util.Set;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -40,72 +60,65 @@ import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.drawable.DynamicDrawable;
-import com.cleanroommc.modularui.factory.GuiData;
-import com.cleanroommc.modularui.factory.SidedPosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.utils.Color;
-import com.cleanroommc.modularui.utils.MouseData;
-import com.cleanroommc.modularui.value.StringValue;
-import com.cleanroommc.modularui.value.sync.EnumSyncValue;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.ButtonWidget;
-import com.cleanroommc.modularui.widgets.layout.Flow;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Set;
 
 public class CoverPump extends CoverBase implements CoverWithUI, ITickable, IControllable {
 
     /** Millibuckets moved per second, from 1 to the pump's maximum, which is also the default. */
-    public static final CoverSetting<CoverPump, Integer> TRANSFER_RATE = CoverSetting
-            .of("throughput_millibuckets", CoverSettingType.<CoverPump>integer(pump -> 1,
-                    pump -> pump.maxFluidTransferRate), pump -> pump.maxFluidTransferRate,
-                    CoverPump::getTransferRateMilliBuckets, (pump, rate) -> pump.setTransferRateMilliBuckets(rate))
+    public static final CoverSetting<CoverPump, Integer> TRANSFER_RATE = CoverSetting.of(
+                    "throughput_millibuckets",
+                    CoverSettingType.<CoverPump>integer(pump -> 1, pump -> pump.maxFluidTransferRate),
+                    pump -> pump.maxFluidTransferRate,
+                    CoverPump::getTransferRateMilliBuckets,
+                    (pump, rate) -> pump.setTransferRateMilliBuckets(rate))
             .saved("TransferRate", (pump, rate) -> pump.transferRate = rate)
             .card("Rate");
-    public static final CoverSetting<CoverPump, PumpMode> PUMP_MODE = CoverSetting
-            .of("pump_mode", CoverSettingType.<CoverPump, PumpMode>enumeration(PumpMode.VALUES),
-                    pump -> PumpMode.EXPORT, CoverPump::getPumpMode, CoverPump::setPumpMode)
+
+    public static final CoverSetting<CoverPump, PumpMode> PUMP_MODE = CoverSetting.of(
+                    "pump_mode",
+                    CoverSettingType.<CoverPump, PumpMode>enumeration(PumpMode.VALUES),
+                    pump -> PumpMode.EXPORT,
+                    CoverPump::getPumpMode,
+                    CoverPump::setPumpMode)
             .saved("PumpMode", (pump, mode) -> pump.pumpMode = mode)
             .card("Mode");
-    public static final CoverSetting<CoverPump, ManualImportExportMode> MANUAL_IMPORT_EXPORT_MODE = CoverSetting
-            .of("manual_io", CoverSettingType.<CoverPump, ManualImportExportMode>enumeration(
-                    ManualImportExportMode.VALUES), pump -> ManualImportExportMode.DISABLED,
-                    CoverPump::getManualImportExportMode, CoverPump::setManualImportExportMode)
+    public static final CoverSetting<CoverPump, ManualImportExportMode> MANUAL_IMPORT_EXPORT_MODE = CoverSetting.of(
+                    "manual_io",
+                    CoverSettingType.<CoverPump, ManualImportExportMode>enumeration(ManualImportExportMode.VALUES),
+                    pump -> ManualImportExportMode.DISABLED,
+                    CoverPump::getManualImportExportMode,
+                    CoverPump::setManualImportExportMode)
             .saved("ManualImportExportMode", (pump, mode) -> pump.manualImportExportMode = mode)
             .card("Manual");
-    public static final CoverSetting<CoverPump, DistributionMode> DISTRIBUTION_MODE = CoverSetting
-            .of("distribution_mode", CoverSettingType.<CoverPump, DistributionMode>enumeration(
-                    DistributionMode.VALUES), pump -> DistributionMode.INSERT_FIRST, pump -> pump.distributionMode,
+    public static final CoverSetting<CoverPump, DistributionMode> DISTRIBUTION_MODE = CoverSetting.of(
+                    "distribution_mode",
+                    CoverSettingType.<CoverPump, DistributionMode>enumeration(DistributionMode.VALUES),
+                    pump -> DistributionMode.INSERT_FIRST,
+                    pump -> pump.distributionMode,
                     (pump, mode) -> pump.distributionMode = mode)
             .saved("DistributionMode", (pump, mode) -> pump.distributionMode = mode)
             .card("Distribution");
-    public static final CoverSetting<CoverPump, Boolean> WORKING_ENABLED = CoverSetting
-            .of("working_enabled", CoverSettingType.<CoverPump>bool(), pump -> true,
-                    CoverPump::isWorkingEnabled, CoverPump::setWorkingEnabled)
+    public static final CoverSetting<CoverPump, Boolean> WORKING_ENABLED = CoverSetting.of(
+                    "working_enabled",
+                    CoverSettingType.<CoverPump>bool(),
+                    pump -> true,
+                    CoverPump::isWorkingEnabled,
+                    CoverPump::setWorkingEnabled)
             .saved("WorkingAllowed", (pump, working) -> pump.isWorkingAllowed = working)
             .card("Working");
     /** The unit the screen shows the rate in; the rate itself is always kept in millibuckets. */
-    public static final CoverSetting<CoverPump, BucketMode> BUCKET_MODE = CoverSetting
-            .of("throughput_units", CoverSettingType.<CoverPump, BucketMode>enumeration(BucketMode.VALUES),
-                    pump -> BucketMode.MILLI_BUCKET, CoverPump::getBucketMode, CoverPump::setBucketMode)
+    public static final CoverSetting<CoverPump, BucketMode> BUCKET_MODE = CoverSetting.of(
+                    "throughput_units",
+                    CoverSettingType.<CoverPump, BucketMode>enumeration(BucketMode.VALUES),
+                    pump -> BucketMode.MILLI_BUCKET,
+                    CoverPump::getBucketMode,
+                    CoverPump::setBucketMode)
             .saved("BucketMode", (pump, mode) -> pump.bucketMode = mode)
             .card("Bucket");
     /** Everything a pump saves and its configuration card copies, apart from its filter. */
-    public static final CoverSettings<CoverPump> SETTINGS = CoverSettings.of(TRANSFER_RATE, PUMP_MODE,
-            MANUAL_IMPORT_EXPORT_MODE, DISTRIBUTION_MODE, WORKING_ENABLED, BUCKET_MODE);
+    public static final CoverSettings<CoverPump> SETTINGS = CoverSettings.of(
+            TRANSFER_RATE, PUMP_MODE, MANUAL_IMPORT_EXPORT_MODE, DISTRIBUTION_MODE, WORKING_ENABLED, BUCKET_MODE);
 
     public final int tier;
     public final int maxFluidTransferRate;
@@ -119,8 +132,12 @@ public class CoverPump extends CoverBase implements CoverWithUI, ITickable, ICon
     protected FluidFilterContainer fluidFilterContainer;
     protected BucketMode bucketMode = BucketMode.MILLI_BUCKET;
 
-    public CoverPump(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                     @NotNull EnumFacing attachedSide, int tier, int mbPerTick) {
+    public CoverPump(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide,
+            int tier,
+            int mbPerTick) {
         super(definition, coverableView, attachedSide);
         this.tier = tier;
         this.maxFluidTransferRate = mbPerTick;
@@ -218,24 +235,27 @@ public class CoverPump extends CoverBase implements CoverWithUI, ITickable, ICon
 
     protected int doTransferFluids(int transferLimit) {
         TileEntity tileEntity = getNeighbor(getAttachedSide());
-        IFluidHandler fluidHandler = tileEntity == null ? null : tileEntity
-                .getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, getAttachedSide().getOpposite());
-        IFluidHandler myFluidHandler = getCoverableView().getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY,
-                getAttachedSide());
+        IFluidHandler fluidHandler = tileEntity == null
+                ? null
+                : tileEntity.getCapability(
+                        CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY,
+                        getAttachedSide().getOpposite());
+        IFluidHandler myFluidHandler =
+                getCoverableView().getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, getAttachedSide());
         if (fluidHandler == null || myFluidHandler == null) {
             return 0;
         }
         return doTransferFluidsInternal(myFluidHandler, fluidHandler, transferLimit);
     }
 
-    protected int doTransferFluidsInternal(IFluidHandler myFluidHandler, IFluidHandler fluidHandler,
-                                           int transferLimit) {
+    protected int doTransferFluidsInternal(
+            IFluidHandler myFluidHandler, IFluidHandler fluidHandler, int transferLimit) {
         if (pumpMode == PumpMode.IMPORT) {
-            return GTTransferUtils.transferFluids(fluidHandler, myFluidHandler, transferLimit,
-                    fluidFilterContainer::test);
+            return GTTransferUtils.transferFluids(
+                    fluidHandler, myFluidHandler, transferLimit, fluidFilterContainer::test);
         } else if (pumpMode == PumpMode.EXPORT) {
-            return GTTransferUtils.transferFluids(myFluidHandler, fluidHandler, transferLimit,
-                    fluidFilterContainer::test);
+            return GTTransferUtils.transferFluids(
+                    myFluidHandler, fluidHandler, transferLimit, fluidFilterContainer::test);
         }
         return 0;
     }
@@ -270,27 +290,31 @@ public class CoverPump extends CoverBase implements CoverWithUI, ITickable, ICon
         syncManager.syncValue(MANUAL_IMPORT_EXPORT_MODE.getName(), manualIOmode);
         syncManager.syncValue(PUMP_MODE.getName(), pumpMode);
 
-        var column = Flow.column().top(24).margin(7, 0)
-                .widthRel(1f).coverChildrenHeight();
+        var column = Flow.column().top(24).margin(7, 0).widthRel(1f).coverChildrenHeight();
 
         if (createThroughputRow())
-            column.child(Flow.row().coverChildrenHeight()
-                    .marginBottom(2).widthRel(1f)
+            column.child(Flow.row()
+                    .coverChildrenHeight()
+                    .marginBottom(2)
+                    .widthRel(1f)
                     .child(new ButtonWidget<>()
-                            .left(0).width(18)
+                            .left(0)
+                            .width(18)
                             .onMousePressed(mouseButton -> {
-                                long val = (long) throughput.getValue() -
-                                        (long) getIncrementValue(MouseData.create(mouseButton)) *
-                                                units.getValue().milliBucketsPerUnit;
+                                long val = (long) throughput.getValue()
+                                        - (long) getIncrementValue(MouseData.create(mouseButton))
+                                                * units.getValue().milliBucketsPerUnit;
                                 throughput.setValue((int) Math.clamp(val, 1, maxFluidTransferRate), true, true);
                                 return true;
                             })
                             .onUpdateListener(w -> w.overlay(createAdjustOverlay(false))))
                     .child(new GTTextFieldWidget()
-                            .left(18).right(18)
+                            .left(18)
+                            .right(18)
                             .setPostFix(() -> units.getValue() == BucketMode.BUCKET ? " kL/s" : " L/s")
                             .setTextColor(Color.WHITE.darker(1))
-                            .setNumbersDouble(value -> Math.clamp(value,
+                            .setNumbersDouble(value -> Math.clamp(
+                                    value,
                                     1.0 / units.getValue().milliBucketsPerUnit,
                                     (double) maxFluidTransferRate / units.getValue().milliBucketsPerUnit))
                             .value(new StringValue.Dynamic(
@@ -299,34 +323,39 @@ public class CoverPump extends CoverBase implements CoverWithUI, ITickable, ICon
                                             units.getValue().parseRate(value, maxFluidTransferRate), true, true)))
                             .background(GTGuiTextures.DISPLAY))
                     .child(new ButtonWidget<>()
-                            .right(0).width(18)
+                            .right(0)
+                            .width(18)
                             .onMousePressed(mouseButton -> {
-                                long val = (long) throughput.getValue() +
-                                        (long) getIncrementValue(MouseData.create(mouseButton)) *
-                                                units.getValue().milliBucketsPerUnit;
+                                long val = (long) throughput.getValue()
+                                        + (long) getIncrementValue(MouseData.create(mouseButton))
+                                                * units.getValue().milliBucketsPerUnit;
                                 throughput.setValue((int) Math.clamp(val, 1, maxFluidTransferRate), true, true);
                                 return true;
                             })
                             .onUpdateListener(w -> w.overlay(createAdjustOverlay(true)))));
 
         if (createThroughputUnitRow())
-            column.child(new EnumRowBuilder<>(BucketMode.class).value(units)
-                    .overlay(IKey.str("kL"), IKey.str("L")).build());
+            column.child(new EnumRowBuilder<>(BucketMode.class)
+                    .value(units)
+                    .overlay(IKey.str("kL"), IKey.str("L"))
+                    .build());
 
-        if (createFilterRow())
-            column.child(getFluidFilterContainer().initUI(data, syncManager));
+        if (createFilterRow()) column.child(getFluidFilterContainer().initUI(data, syncManager));
 
         if (createManualIOModeRow())
             column.child(new EnumRowBuilder<>(ManualImportExportMode.class)
                     .value(manualIOmode)
                     .lang("cover.generic.manual_io")
                     .overlay(new IDrawable[] {
-                            new DynamicDrawable(() -> pumpMode.getValue().isImport() ?
-                                    GTGuiTextures.MANUAL_IO_OVERLAY_OUT[0] : GTGuiTextures.MANUAL_IO_OVERLAY_IN[0]),
-                            new DynamicDrawable(() -> pumpMode.getValue().isImport() ?
-                                    GTGuiTextures.MANUAL_IO_OVERLAY_OUT[1] : GTGuiTextures.MANUAL_IO_OVERLAY_IN[1]),
-                            new DynamicDrawable(() -> pumpMode.getValue().isImport() ?
-                                    GTGuiTextures.MANUAL_IO_OVERLAY_OUT[2] : GTGuiTextures.MANUAL_IO_OVERLAY_IN[2])
+                        new DynamicDrawable(() -> pumpMode.getValue().isImport()
+                                ? GTGuiTextures.MANUAL_IO_OVERLAY_OUT[0]
+                                : GTGuiTextures.MANUAL_IO_OVERLAY_IN[0]),
+                        new DynamicDrawable(() -> pumpMode.getValue().isImport()
+                                ? GTGuiTextures.MANUAL_IO_OVERLAY_OUT[1]
+                                : GTGuiTextures.MANUAL_IO_OVERLAY_IN[1]),
+                        new DynamicDrawable(() -> pumpMode.getValue().isImport()
+                                ? GTGuiTextures.MANUAL_IO_OVERLAY_OUT[2]
+                                : GTGuiTextures.MANUAL_IO_OVERLAY_IN[2])
                     })
                     .build());
 
@@ -371,8 +400,8 @@ public class CoverPump extends CoverBase implements CoverWithUI, ITickable, ICon
     }
 
     @Override
-    public @NotNull EnumActionResult onScrewdriverClick(@NotNull EntityPlayer playerIn, @NotNull EnumHand hand,
-                                                        @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onScrewdriverClick(
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         if (!getWorld().isRemote) {
             openUI((EntityPlayerMP) playerIn);
         }
@@ -418,8 +447,12 @@ public class CoverPump extends CoverBase implements CoverWithUI, ITickable, ICon
     }
 
     @Override
-    public void renderCover(@NotNull CCRenderState renderState, @NotNull Matrix4 translation,
-                            IVertexOperation[] pipeline, @NotNull Cuboid6 plateBox, @NotNull BlockRenderLayer layer) {
+    public void renderCover(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            IVertexOperation[] pipeline,
+            @NotNull Cuboid6 plateBox,
+            @NotNull BlockRenderLayer layer) {
         if (pumpMode == PumpMode.EXPORT) {
             Textures.PUMP_OVERLAY.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
         } else {
@@ -477,7 +510,6 @@ public class CoverPump extends CoverBase implements CoverWithUI, ITickable, ICon
     }
 
     public enum PumpMode implements IStringSerializable, IIOMode {
-
         IMPORT("cover.pump.mode.import"),
         EXPORT("cover.pump.mode.export");
 
@@ -501,7 +533,6 @@ public class CoverPump extends CoverBase implements CoverWithUI, ITickable, ICon
     }
 
     public enum BucketMode implements IStringSerializable {
-
         BUCKET("cover.bucket.mode.bucket", 1000),
         MILLI_BUCKET("cover.bucket.mode.milli_bucket", 1);
 
@@ -516,7 +547,9 @@ public class CoverPump extends CoverBase implements CoverWithUI, ITickable, ICon
 
         public String formatRate(int milliBuckets) {
             return java.math.BigDecimal.valueOf(milliBuckets)
-                    .divide(java.math.BigDecimal.valueOf(milliBucketsPerUnit)).stripTrailingZeros().toPlainString();
+                    .divide(java.math.BigDecimal.valueOf(milliBucketsPerUnit))
+                    .stripTrailingZeros()
+                    .toPlainString();
         }
 
         public double displayAmount(int milliBuckets) {
@@ -526,8 +559,10 @@ public class CoverPump extends CoverBase implements CoverWithUI, ITickable, ICon
         public int parseRate(String value, int maximum) {
             var amount = new java.math.BigDecimal(value.replace(",", ""))
                     .multiply(java.math.BigDecimal.valueOf(milliBucketsPerUnit));
-            return amount.max(java.math.BigDecimal.ONE).min(java.math.BigDecimal.valueOf(maximum))
-                    .setScale(0, java.math.RoundingMode.HALF_UP).intValueExact();
+            return amount.max(java.math.BigDecimal.ONE)
+                    .min(java.math.BigDecimal.valueOf(maximum))
+                    .setScale(0, java.math.RoundingMode.HALF_UP)
+                    .intValueExact();
         }
 
         @NotNull

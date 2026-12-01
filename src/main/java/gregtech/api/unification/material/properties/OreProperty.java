@@ -2,17 +2,14 @@ package gregtech.api.unification.material.properties;
 
 import gregtech.api.definition.OreBlockIdentity;
 import gregtech.api.unification.material.Material;
-
-import net.minecraft.util.math.MathHelper;
-
-import org.apache.commons.lang3.tuple.Pair;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import net.minecraft.util.math.MathHelper;
+import org.apache.commons.lang3.tuple.Pair;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class OreProperty implements IMaterialProperty {
 

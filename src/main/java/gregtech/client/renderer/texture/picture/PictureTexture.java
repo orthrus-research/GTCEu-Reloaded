@@ -2,7 +2,6 @@ package gregtech.client.renderer.texture.picture;
 
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
-
 import org.lwjgl.opengl.GL11;
 
 /** A picture's GL texture, which the central monitor's online picture plugin draws. */
@@ -18,8 +17,16 @@ public abstract class PictureTexture {
 
     public void beforeRender() {}
 
-    public void render(float x, float y, float width, float height, float rotation, float scaleX, float scaleY,
-                       boolean flippedX, boolean flippedY) {
+    public void render(
+            float x,
+            float y,
+            float width,
+            float height,
+            float rotation,
+            float scaleX,
+            float scaleY,
+            boolean flippedX,
+            boolean flippedY) {
         this.beforeRender();
         GlStateManager.color(1, 1, 1, 1);
         GlStateManager.enableBlend();

@@ -1,5 +1,9 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import appeng.api.storage.data.IAEItemStack;
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.GTValues;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -8,7 +12,8 @@ import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEItemList;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEItemSlot;
-
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -18,22 +23,14 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-
-import appeng.api.storage.data.IAEItemStack;
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collections;
-import java.util.List;
 
 /** An input bus that shows what the network holds instead of buffering it; see {@link MEStockingLogic}. */
 public class MetaTileEntityMEStockingBus extends MetaTileEntityMEInputBus {
 
-    private final MEStockingLogic<IAEItemStack, ItemStack> stocking = new MEStockingLogic<>(this,
-            MEStackType.ITEMS, this::testConfiguredInOtherBus);
+    private final MEStockingLogic<IAEItemStack, ItemStack> stocking =
+            new MEStockingLogic<>(this, MEStackType.ITEMS, this::testConfiguredInOtherBus);
 
     public MetaTileEntityMEStockingBus(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId, GTValues.IV);
@@ -139,15 +136,15 @@ public class MetaTileEntityMEStockingBus extends MetaTileEntityMEInputBus {
     }
 
     @Override
-    void addExtraWidgets(ModularPanel panel, PanelSyncManager syncManager,
-                         MEConfigSyncHandler<IAEItemStack, ?> config) {
+    void addExtraWidgets(
+            ModularPanel panel, PanelSyncManager syncManager, MEConfigSyncHandler<IAEItemStack, ?> config) {
         // a stocking part has no amounts to set; its settings take the place below the slots
         stocking.addWidgets(panel, syncManager, false);
     }
 
     @Override
-    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                      CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         return stocking.onScrewdriverClick(playerIn);
     }
 
@@ -177,8 +174,8 @@ public class MetaTileEntityMEStockingBus extends MetaTileEntityMEInputBus {
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         tooltip.add(I18n.format("gregtech.machine.item_bus.import.tooltip"));
         tooltip.add(I18n.format("gregtech.machine.me.stocking_item.tooltip"));
         tooltip.add(I18n.format("gregtech.machine.me_import_item_hatch.configs.tooltip"));
@@ -211,8 +208,8 @@ public class MetaTileEntityMEStockingBus extends MetaTileEntityMEInputBus {
 
         private final MetaTileEntityMEStockingBus holder;
 
-        public ExportOnlyAEStockingItemSlot(IAEItemStack config, IAEItemStack stock,
-                                            MetaTileEntityMEStockingBus holder) {
+        public ExportOnlyAEStockingItemSlot(
+                IAEItemStack config, IAEItemStack stock, MetaTileEntityMEStockingBus holder) {
             super(config, stock);
             this.holder = holder;
         }
@@ -254,8 +251,8 @@ public class MetaTileEntityMEStockingBus extends MetaTileEntityMEInputBus {
 
         private final MetaTileEntityMEStockingBus holder;
 
-        public ExportOnlyAEStockingItemList(MetaTileEntityMEStockingBus holder, int slots,
-                                            MetaTileEntity entityToNotify) {
+        public ExportOnlyAEStockingItemList(
+                MetaTileEntityMEStockingBus holder, int slots, MetaTileEntity entityToNotify) {
             super(holder, slots, entityToNotify);
             this.holder = holder;
         }

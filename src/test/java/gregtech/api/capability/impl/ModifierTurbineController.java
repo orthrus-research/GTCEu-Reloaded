@@ -7,7 +7,6 @@ import gregtech.api.recipes.modifiers.IRecipeModifierProvider;
 import gregtech.api.recipes.modifiers.RecipeModifierList;
 import gregtech.api.util.GTUtility;
 import gregtech.common.metatileentities.multi.electric.generator.MetaTileEntityLargeTurbine;
-
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidTank;

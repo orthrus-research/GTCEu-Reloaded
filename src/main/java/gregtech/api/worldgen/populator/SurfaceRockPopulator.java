@@ -1,5 +1,6 @@
 package gregtech.api.worldgen.populator;
 
+import com.google.gson.JsonObject;
 import gregtech.api.unification.FluidUnifier;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
@@ -10,7 +11,8 @@ import gregtech.api.worldgen.config.OreConfigUtils;
 import gregtech.api.worldgen.config.OreDepositDefinition;
 import gregtech.api.worldgen.generator.GridEntryInfo;
 import gregtech.common.blocks.MetaBlocks;
-
+import java.util.Collection;
+import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
@@ -23,12 +25,7 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.IFluidBlock;
-
-import com.google.gson.JsonObject;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collection;
-import java.util.Random;
 
 public class SurfaceRockPopulator implements VeinChunkPopulator {
 
@@ -57,8 +54,8 @@ public class SurfaceRockPopulator implements VeinChunkPopulator {
                     return true;
                 }
             } else {
-                ItemStack itemStack = new ItemStack(blockState.getBlock(), 1,
-                        blockState.getBlock().damageDropped(blockState));
+                ItemStack itemStack = new ItemStack(
+                        blockState.getBlock(), 1, blockState.getBlock().damageDropped(blockState));
                 UnificationEntry entry = OreDictUnifier.getUnificationEntry(itemStack);
                 if (entry != null && entry.material != null && entry.material.hasProperty(PropertyKey.ORE)) {
                     return true;
@@ -69,10 +66,9 @@ public class SurfaceRockPopulator implements VeinChunkPopulator {
     }
 
     private void setStoneBlock(World world, BlockPos blockPos) {
-        boolean surfaceRockPlaced = world.setBlockState(blockPos,
-                MetaBlocks.SURFACE_ROCK.get(this.material).getBlock(this.material));
-        if (!surfaceRockPlaced)
-            failedGenerationCounter++;
+        boolean surfaceRockPlaced = world.setBlockState(
+                blockPos, MetaBlocks.SURFACE_ROCK.get(this.material).getBlock(this.material));
+        if (!surfaceRockPlaced) failedGenerationCounter++;
     }
 
     /**
@@ -88,8 +84,13 @@ public class SurfaceRockPopulator implements VeinChunkPopulator {
      * @param gridEntryInfo - Information about the ore generation grid for the current generation section
      */
     @Override
-    public void populateChunk(World world, int chunkX, int chunkZ, Random random, OreDepositDefinition definition,
-                              GridEntryInfo gridEntryInfo) {
+    public void populateChunk(
+            World world,
+            int chunkX,
+            int chunkZ,
+            Random random,
+            OreDepositDefinition definition,
+            GridEntryInfo gridEntryInfo) {
         int stonesCount = random.nextInt(2) + 1;
         // the populator lives as long as its vein: count this chunk's failures only
         failedGenerationCounter = 0;
@@ -106,7 +107,6 @@ public class SurfaceRockPopulator implements VeinChunkPopulator {
                 int randomZ = baseZ + random.nextInt(8);
 
                 generateSurfaceRock(world, new BlockPos(randomX, 0, randomZ));
-
             }
             // guarantee a surface rock in the center of the vein, from the center's own chunk only: placing it
             // from every chunk of the vein loaded or generated a chunk up to two away during population
@@ -118,8 +118,11 @@ public class SurfaceRockPopulator implements VeinChunkPopulator {
 
         // Log if all Surface Rock generation attempts were failed
         if (failedGenerationCounter == stonesCount && world.getWorldType() != WorldType.FLAT) {
-            GTLog.logger.debug("Failed to generate surface rocks for vein {} at chunk with position: x: {}, z: {}",
-                    definition.getDepositName(), chunkX, chunkZ);
+            GTLog.logger.debug(
+                    "Failed to generate surface rocks for vein {} at chunk with position: x: {}, z: {}",
+                    definition.getDepositName(),
+                    chunkX,
+                    chunkZ);
         }
     }
 
@@ -142,8 +145,8 @@ public class SurfaceRockPopulator implements VeinChunkPopulator {
         }
         // Checks if the block is a replaceable feature like grass, snow layers, or Air. Liquids are replaceable, so
         // exclude one deep liquid blocks, for looks
-        if (!blockAtPos.isReplaceable(world, topBlockPos) ||
-                world.getBlockState(topBlockPos).getMaterial().isLiquid()) {
+        if (!blockAtPos.isReplaceable(world, topBlockPos)
+                || world.getBlockState(topBlockPos).getMaterial().isLiquid()) {
             return;
         }
 
@@ -162,10 +165,10 @@ public class SurfaceRockPopulator implements VeinChunkPopulator {
         while (blockpos.getY() > 20) {
             blockpos.move(EnumFacing.DOWN);
             IBlockState state = chunk.getBlockState(blockpos);
-            if (state.getMaterial() == net.minecraft.block.material.Material.AIR ||
-                    state.getMaterial() == net.minecraft.block.material.Material.LEAVES ||
-                    state.getMaterial() == net.minecraft.block.material.Material.VINE ||
-                    state.getBlock().isFoliage(world, blockpos)) {
+            if (state.getMaterial() == net.minecraft.block.material.Material.AIR
+                    || state.getMaterial() == net.minecraft.block.material.Material.LEAVES
+                    || state.getMaterial() == net.minecraft.block.material.Material.VINE
+                    || state.getBlock().isFoliage(world, blockpos)) {
                 airBlocks++;
             } else {
                 if (airBlocks >= 10 && state.isSideSolid(world, blockpos, EnumFacing.UP)) {

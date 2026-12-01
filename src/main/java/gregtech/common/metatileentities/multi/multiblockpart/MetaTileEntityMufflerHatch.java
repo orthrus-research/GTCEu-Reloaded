@@ -1,5 +1,8 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IMufflerHatch;
 import gregtech.api.metatileentity.ITieredMetaTileEntity;
@@ -10,7 +13,7 @@ import gregtech.api.util.GTUtility;
 import gregtech.client.particle.VanillaParticleEffects;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.TooltipHelper;
-
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -18,17 +21,11 @@ import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
-public class MetaTileEntityMufflerHatch extends MetaTileEntityMultiblockPart implements
-                                        IMultiblockAbilityPart<IMufflerHatch>, ITieredMetaTileEntity, IMufflerHatch {
+public class MetaTileEntityMufflerHatch extends MetaTileEntityMultiblockPart
+        implements IMultiblockAbilityPart<IMufflerHatch>, ITieredMetaTileEntity, IMufflerHatch {
 
     private boolean frontFaceFree;
 
@@ -52,8 +49,8 @@ public class MetaTileEntityMufflerHatch extends MetaTileEntityMultiblockPart imp
             boolean frontFaceFree = checkFrontFaceFree();
             if (frontFaceFree != this.frontFaceFree) {
                 this.frontFaceFree = frontFaceFree;
-                writeCustomData(GregtechDataCodes.MUFFLER_OBSTRUCTED,
-                        buffer -> buffer.writeBoolean(this.frontFaceFree));
+                writeCustomData(
+                        GregtechDataCodes.MUFFLER_OBSTRUCTED, buffer -> buffer.writeBoolean(this.frontFaceFree));
             }
         }
     }

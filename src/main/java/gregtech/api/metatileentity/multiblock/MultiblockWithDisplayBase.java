@@ -1,5 +1,12 @@
 package gregtech.api.metatileentity.multiblock;
 
+import static gregtech.api.capability.GregtechDataCodes.IS_WORKING;
+import static gregtech.api.capability.GregtechDataCodes.STORE_TAPED;
+
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.GTValues;
 import gregtech.api.block.VariantActiveBlock;
 import gregtech.api.capability.*;
@@ -9,7 +16,7 @@ import gregtech.api.metatileentity.multiblock.ui.MultiblockUIFactory;
 import gregtech.api.pattern.PatternMatchContext;
 import gregtech.api.pattern.TraceabilityPredicate;
 import gregtech.api.util.GTUtility;
-
+import java.util.*;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.*;
@@ -19,17 +26,7 @@ import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.*;
-
-import static gregtech.api.capability.GregtechDataCodes.IS_WORKING;
-import static gregtech.api.capability.GregtechDataCodes.STORE_TAPED;
 
 public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase implements IMaintenance {
 
@@ -89,8 +86,16 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
     public void causeMaintenanceProblems() {
         // six problem bits, 0 to 5, as setMaintenanceFixed and the hatches use
         this.maintenance_problems &= ~(1 << GTValues.RNG.nextInt(6));
-        this.getWorld().playSound(null, this.getPos().getX(), this.getPos().getY(), this.getPos().getZ(),
-                this.getBreakdownSound(), SoundCategory.BLOCKS, 1.f, 1.f);
+        this.getWorld()
+                .playSound(
+                        null,
+                        this.getPos().getX(),
+                        this.getPos().getY(),
+                        this.getPos().getZ(),
+                        this.getBreakdownSound(),
+                        SoundCategory.BLOCKS,
+                        1.f,
+                        1.f);
     }
 
     /**
@@ -106,8 +111,9 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
      */
     @Override
     public int getNumMaintenanceProblems() {
-        return GTConfig.get().enableMaintenance() && hasMaintenanceMechanics() ?
-                6 - Integer.bitCount(maintenance_problems) : 0;
+        return GTConfig.get().enableMaintenance() && hasMaintenanceMechanics()
+                ? 6 - Integer.bitCount(maintenance_problems)
+                : 0;
     }
 
     /**
@@ -134,8 +140,7 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
      * Used to calculate whether a maintenance problem should happen based on machine time active
      */
     public void calculateMaintenance() {
-        if (!GTConfig.get().enableMaintenance() || !hasMaintenanceMechanics() || maintenanceHatch == null)
-            return;
+        if (!GTConfig.get().enableMaintenance() || !hasMaintenanceMechanics() || maintenanceHatch == null) return;
 
         if (maintenanceHatch.isFullAuto()) {
             return;
@@ -170,9 +175,8 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
     protected void formStructure(PatternMatchContext context) {
         super.formStructure(context);
         if (this.hasMaintenanceMechanics() && GTConfig.get().enableMaintenance()) { // nothing extra if no
-                                                                                    // maintenance
-            if (getAbilities(MultiblockAbility.MAINTENANCE_HATCH).isEmpty())
-                return;
+            // maintenance
+            if (getAbilities(MultiblockAbility.MAINTENANCE_HATCH).isEmpty()) return;
             maintenanceHatch = getAbilities(MultiblockAbility.MAINTENANCE_HATCH).get(0);
             if (maintenanceHatch.startWithoutProblems() && !initialMaintenanceDone) {
                 this.maintenance_problems = (byte) 0b111111;
@@ -268,7 +272,8 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
     public void invalidateStructure() {
         if (hasMaintenanceMechanics() && GTConfig.get().enableMaintenance()) { // nothing extra if no maintenance
             if (!getAbilities(MultiblockAbility.MAINTENANCE_HATCH).isEmpty())
-                getAbilities(MultiblockAbility.MAINTENANCE_HATCH).get(0)
+                getAbilities(MultiblockAbility.MAINTENANCE_HATCH)
+                        .get(0)
                         .storeMaintenanceData(maintenance_problems, timeActive);
         }
         this.lastActive = false;
@@ -305,8 +310,9 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
             predicate = predicate.or(maintenancePredicate());
         }
         if (checkMuffler && hasMufflerMechanics()) {
-            predicate = predicate
-                    .or(abilities(MultiblockAbility.MUFFLER_HATCH).setMinGlobalLimited(1).setMaxGlobalLimited(1));
+            predicate = predicate.or(abilities(MultiblockAbility.MUFFLER_HATCH)
+                    .setMinGlobalLimited(1)
+                    .setMaxGlobalLimited(1));
         }
         return predicate;
     }
@@ -314,7 +320,8 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
     protected TraceabilityPredicate maintenancePredicate() {
         if (hasMaintenanceMechanics()) {
             return abilities(MultiblockAbility.MAINTENANCE_HATCH)
-                    .setMinGlobalLimited(GTConfig.get().enableMaintenance() ? 1 : 0).setMaxGlobalLimited(1);
+                    .setMinGlobalLimited(GTConfig.get().enableMaintenance() ? 1 : 0)
+                    .setMaxGlobalLimited(1);
         }
         return new TraceabilityPredicate();
     }
@@ -341,8 +348,7 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
         for (IFluidTank tank : this.getAbilities(MultiblockAbility.IMPORT_FLUIDS)) {
             this.getNotifiedFluidInputList().add((IFluidHandler) tank);
         }
-        this.getNotifiedItemInputList()
-                .addAll(this.getAbilities(MultiblockAbility.IMPORT_ITEMS));
+        this.getNotifiedItemInputList().addAll(this.getAbilities(MultiblockAbility.IMPORT_ITEMS));
 
         markDirty();
     }
@@ -360,15 +366,12 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
 
     protected void configureErrorText(MultiblockUIBuilder builder) {
         builder.structureFormed(isStructureFormed());
-        if (hasMufflerMechanics())
-            builder.addMufflerObstructedLine(!isMufflerFaceFree());
-        if (hasMaintenanceMechanics())
-            builder.addMaintenanceProblemLines(getMaintenanceProblems(), false);
+        if (hasMufflerMechanics()) builder.addMufflerObstructedLine(!isMufflerFaceFree());
+        if (hasMaintenanceMechanics()) builder.addMaintenanceProblemLines(getMaintenanceProblems(), false);
     }
 
     protected void configureWarningText(MultiblockUIBuilder builder) {
-        if (hasMaintenanceMechanics())
-            builder.addMaintenanceProblemLines(getMaintenanceProblems(), true);
+        if (hasMaintenanceMechanics()) builder.addMaintenanceProblemLines(getMaintenanceProblems(), true);
     }
 
     protected MultiblockUIFactory createUIFactory() {
@@ -411,8 +414,8 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
         }
 
         if (data.hasKey(NBT_VOIDING_MODE)) {
-            voidingMode = GTUtility.enumByOrdinal(VoidingMode.VALUES, data.getInteger(NBT_VOIDING_MODE),
-                    VoidingMode.VOID_NONE);
+            voidingMode = GTUtility.enumByOrdinal(
+                    VoidingMode.VALUES, data.getInteger(NBT_VOIDING_MODE), VoidingMode.VOID_NONE);
         }
     }
 
@@ -467,8 +470,8 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
             }
 
             if (getWorld().provider.getDimension() == id) {
-                getWorld().markBlockRangeForRenderUpdate(new BlockPos(minX, minY, minZ),
-                        new BlockPos(maxX, maxY, maxZ));
+                getWorld()
+                        .markBlockRangeForRenderUpdate(new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ));
             }
         }
         if (dataId == IS_WORKING) {

@@ -1,20 +1,17 @@
 package gregtech.api.capability.impl;
 
 import gregtech.api.metatileentity.MetaTileEntity;
-
-import net.minecraft.item.ItemStack;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.function.Predicate;
+import net.minecraft.item.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
 /** Filters insertion without discarding existing contents or restricting extraction. */
 public final class FilteredNotifiableItemStackHandler extends NotifiableItemStackHandler {
 
     private final Predicate<ItemStack> filter;
 
-    public FilteredNotifiableItemStackHandler(MetaTileEntity owner, int slots, MetaTileEntity controller,
-                                              Predicate<ItemStack> filter) {
+    public FilteredNotifiableItemStackHandler(
+            MetaTileEntity owner, int slots, MetaTileEntity controller, Predicate<ItemStack> filter) {
         super(owner, slots, controller, true);
         this.filter = filter;
     }

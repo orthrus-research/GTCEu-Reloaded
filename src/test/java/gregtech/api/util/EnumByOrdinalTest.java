@@ -1,10 +1,9 @@
 package gregtech.api.util;
 
-import net.minecraft.util.EnumFacing;
-
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import net.minecraft.util.EnumFacing;
+import org.junit.jupiter.api.Test;
 
 public class EnumByOrdinalTest {
 

@@ -4,7 +4,11 @@ import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.stack.MaterialStack;
 import gregtech.client.utils.RenderUtil;
 import gregtech.core.network.packets.PacketProspecting;
-
+import it.unimi.dsi.fastutil.bytes.Byte2ObjectOpenHashMap;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.awt.image.WritableRaster;
+import java.util.Map;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -13,14 +17,7 @@ import net.minecraft.client.resources.IResourceManager;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
-import it.unimi.dsi.fastutil.bytes.Byte2ObjectOpenHashMap;
 import org.jetbrains.annotations.Nullable;
-
-import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.awt.image.WritableRaster;
-import java.util.Map;
 
 public class ProspectingTexture extends AbstractTexture {
 
@@ -85,13 +82,12 @@ public class ProspectingTexture extends AbstractTexture {
         }
 
         if (this.mode == ProspectorMode.FLUID) {
-            map[currentColumn][currentRow] = packet.map[0][0] == null ?
-                    emptyTag : packet.map[0][0];
+            map[currentColumn][currentRow] = packet.map[0][0] == null ? emptyTag : packet.map[0][0];
         } else {
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
-                    map[x + currentColumn * 16][z + currentRow * 16] = packet.map[x][z] == null ?
-                            emptyTag : packet.map[x][z];
+                    map[x + currentColumn * 16][z + currentRow * 16] =
+                            packet.map[x][z] == null ? emptyTag : packet.map[x][z];
                 }
             }
         }
@@ -105,8 +101,8 @@ public class ProspectingTexture extends AbstractTexture {
 
         for (int i = 0; i < wh; i++) {
             for (int j = 0; j < wh; j++) {
-                Map<Byte, String> data = this.map[this.mode == ProspectorMode.ORE ? i : i / 16][this.mode ==
-                        ProspectorMode.ORE ? j : j / 16];
+                Map<Byte, String> data = this.map[this.mode == ProspectorMode.ORE ? i : i / 16][
+                        this.mode == ProspectorMode.ORE ? j : j / 16];
                 // draw bg
                 image.setRGB(i, j, ((data == null) ^ darkMode) ? Color.darkGray.getRGB() : Color.WHITE.getRGB());
                 // draw ore
@@ -114,8 +110,12 @@ public class ProspectingTexture extends AbstractTexture {
                     for (String orePrefix : data.values()) {
                         if (!selected.equals(SELECTED_ALL) && !selected.equals(orePrefix)) continue;
                         MaterialStack mterialStack = OreDictUnifier.getMaterial(OreDictUnifier.get(orePrefix));
-                        image.setRGB(i, j, mterialStack == null ? orePrefix.hashCode() :
-                                mterialStack.material.getMaterialRGB() | 0XFF000000);
+                        image.setRGB(
+                                i,
+                                j,
+                                mterialStack == null
+                                        ? orePrefix.hashCode()
+                                        : mterialStack.material.getMaterialRGB() | 0XFF000000);
                         break;
                     }
                 }
@@ -164,8 +164,8 @@ public class ProspectingTexture extends AbstractTexture {
                     if (this.map[cx][cz] != null && !this.map[cx][cz].isEmpty()) {
                         Fluid fluid = FluidRegistry.getFluid(this.map[cx][cz].get((byte) 1));
                         if (selected.equals(SELECTED_ALL) || selected.equals(fluid.getName())) {
-                            RenderUtil.drawFluidForGui(new FluidStack(fluid, 1), 1, x + cx * 16 + 1, y + cz * 16 + 1,
-                                    16, 16);
+                            RenderUtil.drawFluidForGui(
+                                    new FluidStack(fluid, 1), 1, x + cx * 16 + 1, y + cz * 16 + 1, 16, 16);
                         }
                     }
                 }

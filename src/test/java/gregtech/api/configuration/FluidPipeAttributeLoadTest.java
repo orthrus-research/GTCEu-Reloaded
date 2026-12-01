@@ -1,5 +1,7 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.fluids.attribute.FluidAttribute;
 import gregtech.api.unification.material.Materials;
@@ -7,16 +9,12 @@ import gregtech.api.unification.material.properties.FluidPipeProperties;
 import gregtech.common.pipelike.fluidpipe.BlockFluidPipe;
 import gregtech.common.pipelike.fluidpipe.FluidPipeType;
 import gregtech.common.pipelike.fluidpipe.net.WorldFluidPipeNet;
-
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class FluidPipeAttributeLoadTest {
 
@@ -29,7 +27,8 @@ class FluidPipeAttributeLoadTest {
     void loadedTileRestoresNamedAttributesWithoutReplacingTanksAndStaleCallbacksCannotRepair() {
         var attribute = new FluidAttribute(new ResourceLocation("test", "base"), lines -> {}, lines -> {});
         var block = new BlockFluidPipe(FluidPipeType.NORMAL, Materials.Copper.getRegistry());
-        block.addPipeMaterial(Materials.Copper,
+        block.addPipeMaterial(
+                Materials.Copper,
                 new FluidPipeProperties(1000, 100, true, false, false, false).setCanContain(attribute, true));
         var world = new ConfigurationTestWorld();
         var position = new BlockPos(0, 64, 0);
@@ -42,7 +41,10 @@ class FluidPipeAttributeLoadTest {
         graph.addNode(position, tile.getNodeData(), 17, 0, false);
         var net = graph.getNetFromPos(position);
         var saved = net.serializeNBT();
-        saved.getCompoundTag("Nodes").getTagList("WireProperties", 10).getCompoundTagAt(0).removeTag("attributes");
+        saved.getCompoundTag("Nodes")
+                .getTagList("WireProperties", 10)
+                .getCompoundTagAt(0)
+                .removeTag("attributes");
         net.deserializeNBT(saved);
         assertFalse(net.getNodeAt(position).data.canContain(attribute));
         world.unloaded.add(position);

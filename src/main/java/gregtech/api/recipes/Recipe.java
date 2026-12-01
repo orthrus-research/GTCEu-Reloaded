@@ -1,5 +1,6 @@
 package gregtech.api.recipes;
 
+import com.google.common.collect.ImmutableList;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.recipes.category.GTRecipeCategory;
 import gregtech.api.recipes.chance.boost.ChanceBoostFunction;
@@ -12,26 +13,22 @@ import gregtech.api.recipes.properties.RecipePropertyStorage;
 import gregtech.api.recipes.properties.RecipePropertyStorageImpl;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.ItemStackHashStrategy;
-
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraftforge.oredict.OreDictionary;
-
-import com.google.common.collect.ImmutableList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.apache.commons.lang3.tuple.Pair;
-import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.oredict.OreDictionary;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.tuple.Pair;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Class that represent machine recipe.
@@ -62,6 +59,7 @@ public class Recipe {
      * A chance of 10000 equals 100%
      */
     private final ChancedOutputList<ItemStack, ChancedItemOutput> chancedOutputs;
+
     private final List<GTRecipeInput> fluidInputs;
     private final List<FluidStack> fluidOutputs;
     private final ChancedOutputList<FluidStack, ChancedFluidOutput> chancedFluidOutputs;
@@ -77,39 +75,64 @@ public class Recipe {
      * If this Recipe is hidden from JEI
      */
     private final boolean hidden;
+
     private final GTRecipeCategory recipeCategory;
 
     /**
      * Whether this recipe was authored through the pack configuration API.
      */
     private final boolean authoredRecipe;
+
     private final boolean groovyRecipe;
     private final RecipePropertyStorage recipePropertyStorage;
 
     private final int hashCode;
 
-    public Recipe(@NotNull List<GTRecipeInput> inputs,
-                  List<ItemStack> outputs,
-                  @NotNull ChancedOutputList<ItemStack, ChancedItemOutput> chancedOutputs,
-                  List<GTRecipeInput> fluidInputs,
-                  List<FluidStack> fluidOutputs,
-                  @NotNull ChancedOutputList<FluidStack, ChancedFluidOutput> chancedFluidOutputs,
-                  int duration,
-                  long EUt,
-                  boolean hidden,
-                  boolean authoredRecipe,
-                  @NotNull RecipePropertyStorage recipePropertyStorage,
-                  @NotNull GTRecipeCategory recipeCategory) {
-        this(inputs, outputs, chancedOutputs, fluidInputs, fluidOutputs, chancedFluidOutputs, duration, EUt, hidden,
-                authoredRecipe, recipePropertyStorage, recipeCategory, RecipeScripting.isRunning(), true);
+    public Recipe(
+            @NotNull List<GTRecipeInput> inputs,
+            List<ItemStack> outputs,
+            @NotNull ChancedOutputList<ItemStack, ChancedItemOutput> chancedOutputs,
+            List<GTRecipeInput> fluidInputs,
+            List<FluidStack> fluidOutputs,
+            @NotNull ChancedOutputList<FluidStack, ChancedFluidOutput> chancedFluidOutputs,
+            int duration,
+            long EUt,
+            boolean hidden,
+            boolean authoredRecipe,
+            @NotNull RecipePropertyStorage recipePropertyStorage,
+            @NotNull GTRecipeCategory recipeCategory) {
+        this(
+                inputs,
+                outputs,
+                chancedOutputs,
+                fluidInputs,
+                fluidOutputs,
+                chancedFluidOutputs,
+                duration,
+                EUt,
+                hidden,
+                authoredRecipe,
+                recipePropertyStorage,
+                recipeCategory,
+                RecipeScripting.isRunning(),
+                true);
     }
 
-    private Recipe(List<GTRecipeInput> inputs, List<ItemStack> outputs,
-                   ChancedOutputList<ItemStack, ChancedItemOutput> chancedOutputs, List<GTRecipeInput> fluidInputs,
-                   List<FluidStack> fluidOutputs, ChancedOutputList<FluidStack, ChancedFluidOutput> chancedFluidOutputs,
-                   int duration, long EUt, boolean hidden, boolean authoredRecipe,
-                   RecipePropertyStorage recipePropertyStorage,
-                   GTRecipeCategory recipeCategory, boolean groovyRecipe, boolean internInputs) {
+    private Recipe(
+            List<GTRecipeInput> inputs,
+            List<ItemStack> outputs,
+            ChancedOutputList<ItemStack, ChancedItemOutput> chancedOutputs,
+            List<GTRecipeInput> fluidInputs,
+            List<FluidStack> fluidOutputs,
+            ChancedOutputList<FluidStack, ChancedFluidOutput> chancedFluidOutputs,
+            int duration,
+            long EUt,
+            boolean hidden,
+            boolean authoredRecipe,
+            RecipePropertyStorage recipePropertyStorage,
+            GTRecipeCategory recipeCategory,
+            boolean groovyRecipe,
+            boolean internInputs) {
         this.recipePropertyStorage = recipePropertyStorage;
         this.inputs = internInputs ? GTRecipeInputCache.deduplicateInputs(inputs) : new ArrayList<>(inputs);
         if (outputs.isEmpty()) {
@@ -119,8 +142,8 @@ public class Recipe {
         }
         this.chancedOutputs = chancedOutputs;
         this.chancedFluidOutputs = chancedFluidOutputs;
-        this.fluidInputs = internInputs ? GTRecipeInputCache.deduplicateInputs(fluidInputs) :
-                new ArrayList<>(fluidInputs);
+        this.fluidInputs =
+                internInputs ? GTRecipeInputCache.deduplicateInputs(fluidInputs) : new ArrayList<>(fluidInputs);
         this.fluidOutputs = fluidOutputs.isEmpty() ? Collections.emptyList() : ImmutableList.copyOf(fluidOutputs);
         this.duration = duration;
         this.EUt = EUt;
@@ -136,22 +159,50 @@ public class Recipe {
      * Callers own the supplied contents and property values; unlike {@link #copy()}, this does not imply shallow
      * sharing.
      */
-    public final Recipe copyWithPreservedMetadata(List<GTRecipeInput> inputs, List<ItemStack> outputs,
-                                                  ChancedOutputList<ItemStack, ChancedItemOutput> chancedOutputs,
-                                                  List<GTRecipeInput> fluidInputs, List<FluidStack> fluidOutputs,
-                                                  ChancedOutputList<FluidStack, ChancedFluidOutput> chancedFluidOutputs,
-                                                  int duration, long eut, RecipePropertyStorage properties) {
-        return new Recipe(inputs, outputs, chancedOutputs, fluidInputs, fluidOutputs, chancedFluidOutputs, duration,
+    public final Recipe copyWithPreservedMetadata(
+            List<GTRecipeInput> inputs,
+            List<ItemStack> outputs,
+            ChancedOutputList<ItemStack, ChancedItemOutput> chancedOutputs,
+            List<GTRecipeInput> fluidInputs,
+            List<FluidStack> fluidOutputs,
+            ChancedOutputList<FluidStack, ChancedFluidOutput> chancedFluidOutputs,
+            int duration,
+            long eut,
+            RecipePropertyStorage properties) {
+        return new Recipe(
+                inputs,
+                outputs,
+                chancedOutputs,
+                fluidInputs,
+                fluidOutputs,
+                chancedFluidOutputs,
+                duration,
                 eut,
-                hidden, authoredRecipe, properties, recipeCategory, groovyRecipe, false);
+                hidden,
+                authoredRecipe,
+                properties,
+                recipeCategory,
+                groovyRecipe,
+                false);
     }
 
     @NotNull
     public Recipe copy() {
-        return new Recipe(this.inputs, this.outputs, this.chancedOutputs, this.fluidInputs,
-                this.fluidOutputs, this.chancedFluidOutputs, this.duration,
-                this.EUt, this.hidden, this.authoredRecipe, this.recipePropertyStorage, this.recipeCategory,
-                this.groovyRecipe, true);
+        return new Recipe(
+                this.inputs,
+                this.outputs,
+                this.chancedOutputs,
+                this.fluidInputs,
+                this.fluidOutputs,
+                this.chancedFluidOutputs,
+                this.duration,
+                this.EUt,
+                this.hidden,
+                this.authoredRecipe,
+                this.recipePropertyStorage,
+                this.recipeCategory,
+                this.groovyRecipe,
+                true);
     }
 
     /**
@@ -163,8 +214,8 @@ public class Recipe {
      * @param fluidTrimLimit The Limit to which fluid outputs should be trimmed to, -1 for no trimming
      * @return A new Recipe whose outputs have been trimmed.
      */
-    public static Recipe trimRecipeOutputs(Recipe currentRecipe, RecipeMap<?> recipeMap, int itemTrimLimit,
-                                           int fluidTrimLimit) {
+    public static Recipe trimRecipeOutputs(
+            Recipe currentRecipe, RecipeMap<?> recipeMap, int itemTrimLimit, int fluidTrimLimit) {
         // Fast return early if no trimming desired
         if (itemTrimLimit == -1 && fluidTrimLimit == -1) {
             return currentRecipe;
@@ -179,15 +230,15 @@ public class Recipe {
         builder.clearChancedFluidOutputs();
 
         // Chanced outputs are removed in this if they cannot fit the limit
-        Pair<List<ItemStack>, List<ChancedItemOutput>> recipeOutputs = currentRecipe
-                .getItemAndChanceOutputs(itemTrimLimit);
+        Pair<List<ItemStack>, List<ChancedItemOutput>> recipeOutputs =
+                currentRecipe.getItemAndChanceOutputs(itemTrimLimit);
 
         // Add the trimmed chanced outputs and outputs
         builder.chancedOutputs(recipeOutputs.getRight());
         builder.outputs(recipeOutputs.getLeft());
 
-        Pair<List<FluidStack>, List<ChancedFluidOutput>> recipeFluidOutputs = currentRecipe
-                .getFluidAndChanceOutputs(fluidTrimLimit);
+        Pair<List<FluidStack>, List<ChancedFluidOutput>> recipeFluidOutputs =
+                currentRecipe.getFluidAndChanceOutputs(fluidTrimLimit);
 
         // Add the trimmed fluid outputs
         builder.chancedFluidOutputs(recipeFluidOutputs.getRight());
@@ -196,8 +247,8 @@ public class Recipe {
         return builder.build().getResult();
     }
 
-    public final boolean matches(boolean consumeIfSuccessful, IItemHandlerModifiable inputs,
-                                 IMultipleTankHandler fluidInputs) {
+    public final boolean matches(
+            boolean consumeIfSuccessful, IItemHandlerModifiable inputs, IMultipleTankHandler fluidInputs) {
         Pair<Boolean, int[]> fluids = null;
         Pair<Boolean, int[]> items = null;
 
@@ -257,8 +308,7 @@ public class Recipe {
      * @return true if the recipe matches the given inputs false otherwise.
      */
     public boolean matches(boolean consumeIfSuccessful, List<ItemStack> inputs, List<FluidStack> fluidInputs) {
-        if (inputs.size() == 0 && fluidInputs.size() == 0)
-            return false;
+        if (inputs.size() == 0 && fluidInputs.size() == 0) return false;
 
         Pair<Boolean, int[]> fluids = matchesFluid(fluidInputs);
         if (!fluids.getKey()) {
@@ -276,11 +326,9 @@ public class Recipe {
             for (int i = 0; i < fluidAmountInTank.length; i++) {
                 FluidStack fluidStack = fluidInputs.get(i);
                 int fluidAmount = fluidAmountInTank[i];
-                if (fluidStack == null || fluidStack.amount == fluidAmount)
-                    continue;
+                if (fluidStack == null || fluidStack.amount == fluidAmount) continue;
                 fluidStack.amount = fluidAmount;
-                if (fluidStack.amount == 0)
-                    fluidInputs.set(i, null);
+                if (fluidStack.amount == 0) fluidInputs.set(i, null);
             }
 
             int[] itemAmountInSlot = items.getValue();
@@ -288,8 +336,7 @@ public class Recipe {
             for (int i = 0; i < itemAmountInSlot.length; i++) {
                 ItemStack itemInSlot = inputs.get(i);
                 int itemAmount = itemAmountInSlot[i];
-                if (itemInSlot.isEmpty() || itemInSlot.getCount() == itemAmount)
-                    continue;
+                if (itemInSlot.isEmpty() || itemInSlot.getCount() == itemAmount) continue;
                 itemInSlot.setCount(itemAmountInSlot[i]);
             }
         }
@@ -312,15 +359,13 @@ public class Recipe {
                     indexed++;
                 }
 
-                if (inputStack.isEmpty() || !ingredient.acceptsStack(inputStack))
-                    continue;
+                if (inputStack.isEmpty() || !ingredient.acceptsStack(inputStack)) continue;
                 int itemAmountToConsume = Math.min(itemAmountInSlot[j], ingredientAmount);
                 ingredientAmount -= itemAmountToConsume;
                 if (!ingredient.isNonConsumable()) itemAmountInSlot[j] -= itemAmountToConsume;
                 if (ingredientAmount == 0) break;
             }
-            if (ingredientAmount > 0)
-                return Pair.of(false, itemAmountInSlot);
+            if (ingredientAmount > 0) return Pair.of(false, itemAmountInSlot);
         }
         int[] retItemAmountInSlot = new int[indexed];
         System.arraycopy(itemAmountInSlot, 0, retItemAmountInSlot, 0, indexed);
@@ -343,15 +388,13 @@ public class Recipe {
                     fluidAmountInTank[j] = tankFluid == null ? 0 : tankFluid.amount;
                 }
 
-                if (tankFluid == null || !fluid.acceptsFluid(tankFluid))
-                    continue;
+                if (tankFluid == null || !fluid.acceptsFluid(tankFluid)) continue;
                 int fluidAmountToConsume = Math.min(fluidAmountInTank[j], fluidAmount);
                 fluidAmount -= fluidAmountToConsume;
                 if (!fluid.isNonConsumable()) fluidAmountInTank[j] -= fluidAmountToConsume;
                 if (fluidAmount == 0) break;
             }
-            if (fluidAmount > 0)
-                return Pair.of(false, fluidAmountInTank);
+            if (fluidAmount > 0) return Pair.of(false, fluidAmountInTank);
         }
         int[] retfluidAmountInTank = new int[indexed];
         System.arraycopy(fluidAmountInTank, 0, retfluidAmountInTank, 0, indexed);
@@ -385,7 +428,8 @@ public class Recipe {
             int ingredientHash = 0;
             if (!recipeIngredient.isOreDict()) {
                 for (ItemStack is : recipeIngredient.getInputStacks()) {
-                    ingredientHash = 31 * ingredientHash + ItemStackHashStrategy.comparingAll().hashCode(is);
+                    ingredientHash = 31 * ingredientHash
+                            + ItemStackHashStrategy.comparingAll().hashCode(is);
                 }
             } else {
                 ingredientHash = recipeIngredient.getOreDict();
@@ -527,7 +571,8 @@ public class Recipe {
         List<ItemStack> outputs = new ArrayList<>();
 
         // Create an entry for the chanced outputs, and initially populate it
-        List<ChancedItemOutput> chancedOutputs = new ArrayList<>(getChancedOutputs().getChancedEntries());
+        List<ChancedItemOutput> chancedOutputs =
+                new ArrayList<>(getChancedOutputs().getChancedEntries());
 
         // No limiting
         if (outputLimit == -1) {
@@ -535,8 +580,8 @@ public class Recipe {
         }
         // If just the regular outputs would satisfy the outputLimit
         else if (getOutputs().size() >= outputLimit) {
-            outputs.addAll(
-                    GTUtility.copyStackList(getOutputs()).subList(0, Math.min(outputLimit, getOutputs().size())));
+            outputs.addAll(GTUtility.copyStackList(getOutputs())
+                    .subList(0, Math.min(outputLimit, getOutputs().size())));
             // clear the chanced outputs, as we are only getting regular outputs
             chancedOutputs.clear();
         }
@@ -615,7 +660,8 @@ public class Recipe {
         List<FluidStack> outputs = new ArrayList<>();
 
         // Create an entry for the chanced outputs, and initially populate it
-        List<ChancedFluidOutput> chancedOutputs = new ArrayList<>(getChancedFluidOutputs().getChancedEntries());
+        List<ChancedFluidOutput> chancedOutputs =
+                new ArrayList<>(getChancedFluidOutputs().getChancedEntries());
 
         // No limiting
         if (outputLimit == -1) {
@@ -623,9 +669,8 @@ public class Recipe {
         }
         // If just the regular outputs would satisfy the outputLimit
         else if (getFluidOutputs().size() >= outputLimit) {
-            outputs.addAll(
-                    GTUtility.copyFluidList(getFluidOutputs()).subList(0,
-                            Math.min(outputLimit, getFluidOutputs().size())));
+            outputs.addAll(GTUtility.copyFluidList(getFluidOutputs())
+                    .subList(0, Math.min(outputLimit, getFluidOutputs().size())));
             // clear the chanced outputs, as we are only getting regular outputs
             chancedOutputs.clear();
         }

@@ -8,7 +8,6 @@ import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.SlotDelegate;
-
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.ContainerEnchantment;
@@ -21,7 +20,6 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 
 @EventBusSubscriber(modid = GTValues.MODID)
@@ -74,9 +72,7 @@ public class EnchantmentTableTweaks {
             return false;
         }
         Material material = entry.material;
-        return material == Materials.Lapis ||
-                material == Materials.Lazurite ||
-                material == Materials.Sodalite;
+        return material == Materials.Lapis || material == Materials.Lazurite || material == Materials.Sodalite;
     }
 
     private static class EnchantmentLapisSlot extends SlotDelegate {

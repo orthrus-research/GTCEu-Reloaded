@@ -1,7 +1,6 @@
 package gregtech.api.capability;
 
 import gregtech.api.metatileentity.MetaTileEntity;
-
 import net.minecraftforge.items.IItemHandler;
 
 /**
@@ -15,7 +14,6 @@ public interface INotifiableHandler {
      *
      * @param isExport boolean specifying if a handler is an output handler
      */
-
     default <T> void addToNotifiedList(MetaTileEntity metaTileEntity, T handler, boolean isExport) {
         if (metaTileEntity != null && metaTileEntity.isValid()) {
             if (isExport) {
@@ -34,10 +32,8 @@ public interface INotifiableHandler {
     void removeNotifiableMetaTileEntity(MetaTileEntity metaTileEntity);
 
     default int size() {
-        if (this instanceof IItemHandler handler)
-            return handler.getSlots();
-        else if (this instanceof IMultipleTankHandler tankHandler)
-            return tankHandler.getTanks();
+        if (this instanceof IItemHandler handler) return handler.getSlots();
+        else if (this instanceof IMultipleTankHandler tankHandler) return tankHandler.getTanks();
         return 1;
     }
 }

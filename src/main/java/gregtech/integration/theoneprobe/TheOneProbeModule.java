@@ -28,18 +28,16 @@ import gregtech.integration.theoneprobe.provider.*;
 import gregtech.integration.theoneprobe.provider.debug.DebugPipeNetInfoProvider;
 import gregtech.integration.theoneprobe.provider.debug.DebugTickTimeProvider;
 import gregtech.modules.GregTechModules;
-
-import net.minecraftforge.fml.common.event.FMLInitializationEvent;
-
 import mcjty.theoneprobe.TheOneProbe;
 import mcjty.theoneprobe.api.ITheOneProbe;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 
 @GregTechModule(
-                moduleID = GregTechModules.MODULE_TOP,
-                containerID = GTValues.MODID,
-                modDependencies = Mods.Names.THE_ONE_PROBE,
-                name = "GregTech TheOneProbe Integration",
-                description = "TheOneProbe Integration Module")
+        moduleID = GregTechModules.MODULE_TOP,
+        containerID = GTValues.MODID,
+        modDependencies = Mods.Names.THE_ONE_PROBE,
+        name = "GregTech TheOneProbe Integration",
+        description = "TheOneProbe Integration Module")
 public class TheOneProbeModule extends IntegrationSubmodule {
 
     @Override

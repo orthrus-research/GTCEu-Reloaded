@@ -1,5 +1,11 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import static gregtech.api.util.RelativeDirection.*;
+
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import codechicken.lib.vec.Vector3;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IDataAccessHatch;
@@ -29,7 +35,8 @@ import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.metatileentities.MetaTileEntities;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiFluidHatch;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.List;
+import java.util.function.Function;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -43,27 +50,18 @@ import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import codechicken.lib.vec.Vector3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.function.Function;
-
-import static gregtech.api.util.RelativeDirection.*;
 
 public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
 
     private static final ResourceLocation LASER_LOCATION = GTUtility.gregtechId("textures/fx/laser/laser.png");
-    private static final ResourceLocation LASER_HEAD_LOCATION = GTUtility
-            .gregtechId("textures/fx/laser/laser_start.png");
+    private static final ResourceLocation LASER_HEAD_LOCATION =
+            GTUtility.gregtechId("textures/fx/laser/laser_start.png");
 
     @SideOnly(Side.CLIENT)
     private GTLaserBeamParticle[][] beamParticles;
+
     private int beamCount;
     private int beamTime;
 
@@ -90,27 +88,36 @@ public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
     protected BlockPattern createStructurePattern() {
         FactoryBlockPattern pattern = FactoryBlockPattern.start(FRONT, UP, RIGHT)
                 .aisle("FIF", "RTR", "SAG", " Y ")
-                .aisle("FIF", "RTR", "DAG", " Y ").setRepeatable(3, 15)
+                .aisle("FIF", "RTR", "DAG", " Y ")
+                .setRepeatable(3, 15)
                 .aisle("FOF", "RTR", "DAG", " Y ")
                 .where('S', selfPredicate())
-                .where('F', states(getCasingState())
-                        .or(autoAbilities(false, true, false, false, false, false, false))
-                        .or(fluidInputPredicate()))
-                .where('O', abilities(MultiblockAbility.EXPORT_ITEMS)
-                        .addTooltips("gregtech.multiblock.pattern.location_end"))
-                .where('Y', states(getCasingState())
-                        .or(abilities(MultiblockAbility.INPUT_ENERGY)
-                                .setMinGlobalLimited(1)
-                                .setMaxGlobalLimited(3)))
+                .where(
+                        'F',
+                        states(getCasingState())
+                                .or(autoAbilities(false, true, false, false, false, false, false))
+                                .or(fluidInputPredicate()))
+                .where(
+                        'O',
+                        abilities(MultiblockAbility.EXPORT_ITEMS)
+                                .addTooltips("gregtech.multiblock.pattern.location_end"))
+                .where(
+                        'Y',
+                        states(getCasingState())
+                                .or(abilities(MultiblockAbility.INPUT_ENERGY)
+                                        .setMinGlobalLimited(1)
+                                        .setMaxGlobalLimited(3)))
                 .where('I', metaTileEntities(MetaTileEntities.ITEM_IMPORT_BUS[GTValues.ULV]))
                 .where('G', states(getGrateState()))
-                .where('A',
-                        states(MetaBlocks.MULTIBLOCK_CASING
-                                .getState(BlockMultiblockCasing.MultiblockCasingType.ASSEMBLY_CONTROL)))
+                .where(
+                        'A',
+                        states(MetaBlocks.MULTIBLOCK_CASING.getState(
+                                BlockMultiblockCasing.MultiblockCasingType.ASSEMBLY_CONTROL)))
                 .where('R', states(MetaBlocks.TRANSPARENT_CASING.getState(BlockGlassCasing.CasingType.LAMINATED_GLASS)))
-                .where('T',
-                        states(MetaBlocks.MULTIBLOCK_CASING
-                                .getState(BlockMultiblockCasing.MultiblockCasingType.ASSEMBLY_LINE_CASING)))
+                .where(
+                        'T',
+                        states(MetaBlocks.MULTIBLOCK_CASING.getState(
+                                BlockMultiblockCasing.MultiblockCasingType.ASSEMBLY_LINE_CASING)))
                 .where('D', dataHatchPredicate())
                 .where(' ', any());
         return pattern.build();
@@ -131,8 +138,8 @@ public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
         // block multi-fluid hatches if ordered fluids is enabled
         if (ConfigHolder.machines.orderedFluidAssembly) {
             return metaTileEntities(MultiblockAbility.REGISTRY.get(MultiblockAbility.IMPORT_FLUIDS).stream()
-                    .filter(mte -> !(mte instanceof MetaTileEntityMultiFluidHatch))
-                    .toArray(MetaTileEntity[]::new))
+                            .filter(mte -> !(mte instanceof MetaTileEntityMultiFluidHatch))
+                            .toArray(MetaTileEntity[]::new))
                     .setMaxGlobalLimited(4);
         }
         return abilities(MultiblockAbility.IMPORT_FLUIDS);
@@ -178,8 +185,14 @@ public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        getFrontOverlay().renderOrientedState(renderState, translation, pipeline, getFrontFacing(),
-                recipeMapWorkable.isActive(), recipeMapWorkable.isWorkingEnabled());
+        getFrontOverlay()
+                .renderOrientedState(
+                        renderState,
+                        translation,
+                        pipeline,
+                        getFrontFacing(),
+                        recipeMapWorkable.isActive(),
+                        recipeMapWorkable.isWorkingEnabled());
     }
 
     @Override
@@ -269,10 +282,10 @@ public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(getPos());
 
-        EnumFacing relativeUp = RelativeDirection.UP.getRelativeFacing(getFrontFacing(), getUpwardsFacing(),
-                isFlipped());
-        EnumFacing relativeLeft = RelativeDirection.LEFT.getRelativeFacing(getFrontFacing(), getUpwardsFacing(),
-                isFlipped());
+        EnumFacing relativeUp =
+                RelativeDirection.UP.getRelativeFacing(getFrontFacing(), getUpwardsFacing(), isFlipped());
+        EnumFacing relativeLeft =
+                RelativeDirection.LEFT.getRelativeFacing(getFrontFacing(), getUpwardsFacing(), isFlipped());
         boolean negativeUp = relativeUp.getAxisDirection() == EnumFacing.AxisDirection.NEGATIVE;
 
         for (int i = 0; i < beamParticles.length; i++) {
@@ -299,8 +312,7 @@ public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
                     pos.move(relativeUp.getOpposite());
                 }
                 startPos = new Vector3()
-                        .add(pos.move(relativeLeft, i)
-                                .move(getFrontFacing().getOpposite(), 2))
+                        .add(pos.move(relativeLeft, i).move(getFrontFacing().getOpposite(), 2))
                         .add( // offset by 0.5 in both non-"upwards" directions
                                 relativeUp.getAxis() == EnumFacing.Axis.X ? 0 : 0.5,
                                 relativeUp.getAxis() == EnumFacing.Axis.Y ? 0 : 0.5,
@@ -388,12 +400,12 @@ public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
             return super.checkRecipe(recipe, consumeIfSuccess);
         }
 
-        return isRecipeAvailable(getAbilities(MultiblockAbility.DATA_ACCESS_HATCH), recipe) ||
-                isRecipeAvailable(getAbilities(MultiblockAbility.OPTICAL_DATA_RECEPTION), recipe);
+        return isRecipeAvailable(getAbilities(MultiblockAbility.DATA_ACCESS_HATCH), recipe)
+                || isRecipeAvailable(getAbilities(MultiblockAbility.OPTICAL_DATA_RECEPTION), recipe);
     }
 
-    private static boolean isRecipeAvailable(@NotNull Iterable<? extends IDataAccessHatch> hatches,
-                                             @NotNull Recipe recipe) {
+    private static boolean isRecipeAvailable(
+            @NotNull Iterable<? extends IDataAccessHatch> hatches, @NotNull Recipe recipe) {
         for (IDataAccessHatch hatch : hatches) {
             // creative hatches do not need to check, they always have the recipe
             if (hatch.isCreative()) return true;
@@ -405,8 +417,8 @@ public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         if (ConfigHolder.machines.orderedAssembly && ConfigHolder.machines.orderedFluidAssembly) {
             tooltip.add(I18n.format("gregtech.machine.assembly_line.tooltip_ordered_both"));
         } else if (ConfigHolder.machines.orderedAssembly) {

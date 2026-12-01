@@ -1,5 +1,10 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import static gregtech.api.util.GTUtility.gregtechId;
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import appeng.api.networking.crafting.ICraftingProvider;
 import gregtech.api.capability.RecipeInputView;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.metatileentity.multiblock.AbilityInstances;
@@ -13,7 +18,8 @@ import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.Patt
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferLink;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferStorage;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTokens;
-
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -22,17 +28,8 @@ import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
-
-import appeng.api.networking.crafting.ICraftingProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.UUID;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class PatternBufferProviderTest {
 
@@ -55,29 +52,52 @@ class PatternBufferProviderTest {
         PatternBufferStorage ledger = storage(() -> {});
         ItemStack iron = new ItemStack(Items.IRON_INGOT), red = drop(100, "red"), blue = drop(100, "blue");
         assertTrue(ledger.accept(0, details(iron, red), table(iron, red), true));
-        assertTrue(ledger.accept(0, details(new ItemStack(Items.FEATHER), blue),
-                table(new ItemStack(Items.FEATHER), blue), true));
+        assertTrue(ledger.accept(
+                0, details(new ItemStack(Items.FEATHER), blue), table(new ItemStack(Items.FEATHER), blue), true));
         PatternBufferTestPart buffer = attached(new PatternBufferTestWorld(), ledger);
-        RecipeMap<SimpleRecipeBuilder> map = new RecipeMapBuilder<>("pattern_provider_" + nextMap++,
-                new SimpleRecipeBuilder())
-                .itemInputs(2).itemOutputs(1).fluidInputs(1).build();
-        Recipe forbidden = map.recipeBuilder().inputs(iron).fluidInputs(PatternBufferTokens.fluid(blue, true))
-                .outputs(new ItemStack(Items.DIAMOND)).duration(1).EUt(1).build().getResult();
+        RecipeMap<SimpleRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "pattern_provider_" + nextMap++, new SimpleRecipeBuilder())
+                .itemInputs(2)
+                .itemOutputs(1)
+                .fluidInputs(1)
+                .build();
+        Recipe forbidden = map.recipeBuilder()
+                .inputs(iron)
+                .fluidInputs(PatternBufferTokens.fluid(blue, true))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .duration(1)
+                .EUt(1)
+                .build()
+                .getResult();
         List<RecipeInputView> views = buffer.getRecipeInputViews();
         assertEquals(2, views.size());
         for (RecipeInputView view : views) assertFalse(forbidden.matches(false, view.getItems(), view.getFluids()));
         buffer.getPatternStorage().getSharedItems().insertItem(0, new ItemStack(Items.STICK), false);
-        Recipe allowed = map.recipeBuilder().inputs(iron).notConsumable(new ItemStack(Items.STICK))
-                .fluidInputs(PatternBufferTokens.fluid(red, true)).outputs(new ItemStack(Items.DIAMOND))
-                .duration(1).EUt(1).build().getResult();
+        Recipe allowed = map.recipeBuilder()
+                .inputs(iron)
+                .notConsumable(new ItemStack(Items.STICK))
+                .fluidInputs(PatternBufferTokens.fluid(red, true))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .duration(1)
+                .EUt(1)
+                .build()
+                .getResult();
         RecipeInputView selected = buffer.getRecipeInputViews().get(0);
         assertTrue(buffer.isRecipeInputViewValid(selected));
         assertTrue(allowed.matches(true, selected.getItems(), selected.getFluids()));
         assertEquals(2, buffer.getPatternStorage().getBatches().size(), "Matching itself does not retire a batch");
         buffer.onRecipeInputViewStarted(selected);
         assertEquals(1, buffer.getPatternStorage().getBatches().size());
-        assertEquals(1, buffer.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
-        assertEquals(100, buffer.getPatternStorage().getBatches().get(0).getFluids().getTankAt(0).getFluidAmount());
+        assertEquals(
+                1, buffer.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
+        assertEquals(
+                100,
+                buffer.getPatternStorage()
+                        .getBatches()
+                        .get(0)
+                        .getFluids()
+                        .getTankAt(0)
+                        .getFluidAmount());
         assertFalse(buffer.isRecipeInputViewValid(selected));
     }
 
@@ -117,11 +137,10 @@ class PatternBufferProviderTest {
         ItemStack iron = new ItemStack(Items.IRON_INGOT, 4);
         assertTrue(ledger.accept(0, details(iron), table(iron), false));
         PatternBufferTestPart first = attached(world, ledger), second = new PatternBufferTestPart();
-        MetaTileEntityMEPatternBufferProxy proxy = new MetaTileEntityMEPatternBufferProxy(
-                gregtechId("pattern_proxy_test"));
+        MetaTileEntityMEPatternBufferProxy proxy =
+                new MetaTileEntityMEPatternBufferProxy(gregtechId("pattern_proxy_test"));
         Object previousItems = null, previousFluid = null;
-        for (var part : new gregtech.api.metatileentity.multiblock.IMultiblockAbilityPart<?>[] { first, second,
-                proxy }) {
+        for (var part : new gregtech.api.metatileentity.multiblock.IMultiblockAbilityPart<?>[] {first, second, proxy}) {
             assertTrue(part.requiresAllAbilityLimits());
             AbilityInstances items = new AbilityInstances(MultiblockAbility.IMPORT_ITEMS);
             AbilityInstances fluids = new AbilityInstances(MultiblockAbility.IMPORT_FLUIDS);
@@ -136,11 +155,15 @@ class PatternBufferProviderTest {
             previousItems = items.get(0);
             previousFluid = fluids.get(0);
         }
-        assertSame(first.getPatternStorage().getSharedItems(),
+        assertSame(
+                first.getPatternStorage().getSharedItems(),
                 first.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null));
-        assertSame(first.getPatternStorage().getSharedFluids(),
+        assertSame(
+                first.getPatternStorage().getSharedFluids(),
                 first.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null));
-        assertEquals(4, first.getRecipeInputViews().get(0).getItems().getStackInSlot(0).getCount());
+        assertEquals(
+                4,
+                first.getRecipeInputViews().get(0).getItems().getStackInSlot(0).getCount());
     }
 
     @Test
@@ -184,7 +207,8 @@ class PatternBufferProviderTest {
         restored.initFromItemStackData(first);
         assertEquals(ledger.getIdentity(), restored.getPatternStorage().getIdentity());
         assertNotEquals(ledger.getIncarnation(), restored.getPatternStorage().getIncarnation());
-        NBTTagCompound expected = ledger.write(), actual = restored.getPatternStorage().write();
+        NBTTagCompound expected = ledger.write(),
+                actual = restored.getPatternStorage().write();
         expected.removeTag("IncarnationMost");
         expected.removeTag("IncarnationLeast");
         actual.removeTag("IncarnationMost");

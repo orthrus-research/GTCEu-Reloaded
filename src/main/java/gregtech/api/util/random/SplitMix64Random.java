@@ -19,7 +19,6 @@
 package gregtech.api.util.random;
 
 import it.unimi.dsi.fastutil.HashCommon;
-
 import java.util.Random;
 import java.util.SplittableRandom;
 
@@ -110,7 +109,8 @@ public class SplitMix64Random extends Random {
         // Shortcut for powers of two
         if ((n & nMinus1) == 0) return t & nMinus1;
         // Rejection-based algorithm to get uniform integers in the general case
-        for (long u = t >>> 1; u + nMinus1 - (t = u % n) < 0; u = staffordMix13(x += PHI) >>> 1);
+        for (long u = t >>> 1; u + nMinus1 - (t = u % n) < 0; u = staffordMix13(x += PHI) >>> 1)
+            ;
         return t;
     }
 

@@ -4,22 +4,19 @@ import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.IPipeType;
 import gregtech.api.pipenet.block.ItemBlockPipe;
 import gregtech.client.utils.TooltipHelper;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /**
  * The item of a beam pipe, laser or optical; its tooltip describes the family and how a wire cutter connects it.
  */
-public abstract class ItemBlockBeamPipe<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>,
-        NodeDataType> extends ItemBlockPipe<PipeType, NodeDataType> {
+public abstract class ItemBlockBeamPipe<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>, NodeDataType>
+        extends ItemBlockPipe<PipeType, NodeDataType> {
 
     private final String tooltipKey;
 
@@ -29,8 +26,11 @@ public abstract class ItemBlockBeamPipe<PipeType extends Enum<PipeType> & IPipeT
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World worldIn, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flagIn) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World worldIn,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flagIn) {
         super.addInformation(stack, worldIn, tooltip, flagIn);
         tooltip.add(I18n.format(tooltipKey));
 

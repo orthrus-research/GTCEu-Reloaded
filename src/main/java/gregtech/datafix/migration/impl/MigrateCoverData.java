@@ -1,16 +1,14 @@
 package gregtech.datafix.migration.impl;
 
+import static gregtech.datafix.util.DataFixConstants.*;
+
+import java.util.function.BiConsumer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.datafix.IFixableData;
 import net.minecraftforge.common.util.Constants;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.BiConsumer;
-
-import static gregtech.datafix.util.DataFixConstants.*;
 
 /**
  * Fixes the saved covers of every tile entity in a chunk. A machine keeps its covers in its {@code MetaTileEntity}
@@ -30,8 +28,8 @@ public class MigrateCoverData implements IFixableData {
      * @param fixVersion the version this fix brings the data to
      * @param coverFixer fixes one cover's tag in place, given the cover's ID
      */
-    public MigrateCoverData(int fixVersion,
-                            @NotNull BiConsumer<@NotNull ResourceLocation, @NotNull NBTTagCompound> coverFixer) {
+    public MigrateCoverData(
+            int fixVersion, @NotNull BiConsumer<@NotNull ResourceLocation, @NotNull NBTTagCompound> coverFixer) {
         this.fixVersion = fixVersion;
         this.coverFixer = coverFixer;
     }
@@ -47,8 +45,8 @@ public class MigrateCoverData implements IFixableData {
             return compound;
         }
 
-        NBTTagList tileEntities = compound.getCompoundTag(LEVEL_TAG).getTagList(TILE_ENTITIES_TAG,
-                Constants.NBT.TAG_COMPOUND);
+        NBTTagList tileEntities =
+                compound.getCompoundTag(LEVEL_TAG).getTagList(TILE_ENTITIES_TAG, Constants.NBT.TAG_COMPOUND);
         for (int i = 0; i < tileEntities.tagCount(); i++) {
             NBTTagCompound tileEntity = tileEntities.getCompoundTagAt(i);
             fixCovers(tileEntity);

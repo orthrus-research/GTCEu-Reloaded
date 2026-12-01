@@ -1,24 +1,21 @@
 package gregtech.common.covers;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.Bootstrap;
 import gregtech.api.capability.impl.FluidHandlerProxy;
 import gregtech.api.capability.impl.FluidTankList;
-
+import java.util.function.Predicate;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.function.Predicate;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class CoverFluidRegulatorTest {
 
@@ -41,8 +38,8 @@ public class CoverFluidRegulatorTest {
         FluidStack water = new FluidStack(FluidRegistry.WATER, 1234);
 
         // Source consists of only an output tank containing a bit of water
-        IFluidHandler source = new FluidHandlerProxy(new FluidTankList(false),
-                new FluidTankList(false, new FluidTank(water.copy(), 64000)));
+        IFluidHandler source = new FluidHandlerProxy(
+                new FluidTankList(false), new FluidTankList(false, new FluidTank(water.copy(), 64000)));
 
         // Tell it to keep exact from a machine with an empty fluid tank and null target fluid tank
         int amountTransferred = cfr.doKeepExact(1000, source, null, isWater, 1000);
@@ -58,12 +55,12 @@ public class CoverFluidRegulatorTest {
 
         FluidStack water = new FluidStack(FluidRegistry.WATER, 1234);
 
-        IFluidHandler source = new FluidHandlerProxy(new FluidTankList(false),
-                new FluidTankList(false, new FluidTank(water.copy(), 64000)));
+        IFluidHandler source = new FluidHandlerProxy(
+                new FluidTankList(false), new FluidTankList(false, new FluidTank(water.copy(), 64000)));
 
         // Dest consists of one empty input tank
-        IFluidHandler dest = new FluidHandlerProxy(new FluidTankList(false, new FluidTank(64000)),
-                new FluidTankList(false));
+        IFluidHandler dest =
+                new FluidHandlerProxy(new FluidTankList(false, new FluidTank(64000)), new FluidTankList(false));
 
         // Tell it to keep exact from a machine with an empty fluid tank and no target fluid tank
         int amountTransferred = cfr.doKeepExact(1000, source, dest, isWater, 1000);
@@ -77,12 +74,12 @@ public class CoverFluidRegulatorTest {
         CoverFluidRegulator cfr = new CoverFluidRegulator(null, null, EnumFacing.UP, 0, 1000);
         cfr.transferMode = TransferMode.KEEP_EXACT;
 
-        IFluidHandler source = new FluidHandlerProxy(new FluidTankList(false),
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 1234), 64000)));
+        IFluidHandler source = new FluidHandlerProxy(
+                new FluidTankList(false),
+                new FluidTankList(false, new FluidTank(new FluidStack(FluidRegistry.WATER, 1234), 64000)));
 
-        IFluidHandler dest = new FluidHandlerProxy(new FluidTankList(false, new FluidTank(64000)),
-                new FluidTankList(false));
+        IFluidHandler dest =
+                new FluidHandlerProxy(new FluidTankList(false, new FluidTank(64000)), new FluidTankList(false));
 
         int amountTransferred = cfr.doKeepExact(10000, source, dest, isWater, 10000);
 
@@ -96,12 +93,10 @@ public class CoverFluidRegulatorTest {
 
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000)));
+                new FluidTankList(false, new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000)));
 
         IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000)),
+                new FluidTankList(false, new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000)),
                 new FluidTankList(false));
 
         int amountTransferred = cfr.doKeepExact(10000, source, dest, isWater, 144);
@@ -117,15 +112,15 @@ public class CoverFluidRegulatorTest {
 
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 64000), 64000)));
 
         // One tank with 100mB water, another with nothing
         IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000),
-                        new FluidTank(64000)),
+                new FluidTankList(
+                        false, new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000), new FluidTank(64000)),
                 new FluidTankList(false));
 
         // accept any fluid this time
@@ -153,13 +148,11 @@ public class CoverFluidRegulatorTest {
         // One output tank full of water
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000)));
+                new FluidTankList(false, new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000)));
 
         // One input tank with nothing in it
-        IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false, new FluidTank(64000)),
-                new FluidTankList(false));
+        IFluidHandler dest =
+                new FluidHandlerProxy(new FluidTankList(false, new FluidTank(64000)), new FluidTankList(false));
 
         // accept any fluid this time
         int amountTransferred = cfr.doKeepExact(100, source, dest, fs -> true, 144);
@@ -176,15 +169,15 @@ public class CoverFluidRegulatorTest {
 
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 64000), 64000)));
 
         // One tank with 100mB water, another with nothing
         IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000),
-                        new FluidTank(64000)),
+                new FluidTankList(
+                        false, new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000), new FluidTank(64000)),
                 new FluidTankList(false));
 
         // accept any fluid this time
@@ -202,13 +195,15 @@ public class CoverFluidRegulatorTest {
 
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 64000), 64000)));
 
         // One tank with 144mB water, another with 144mB lava
         IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 144), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 144), 64000)),
                 new FluidTankList(false));
@@ -228,13 +223,15 @@ public class CoverFluidRegulatorTest {
 
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 64000), 64000)));
 
         // One tank with 144mB water, another with 100mB lava
         IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 144), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 100), 64000)),
                 new FluidTankList(false));

@@ -7,14 +7,12 @@ import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.metatileentity.MTETrait;
 import gregtech.api.util.GTUtility;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.energy.IEnergyStorage;
-
 import org.jetbrains.annotations.NotNull;
 
 public class ConverterTrait extends MTETrait {
@@ -123,8 +121,9 @@ public class ConverterTrait extends MTETrait {
             if (ampsToInsert == 0) return;
 
             // send out energy
-            energyInserted = container.acceptEnergyFromNetwork(metaTileEntity.getFrontFacing().getOpposite(), voltage,
-                    ampsToInsert) * voltage;
+            energyInserted = container.acceptEnergyFromNetwork(
+                            metaTileEntity.getFrontFacing().getOpposite(), voltage, ampsToInsert)
+                    * voltage;
         } else { // push out FE
             // Get the FE capability in front of us
             IEnergyStorage storage = getCapabilityAtFront(CapabilityEnergy.ENERGY);
@@ -149,8 +148,7 @@ public class ConverterTrait extends MTETrait {
 
         @Override
         public long acceptEnergyFromNetwork(EnumFacing side, long voltage, long amperage) {
-            if (amperage <= 0 || voltage <= 0 || feToEu || side == metaTileEntity.getFrontFacing())
-                return 0;
+            if (amperage <= 0 || voltage <= 0 || feToEu || side == metaTileEntity.getFrontFacing()) return 0;
             if (usedAmps >= amps) return 0;
             if (voltage > getInputVoltage()) {
                 metaTileEntity.doExplosion(GTUtility.getExplosionPower(voltage));

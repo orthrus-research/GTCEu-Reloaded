@@ -1,14 +1,12 @@
 package gregtech.api.items.toolitem;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.SoundEvent;
-
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.*;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.SoundEvent;
+import org.jetbrains.annotations.NotNull;
 
 public abstract class ToolBuilder<T extends IGTTool> {
 

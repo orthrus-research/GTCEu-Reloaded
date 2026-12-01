@@ -2,11 +2,9 @@ package gregtech.mixins.minecraft;
 
 import gregtech.api.util.Mods;
 import gregtech.client.utils.BlockHooks;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.BlockRenderLayer;
-
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

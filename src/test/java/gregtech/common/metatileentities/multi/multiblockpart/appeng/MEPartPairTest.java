@@ -1,28 +1,7 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.Bootstrap;
-import gregtech.api.capability.IControllable;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.mui.widget.GhostCircuitSlotWidget;
-import gregtech.api.util.world.DummyWorld;
-import gregtech.common.ConfigHolder;
-import gregtech.common.inventory.appeng.SerializableFluidList;
-import gregtech.common.inventory.appeng.SerializableItemList;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAESlot;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedItemStack;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.world.World;
-import net.minecraftforge.fluids.FluidRegistry;
-import net.minecraftforge.fluids.FluidStack;
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.*;
 
 import appeng.api.networking.security.IActionSource;
 import appeng.api.storage.IMEMonitor;
@@ -40,10 +19,18 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widget.WidgetTree;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.mojang.authlib.GameProfile;
+import gregtech.Bootstrap;
+import gregtech.api.capability.IControllable;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.mui.widget.GhostCircuitSlotWidget;
+import gregtech.api.util.world.DummyWorld;
+import gregtech.common.ConfigHolder;
+import gregtech.common.inventory.appeng.SerializableFluidList;
+import gregtech.common.inventory.appeng.SerializableItemList;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAESlot;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedItemStack;
 import io.netty.buffer.Unpooled;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -51,9 +38,19 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.world.World;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 /** Each item part and its fluid twin share their code; these pin what both still do, and do alike. */
 class MEPartPairTest {
@@ -67,8 +64,8 @@ class MEPartPairTest {
     void inputScreensOfferSixteenConfigSlotsAndTheirSideWidgets() {
         MetaTileEntityMEInputBus bus = new MetaTileEntityMEInputBus(gregtechId("layout_bus"));
         MetaTileEntityMEInputHatch hatch = new MetaTileEntityMEInputHatch(gregtechId("layout_hatch"));
-        for (MetaTileEntityMEInputPart<?, ?> part : Arrays.asList(bus, hatch, new StockingTestBus(),
-                new StockingTestHatch())) {
+        for (MetaTileEntityMEInputPart<?, ?> part :
+                Arrays.asList(bus, hatch, new StockingTestBus(), new StockingTestHatch())) {
             PanelSyncManager manager = manager();
             ModularPanel panel = part.buildUI(null, manager, new UISettings());
             assertDoesNotThrow(() -> WidgetTree.collectSyncValues(manager, panel));
@@ -83,9 +80,11 @@ class MEPartPairTest {
             assertEquals(stocking, manager.findSyncHandlerNullable("me_stocking_refresh") != null);
             assertEquals(stocking, manager.findSyncHandlerNullable("me_stocking_abundant") != null);
             boolean items = part instanceof MetaTileEntityMEInputBus;
-            assertEquals(items ? 1 : 0, widgets(panel, GhostCircuitSlotWidget.class).size());
+            assertEquals(
+                    items ? 1 : 0, widgets(panel, GhostCircuitSlotWidget.class).size());
             long extraSlots = widgets(panel, ItemSlot.class).stream()
-                    .filter(slot -> slot.isSynced()).count();
+                    .filter(slot -> slot.isSynced())
+                    .count();
             assertEquals(items ? 1 : 0, extraSlots, "the bus's extra slot is its only own item slot");
         }
     }
@@ -108,21 +107,24 @@ class MEPartPairTest {
     void outputBuffersReachTheScreenWithAmountsBeyondAnInt() {
         MetaTileEntityMEOutputBus bus = new MetaTileEntityMEOutputBus(gregtechId("buffer_bus"));
         MetaTileEntityMEOutputHatch hatch = new MetaTileEntityMEOutputHatch(gregtechId("buffer_hatch"));
-        bus.getInternalBuffer().add(AEItemStack.fromItemStack(new ItemStack(Items.IRON_INGOT))
-                .setStackSize(5_000_000_000L));
-        hatch.getInternalBuffer().add(AEFluidStack.fromFluidStack(new FluidStack(FluidRegistry.WATER, 1))
-                .setStackSize(5_000_000_000L));
-        MEBufferSyncHandler<IAEItemStack> itemServer = new MEBufferSyncHandler<>(MEStackType.ITEMS,
-                bus.getInternalBuffer());
-        MEBufferSyncHandler<IAEItemStack> itemClient = new MEBufferSyncHandler<>(MEStackType.ITEMS,
-                new SerializableItemList());
-        MEBufferSyncHandler<IAEFluidStack> fluidServer = new MEBufferSyncHandler<>(MEStackType.FLUIDS,
-                hatch.getInternalBuffer());
-        MEBufferSyncHandler<IAEFluidStack> fluidClient = new MEBufferSyncHandler<>(MEStackType.FLUIDS,
-                new SerializableFluidList());
+        bus.getInternalBuffer()
+                .add(AEItemStack.fromItemStack(new ItemStack(Items.IRON_INGOT)).setStackSize(5_000_000_000L));
+        hatch.getInternalBuffer()
+                .add(AEFluidStack.fromFluidStack(new FluidStack(FluidRegistry.WATER, 1))
+                        .setStackSize(5_000_000_000L));
+        MEBufferSyncHandler<IAEItemStack> itemServer =
+                new MEBufferSyncHandler<>(MEStackType.ITEMS, bus.getInternalBuffer());
+        MEBufferSyncHandler<IAEItemStack> itemClient =
+                new MEBufferSyncHandler<>(MEStackType.ITEMS, new SerializableItemList());
+        MEBufferSyncHandler<IAEFluidStack> fluidServer =
+                new MEBufferSyncHandler<>(MEStackType.FLUIDS, hatch.getInternalBuffer());
+        MEBufferSyncHandler<IAEFluidStack> fluidClient =
+                new MEBufferSyncHandler<>(MEStackType.FLUIDS, new SerializableFluidList());
         sendBuffer(itemServer, itemClient);
         sendBuffer(fluidServer, fluidClient);
-        assertEquals(Items.IRON_INGOT, itemClient.getEntries().get(0).createItemStack().getItem());
+        assertEquals(
+                Items.IRON_INGOT,
+                itemClient.getEntries().get(0).createItemStack().getItem());
         assertEquals(5_000_000_000L, itemClient.getEntries().get(0).getStackSize());
         assertEquals(FluidRegistry.WATER, fluidClient.getEntries().get(0).getFluid());
         assertEquals(5_000_000_000L, fluidClient.getEntries().get(0).getStackSize());
@@ -141,12 +143,19 @@ class MEPartPairTest {
         MEConfigSyncHandler<IAEItemStack, ItemStack> items = bus.createConfigSync();
         MEConfigSyncHandler<IAEFluidStack, FluidStack> fluids = hatch.createConfigSync();
 
-        edit(items, MEConfigSyncHandler.SET_FROM_INGREDIENT, 4, buf -> MEStackType.ITEMS.writeNative(buf,
-                new ItemStack(Items.IRON_INGOT, 3)));
-        edit(fluids, MEConfigSyncHandler.SET_FROM_INGREDIENT, 4, buf -> MEStackType.FLUIDS.writeNative(buf,
-                new FluidStack(FluidRegistry.WATER, 250)));
+        edit(
+                items,
+                MEConfigSyncHandler.SET_FROM_INGREDIENT,
+                4,
+                buf -> MEStackType.ITEMS.writeNative(buf, new ItemStack(Items.IRON_INGOT, 3)));
+        edit(
+                fluids,
+                MEConfigSyncHandler.SET_FROM_INGREDIENT,
+                4,
+                buf -> MEStackType.FLUIDS.writeNative(buf, new FluidStack(FluidRegistry.WATER, 250)));
         assertEquals(3, bus.getAEItemHandler().getInventory()[4].getConfig().getStackSize());
-        assertEquals(250, hatch.getAEFluidHandler().getInventory()[4].getConfig().getStackSize());
+        assertEquals(
+                250, hatch.getAEFluidHandler().getInventory()[4].getConfig().getStackSize());
 
         for (MEConfigSyncHandler<?, ?> config : Arrays.asList(items, fluids)) {
             edit(config, MEConfigSyncHandler.SET_AMOUNT, 4, buf -> buf.writeVarLong(Long.MAX_VALUE));
@@ -154,8 +163,12 @@ class MEPartPairTest {
             edit(config, MEConfigSyncHandler.SET_AMOUNT, 99, buf -> buf.writeVarLong(5));
             edit(config, MEConfigSyncHandler.CLEAR, -1, buf -> {});
         }
-        assertEquals(Integer.MAX_VALUE, bus.getAEItemHandler().getInventory()[4].getConfig().getStackSize());
-        assertEquals(Integer.MAX_VALUE, hatch.getAEFluidHandler().getInventory()[4].getConfig().getStackSize());
+        assertEquals(
+                Integer.MAX_VALUE,
+                bus.getAEItemHandler().getInventory()[4].getConfig().getStackSize());
+        assertEquals(
+                Integer.MAX_VALUE,
+                hatch.getAEFluidHandler().getInventory()[4].getConfig().getStackSize());
 
         edit(items, MEConfigSyncHandler.CLEAR, 4, buf -> {});
         edit(fluids, MEConfigSyncHandler.CLEAR, 4, buf -> {});
@@ -169,20 +182,32 @@ class MEPartPairTest {
         StockingTestHatch hatch = new StockingTestHatch();
         MEConfigSyncHandler<IAEItemStack, ItemStack> items = bus.createConfigSync();
         MEConfigSyncHandler<IAEFluidStack, FluidStack> fluids = hatch.createConfigSync();
-        edit(items, MEConfigSyncHandler.SET_FROM_INGREDIENT, 0, buf -> MEStackType.ITEMS.writeNative(buf,
-                new ItemStack(Items.IRON_INGOT)));
-        edit(fluids, MEConfigSyncHandler.SET_FROM_INGREDIENT, 0, buf -> MEStackType.FLUIDS.writeNative(buf,
-                new FluidStack(FluidRegistry.WATER, 1)));
+        edit(
+                items,
+                MEConfigSyncHandler.SET_FROM_INGREDIENT,
+                0,
+                buf -> MEStackType.ITEMS.writeNative(buf, new ItemStack(Items.IRON_INGOT)));
+        edit(
+                fluids,
+                MEConfigSyncHandler.SET_FROM_INGREDIENT,
+                0,
+                buf -> MEStackType.FLUIDS.writeNative(buf, new FluidStack(FluidRegistry.WATER, 1)));
         edit(items, MEConfigSyncHandler.SET_AMOUNT, 0, buf -> buf.writeVarLong(40));
         edit(fluids, MEConfigSyncHandler.SET_AMOUNT, 0, buf -> buf.writeVarLong(40));
         assertEquals(1, bus.slots()[0].getConfig().getStackSize());
         assertEquals(1, hatch.slots()[0].getConfig().getStackSize());
 
         // a stocking part shows each resource once
-        edit(items, MEConfigSyncHandler.SET_FROM_INGREDIENT, 1, buf -> MEStackType.ITEMS.writeNative(buf,
-                new ItemStack(Items.IRON_INGOT)));
-        edit(fluids, MEConfigSyncHandler.SET_FROM_INGREDIENT, 1, buf -> MEStackType.FLUIDS.writeNative(buf,
-                new FluidStack(FluidRegistry.WATER, 1)));
+        edit(
+                items,
+                MEConfigSyncHandler.SET_FROM_INGREDIENT,
+                1,
+                buf -> MEStackType.ITEMS.writeNative(buf, new ItemStack(Items.IRON_INGOT)));
+        edit(
+                fluids,
+                MEConfigSyncHandler.SET_FROM_INGREDIENT,
+                1,
+                buf -> MEStackType.FLUIDS.writeNative(buf, new FluidStack(FluidRegistry.WATER, 1)));
         assertNull(bus.slots()[1].getConfig());
         assertNull(hatch.slots()[1].getConfig());
 
@@ -229,11 +254,16 @@ class MEPartPairTest {
         loadedHatch.readFromNBT(hatchTag);
         assertFalse(loadedBus.isWorkingEnabled());
         assertFalse(loadedHatch.isWorkingEnabled());
-        assertEquals(busTag.getTag("ItemSlots"), loadedBus.writeToNBT(new NBTTagCompound()).getTag("ItemSlots"));
-        assertEquals(hatchTag.getTag("FluidTanks"),
+        assertEquals(
+                busTag.getTag("ItemSlots"),
+                loadedBus.writeToNBT(new NBTTagCompound()).getTag("ItemSlots"));
+        assertEquals(
+                hatchTag.getTag("FluidTanks"),
                 loadedHatch.writeToNBT(new NBTTagCompound()).getTag("FluidTanks"));
-        assertEquals(20, loadedBus.getAEItemHandler().getInventory()[3].getStock().getStackSize());
-        assertEquals(20, loadedHatch.getAEFluidHandler().getInventory()[3].getStock().getStackSize());
+        assertEquals(
+                20, loadedBus.getAEItemHandler().getInventory()[3].getStock().getStackSize());
+        assertEquals(
+                20, loadedHatch.getAEFluidHandler().getInventory()[3].getStock().getStackSize());
 
         loadedBus.readFromNBT(new NBTTagCompound());
         loadedHatch.readFromNBT(new NBTTagCompound());
@@ -273,7 +303,8 @@ class MEPartPairTest {
         assertTrue(pastedBus.onDataStickRightClick(player, busStick));
         assertTrue(pastedHatch.onDataStickRightClick(player, hatchStick));
         IAEItemStack pastedItem = pastedBus.getAEItemHandler().getInventory()[2].getConfig();
-        IAEFluidStack pastedFluid = pastedHatch.getAEFluidHandler().getInventory()[2].getConfig();
+        IAEFluidStack pastedFluid =
+                pastedHatch.getAEFluidHandler().getInventory()[2].getConfig();
         assertInstanceOf(WrappedItemStack.class, pastedItem);
         assertInstanceOf(WrappedFluidStack.class, pastedFluid);
         assertEquals(Items.IRON_INGOT, pastedItem.createItemStack().getItem());
@@ -530,13 +561,13 @@ class MEPartPairTest {
         return new PanelSyncManager(new ModularSyncManager(false), true);
     }
 
-    @SuppressWarnings({ "unchecked", "rawtypes" })
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static <W extends IWidget> List<W> widgets(ModularPanel panel, Class<W> type) {
         return (List<W>) (List<?>) TreeUtil.<IWidget, IWidget>flatListByType(panel, (Class) type);
     }
 
-    private static void edit(MEConfigSyncHandler<?, ?> config, int action, int index,
-                             Consumer<PacketBuffer> payload) throws Exception {
+    private static void edit(MEConfigSyncHandler<?, ?> config, int action, int index, Consumer<PacketBuffer> payload)
+            throws Exception {
         PacketBuffer packet = new PacketBuffer(Unpooled.buffer());
         try {
             packet.writeVarInt(index);
@@ -547,14 +578,14 @@ class MEPartPairTest {
         }
     }
 
-    private static <T extends IAEStack<T>> void sendBuffer(MEBufferSyncHandler<T> server,
-                                                           MEBufferSyncHandler<T> client) {
+    private static <T extends IAEStack<T>> void sendBuffer(
+            MEBufferSyncHandler<T> server, MEBufferSyncHandler<T> client) {
         assertTrue(server.collectChanges(true));
         sendEntries(server, client);
     }
 
-    private static <T extends IAEStack<T>> void sendEntries(MEBufferSyncHandler<T> server,
-                                                            MEBufferSyncHandler<T> client) {
+    private static <T extends IAEStack<T>> void sendEntries(
+            MEBufferSyncHandler<T> server, MEBufferSyncHandler<T> client) {
         PacketBuffer packet = new PacketBuffer(Unpooled.buffer());
         try {
             server.writeEntries(packet);
@@ -577,7 +608,8 @@ class MEPartPairTest {
     }
 
     private static <T extends IAEStack<T>> String amounts(ExportOnlyAESlot<T> slot, StockingTestStorage<T> storage) {
-        return slot.getStock().getStackSize() + " held, " + storage.contents.get(0).getStackSize() + " stored";
+        return slot.getStock().getStackSize() + " held, "
+                + storage.contents.get(0).getStackSize() + " stored";
     }
 
     private static Set<String> keys(String... keys) {
@@ -591,7 +623,10 @@ class MEPartPairTest {
     }
 
     private static boolean sameFluid(IAEFluidStack a, IAEFluidStack b) {
-        return a.copy().setStackSize(1).getFluidStack().isFluidEqual(b.copy().setStackSize(1).getFluidStack());
+        return a.copy()
+                .setStackSize(1)
+                .getFluidStack()
+                .isFluidEqual(b.copy().setStackSize(1).getFluidStack());
     }
 
     private static IAEItemStack item(int amount) {

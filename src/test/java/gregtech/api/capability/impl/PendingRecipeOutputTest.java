@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
@@ -7,23 +9,18 @@ import gregtech.api.recipes.RecipeMapBuilder;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.api.util.GTHashMaps;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class PendingRecipeOutputTest {
 
@@ -64,10 +61,12 @@ class PendingRecipeOutputTest {
         assertEquals(1, logic.setups);
         assertEquals(0, logic.completions);
         assertEquals(1, machine.getImportItems().getStackInSlot(0).getCount());
-        assertEquals(RecipeFailureReason.ITEM_OUTPUT_FULL, logic.getRecipeFailure().getReason());
+        assertEquals(
+                RecipeFailureReason.ITEM_OUTPUT_FULL, logic.getRecipeFailure().getReason());
         machine.acceptItems = true;
         logic.update();
-        assertEquals(RecipeFailureReason.FLUID_OUTPUT_FULL, logic.getRecipeFailure().getReason());
+        assertEquals(
+                RecipeFailureReason.FLUID_OUTPUT_FULL, logic.getRecipeFailure().getReason());
         assertTrue(machine.getExportItems().getStackInSlot(0).isEmpty());
         machine.acceptFluids = true;
         logic.update();
@@ -128,7 +127,7 @@ class PendingRecipeOutputTest {
 
     @Test
     void categoryVoidingOnlyDiscardsTheExplicitlyAllowedCategory() {
-        for (boolean voidItems : new boolean[] { true, false }) {
+        for (boolean voidItems : new boolean[] {true, false}) {
             PendingOutputTestMachine machine = machine();
             PendingOutputTestLogic logic = new PendingOutputTestLogic(machine, map());
             logic.trySearchNewRecipe();
@@ -138,7 +137,8 @@ class PendingRecipeOutputTest {
             machine.voidFluids = !voidItems;
             finishProcessing(machine, logic);
             assertTrue(logic.isAwaitingOutputs());
-            assertEquals(voidItems ? RecipeFailureReason.FLUID_OUTPUT_FULL : RecipeFailureReason.ITEM_OUTPUT_FULL,
+            assertEquals(
+                    voidItems ? RecipeFailureReason.FLUID_OUTPUT_FULL : RecipeFailureReason.ITEM_OUTPUT_FULL,
                     logic.getRecipeFailure().getReason());
             machine.acceptItems = !voidItems;
             machine.acceptFluids = voidItems;
@@ -146,7 +146,8 @@ class PendingRecipeOutputTest {
             assertFalse(logic.isAwaitingOutputs());
             assertEquals(1, logic.completions);
             assertEquals(voidItems, machine.getExportItems().getStackInSlot(0).isEmpty());
-            assertEquals(voidItems ? 100 : 0, machine.getExportFluids().getTankAt(0).getFluidAmount());
+            assertEquals(
+                    voidItems ? 100 : 0, machine.getExportFluids().getTankAt(0).getFluidAmount());
         }
     }
 
@@ -159,22 +160,28 @@ class PendingRecipeOutputTest {
         assertEquals(0, logic.getProgress());
         assertEquals(2, machine.getImportItems().getStackInSlot(0).getCount());
         assertEquals(0, logic.actualDraws);
-        assertEquals(RecipeFailureReason.ITEM_OUTPUT_FULL, logic.getRecipeFailure().getReason());
+        assertEquals(
+                RecipeFailureReason.ITEM_OUTPUT_FULL, logic.getRecipeFailure().getReason());
     }
 
     @Test
     void overlappingFiltersUseSampledOrderAndWaitInsteadOfDroppingTheSecondProduct() {
-        List<ItemStack> products = new ArrayList<>(GTHashMaps.fromItemStackCollection(Arrays.asList(
-                new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.GOLD_INGOT, 64))).keySet());
+        List<ItemStack> products = new ArrayList<>(GTHashMaps.fromItemStackCollection(
+                        Arrays.asList(new ItemStack(Items.IRON_INGOT, 64), new ItemStack(Items.GOLD_INGOT, 64)))
+                .keySet());
         // Deliberately oppose the old unordered admission traversal, independently of registry/hash order.
         Collections.reverse(products);
         products.replaceAll(stack -> new ItemStack(stack.getItem(), 64));
         PendingOutputTestMachine machine = machine();
-        boolean[] broadenSecond = { false };
+        boolean[] broadenSecond = {false};
         ItemHandlerList outputs = new ItemHandlerList(Arrays.asList(
                 new FilteredNotifiableItemStackHandler(machine, 1, machine, stack -> true),
-                new FilteredNotifiableItemStackHandler(machine, 1, machine,
-                        stack -> broadenSecond[0] || stack.getItem() == products.get(0).getItem())));
+                new FilteredNotifiableItemStackHandler(
+                        machine,
+                        1,
+                        machine,
+                        stack -> broadenSecond[0]
+                                || stack.getItem() == products.get(0).getItem())));
         PendingOutputTestLogic logic = new PendingOutputTestLogic(machine, map()) {
 
             @Override
@@ -202,12 +209,21 @@ class PendingRecipeOutputTest {
     }
 
     static RecipeMap<SimpleRecipeBuilder> map() {
-        RecipeMap<SimpleRecipeBuilder> map = new RecipeMapBuilder<>("pending_output_" + nextMap++,
-                new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(2).fluidOutputs(1).build();
-        Recipe recipe = map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .outputs(new ItemStack(Items.GOLD_INGOT)).chancedOutput(new ItemStack(Items.DIAMOND), 5000, 0)
-                .fluidOutputs(new FluidStack(FluidRegistry.WATER, 100)).duration(3).EUt(1).build().getResult();
+        RecipeMap<SimpleRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "pending_output_" + nextMap++, new SimpleRecipeBuilder())
+                .itemInputs(1)
+                .itemOutputs(2)
+                .fluidOutputs(1)
+                .build();
+        Recipe recipe = map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.GOLD_INGOT))
+                .chancedOutput(new ItemStack(Items.DIAMOND), 5000, 0)
+                .fluidOutputs(new FluidStack(FluidRegistry.WATER, 100))
+                .duration(3)
+                .EUt(1)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(recipe));
         return map;
     }

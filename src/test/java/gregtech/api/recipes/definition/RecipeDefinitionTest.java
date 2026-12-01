@@ -1,5 +1,7 @@
 package gregtech.api.recipes.definition;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.definition.SourceOrigin;
@@ -8,7 +10,11 @@ import gregtech.api.recipes.RecipeDefinitionCompiler;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.RecipeMapBuilder;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
-
+import groovy.lang.Binding;
+import groovy.lang.GroovyShell;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -18,22 +24,13 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.common.capabilities.ICapabilitySerializable;
-
-import groovy.lang.Binding;
-import groovy.lang.GroovyShell;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 class RecipeDefinitionTest {
 
-    private static final SourceOrigin ORIGIN = new SourceOrigin("test", "recipes/metals.groovy", 12, 4,
-            "iron_dust", "recipes");
+    private static final SourceOrigin ORIGIN =
+            new SourceOrigin("test", "recipes/metals.groovy", 12, 4, "iron_dust", "recipes");
     private static final AtomicInteger MAP_IDS = new AtomicInteger();
 
     @BeforeAll
@@ -52,28 +49,29 @@ class RecipeDefinitionTest {
         variables.setVariable("mapName", map.unlocalizedName);
         variables.setVariable("input", input);
         variables.setVariable("output", output);
-        RecipeDefinition groovy = (RecipeDefinition) new GroovyShell(getClass().getClassLoader(), variables).evaluate(
-                """
-                        import groovy.transform.CompileStatic
-                        import gregtech.api.definition.SourceOrigin
-                        import gregtech.api.recipes.definition.*
-                        import net.minecraft.item.ItemStack
-                        @CompileStatic
-                        class AuthoredRecipes {
-                            static RecipeDefinition make(SourceOrigin origin, String mapName, ItemStack input, ItemStack output) {
-                                new RecipeDefinition(origin, mapName, List.of(ItemIngredient.exact(input)),
-                                    List.of(ItemValue.of(output)), 40, 8L, false)
-                            }
+        RecipeDefinition groovy =
+                (RecipeDefinition) new GroovyShell(getClass().getClassLoader(), variables).evaluate("""
+                    import groovy.transform.CompileStatic
+                    import gregtech.api.definition.SourceOrigin
+                    import gregtech.api.recipes.definition.*
+                    import net.minecraft.item.ItemStack
+                    @CompileStatic
+                    class AuthoredRecipes {
+                        static RecipeDefinition make(SourceOrigin origin, String mapName, ItemStack input, ItemStack output) {
+                            new RecipeDefinition(origin, mapName, List.of(ItemIngredient.exact(input)),
+                                List.of(ItemValue.of(output)), 40, 8L, false)
                         }
-                        AuthoredRecipes.make(origin, mapName, input, output)
-                        """);
+                    }
+                    AuthoredRecipes.make(origin, mapName, input, output)
+                    """);
         assertEquals(java, groovy);
         Recipe fromJava = RecipeDefinitionCompiler.compile(java).value().orElseThrow();
         Recipe fromGroovy = RecipeDefinitionCompiler.compile(groovy).value().orElseThrow();
         assertEquals(fromJava.getInputs(), fromGroovy.getInputs());
         assertEquals(fromJava.getDuration(), fromGroovy.getDuration());
         assertEquals(fromJava.getEUt(), fromGroovy.getEUt());
-        assertTrue(ItemStack.areItemStacksEqual(fromJava.getOutputs().getFirst(), fromGroovy.getOutputs().getFirst()));
+        assertTrue(ItemStack.areItemStacksEqual(
+                fromJava.getOutputs().getFirst(), fromGroovy.getOutputs().getFirst()));
         assertTrue(map.getRecipeList().isEmpty(), "Preparation must not register recipes");
         assertTrue(map.compileRecipe(fromGroovy));
         try {
@@ -99,7 +97,11 @@ class RecipeDefinitionTest {
         outputs.clear();
         input.getTagCompound().setInteger("value", 99);
         output.setCount(64);
-        ((ItemIngredient) definition.inputs().getFirst()).alternatives().getFirst().stack().getTagCompound()
+        ((ItemIngredient) definition.inputs().getFirst())
+                .alternatives()
+                .getFirst()
+                .stack()
+                .getTagCompound()
                 .setInteger("value", 13);
         definition.outputs().getFirst().stack().setCount(21);
         assertEquals(hash, definition.hashCode());
@@ -109,21 +111,27 @@ class RecipeDefinitionTest {
         original.setTagCompound(tag(7));
         assertTrue(compiled.getInputs().getFirst().acceptsStack(original));
         assertFalse(compiled.getInputs().getFirst().acceptsStack(input));
-        assertThrows(UnsupportedOperationException.class, () -> definition.inputs().clear());
+        assertThrows(
+                UnsupportedOperationException.class, () -> definition.inputs().clear());
     }
 
     @Test
     void alternativesAndWildcardsUseNativeLookupWithoutCountDependentNbtBypasses() {
         RecipeMap<?> map = map();
-        ItemIngredient input = new ItemIngredient(List.of(ItemValue.of(new ItemStack(Items.IRON_INGOT)),
-                ItemValue.of(new ItemStack(Items.GOLD_INGOT))), 2, true, NbtPolicy.contains(tag(1)),
+        ItemIngredient input = new ItemIngredient(
+                List.of(ItemValue.of(new ItemStack(Items.IRON_INGOT)), ItemValue.of(new ItemStack(Items.GOLD_INGOT))),
+                2,
+                true,
+                NbtPolicy.contains(tag(1)),
                 CapabilityPolicy.MATCH);
-        Recipe recipe = RecipeDefinitionCompiler.compile(definition(map, List.of(input),
-                List.of(ItemValue.of(new ItemStack(Items.DIAMOND))))).value().orElseThrow();
+        Recipe recipe = RecipeDefinitionCompiler.compile(
+                        definition(map, List.of(input), List.of(ItemValue.of(new ItemStack(Items.DIAMOND)))))
+                .value()
+                .orElseThrow();
         assertTrue(map.compileRecipe(recipe));
         try {
             for (Item item : List.of(Items.IRON_INGOT, Items.GOLD_INGOT)) {
-                for (int count : new int[] { 1, 2, 64 }) {
+                for (int count : new int[] {1, 2, 64}) {
                     ItemStack candidate = new ItemStack(item, count);
                     candidate.setTagCompound(tag(1));
                     candidate.getTagCompound().setBoolean("extra", true);
@@ -135,8 +143,13 @@ class RecipeDefinitionTest {
         } finally {
             assertTrue(map.removeRecipe(recipe));
         }
-        var wildcard = new ItemIngredient(List.of(ItemValue.of(new ItemStack(Items.DYE, 1, GTValues.W))),
-                1, false, NbtPolicy.any(), CapabilityPolicy.MATCH).compile();
+        var wildcard = new ItemIngredient(
+                        List.of(ItemValue.of(new ItemStack(Items.DYE, 1, GTValues.W))),
+                        1,
+                        false,
+                        NbtPolicy.any(),
+                        CapabilityPolicy.MATCH)
+                .compile();
         assertTrue(wildcard.isNonConsumable());
         assertTrue(wildcard.copyWithAmount(4).isNonConsumable());
         for (int metadata = 0; metadata < 16; metadata++) {
@@ -156,13 +169,14 @@ class RecipeDefinitionTest {
         ItemStack required = withCapability(item, 1);
         ItemStack different = withCapability(item, 2);
         assertFalse(required.areCapsCompatible(different), "Fixture must exercise different serialized capabilities");
-        for (NbtPolicy policy : List.of(NbtPolicy.any(), NbtPolicy.exact(null),
-                NbtPolicy.contains(new NBTTagCompound()))) {
+        for (NbtPolicy policy :
+                List.of(NbtPolicy.any(), NbtPolicy.exact(null), NbtPolicy.contains(new NBTTagCompound()))) {
             var strict = new ItemIngredient(List.of(ItemValue.of(required)), 2, true, policy, CapabilityPolicy.MATCH)
                     .compile();
-            var permissive = new ItemIngredient(List.of(ItemValue.of(required)), 2, true, policy,
-                    CapabilityPolicy.IGNORE).compile();
-            for (int count : new int[] { 1, 2, 64 }) {
+            var permissive = new ItemIngredient(
+                            List.of(ItemValue.of(required)), 2, true, policy, CapabilityPolicy.IGNORE)
+                    .compile();
+            for (int count : new int[] {1, 2, 64}) {
                 required.setCount(count);
                 different.setCount(count);
                 assertTrue(strict.acceptsStack(required));
@@ -176,14 +190,25 @@ class RecipeDefinitionTest {
     @Test
     void invalidDeclarationsReportAllSemanticErrorsWithSourceWithoutMutatingTheMap() {
         RecipeMap<?> map = map();
-        RecipeDefinition invalid = new RecipeDefinition(ORIGIN, map.unlocalizedName,
+        RecipeDefinition invalid = new RecipeDefinition(
+                ORIGIN,
+                map.unlocalizedName,
                 List.of(new ItemIngredient(List.of(), 0, true, NbtPolicy.any(), CapabilityPolicy.MATCH)),
-                List.of(ItemValue.of(ItemStack.EMPTY)), 0, 0, false);
+                List.of(ItemValue.of(ItemStack.EMPTY)),
+                0,
+                0,
+                false);
         long revision = map.getRecipeRevision();
         var result = RecipeDefinitionCompiler.compile(invalid);
         assertTrue(result.value().isEmpty());
-        assertEquals(List.of("recipe.duration", "recipe.energy", "ingredient.amount", "ingredient.alternatives",
-                "recipe.output.empty"), result.diagnostics().stream().map(d -> d.code()).toList());
+        assertEquals(
+                List.of(
+                        "recipe.duration",
+                        "recipe.energy",
+                        "ingredient.amount",
+                        "ingredient.alternatives",
+                        "recipe.output.empty"),
+                result.diagnostics().stream().map(d -> d.code()).toList());
         result.diagnostics().forEach(d -> {
             assertEquals(ORIGIN, d.origin());
             assertTrue(d.format().startsWith("recipes/metals.groovy:12:4 ["));
@@ -197,9 +222,10 @@ class RecipeDefinitionTest {
         RecipeMap<?> map = map();
         AtomicInteger calls = new AtomicInteger();
         map.onRecipeBuild(new ResourceLocation("test", "unowned"), builder -> calls.incrementAndGet());
-        var result = RecipeDefinitionCompiler
-                .compile(definition(map, List.of(ItemIngredient.exact(new ItemStack(Items.IRON_INGOT))),
-                        List.of(ItemValue.of(new ItemStack(Items.GOLD_INGOT)))));
+        var result = RecipeDefinitionCompiler.compile(definition(
+                map,
+                List.of(ItemIngredient.exact(new ItemStack(Items.IRON_INGOT))),
+                List.of(ItemValue.of(new ItemStack(Items.GOLD_INGOT)))));
         assertTrue(result.value().isEmpty());
         assertEquals("recipe.map.effects", result.diagnostics().getFirst().code());
         assertEquals(0, calls.get());
@@ -208,7 +234,9 @@ class RecipeDefinitionTest {
 
     private static RecipeMap<?> map() {
         return new RecipeMapBuilder<>("definition_test_" + MAP_IDS.incrementAndGet(), new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(2).build();
+                .itemInputs(1)
+                .itemOutputs(2)
+                .build();
     }
 
     private static RecipeDefinition definition(RecipeMap<?> map, List<ItemIngredient> inputs, List<ItemValue> outputs) {

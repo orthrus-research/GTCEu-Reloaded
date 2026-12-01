@@ -2,12 +2,10 @@ package gregtech.api.recipes;
 
 import gregtech.api.definition.SourceOrigin;
 import gregtech.api.recipes.definition.ItemValue;
-
-import net.minecraft.item.ItemStack;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.item.ItemStack;
 
 /** Explicit pack-authored exceptions to GT's blast-metal furnace cleanup, independent of script engine internals. */
 public final class FurnaceRecipePolicy {

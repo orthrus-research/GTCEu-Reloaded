@@ -1,17 +1,5 @@
 package gregtech.api.cover;
 
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuiTheme;
-import gregtech.api.mui.GregTechGuiScreen;
-import gregtech.api.mui.factory.CoverGuiFactory;
-import gregtech.api.util.IDirtyNotifiable;
-
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.IStringSerializable;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import com.cleanroommc.modularui.api.IGuiHolder;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
@@ -32,11 +20,20 @@ import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuiTheme;
+import gregtech.api.mui.GregTechGuiScreen;
+import gregtech.api.mui.factory.CoverGuiFactory;
+import gregtech.api.util.IDirtyNotifiable;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.IStringSerializable;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 public interface CoverWithUI extends Cover, IGuiHolder<SidedPosGuiData>, IDirtyNotifiable {
 
@@ -101,14 +98,16 @@ public interface CoverWithUI extends Cover, IGuiHolder<SidedPosGuiData>, IDirtyN
         ItemDrawable itemDrawable = new ItemDrawable();
         return Flow.row()
                 .pos(4, 4)
-                .height(16).coverChildrenWidth()
+                .height(16)
+                .coverChildrenWidth()
                 .child(new Widget<>()
                         .overlay(new DynamicDrawable(() -> itemDrawable.setItem(stack.get())))
                         .size(16)
                         .marginRight(4))
                 .child(IKey.dynamic(() -> stack.get().getDisplayName())
                         .color(UI_TITLE_COLOR)
-                        .asWidget().heightRel(1.0f));
+                        .asWidget()
+                        .heightRel(1.0f));
     }
 
     /**
@@ -121,7 +120,7 @@ public interface CoverWithUI extends Cover, IGuiHolder<SidedPosGuiData>, IDirtyN
     /**
      * Create a dynamic lang key that switches between {@code cover.generic.enabled} and {@code cover.generic.disabled}
      * depending on the result of the given boolean supplier. <br/>
-     * 
+     *
      * @param keyBase the base of the lang key to use. {@code .enabled} and {@code .disabled} will be appended.
      */
     default IKey createEnabledKey(@NotNull String keyBase, @NotNull BooleanSupplier enabledState) {
@@ -151,9 +150,7 @@ public interface CoverWithUI extends Cover, IGuiHolder<SidedPosGuiData>, IDirtyN
         } else if (builder.length() > 4) {
             scale = 0.5f;
         }
-        return IKey.str(builder.toString())
-                .color(Color.WHITE.main)
-                .scale(scale);
+        return IKey.str(builder.toString()).color(Color.WHITE.main).scale(scale);
     }
 
     /**
@@ -226,21 +223,15 @@ public interface CoverWithUI extends Cover, IGuiHolder<SidedPosGuiData>, IDirtyN
             var row = Flow.row().marginBottom(2).coverChildrenHeight().widthRel(1f);
             if (this.enumValue != null && this.syncValue != null) {
                 for (var enumVal : enumValue.getEnumConstants()) {
-                    var button = new ToggleButton().size(18).marginRight(2)
-                            .value(boolValueOf(this.syncValue, enumVal));
+                    var button = new ToggleButton().size(18).marginRight(2).value(boolValueOf(this.syncValue, enumVal));
 
-                    if (this.background != null && this.background.length > 0)
-                        button.background(this.background);
-                    else
-                        button.background(GTGuiTextures.MC_BUTTON);
+                    if (this.background != null && this.background.length > 0) button.background(this.background);
+                    else button.background(GTGuiTextures.MC_BUTTON);
 
-                    if (this.selectedBackground != null)
-                        button.selectedBackground(this.selectedBackground);
-                    else
-                        button.selectedBackground(GTGuiTextures.MC_BUTTON_DISABLED);
+                    if (this.selectedBackground != null) button.selectedBackground(this.selectedBackground);
+                    else button.selectedBackground(GTGuiTextures.MC_BUTTON_DISABLED);
 
-                    if (this.overlay != null)
-                        button.overlay(this.overlay[enumVal.ordinal()]);
+                    if (this.overlay != null) button.overlay(this.overlay[enumVal.ordinal()]);
 
                     if (enumVal instanceof IStringSerializable serializable) {
                         button.addTooltipLine(IKey.lang(serializable.getName()));
@@ -250,7 +241,10 @@ public interface CoverWithUI extends Cover, IGuiHolder<SidedPosGuiData>, IDirtyN
             }
 
             if (this.lang != null && !this.lang.isEmpty())
-                row.child(IKey.lang(this.lang).asWidget().align(Alignment.CenterRight).height(18));
+                row.child(IKey.lang(this.lang)
+                        .asWidget()
+                        .align(Alignment.CenterRight)
+                        .height(18));
 
             return row;
         }

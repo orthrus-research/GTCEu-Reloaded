@@ -1,7 +1,6 @@
 package gregtech.api.configuration;
 
 import gregtech.api.capability.ILaserContainer;
-
 import net.minecraft.util.EnumFacing;
 
 final class PipeTestEnergyContainer implements ILaserContainer {

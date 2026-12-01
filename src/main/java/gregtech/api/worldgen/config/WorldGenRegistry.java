@@ -1,5 +1,9 @@
 package gregtech.api.worldgen.config;
 
+import com.google.common.collect.Lists;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import gregtech.api.GTValues;
 import gregtech.api.util.FileUtility;
 import gregtech.api.util.GTLog;
@@ -14,24 +18,8 @@ import gregtech.api.worldgen.populator.IVeinPopulator;
 import gregtech.api.worldgen.populator.SurfaceBlockPopulator;
 import gregtech.api.worldgen.populator.SurfaceRockPopulator;
 import gregtech.api.worldgen.shape.*;
-
-import net.minecraft.init.Blocks;
-import net.minecraft.world.WorldProvider;
-import net.minecraft.world.biome.Biome;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.IWorldGenerator;
-import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.registry.GameRegistry;
-
-import com.google.common.collect.Lists;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import org.apache.commons.io.IOUtils;
-import org.jetbrains.annotations.NotNull;
-
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -45,6 +33,15 @@ import java.util.Map.Entry;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.init.Blocks;
+import net.minecraft.world.WorldProvider;
+import net.minecraft.world.biome.Biome;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.IWorldGenerator;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.registry.GameRegistry;
+import org.apache.commons.io.IOUtils;
+import org.jetbrains.annotations.NotNull;
 
 public class WorldGenRegistry {
 
@@ -55,11 +52,11 @@ public class WorldGenRegistry {
 
     private WorldGenRegistry() {}
 
-    private final Map<String, Supplier<ShapeGenerator>> shapeGeneratorRegistry = new TreeMap<>(
-            String.CASE_INSENSITIVE_ORDER);
+    private final Map<String, Supplier<ShapeGenerator>> shapeGeneratorRegistry =
+            new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String, Supplier<BlockFiller>> blockFillerRegistry = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-    private final Map<String, Supplier<IVeinPopulator>> veinPopulatorRegistry = new TreeMap<>(
-            String.CASE_INSENSITIVE_ORDER);
+    private final Map<String, Supplier<IVeinPopulator>> veinPopulatorRegistry =
+            new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Int2ObjectMap<String> namedDimensions = new Int2ObjectOpenHashMap<>();
 
     private final List<OreDepositDefinition> registeredVeinDefinitions = new ArrayList<>();
@@ -82,10 +79,10 @@ public class WorldGenRegistry {
         }
 
         private List<Entry<Integer, OreDepositDefinition>> getBiomeEntry(Biome biome) {
-            if (biomeVeins.containsKey(biome))
-                return biomeVeins.get(biome);
+            if (biomeVeins.containsKey(biome)) return biomeVeins.get(biome);
             List<Entry<Integer, OreDepositDefinition>> result = worldVeins.stream()
-                    .map(vein -> new SimpleEntry<>(vein.getWeight() + vein.getBiomeWeightModifier().apply(biome), vein))
+                    .map(vein -> new SimpleEntry<>(
+                            vein.getWeight() + vein.getBiomeWeightModifier().apply(biome), vein))
                     .filter(entry -> entry.getKey() > 0)
                     .collect(Collectors.toList());
             biomeVeins.put(biome, result);
@@ -111,7 +108,8 @@ public class WorldGenRegistry {
         registerShapeGenerator("layered", LayeredGenerator::new);
         registerBlockFiller("simple", SimpleBlockFiller::new);
         registerBlockFiller("layered", LayeredBlockFiller::new);
-        registerBlockFiller("ignore_bedrock",
+        registerBlockFiller(
+                "ignore_bedrock",
                 () -> new BlacklistedBlockFiller(Lists.newArrayList(Blocks.BEDROCK.getDefaultState())));
         registerVeinPopulator("surface_rock", SurfaceRockPopulator::new);
         registerVeinPopulator("fluid_spring", FluidSpringPopulator::new);
@@ -127,11 +125,11 @@ public class WorldGenRegistry {
         if (Mods.GalacticraftCore.isModLoaded()) {
             try {
                 Class<?> transformerHooksClass = Class.forName("micdoodle8.mods.galacticraft.core.TransformerHooks");
-                Field otherModGeneratorsWhitelistField = transformerHooksClass
-                        .getDeclaredField("otherModGeneratorsWhitelist");
+                Field otherModGeneratorsWhitelistField =
+                        transformerHooksClass.getDeclaredField("otherModGeneratorsWhitelist");
                 otherModGeneratorsWhitelistField.setAccessible(true);
-                List<IWorldGenerator> otherModGeneratorsWhitelist = (List<IWorldGenerator>) otherModGeneratorsWhitelistField
-                        .get(null);
+                List<IWorldGenerator> otherModGeneratorsWhitelist =
+                        (List<IWorldGenerator>) otherModGeneratorsWhitelistField.get(null);
                 otherModGeneratorsWhitelist.add(WorldGeneratorImpl.INSTANCE);
             } catch (ClassNotFoundException | NoSuchFieldException | IllegalAccessException e) {
                 GTLog.logger.fatal("Failed to inject world generator into Galacticraft's whitelist.", e);
@@ -160,8 +158,7 @@ public class WorldGenRegistry {
         // Lock file used to determine if the worldgen files need to be regenerated
         // This is used to ensure modifications to ore gen in modpacks are not overwritten
         Path jarFileExtractLock = configPath.resolve("worldgen_extracted.json");
-        if (!Files.exists(worldgenRootPath))
-            Files.createDirectories(worldgenRootPath);
+        if (!Files.exists(worldgenRootPath)) Files.createDirectories(worldgenRootPath);
 
         // Remove the old extract lock file if it exists to remove clutter
         Path jarFileExtractLockOLD = configPath.resolve("worldgen_extracted.txt");
@@ -169,13 +166,11 @@ public class WorldGenRegistry {
 
         // The folder where all physical veins are stored
         Path veinPath = worldgenRootPath.resolve("vein");
-        if (!Files.exists(veinPath))
-            Files.createDirectories(veinPath);
+        if (!Files.exists(veinPath)) Files.createDirectories(veinPath);
 
         // The folder where all bedrock fluid veins are stored
         Path bedrockVeinPath = worldgenRootPath.resolve("fluid");
-        if (!Files.exists(bedrockVeinPath))
-            Files.createDirectories(bedrockVeinPath);
+        if (!Files.exists(bedrockVeinPath)) Files.createDirectories(bedrockVeinPath);
 
         // Checks if the dimension file exists. If not, creates the file and extracts the defaults from the mod jar
         if (!Files.exists(dimensionsFile)) {
@@ -258,7 +253,8 @@ public class WorldGenRegistry {
             }
 
             // Finds the file name to create the Definition with, using a consistent separator character
-            String depositName = FileUtility.nativeSepToSlash(veinPath.relativize(worldgenDefinition).toString());
+            String depositName = FileUtility.nativeSepToSlash(
+                    veinPath.relativize(worldgenDefinition).toString());
 
             try {
                 // Creates the deposit definition and initializes various components based on the json entries in the
@@ -268,7 +264,10 @@ public class WorldGenRegistry {
                 // Adds the registered definition to the list of all registered definitions
                 registeredVeinDefinitions.add(deposit);
             } catch (RuntimeException exception) {
-                GTLog.logger.error("Failed to parse worldgen definition {} on path {}", depositName, worldgenDefinition,
+                GTLog.logger.error(
+                        "Failed to parse worldgen definition {} on path {}",
+                        depositName,
+                        worldgenDefinition,
                         exception);
             }
         }
@@ -291,8 +290,8 @@ public class WorldGenRegistry {
             }
 
             // Finds the file name to create the Definition with, using a consistent separator character
-            String depositName = FileUtility
-                    .nativeSepToSlash(bedrockVeinPath.relativize(worldgenDefinition).toString());
+            String depositName = FileUtility.nativeSepToSlash(
+                    bedrockVeinPath.relativize(worldgenDefinition).toString());
 
             try {
                 // Creates the deposit definition and initializes various components based on the json entries in the
@@ -303,7 +302,10 @@ public class WorldGenRegistry {
                     registeredBedrockVeinDefinitions.add(deposit);
                 }
             } catch (RuntimeException exception) {
-                GTLog.logger.error("Failed to parse worldgen definition {} on path {}", depositName, worldgenDefinition,
+                GTLog.logger.error(
+                        "Failed to parse worldgen definition {} on path {}",
+                        depositName,
+                        worldgenDefinition,
                         exception);
             }
         }
@@ -313,9 +315,10 @@ public class WorldGenRegistry {
 
         GTLog.logger.info("Loaded {} bedrock worldgen definitions", registeredBedrockVeinDefinitions.size());
         GTLog.logger.info("Loaded {} worldgen definitions from addon mods", addonRegisteredDefinitions.size());
-        GTLog.logger.info("Loaded {} bedrock worldgen definitions from addon mods",
-                addonRegisteredBedrockVeinDefinitions.size());
-        GTLog.logger.info("Loaded {} total worldgen definitions",
+        GTLog.logger.info(
+                "Loaded {} bedrock worldgen definitions from addon mods", addonRegisteredBedrockVeinDefinitions.size());
+        GTLog.logger.info(
+                "Loaded {} total worldgen definitions",
                 registeredVeinDefinitions.size() + registeredBedrockVeinDefinitions.size());
     }
 
@@ -375,8 +378,10 @@ public class WorldGenRegistry {
 
             // Attempts to extract the worldgen definition jsons
             if (targetPath.compareTo(oreVeinRootPath) == 0) {
-                GTLog.logger.info("Attempting extraction of standard worldgen definitions from {} to {}",
-                        oreVeinJarRootPath, oreVeinRootPath);
+                GTLog.logger.info(
+                        "Attempting extraction of standard worldgen definitions from {} to {}",
+                        oreVeinJarRootPath,
+                        oreVeinRootPath);
                 // Find all the default worldgen files in the assets folder
                 List<Path> jarFiles;
                 try (Stream<Path> stream = Files.walk(oreVeinJarRootPath)) {
@@ -385,14 +390,17 @@ public class WorldGenRegistry {
 
                 // Replaces or creates the default worldgen files
                 for (Path jarFile : jarFiles) {
-                    Path worldgenPath = oreVeinRootPath.resolve(oreVeinJarRootPath.relativize(jarFile).toString());
+                    Path worldgenPath = oreVeinRootPath.resolve(
+                            oreVeinJarRootPath.relativize(jarFile).toString());
                     Files.createDirectories(worldgenPath.getParent());
                     Files.copy(jarFile, worldgenPath, StandardCopyOption.REPLACE_EXISTING);
                 }
                 GTLog.logger.info("Extracted {} builtin worldgen vein definitions into vein folder", jarFiles.size());
             } else if (targetPath.compareTo(bedrockFluidVeinRootPath) == 0) {
-                GTLog.logger.info("Attempting extraction of standard worldgen definitions from {} to {}",
-                        bedrockFluidJarRootPath, bedrockFluidVeinRootPath);
+                GTLog.logger.info(
+                        "Attempting extraction of standard worldgen definitions from {} to {}",
+                        bedrockFluidJarRootPath,
+                        bedrockFluidVeinRootPath);
                 // Find all the default worldgen files in the assets folder
                 List<Path> jarFiles;
                 try (Stream<Path> stream = Files.walk(bedrockFluidJarRootPath)) {
@@ -401,23 +409,25 @@ public class WorldGenRegistry {
 
                 // Replaces or creates the default worldgen files
                 for (Path jarFile : jarFiles) {
-                    Path worldgenPath = bedrockFluidVeinRootPath
-                            .resolve(bedrockFluidJarRootPath.relativize(jarFile).toString());
+                    Path worldgenPath = bedrockFluidVeinRootPath.resolve(
+                            bedrockFluidJarRootPath.relativize(jarFile).toString());
                     Files.createDirectories(worldgenPath.getParent());
                     Files.copy(jarFile, worldgenPath, StandardCopyOption.REPLACE_EXISTING);
                 }
-                GTLog.logger.info("Extracted {} builtin worldgen bedrock fluid definitions into fluid folder",
-                        jarFiles.size());
+                GTLog.logger.info(
+                        "Extracted {} builtin worldgen bedrock fluid definitions into fluid folder", jarFiles.size());
             }
             // Attempts to extract the named dimensions json folder
             else if (targetPath.compareTo(dimensionsRootPath) == 0) {
-                GTLog.logger.info("Attempting extraction of standard dimension definitions from {} to {}",
-                        worldgenJarRootPath, dimensionsRootPath);
+                GTLog.logger.info(
+                        "Attempting extraction of standard dimension definitions from {} to {}",
+                        worldgenJarRootPath,
+                        dimensionsRootPath);
 
                 Path dimensionFile = worldgenJarRootPath.resolve("dimensions.json");
 
-                Path worldgenPath = dimensionsRootPath
-                        .resolve(worldgenJarRootPath.relativize(worldgenJarRootPath).toString());
+                Path worldgenPath = dimensionsRootPath.resolve(
+                        worldgenJarRootPath.relativize(worldgenJarRootPath).toString());
                 Files.copy(dimensionFile, worldgenPath, StandardCopyOption.REPLACE_EXISTING);
 
                 GTLog.logger.info("Extracted builtin dimension definitions into worldgen folder");
@@ -426,8 +436,8 @@ public class WorldGenRegistry {
             else if (targetPath.compareTo(extractLockPath) == 0) {
                 Path extractLockFile = worldgenJarRootPath.resolve("worldgen_extracted.json");
 
-                Path worldgenPath = extractLockPath
-                        .resolve(worldgenJarRootPath.relativize(worldgenJarRootPath).toString());
+                Path worldgenPath = extractLockPath.resolve(
+                        worldgenJarRootPath.relativize(worldgenJarRootPath).toString());
                 Files.copy(extractLockFile, worldgenPath, StandardCopyOption.REPLACE_EXISTING);
 
                 GTLog.logger.info("Extracted jar lock file into worldgen folder");
@@ -459,14 +469,14 @@ public class WorldGenRegistry {
         }
     }
 
-    private static <T extends IWorldgenDefinition> void addAddonFiles(Path root, @NotNull List<T> definitions,
-                                                                      @NotNull List<T> registeredDefinitions) {
+    private static <T extends IWorldgenDefinition> void addAddonFiles(
+            Path root, @NotNull List<T> definitions, @NotNull List<T> registeredDefinitions) {
         Iterator<T> it = definitions.iterator();
         while (it.hasNext()) {
             T definition = it.next();
 
-            JsonObject element = FileUtility
-                    .tryExtractFromFile(root.resolve(FileUtility.slashToNativeSep(definition.getDepositName())));
+            JsonObject element = FileUtility.tryExtractFromFile(
+                    root.resolve(FileUtility.slashToNativeSep(definition.getDepositName())));
 
             if (element == null) {
                 GTLog.logger.error("Addon mod tried to register bad ore definition at {}", definition.getDepositName());
@@ -478,8 +488,8 @@ public class WorldGenRegistry {
                 definition.initializeFromConfig(element);
                 registeredDefinitions.add(definition);
             } catch (RuntimeException exception) {
-                GTLog.logger.error("Failed to parse addon worldgen definition {}", definition.getDepositName(),
-                        exception);
+                GTLog.logger.error(
+                        "Failed to parse addon worldgen definition {}", definition.getDepositName(), exception);
             }
         }
     }
@@ -498,7 +508,8 @@ public class WorldGenRegistry {
         try {
             JsonArray dims = element.getAsJsonArray("dims");
             for (JsonElement dim : dims) {
-                namedDimensions.put(dim.getAsJsonObject().get("dimID").getAsInt(),
+                namedDimensions.put(
+                        dim.getAsJsonObject().get("dimID").getAsInt(),
                         dim.getAsJsonObject().get("dimName").getAsString());
             }
         } catch (RuntimeException exception) {
@@ -533,10 +544,10 @@ public class WorldGenRegistry {
                 removedBedrockVeinDefinitions.add((BedrockFluidDepositDefinition) definition);
             } else {
                 GTLog.logger.error(
-                        "Failed to remove BedrockFluidDepositDefinition at {}. Deposit was not in list of registered veins.",
+                        "Failed to remove BedrockFluidDepositDefinition at {}. Deposit was not in list of registered"
+                                + " veins.",
                         definition.getDepositName());
             }
-
         }
     }
 
@@ -556,8 +567,8 @@ public class WorldGenRegistry {
         if (!registeredVeinDefinitions.contains(definition)) {
             addonRegisteredDefinitions.add(definition);
         } else {
-            GTLog.logger.error("Failed to add ore vein definition at {}. Definition already exists",
-                    definition.getDepositName());
+            GTLog.logger.error(
+                    "Failed to add ore vein definition at {}. Definition already exists", definition.getDepositName());
         }
     }
 
@@ -577,7 +588,8 @@ public class WorldGenRegistry {
         if (!addonRegisteredBedrockVeinDefinitions.contains(definition)) {
             addonRegisteredBedrockVeinDefinitions.add(definition);
         } else {
-            GTLog.logger.error("Failed to add bedrock fluid deposit definition at {}. Definition already exists",
+            GTLog.logger.error(
+                    "Failed to add bedrock fluid deposit definition at {}. Definition already exists",
                     definition.getDepositName());
         }
     }

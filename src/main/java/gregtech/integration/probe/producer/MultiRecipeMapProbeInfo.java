@@ -8,11 +8,9 @@ import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
-
-import net.minecraftforge.common.capabilities.Capability;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraftforge.common.capabilities.Capability;
 
 /** The modes of a machine with more than one recipe map, marking the current one. */
 public class MultiRecipeMapProbeInfo extends CapabilityProbeInfoProducer<IMultipleRecipeMaps> {
@@ -44,7 +42,9 @@ public class MultiRecipeMapProbeInfo extends CapabilityProbeInfoProducer<IMultip
         for (int mode = 0; mode < modeKeys.size(); mode++) {
             ProbeText.Builder line = ProbeText.builder().literal("   ");
             if (mode == currentMode) {
-                line.style(ProbeStyle.INFO_IMPORTANT).translation(modeKeys.get(mode)).literal(" <");
+                line.style(ProbeStyle.INFO_IMPORTANT)
+                        .translation(modeKeys.get(mode))
+                        .literal(" <");
             } else {
                 line.style(ProbeStyle.LABEL).translation(modeKeys.get(mode));
             }

@@ -1,10 +1,8 @@
 package gregtech.client.renderer.texture.picture;
 
 import gregtech.client.utils.image.ProcessedImageData;
-
-import net.minecraft.client.renderer.GlStateManager;
-
 import java.util.Arrays;
+import net.minecraft.client.renderer.GlStateManager;
 
 public class AnimatedPictureTexture extends PictureTexture {
 
@@ -29,12 +27,11 @@ public class AnimatedPictureTexture extends PictureTexture {
         if (imageData != null) {
             long startTime = System.currentTimeMillis();
             int index = 0;
-            while (completedFrames < textureIDs.length && index < textureIDs.length &&
-                    System.currentTimeMillis() - startTime < 10) {
-                while (textureIDs[index] != -1 && index < textureIDs.length - 1)
-                    index++;
-                if (textureIDs[index] == -1)
-                    textureIDs[index] = uploadFrame(index);
+            while (completedFrames < textureIDs.length
+                    && index < textureIDs.length
+                    && System.currentTimeMillis() - startTime < 10) {
+                while (textureIDs[index] != -1 && index < textureIDs.length - 1) index++;
+                if (textureIDs[index] == -1) textureIDs[index] = uploadFrame(index);
             }
         }
     }

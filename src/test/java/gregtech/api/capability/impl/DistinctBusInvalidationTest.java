@@ -1,21 +1,18 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
-
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.items.ItemStackHandler;
-
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemStackHandler;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class DistinctBusInvalidationTest {
 
@@ -87,9 +84,11 @@ class DistinctBusInvalidationTest {
         ItemHandlerList combined = new ItemHandlerList(Arrays.asList(first, second));
         List<IItemHandlerModifiable> invalidated = invalidated(combined, first, second);
         notifiedItems.add(second);
-        DistinctBusInvalidation.canSearch(invalidated, notifiedItems, notifiedFluids,
-                () -> Collections.singletonList(combined));
-        assertEquals(Collections.singletonList(first), invalidated,
+        DistinctBusInvalidation.canSearch(
+                invalidated, notifiedItems, notifiedFluids, () -> Collections.singletonList(combined));
+        assertEquals(
+                Collections.singletonList(first),
+                invalidated,
                 "The list holding the bus and the bus itself are revived; the untouched bus is not");
     }
 

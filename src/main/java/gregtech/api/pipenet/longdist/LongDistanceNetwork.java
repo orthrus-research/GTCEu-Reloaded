@@ -2,7 +2,17 @@ package gregtech.api.pipenet.longdist;
 
 import gregtech.api.pipenet.WorldPipeNet;
 import gregtech.api.util.TaskScheduler;
-
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -13,21 +23,8 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.common.util.Constants;
-
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.lang.ref.WeakReference;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
 
 public class LongDistanceNetwork {
 
@@ -40,6 +37,7 @@ public class LongDistanceNetwork {
     // all endpoint positions, for nbt
     private final List<BlockPos> endpointPoss = new ArrayList<>();
     private int activeInputIndex = -1, activeOutputIndex = -1;
+
     @Nullable
     private NetworkBuilder pendingBuilder;
 
@@ -160,8 +158,8 @@ public class LongDistanceNetwork {
      */
     protected void mergePipeNet(LongDistanceNetwork network) {
         if (getPipeType() != network.getPipeType()) {
-            throw new IllegalStateException("Can't merge unequal pipe types, " + getPipeType().getName() + " and " +
-                    network.getPipeType().getName() + " !");
+            throw new IllegalStateException("Can't merge unequal pipe types, "
+                    + getPipeType().getName() + " and " + network.getPipeType().getName() + " !");
         }
         for (BlockPos pos : network.longDistancePipeBlocks) {
             this.world.putNetwork(pos, this);
@@ -261,10 +259,10 @@ public class LongDistanceNetwork {
                 this.endpoints.remove(i--);
                 continue;
             }
-            if (endpoint != other &&
-                    (other.isOutput() || other.isInput()) &&
-                    other.isInput() != endpoint.isInput() &&
-                    this.pipeType.satisfiesMinLength(endpoint, other)) {
+            if (endpoint != other
+                    && (other.isOutput() || other.isInput())
+                    && other.isInput() != endpoint.isInput()
+                    && this.pipeType.satisfiesMinLength(endpoint, other)) {
                 // found valid endpoint with minimum distance
                 return i;
             }
@@ -273,9 +271,9 @@ public class LongDistanceNetwork {
     }
 
     public boolean isIOIndexInvalid() {
-        return (this.activeInputIndex >= 0 && this.activeInputIndex >= this.endpoints.size()) ||
-                (this.activeOutputIndex >= 0 && this.activeOutputIndex >= this.endpoints.size()) ||
-                this.activeInputIndex < 0 != this.activeOutputIndex < 0;
+        return (this.activeInputIndex >= 0 && this.activeInputIndex >= this.endpoints.size())
+                || (this.activeOutputIndex >= 0 && this.activeOutputIndex >= this.endpoints.size())
+                || this.activeInputIndex < 0 != this.activeOutputIndex < 0;
     }
 
     public ILDEndpoint getActiveInputIndex() {
@@ -323,10 +321,12 @@ public class LongDistanceNetwork {
      */
     public static class WorldData extends WorldSavedData {
 
-        private static final Object2ObjectOpenHashMap<World, WorldData> WORLD_DATA_MAP = new Object2ObjectOpenHashMap<>();
+        private static final Object2ObjectOpenHashMap<World, WorldData> WORLD_DATA_MAP =
+                new Object2ObjectOpenHashMap<>();
 
         // A chunk pos to block pos to network map map
-        private final Long2ObjectMap<Object2ObjectMap<BlockPos, LongDistanceNetwork>> networks = new Long2ObjectOpenHashMap<>();
+        private final Long2ObjectMap<Object2ObjectMap<BlockPos, LongDistanceNetwork>> networks =
+                new Long2ObjectOpenHashMap<>();
         // All existing networks in this world
         private final ObjectOpenHashSet<LongDistanceNetwork> networkList = new ObjectOpenHashSet<>();
         private WeakReference<World> worldRef = new WeakReference<>(null);
@@ -385,7 +385,9 @@ public class LongDistanceNetwork {
         }
 
         public LongDistanceNetwork getNetwork(BlockPos pos) {
-            return this.networks.getOrDefault(getChunkPos(pos), Object2ObjectMaps.emptyMap()).get(pos);
+            return this.networks
+                    .getOrDefault(getChunkPos(pos), Object2ObjectMaps.emptyMap())
+                    .get(pos);
         }
 
         private void putNetwork(BlockPos pos, LongDistanceNetwork network) {

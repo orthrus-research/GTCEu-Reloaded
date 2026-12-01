@@ -1,22 +1,5 @@
 package gregtech.common.covers;
 
-import gregtech.api.capability.GregtechDataCodes;
-import gregtech.api.configuration.ConfigurationAdapter;
-import gregtech.api.cover.CoverDefinition;
-import gregtech.api.cover.CoverableView;
-import gregtech.api.items.toolitem.ToolAction;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.common.covers.filter.SmartItemFilter;
-import gregtech.common.pipelike.itempipe.net.ItemNetHandler;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumFacing;
-import net.minecraftforge.items.IItemHandler;
-
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Cuboid6;
@@ -31,20 +14,38 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.StringSyncValue;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.configuration.ConfigurationAdapter;
+import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverableView;
+import gregtech.api.items.toolitem.ToolAction;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.covers.filter.SmartItemFilter;
+import gregtech.common.pipelike.itempipe.net.ItemNetHandler;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumFacing;
+import net.minecraftforge.items.IItemHandler;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class CoverRoboticArm extends CoverConveyor {
 
     protected TransferMode transferMode;
     protected int itemsTransferBuffered;
 
-    public CoverRoboticArm(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                           @NotNull EnumFacing attachedSide, int tier, int itemsPerSecond) {
+    public CoverRoboticArm(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide,
+            int tier,
+            int itemsPerSecond) {
         super(definition, coverableView, attachedSide, tier, itemsPerSecond);
         this.transferMode = TransferMode.TRANSFER_ANY;
         this.itemFilterContainer.setMaxTransferSize(1);
@@ -75,8 +76,12 @@ public class CoverRoboticArm extends CoverConveyor {
     }
 
     @Override
-    public void renderCover(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline,
-                            Cuboid6 plateBox, BlockRenderLayer layer) {
+    public void renderCover(
+            CCRenderState renderState,
+            Matrix4 translation,
+            IVertexOperation[] pipeline,
+            Cuboid6 plateBox,
+            BlockRenderLayer layer) {
         if (conveyorMode == ConveyorMode.EXPORT) {
             Textures.ARM_OVERLAY.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
         } else {
@@ -86,12 +91,14 @@ public class CoverRoboticArm extends CoverConveyor {
 
     @Override
     protected int doTransferItems(IItemHandler itemHandler, IItemHandler myItemHandler, int maxTransferAmount) {
-        if (conveyorMode == ConveyorMode.EXPORT && itemHandler instanceof ItemNetHandler &&
-                transferMode == TransferMode.KEEP_EXACT) {
+        if (conveyorMode == ConveyorMode.EXPORT
+                && itemHandler instanceof ItemNetHandler
+                && transferMode == TransferMode.KEEP_EXACT) {
             return 0;
         }
-        if (conveyorMode == ConveyorMode.IMPORT && myItemHandler instanceof ItemNetHandler &&
-                transferMode == TransferMode.KEEP_EXACT) {
+        if (conveyorMode == ConveyorMode.IMPORT
+                && myItemHandler instanceof ItemNetHandler
+                && transferMode == TransferMode.KEEP_EXACT) {
             return 0;
         }
         return switch (transferMode) {
@@ -110,8 +117,8 @@ public class CoverRoboticArm extends CoverConveyor {
             int itemToMoveAmount = itemFilterContainer.getTransferLimit(sourceInfo.itemStack);
 
             // if smart item filter and whitelist
-            if (itemFilterContainer.getFilter() instanceof SmartItemFilter &&
-                    !itemFilterContainer.isBlacklistFilter()) {
+            if (itemFilterContainer.getFilter() instanceof SmartItemFilter
+                    && !itemFilterContainer.isBlacklistFilter()) {
                 if (itemFilterContainer.getTransferSize() > 1 && itemToMoveAmount * 2 <= itemAmount) {
                     // get the max we can extract from the item filter variable
                     int maxMultiplier = Math.floorDiv(maxTransferAmount, itemToMoveAmount);
@@ -153,10 +160,10 @@ public class CoverRoboticArm extends CoverConveyor {
     }
 
     protected int doKeepExact(IItemHandler itemHandler, IItemHandler myItemHandler, int maxTransferAmount) {
-        Map<Integer, GroupItemInfo> currentItemAmount = doCountDestinationInventoryItemsByMatchIndex(itemHandler,
-                myItemHandler);
-        Map<Integer, GroupItemInfo> sourceItemAmounts = doCountDestinationInventoryItemsByMatchIndex(myItemHandler,
-                itemHandler);
+        Map<Integer, GroupItemInfo> currentItemAmount =
+                doCountDestinationInventoryItemsByMatchIndex(itemHandler, myItemHandler);
+        Map<Integer, GroupItemInfo> sourceItemAmounts =
+                doCountDestinationInventoryItemsByMatchIndex(myItemHandler, itemHandler);
         Iterator<Integer> iterator = sourceItemAmounts.keySet().iterator();
         while (iterator.hasNext()) {
             int filterSlotIndex = iterator.next();
@@ -205,8 +212,8 @@ public class CoverRoboticArm extends CoverConveyor {
             this.transferMode = transferMode;
             this.getCoverableView().markDirty();
             this.itemFilterContainer.setMaxTransferSize(transferMode.maxStackSize);
-            writeCustomData(GregtechDataCodes.UPDATE_TRANSFER_MODE,
-                    buffer -> buffer.writeByte(this.transferMode.ordinal()));
+            writeCustomData(
+                    GregtechDataCodes.UPDATE_TRANSFER_MODE, buffer -> buffer.writeByte(this.transferMode.ordinal()));
         }
     }
 
@@ -228,8 +235,8 @@ public class CoverRoboticArm extends CoverConveyor {
 
     @Override
     protected Flow createUI(GuiData data, PanelSyncManager guiSyncManager) {
-        EnumSyncValue<TransferMode> transferMode = new EnumSyncValue<>(TransferMode.class, this::getTransferMode,
-                this::setTransferMode);
+        EnumSyncValue<TransferMode> transferMode =
+                new EnumSyncValue<>(TransferMode.class, this::getTransferMode, this::setTransferMode);
         guiSyncManager.syncValue("transfer_mode", transferMode);
 
         var filterTransferSize = new StringSyncValue(
@@ -243,8 +250,12 @@ public class CoverRoboticArm extends CoverConveyor {
                         .lang("cover.generic.transfer_mode")
                         .overlay(GTGuiTextures.TRANSFER_MODE_OVERLAY)
                         .build())
-                .child(Flow.row().right(0).coverChildrenHeight()
-                        .child(new TextFieldWidget().widthRel(0.5f).right(0)
+                .child(Flow.row()
+                        .right(0)
+                        .coverChildrenHeight()
+                        .child(new TextFieldWidget()
+                                .widthRel(0.5f)
+                                .right(0)
                                 .setEnabledIf(w -> shouldDisplayAmountSlider())
                                 .setNumbers(0, Integer.MAX_VALUE)
                                 .value(filterTransferSize)

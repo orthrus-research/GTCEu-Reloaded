@@ -2,11 +2,9 @@ package gregtech.common.blocks;
 
 import gregtech.client.model.lamp.LampModelType;
 import gregtech.client.renderer.EmissiveLayer;
-
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.BlockRenderLayer;
-
 import org.jetbrains.annotations.NotNull;
 
 public class BlockLampBorderless extends BlockLamp {

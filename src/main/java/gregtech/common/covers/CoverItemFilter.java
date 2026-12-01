@@ -1,32 +1,5 @@
 package gregtech.common.covers;
 
-import gregtech.api.capability.impl.ItemHandlerDelegate;
-import gregtech.api.cover.CoverBase;
-import gregtech.api.cover.CoverDefinition;
-import gregtech.api.cover.CoverWithUI;
-import gregtech.api.cover.CoverableView;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.pipenet.tile.IPipeTile;
-import gregtech.api.util.GTLog;
-import gregtech.api.util.GTUtility;
-import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
-import gregtech.common.covers.filter.BaseFilter;
-import gregtech.common.covers.filter.BaseFilterContainer;
-import gregtech.common.covers.filter.ItemFilterContainer;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
-
 import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -45,10 +18,34 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import gregtech.api.capability.impl.ItemHandlerDelegate;
+import gregtech.api.cover.CoverBase;
+import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverWithUI;
+import gregtech.api.cover.CoverableView;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.pipenet.tile.IPipeTile;
+import gregtech.api.util.GTLog;
+import gregtech.api.util.GTUtility;
+import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
+import gregtech.common.covers.filter.BaseFilter;
+import gregtech.common.covers.filter.BaseFilterContainer;
+import gregtech.common.covers.filter.ItemFilterContainer;
+import java.io.IOException;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.io.IOException;
 
 public class CoverItemFilter extends CoverBase implements CoverWithUI {
 
@@ -59,8 +56,12 @@ public class CoverItemFilter extends CoverBase implements CoverWithUI {
     protected boolean allowFlow = false;
     protected ItemHandlerDelegate itemHandler;
 
-    public CoverItemFilter(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                           @NotNull EnumFacing attachedSide, String titleLocale, SimpleOverlayRenderer texture) {
+    public CoverItemFilter(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide,
+            String titleLocale,
+            SimpleOverlayRenderer texture) {
         super(definition, coverableView, attachedSide);
         this.titleLocale = titleLocale;
         this.texture = texture;
@@ -68,8 +69,11 @@ public class CoverItemFilter extends CoverBase implements CoverWithUI {
     }
 
     @Override
-    public void onAttachment(@NotNull CoverableView coverableView, @NotNull EnumFacing side,
-                             @Nullable EntityPlayer player, @NotNull ItemStack itemStack) {
+    public void onAttachment(
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing side,
+            @Nullable EntityPlayer player,
+            @NotNull ItemStack itemStack) {
         super.onAttachment(coverableView, side, player, itemStack);
         var dropStack = GTUtility.copy(1, itemStack);
         this.itemFilterContainer.setFilterStack(dropStack);
@@ -136,8 +140,8 @@ public class CoverItemFilter extends CoverBase implements CoverWithUI {
     }
 
     @Override
-    public @NotNull EnumActionResult onScrewdriverClick(@NotNull EntityPlayer playerIn, @NotNull EnumHand hand,
-                                                        @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onScrewdriverClick(
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         if (!playerIn.world.isRemote) {
             openUI((EntityPlayerMP) playerIn);
         }
@@ -154,10 +158,17 @@ public class CoverItemFilter extends CoverBase implements CoverWithUI {
 
         guiSyncManager.syncValue("filtering_mode", filteringMode);
 
-        return getFilter().createPanel(guiSyncManager)
-                .size(176, 212).padding(7)
-                .child(CoverWithUI.createTitleRow(getFilterContainer().getFilterStack()).left(4))
-                .child(Flow.column().widthRel(1f).align(Alignment.TopLeft).top(22).coverChildrenHeight()
+        return getFilter()
+                .createPanel(guiSyncManager)
+                .size(176, 212)
+                .padding(7)
+                .child(CoverWithUI.createTitleRow(getFilterContainer().getFilterStack())
+                        .left(4))
+                .child(Flow.column()
+                        .widthRel(1f)
+                        .align(Alignment.TopLeft)
+                        .top(22)
+                        .coverChildrenHeight()
                         .child(new EnumRowBuilder<>(ItemFilterMode.class)
                                 .value(filteringMode)
                                 .lang("cover.filter.mode.title")
@@ -172,23 +183,31 @@ public class CoverItemFilter extends CoverBase implements CoverWithUI {
                                         .overlay(createEnabledKey("cover.generic", () -> this.allowFlow)
                                                 .color(Color.WHITE.main)
                                                 .shadow(false))
-                                        .tooltip(tooltip -> tooltip
-                                                .addLine(IKey.lang("cover.filter.allow_flow.tooltip")))
+                                        .tooltip(tooltip ->
+                                                tooltip.addLine(IKey.lang("cover.filter.allow_flow.tooltip")))
                                         .size(72, 18)
                                         .value(new BooleanSyncValue(() -> allowFlow, b -> allowFlow = b)))
                                 .child(IKey.lang("cover.filter.allow_flow.label")
                                         .asWidget()
                                         .height(18)
                                         .alignX(1f)))
-                        .child(new Rectangle().setColor(UI_TEXT_COLOR).asWidget()
-                                .height(1).widthRel(0.95f).margin(0, 4))
+                        .child(new Rectangle()
+                                .setColor(UI_TEXT_COLOR)
+                                .asWidget()
+                                .height(1)
+                                .widthRel(0.95f)
+                                .margin(0, 4))
                         .child(getFilter().createWidgets(guiSyncManager).left(0)))
                 .child(SlotGroupWidget.playerInventory(false).bottom(7).left(7));
     }
 
     @Override
-    public void renderCover(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline,
-                            Cuboid6 plateBox, BlockRenderLayer layer) {
+    public void renderCover(
+            CCRenderState renderState,
+            Matrix4 translation,
+            IVertexOperation[] pipeline,
+            Cuboid6 plateBox,
+            BlockRenderLayer layer) {
         this.texture.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
     }
 
@@ -203,8 +222,8 @@ public class CoverItemFilter extends CoverBase implements CoverWithUI {
     @Override
     public void readFromNBT(@NotNull NBTTagCompound tagCompound) {
         super.readFromNBT(tagCompound);
-        this.filterMode = GTUtility.enumByOrdinal(ItemFilterMode.VALUES, tagCompound.getInteger("FilterMode"),
-                ItemFilterMode.FILTER_INSERT);
+        this.filterMode = GTUtility.enumByOrdinal(
+                ItemFilterMode.VALUES, tagCompound.getInteger("FilterMode"), ItemFilterMode.FILTER_INSERT);
         this.itemFilterContainer.deserializeNBT(tagCompound.getCompoundTag("Filter"));
         this.allowFlow = tagCompound.getBoolean("allowFlow");
     }

@@ -3,20 +3,17 @@ package gregtech.api.capability.impl;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IElectricItem;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.common.util.Constants.NBT;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.BiConsumer;
 
 public class ElectricItem implements IElectricItem, ICapabilityProvider {
 
@@ -30,8 +27,8 @@ public class ElectricItem implements IElectricItem, ICapabilityProvider {
 
     protected final List<BiConsumer<ItemStack, Long>> listeners = new ArrayList<>();
 
-    public ElectricItem(ItemStack itemStack, long maxCharge, int tier, boolean chargeable,
-                        boolean canProvideEnergyExternally) {
+    public ElectricItem(
+            ItemStack itemStack, long maxCharge, int tier, boolean chargeable, boolean canProvideEnergyExternally) {
         this.itemStack = itemStack;
         this.maxCharge = maxCharge;
         this.tier = tier;
@@ -69,19 +66,15 @@ public class ElectricItem implements IElectricItem, ICapabilityProvider {
     @Override
     public long getMaxCharge() {
         NBTTagCompound tagCompound = itemStack.getTagCompound();
-        if (tagCompound == null)
-            return maxCharge;
-        if (tagCompound.hasKey("MaxCharge", NBT.TAG_LONG))
-            return tagCompound.getLong("MaxCharge");
+        if (tagCompound == null) return maxCharge;
+        if (tagCompound.hasKey("MaxCharge", NBT.TAG_LONG)) return tagCompound.getLong("MaxCharge");
         return maxCharge;
     }
 
     public long getCharge() {
         NBTTagCompound tagCompound = itemStack.getTagCompound();
-        if (tagCompound == null)
-            return 0;
-        if (tagCompound.getBoolean("Infinite"))
-            return getMaxCharge();
+        if (tagCompound == null) return 0;
+        if (tagCompound.getBoolean("Infinite")) return getMaxCharge();
         return Math.min(tagCompound.getLong("Charge"), getMaxCharge());
     }
 
@@ -124,13 +117,14 @@ public class ElectricItem implements IElectricItem, ICapabilityProvider {
     }
 
     @Override
-    public long discharge(long amount, int chargerTier, boolean ignoreTransferLimit, boolean externally,
-                          boolean simulate) {
+    public long discharge(
+            long amount, int chargerTier, boolean ignoreTransferLimit, boolean externally, boolean simulate) {
         if (itemStack.getCount() != 1) {
             return 0L;
         }
-        if ((canProvideEnergyExternally || !externally || amount == Long.MAX_VALUE) && (chargerTier >= tier) &&
-                amount > 0L) {
+        if ((canProvideEnergyExternally || !externally || amount == Long.MAX_VALUE)
+                && (chargerTier >= tier)
+                && amount > 0L) {
             if (!ignoreTransferLimit) {
                 amount = Math.min(amount, getTransferLimit());
             }

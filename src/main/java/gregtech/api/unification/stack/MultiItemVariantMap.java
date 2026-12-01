@@ -1,7 +1,6 @@
 package gregtech.api.unification.stack;
 
 import gregtech.api.GTValues;
-
 import it.unimi.dsi.fastutil.shorts.Short2ObjectMap;
 import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
 import org.jetbrains.annotations.Nullable;
@@ -17,6 +16,7 @@ public final class MultiItemVariantMap<E> implements ItemVariantMap.Mutable<E> {
 
     @Nullable
     private Short2ObjectOpenHashMap<E> itemDamageEntries;
+
     @Nullable
     private E wildcardEntry;
 

@@ -1,12 +1,15 @@
 package gregtech.common.metatileentities.storage;
 
+import codechicken.lib.raytracer.CuboidRayTraceResult;
 import gregtech.api.metatileentity.IDataInfoProvider;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.pipenet.longdist.ILDEndpoint;
 import gregtech.api.pipenet.longdist.LongDistanceNetwork;
 import gregtech.api.pipenet.longdist.LongDistancePipeType;
 import gregtech.api.util.GTUtility;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -18,17 +21,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-
 public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
-                                                         implements ILDEndpoint, IDataInfoProvider {
+        implements ILDEndpoint, IDataInfoProvider {
 
     private final LongDistancePipeType pipeType;
     private IOType ioType = IOType.NONE;
@@ -63,8 +60,8 @@ public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
         }
     }
 
-    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide,
-                                 CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, CuboidRayTraceResult hitResult) {
         return super.onWrenchClick(playerIn, hand, wrenchSide.getOpposite(), hitResult);
     }
 
@@ -211,8 +208,8 @@ public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.endpoint.tooltip.1"));
         tooltip.add(I18n.format("gregtech.machine.endpoint.tooltip.2"));

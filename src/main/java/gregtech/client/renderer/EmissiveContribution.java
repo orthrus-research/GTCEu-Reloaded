@@ -1,16 +1,14 @@
 package gregtech.client.renderer;
 
-import gregtech.api.util.GTLog;
-
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import dev.orthlib.api.render.Admission;
 import dev.orthlib.api.render.BloomKind;
 import dev.orthlib.api.render.Contribution;
 import dev.orthlib.api.render.ContributionShape;
 import dev.orthlib.client.render.EmissiveSource;
 import dev.orthlib.client.render.RenderInterface;
+import gregtech.api.util.GTLog;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -27,6 +25,7 @@ public final class EmissiveContribution {
     private final GTBloomKind kind;
     private final ContributionShape shape;
     private final EmissiveSource source;
+
     @Nullable
     private Contribution<EmissiveSource> lease;
 
@@ -55,8 +54,11 @@ public final class EmissiveContribution {
             case Admission.Exhausted<Contribution<EmissiveSource>>(var limit) -> {
                 if (!reportedExhausted) {
                     reportedExhausted = true;
-                    GTLog.logger.warn("OrthLib's render interface holds its limit of {} emissive contributions; " +
-                            "further {} geometry is not drawn", limit, this.kind.key().key());
+                    GTLog.logger.warn(
+                            "OrthLib's render interface holds its limit of {} emissive contributions; "
+                                    + "further {} geometry is not drawn",
+                            limit,
+                            this.kind.key().key());
                 }
             }
         }

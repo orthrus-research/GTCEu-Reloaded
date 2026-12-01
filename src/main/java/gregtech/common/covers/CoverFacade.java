@@ -1,5 +1,9 @@
 package gregtech.common.covers;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.cover.CoverBase;
 import gregtech.api.cover.CoverDefinition;
@@ -10,7 +14,8 @@ import gregtech.client.renderer.EmissiveLayer;
 import gregtech.client.renderer.handler.FacadeRenderer;
 import gregtech.common.covers.facade.FacadeHelper;
 import gregtech.common.items.behaviors.FacadeItem;
-
+import java.io.IOException;
+import java.util.Objects;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -23,24 +28,18 @@ import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.MinecraftForgeClient;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.io.IOException;
-import java.util.Objects;
 
 public class CoverFacade extends CoverBase implements IFacadeCover {
 
     private ItemStack facadeStack = ItemStack.EMPTY;
     private IBlockState facadeState = Blocks.STONE.getDefaultState();
 
-    public CoverFacade(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                       @NotNull EnumFacing attachedSide) {
+    public CoverFacade(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
     }
 
@@ -56,28 +55,48 @@ public class CoverFacade extends CoverBase implements IFacadeCover {
     }
 
     @Override
-    public void onAttachment(@NotNull CoverableView coverableView, @NotNull EnumFacing side,
-                             @Nullable EntityPlayer player, @NotNull ItemStack itemStack) {
+    public void onAttachment(
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing side,
+            @Nullable EntityPlayer player,
+            @NotNull ItemStack itemStack) {
         super.onAttachment(coverableView, side, player, itemStack);
         setFacadeStack(FacadeItem.getFacadeStack(itemStack));
     }
 
     @Override
-    public void renderCover(@NotNull CCRenderState renderState, @NotNull Matrix4 translation,
-                            IVertexOperation[] pipeline,
-                            @NotNull Cuboid6 plateBox, @NotNull BlockRenderLayer layer) {
+    public void renderCover(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            IVertexOperation[] pipeline,
+            @NotNull Cuboid6 plateBox,
+            @NotNull BlockRenderLayer layer) {
         if (EmissiveLayer.isMeshing()) {
             // In the emissive layer a facade draws what its block draws there, which its models answer for
             if (EmissiveLayer.isMember(facadeState)) {
-                FacadeRenderer.renderBlockCover(renderState, translation, getCoverableView().getWorld(),
-                        getCoverableView().getPos(), getAttachedSide().getIndex(), facadeState, plateBox, null);
+                FacadeRenderer.renderBlockCover(
+                        renderState,
+                        translation,
+                        getCoverableView().getWorld(),
+                        getCoverableView().getPos(),
+                        getAttachedSide().getIndex(),
+                        facadeState,
+                        plateBox,
+                        null);
             }
             return;
         }
         BlockRenderLayer oldLayer = MinecraftForgeClient.getRenderLayer();
         ForgeHooksClient.setRenderLayer(layer);
-        FacadeRenderer.renderBlockCover(renderState, translation, getCoverableView().getWorld(),
-                getCoverableView().getPos(), getAttachedSide().getIndex(), facadeState, plateBox, layer);
+        FacadeRenderer.renderBlockCover(
+                renderState,
+                translation,
+                getCoverableView().getWorld(),
+                getCoverableView().getPos(),
+                getAttachedSide().getIndex(),
+                facadeState,
+                plateBox,
+                layer);
         ForgeHooksClient.setRenderLayer(oldLayer);
     }
 
@@ -166,7 +185,10 @@ public class CoverFacade extends CoverBase implements IFacadeCover {
     }
 
     @Override
-    public void renderCoverPlate(@NotNull CCRenderState renderState, @NotNull Matrix4 translation,
-                                 IVertexOperation[] pipeline, @NotNull Cuboid6 plateBox,
-                                 @NotNull BlockRenderLayer layer) {}
+    public void renderCoverPlate(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            IVertexOperation[] pipeline,
+            @NotNull Cuboid6 plateBox,
+            @NotNull BlockRenderLayer layer) {}
 }

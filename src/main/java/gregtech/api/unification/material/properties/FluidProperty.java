@@ -6,10 +6,8 @@ import gregtech.api.fluids.store.FluidStorageImpl;
 import gregtech.api.fluids.store.FluidStorageKey;
 import gregtech.api.fluids.store.FluidStorageKeys;
 import gregtech.api.unification.material.Material;
-
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -113,7 +111,7 @@ public class FluidProperty implements IMaterialProperty, FluidStorage {
 
     /**
      * Sets the fluid that solidifies into the material.
-     * 
+     *
      * @param solidifyingFluid The Fluid which solidifies into the material. If left null, it will be left as the
      *                         default value: the material's liquid.
      */

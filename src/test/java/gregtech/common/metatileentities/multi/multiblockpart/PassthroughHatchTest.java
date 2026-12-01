@@ -1,7 +1,10 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
-import gregtech.Bootstrap;
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.Bootstrap;
+import java.util.Collections;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -18,15 +21,9 @@ import net.minecraftforge.fml.common.discovery.ASMDataTable;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
-
-import java.util.Collections;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.junit.jupiter.api.Assertions.*;
 
 /** The item and fluid passthrough hatches share their code; these pin what both still do, and do alike. */
 class PassthroughHatchTest {
@@ -36,13 +33,24 @@ class PassthroughHatchTest {
         Bootstrap.perform();
         ASMDataTable capabilities = new ASMDataTable();
         if (CapabilityItemHandler.ITEM_HANDLER_CAPABILITY == null) {
-            capabilities.addASMData(null, CapabilityInject.class.getName(), CapabilityItemHandler.class.getName(),
-                    "ITEM_HANDLER_CAPABILITY", Collections.singletonMap("value", Type.getType(IItemHandler.class)));
+            capabilities.addASMData(
+                    null,
+                    CapabilityInject.class.getName(),
+                    CapabilityItemHandler.class.getName(),
+                    "ITEM_HANDLER_CAPABILITY",
+                    Collections.singletonMap("value", Type.getType(IItemHandler.class)));
         }
         if (CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY == null) {
-            capabilities.addASMData(null, CapabilityInject.class.getName(), CapabilityFluidHandler.class.getName(),
-                    "FLUID_HANDLER_CAPABILITY", Collections.singletonMap("value", Type.getType(IFluidHandler.class)));
-            capabilities.addASMData(null, CapabilityInject.class.getName(), CapabilityFluidHandler.class.getName(),
+            capabilities.addASMData(
+                    null,
+                    CapabilityInject.class.getName(),
+                    CapabilityFluidHandler.class.getName(),
+                    "FLUID_HANDLER_CAPABILITY",
+                    Collections.singletonMap("value", Type.getType(IFluidHandler.class)));
+            capabilities.addASMData(
+                    null,
+                    CapabilityInject.class.getName(),
+                    CapabilityFluidHandler.class.getName(),
                     "FLUID_HANDLER_ITEM_CAPABILITY",
                     Collections.singletonMap("value", Type.getType(IFluidHandlerItem.class)));
         }
@@ -113,7 +121,7 @@ class PassthroughHatchTest {
         assertFalse(itemTag.hasKey("FluidInventory"));
         assertTrue(fluidTag.hasKey("FluidInventory", 10));
         assertFalse(fluidTag.hasKey("Inventory"));
-        for (NBTTagCompound tag : new NBTTagCompound[] { itemTag, fluidTag }) {
+        for (NBTTagCompound tag : new NBTTagCompound[] {itemTag, fluidTag}) {
             assertTrue(tag.hasKey("WorkingEnabled", 1));
             assertFalse(tag.getBoolean("WorkingEnabled"));
         }
@@ -126,8 +134,11 @@ class PassthroughHatchTest {
         assertFalse(loadedFluids.isWorkingEnabled());
         assertEquals(5, back(loadedItems).extractItem(2, 64, true).getCount());
         assertEquals(500, back(loadedFluids).drain(1000, false).amount);
-        assertEquals(itemTag.getTag("Inventory"), loadedItems.writeToNBT(new NBTTagCompound()).getTag("Inventory"));
-        assertEquals(fluidTag.getTag("FluidInventory"),
+        assertEquals(
+                itemTag.getTag("Inventory"),
+                loadedItems.writeToNBT(new NBTTagCompound()).getTag("Inventory"));
+        assertEquals(
+                fluidTag.getTag("FluidInventory"),
                 loadedFluids.writeToNBT(new NBTTagCompound()).getTag("FluidInventory"));
 
         // hatches saved before the working switch existed load enabled

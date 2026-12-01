@@ -3,7 +3,6 @@ package gregtech.api.gui.resources;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -38,8 +37,8 @@ public final class ResourceHelper {
     }
 
     @SideOnly(Side.CLIENT)
-    public static boolean doResourcepacksHaveTexture(@NotNull String modid, @NotNull String textureResource,
-                                                     boolean format) {
+    public static boolean doResourcepacksHaveTexture(
+            @NotNull String modid, @NotNull String textureResource, boolean format) {
         return gregtech.api.util.ResourceHelper.doResourcepacksHaveTexture(modid, textureResource, format);
     }
 

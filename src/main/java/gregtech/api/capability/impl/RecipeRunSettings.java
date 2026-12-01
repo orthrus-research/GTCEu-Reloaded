@@ -5,9 +5,7 @@ import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeBuilder;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.GTLog;
-
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.jetbrains.annotations.Nullable;
 
 /**

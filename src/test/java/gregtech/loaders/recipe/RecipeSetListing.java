@@ -20,7 +20,16 @@ import gregtech.api.recipes.properties.RecipeProperty;
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.GTUtility;
 import gregtech.common.crafting.GTFluidCraftingIngredient;
-
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.Function;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.item.crafting.IRecipe;
@@ -34,19 +43,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.OreIngredient;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-import java.util.TreeSet;
-import java.util.function.Function;
 
 /**
  * A canonical listing of every recipe registered: each recipe map's recipes, the crafting table recipes and the
@@ -103,8 +100,10 @@ final class RecipeSetListing {
         // the experience is kept by the output stack itself, so that equal outputs can carry their own
         @SuppressWarnings("unchecked")
         Map<ItemStack, Float> experience = (Map<ItemStack, Float>) read(FURNACE_EXPERIENCE, FurnaceRecipes.instance());
-        FurnaceRecipes.instance().getSmeltingList().forEach((input, output) -> lines.add("furnace " + item(input) +
-                " | " + stack(output) + " | xp " + experience.get(output)));
+        FurnaceRecipes.instance()
+                .getSmeltingList()
+                .forEach((input, output) -> lines.add(
+                        "furnace " + item(input) + " | " + stack(output) + " | xp " + experience.get(output)));
         lines.sort(null);
         return lines;
     }
@@ -117,15 +116,21 @@ final class RecipeSetListing {
         chanced(line, "chanced", recipe.getChancedOutputs(), this::stack);
         section(line, "fluid out", recipe.getFluidOutputs(), this::fluid);
         chanced(line, "fluid chanced", recipe.getChancedFluidOutputs(), this::fluid);
-        line.append(" | ").append(recipe.getEUt()).append(" EU/t ").append(recipe.getDuration()).append(" t");
+        line.append(" | ")
+                .append(recipe.getEUt())
+                .append(" EU/t ")
+                .append(recipe.getDuration())
+                .append(" t");
 
         Map<String, String> properties = new TreeMap<>();
-        for (Map.Entry<RecipeProperty<?>, Object> entry : recipe.propertyStorage().entrySet()) {
+        for (Map.Entry<RecipeProperty<?>, Object> entry :
+                recipe.propertyStorage().entrySet()) {
             properties.put(entry.getKey().getKey(), nbt(entry.getKey().serialize(entry.getValue())));
         }
         if (!properties.isEmpty()) {
             line.append(" | ");
-            properties.forEach((key, value) -> line.append(key).append('=').append(value).append(' '));
+            properties.forEach(
+                    (key, value) -> line.append(key).append('=').append(value).append(' '));
             line.setLength(line.length() - 1);
         }
         line.append(" | category ").append(recipe.getRecipeCategory().getUniqueID());
@@ -133,23 +138,25 @@ final class RecipeSetListing {
         return line.toString();
     }
 
-    private static <T> void section(StringBuilder line, String name, Collection<T> values,
-                                    Function<T, String> text) {
+    private static <T> void section(StringBuilder line, String name, Collection<T> values, Function<T, String> text) {
         if (values.isEmpty()) return;
         line.append(" | ").append(name).append(' ');
         join(line, values, text);
     }
 
-    private static <I, T extends ChancedOutput<I>> void chanced(StringBuilder line, String name,
-                                                                ChancedOutputList<I, T> outputs,
-                                                                Function<I, String> text) {
+    private static <I, T extends ChancedOutput<I>> void chanced(
+            StringBuilder line, String name, ChancedOutputList<I, T> outputs, Function<I, String> text) {
         if (outputs.getChancedEntries().isEmpty()) return;
-        line.append(" | ").append(name).append(' ').append(outputs.getChancedOutputLogic().getTranslationKey())
+        line.append(" | ")
+                .append(name)
+                .append(' ')
+                .append(outputs.getChancedOutputLogic().getTranslationKey())
                 .append(' ');
         join(line, outputs.getChancedEntries(), output -> {
             String chance = text.apply(output.getIngredient()) + " @" + output.getChance();
-            return output instanceof BoostableChanceOutput<?> boostable ?
-                    chance + '+' + boostable.getChanceBoost() : chance;
+            return output instanceof BoostableChanceOutput<?> boostable
+                    ? chance + '+' + boostable.getChanceBoost()
+                    : chance;
         });
     }
 
@@ -165,18 +172,24 @@ final class RecipeSetListing {
     private String input(GTRecipeInput input) {
         StringBuilder text = new StringBuilder();
         Class<?> type = input.getClass();
-        if (type != GTRecipeItemInput.class && type != GTRecipeOreInput.class && type != GTRecipeFluidInput.class &&
-                type != IntCircuitIngredient.class) {
+        if (type != GTRecipeItemInput.class
+                && type != GTRecipeOreInput.class
+                && type != GTRecipeFluidInput.class
+                && type != IntCircuitIngredient.class) {
             text.append(type.getSimpleName()).append(' ');
         }
         if (input instanceof IntCircuitIngredient) {
             text.append(input);
         } else if (input.isOreDict()) {
             text.append(input.getAmount()).append("x ore:").append(OreDictionary.getOreName(input.getOreDict()));
-            if (input.getMaterialIdentity() != null) text.append(" [").append(input.getMaterialIdentity()).append(']');
+            if (input.getMaterialIdentity() != null)
+                text.append(" [").append(input.getMaterialIdentity()).append(']');
         } else if (input.getInputFluidStack() != null) {
             FluidStack fluid = input.getInputFluidStack();
-            text.append(input.getAmount()).append("mb ").append(fluid.getFluid().getName()).append(nbt(fluid.tag));
+            text.append(input.getAmount())
+                    .append("mb ")
+                    .append(fluid.getFluid().getName())
+                    .append(nbt(fluid.tag));
         } else {
             text.append(input.getAmount()).append("x ");
             ItemStack[] stacks = input.getInputStacks();
@@ -190,15 +203,19 @@ final class RecipeSetListing {
         }
         if (input.isNonConsumable()) text.append(" nc");
         if (input.hasNBTMatchingCondition()) {
-            text.append(" nbt ").append(matcherNames.getOrDefault(input.getNBTMatcher(), "custom"))
-                    .append(' ').append(input.getNBTMatchingCondition());
+            text.append(" nbt ")
+                    .append(matcherNames.getOrDefault(input.getNBTMatcher(), "custom"))
+                    .append(' ')
+                    .append(input.getNBTMatchingCondition());
         }
         return text.toString();
     }
 
     private String crafting(ResourceLocation name, IRecipe recipe) {
         String type = recipe.getClass().getSimpleName();
-        StringBuilder line = new StringBuilder("crafting ").append(name).append(" | ")
+        StringBuilder line = new StringBuilder("crafting ")
+                .append(name)
+                .append(" | ")
                 .append(type.isEmpty() ? recipe.getClass().getName() : type);
         if (recipe instanceof IShapedRecipe shaped) {
             line.append(' ').append(shaped.getRecipeWidth()).append('x').append(shaped.getRecipeHeight());
@@ -222,7 +239,8 @@ final class RecipeSetListing {
             return input((GTRecipeInput) read(NATIVE_INGREDIENT_INPUT, ingredient));
         }
         StringBuilder text = new StringBuilder();
-        if (ingredient.getClass() != Ingredient.class) text.append(ingredient.getClass().getSimpleName()).append(' ');
+        if (ingredient.getClass() != Ingredient.class)
+            text.append(ingredient.getClass().getSimpleName()).append(' ');
         if (ingredient instanceof GTFluidCraftingIngredient fluid) {
             text.append(fluid(fluid.getFluidStack())).append(' ');
         }
@@ -250,12 +268,11 @@ final class RecipeSetListing {
         if (stack.isEmpty()) return "empty";
         StringBuilder text = new StringBuilder(String.valueOf(stack.getItem().getRegistryName()));
         int damage = stack.getItemDamage();
-        Material material = stack.getItem() instanceof MetaPrefixItem prefixItem ? prefixItem.getMaterial(stack) :
-                null;
-        MetaItem<?>.MetaValueItem value = material == null && stack.getItem() instanceof MetaItem<?> metaItem ?
-                metaItem.getItem(stack) : null;
-        MetaTileEntity machine = stack.getItem() instanceof MachineItemBlock ? GTUtility.getMetaTileEntity(stack) :
-                null;
+        Material material = stack.getItem() instanceof MetaPrefixItem prefixItem ? prefixItem.getMaterial(stack) : null;
+        MetaItem<?>.MetaValueItem value =
+                material == null && stack.getItem() instanceof MetaItem<?> metaItem ? metaItem.getItem(stack) : null;
+        MetaTileEntity machine =
+                stack.getItem() instanceof MachineItemBlock ? GTUtility.getMetaTileEntity(stack) : null;
         if (material != null) {
             text.append('/').append(material.getResourceLocation());
         } else if (value != null) {

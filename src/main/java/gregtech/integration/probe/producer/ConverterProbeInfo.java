@@ -9,12 +9,10 @@ import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
-
+import java.util.List;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.capabilities.Capability;
-
-import java.util.List;
 
 /** An energy converter's direction and, on the side looked at, the EU or FE it takes or gives. */
 public class ConverterProbeInfo extends CapabilityProbeInfoProducer<ConverterTrait> {
@@ -26,8 +24,12 @@ public class ConverterProbeInfo extends CapabilityProbeInfoProducer<ConverterTra
 
     @Override
     protected void addInfo(ConverterTrait capability, ProbeContext context, List<ProbeLine> lines) {
-        addLines(capability.isFeToEu(), capability.getVoltage(), capability.getBaseAmps(),
-                capability.getMetaTileEntity().getFrontFacing(), lines);
+        addLines(
+                capability.isFeToEu(),
+                capability.getVoltage(),
+                capability.getBaseAmps(),
+                capability.getMetaTileEntity().getFrontFacing(),
+                lines);
     }
 
     static void addLines(boolean feToEu, long voltage, int amperage, EnumFacing front, List<ProbeLine> lines) {

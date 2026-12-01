@@ -1,7 +1,5 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.api.mui.GTGuiTextures;
-
 import appeng.api.storage.data.IAEStack;
 import com.cleanroommc.modularui.api.ITheme;
 import com.cleanroommc.modularui.api.UpOrDown;
@@ -13,17 +11,16 @@ import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.widget.Widget;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.mui.GTGuiTextures;
 import java.util.List;
 import java.util.function.Supplier;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The entries an ME output part waits to send, a row each with the resource and its amount; the mouse wheel scrolls
  * when there are more entries than rows.
  */
-final class MEBufferListWidget<T extends IAEStack<T>> extends Widget<MEBufferListWidget<T>>
-                              implements Interactable {
+final class MEBufferListWidget<T extends IAEStack<T>> extends Widget<MEBufferListWidget<T>> implements Interactable {
 
     private static final int ROW_HEIGHT = 18;
     private static final int AMOUNT_WIDTH = 140;
@@ -70,13 +67,13 @@ final class MEBufferListWidget<T extends IAEStack<T>> extends Widget<MEBufferLis
     public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
         int mouseX = context.getMouseX();
         int mouseY = context.getMouseY();
-        this.hoveredRow = isHovering() && mouseX >= 0 && mouseX < getArea().width && mouseY >= 0 ?
-                mouseY / ROW_HEIGHT : -1;
+        this.hoveredRow =
+                isHovering() && mouseX >= 0 && mouseX < getArea().width && mouseY >= 0 ? mouseY / ROW_HEIGHT : -1;
         for (int row = 0; row < rows; row++) {
             int y = row * ROW_HEIGHT;
             stackType.slotBackground().draw(context, 0, y, ROW_HEIGHT, ROW_HEIGHT, widgetTheme.getTheme());
-            GTGuiTextures.NUMBER_BACKGROUND.draw(context, ROW_HEIGHT, y, AMOUNT_WIDTH, ROW_HEIGHT,
-                    widgetTheme.getTheme());
+            GTGuiTextures.NUMBER_BACKGROUND.draw(
+                    context, ROW_HEIGHT, y, AMOUNT_WIDTH, ROW_HEIGHT, widgetTheme.getTheme());
             T entry = entryAt(row);
             if (entry != null) {
                 stackType.draw(entry, 1, y + 1);

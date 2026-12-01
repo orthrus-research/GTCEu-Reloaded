@@ -6,7 +6,6 @@ import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.modifiers.IRecipeModifierProvider;
 import gregtech.api.recipes.modifiers.RecipeModifierList;
-
 import net.minecraft.util.ResourceLocation;
 
 final class ModifierInstalledMachine extends SimpleMachineMetaTileEntity implements IRecipeModifierProvider {

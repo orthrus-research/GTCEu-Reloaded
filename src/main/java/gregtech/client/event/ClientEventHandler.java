@@ -1,5 +1,8 @@
 package gregtech.client.event;
 
+import static gregtech.api.GTValues.CLIENT_TIME;
+
+import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import gregtech.api.GTValues;
 import gregtech.api.items.armor.ArmorMetaItem;
 import gregtech.api.items.metaitem.MetaItem;
@@ -14,7 +17,9 @@ import gregtech.client.renderer.handler.MultiblockPreviewRenderer;
 import gregtech.client.utils.TooltipHelper;
 import gregtech.common.ConfigHolder;
 import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityMonitorScreen;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.inventory.EntityEquipmentSlot;
@@ -31,16 +36,8 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.mojang.authlib.minecraft.MinecraftProfileTexture;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Map;
-import java.util.UUID;
-
-import static gregtech.api.GTValues.CLIENT_TIME;
 
 @SideOnly(Side.CLIENT)
 @Mod.EventBusSubscriber(Side.CLIENT)
@@ -52,7 +49,8 @@ public class ClientEventHandler {
         if (event.getTarget().getBlockPos() == null) {
             return;
         }
-        TileEntity tileEntity = event.getPlayer().world.getTileEntity(event.getTarget().getBlockPos());
+        TileEntity tileEntity =
+                event.getPlayer().world.getTileEntity(event.getTarget().getBlockPos());
         if (tileEntity instanceof MetaTileEntityHolder) {
             if (((MetaTileEntityHolder) tileEntity).getMetaTileEntity() instanceof MetaTileEntityMonitorScreen) {
                 event.setCanceled(true);

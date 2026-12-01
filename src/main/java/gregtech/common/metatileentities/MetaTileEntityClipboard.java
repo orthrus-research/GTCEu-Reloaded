@@ -1,5 +1,20 @@
 package gregtech.common.metatileentities;
 
+import static codechicken.lib.raytracer.RayTracer.*;
+import static gregtech.api.capability.GregtechDataCodes.*;
+import static gregtech.client.renderer.texture.Textures.CLIPBOARD_RENDERER;
+import static gregtech.common.items.MetaItems.CLIPBOARD;
+
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.raytracer.IndexedCuboid6;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import codechicken.lib.vec.Vector3;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.items.itemhandlers.InaccessibleItemStackHandler;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.metatileentity.IFastRenderMetaTileEntity;
@@ -9,7 +24,8 @@ import gregtech.api.mui.factory.MetaTileEntityGuiFactory;
 import gregtech.api.util.GTLog;
 import gregtech.client.renderer.texture.custom.ClipboardRenderer;
 import gregtech.common.items.behaviors.ClipboardBehavior;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
@@ -34,52 +50,34 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.raytracer.IndexedCuboid6;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import codechicken.lib.vec.Vector3;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import static codechicken.lib.raytracer.RayTracer.*;
-import static gregtech.api.capability.GregtechDataCodes.*;
-import static gregtech.client.renderer.texture.Textures.CLIPBOARD_RENDERER;
-import static gregtech.common.items.MetaItems.CLIPBOARD;
-
 public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRenderMetaTileEntity {
 
-    private static final AxisAlignedBB CLIPBOARD_AABB_NORTH = new AxisAlignedBB(2.75 / 16.0, 0, 0, 13.25 / 16.0,
-            16 / 16.0, 0.4 / 16.0);
-    private static final AxisAlignedBB CLIPBOARD_AABB_SOUTH = new AxisAlignedBB(13.25 / 16.0, 0, 16 / 16.0, 2.75 / 16.0,
-            16 / 16.0, 15.6 / 16.0);
-    private static final AxisAlignedBB CLIPBOARD_AABB_WEST = new AxisAlignedBB(0, 0, 13.25 / 16.0, 0.4 / 16.0,
-            16 / 16.0, 2.75 / 16.0);
-    private static final AxisAlignedBB CLIPBOARD_AABB_EAST = new AxisAlignedBB(16 / 16.0, 0, 2.75 / 16.0, 15.6 / 16.0,
-            16 / 16.0, 13.25 / 16.0);
+    private static final AxisAlignedBB CLIPBOARD_AABB_NORTH =
+            new AxisAlignedBB(2.75 / 16.0, 0, 0, 13.25 / 16.0, 16 / 16.0, 0.4 / 16.0);
+    private static final AxisAlignedBB CLIPBOARD_AABB_SOUTH =
+            new AxisAlignedBB(13.25 / 16.0, 0, 16 / 16.0, 2.75 / 16.0, 16 / 16.0, 15.6 / 16.0);
+    private static final AxisAlignedBB CLIPBOARD_AABB_WEST =
+            new AxisAlignedBB(0, 0, 13.25 / 16.0, 0.4 / 16.0, 16 / 16.0, 2.75 / 16.0);
+    private static final AxisAlignedBB CLIPBOARD_AABB_EAST =
+            new AxisAlignedBB(16 / 16.0, 0, 2.75 / 16.0, 15.6 / 16.0, 16 / 16.0, 13.25 / 16.0);
 
-    private static final AxisAlignedBB PAGE_AABB_NORTH = new AxisAlignedBB(3 / 16.0, 0.25 / 16.0, 0.25 / 16.0,
-            13 / 16.0, 14.25 / 16.0, 0.3 / 16.0);
-    private static final AxisAlignedBB PAGE_AABB_SOUTH = new AxisAlignedBB(13 / 16.0, 0.25 / 16.0, 15.75 / 16.0,
-            3 / 16.0, 14.25 / 16.0, 15.7 / 16.0);
-    private static final AxisAlignedBB PAGE_AABB_WEST = new AxisAlignedBB(0.25 / 16.0, 0.25 / 16.0, 13 / 16.0,
-            0.3 / 16.0, 14.25 / 16.0, 3 / 16.0);
-    private static final AxisAlignedBB PAGE_AABB_EAST = new AxisAlignedBB(15.75 / 16.0, 0.25 / 16.0, 3 / 16.0,
-            15.7 / 16.0, 14.25 / 16.0, 13 / 16.0);
+    private static final AxisAlignedBB PAGE_AABB_NORTH =
+            new AxisAlignedBB(3 / 16.0, 0.25 / 16.0, 0.25 / 16.0, 13 / 16.0, 14.25 / 16.0, 0.3 / 16.0);
+    private static final AxisAlignedBB PAGE_AABB_SOUTH =
+            new AxisAlignedBB(13 / 16.0, 0.25 / 16.0, 15.75 / 16.0, 3 / 16.0, 14.25 / 16.0, 15.7 / 16.0);
+    private static final AxisAlignedBB PAGE_AABB_WEST =
+            new AxisAlignedBB(0.25 / 16.0, 0.25 / 16.0, 13 / 16.0, 0.3 / 16.0, 14.25 / 16.0, 3 / 16.0);
+    private static final AxisAlignedBB PAGE_AABB_EAST =
+            new AxisAlignedBB(15.75 / 16.0, 0.25 / 16.0, 3 / 16.0, 15.7 / 16.0, 14.25 / 16.0, 13 / 16.0);
 
     public static final float scale = 1;
     /** The page shown on a placed clipboard, in its own pixels; see {@link #clickPage}. */
     public static final int PAGE_WIDTH = 170;
+
     public static final int PAGE_HEIGHT = 238;
     public static final int PAGE_TASK_Y = 37;
     public static final int PAGE_TASK_SPACING = 20;
@@ -104,8 +102,8 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
     @Override
     @SideOnly(Side.CLIENT)
     public void renderMetaTileEntityFast(CCRenderState renderState, Matrix4 translation, float partialTicks) {
-        ClipboardRenderer.renderBoard(renderState, translation.copy(), new IVertexOperation[] {}, getFrontFacing(),
-                this, partialTicks);
+        ClipboardRenderer.renderBoard(
+                renderState, translation.copy(), new IVertexOperation[] {}, getFrontFacing(), this, partialTicks);
     }
 
     @Override
@@ -194,8 +192,8 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
     }
 
     @Override
-    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                CuboidRayTraceResult hitResult) {
+    public boolean onRightClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         if (!playerIn.isSneaking()) {
             if (getWorld() != null && !getWorld().isRemote) {
                 MetaTileEntityGuiFactory.open(playerIn, this);
@@ -207,8 +205,8 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
     }
 
     @Override
-    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide,
-                                 CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, CuboidRayTraceResult hitResult) {
         return false;
     }
 
@@ -233,8 +231,8 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
         if (!getWorld().isRemote && didSetFacing) {
             BlockPos pos = getPos().offset(getFrontFacing());
             IBlockState state = getWorld().getBlockState(pos);
-            if (state.getBlock().isAir(state, getWorld(), pos) ||
-                    !state.isSideSolid(getWorld(), pos, getFrontFacing())) {
+            if (state.getBlock().isAir(state, getWorld(), pos)
+                    || !state.isSideSolid(getWorld(), pos, getFrontFacing())) {
                 breakClipboard(null);
             }
         }
@@ -298,15 +296,16 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
         if (this.getWorld() != null && player != null) {
             Vec3d startVec = getStartVec(player);
             Vec3d endVec = getEndVec(player);
-            CuboidRayTraceResult rayTraceResult = rayTrace(this.getPos(), new Vector3(startVec), new Vector3(endVec),
-                    getPageCuboid());
-            if (rayTraceResult != null && rayTraceResult.sideHit == this.getFrontFacing().getOpposite()) {
+            CuboidRayTraceResult rayTraceResult =
+                    rayTrace(this.getPos(), new Vector3(startVec), new Vector3(endVec), getPageCuboid());
+            if (rayTraceResult != null
+                    && rayTraceResult.sideHit == this.getFrontFacing().getOpposite()) {
                 TileEntity tileEntity = this.getWorld().getTileEntity(rayTraceResult.getBlockPos());
-                if (tileEntity instanceof IGregTechTileEntity &&
-                        ((IGregTechTileEntity) tileEntity).getMetaTileEntity() instanceof MetaTileEntityClipboard) {
-                    double[] pos = handleRayTraceResult(rayTraceResult, this.getFrontFacing().getOpposite());
-                    if (pos[0] >= 0 && pos[0] <= 1 && pos[1] >= 0 && pos[1] <= 1)
-                        return Pair.of(pos[0], pos[1]);
+                if (tileEntity instanceof IGregTechTileEntity
+                        && ((IGregTechTileEntity) tileEntity).getMetaTileEntity() instanceof MetaTileEntityClipboard) {
+                    double[] pos = handleRayTraceResult(
+                            rayTraceResult, this.getFrontFacing().getOpposite());
+                    if (pos[0] >= 0 && pos[0] <= 1 && pos[1] >= 0 && pos[1] <= 1) return Pair.of(pos[0], pos[1]);
                 }
             }
         }
@@ -315,12 +314,12 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
 
     private static double[] handleRayTraceResult(CuboidRayTraceResult rayTraceResult, EnumFacing spin) {
         double x, y;
-        double dX = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.X ?
-                rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ() :
-                rayTraceResult.hitVec.x - rayTraceResult.getBlockPos().getX();
-        double dY = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.Y ?
-                rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ() :
-                rayTraceResult.hitVec.y - rayTraceResult.getBlockPos().getY();
+        double dX = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.X
+                ? rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ()
+                : rayTraceResult.hitVec.x - rayTraceResult.getBlockPos().getX();
+        double dY = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.Y
+                ? rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ()
+                : rayTraceResult.hitVec.y - rayTraceResult.getBlockPos().getY();
         if (spin == EnumFacing.NORTH) {
             x = 1 - dX;
         } else if (spin == EnumFacing.SOUTH) {
@@ -345,7 +344,7 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
         x /= 14.0 / 16;
         y /= 14.0 / 16;
 
-        return new double[] { x, y };
+        return new double[] {x, y};
     }
 
     @Override
@@ -358,8 +357,7 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
         super.writeToNBT(data);
         if (this.getClipboard() != null && this.getClipboard().getTagCompound() != null)
             data.setTag("clipboardNBT", this.getClipboard().getTagCompound());
-        else
-            data.setTag("clipboardNBT", NO_CLIPBOARD_SIG);
+        else data.setTag("clipboardNBT", NO_CLIPBOARD_SIG);
         return data;
     }
 

@@ -1,12 +1,11 @@
 package gregtech.integration.groovy.cache;
 
-import org.apache.logging.log4j.Logger;
-
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.function.BooleanSupplier;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Decides whether persisted Groovy bytecode may be reused, for one engine lifetime.
@@ -135,8 +134,7 @@ public final class ScriptCacheGuard {
 
     private void degrade(String reason, Throwable cause) {
         if (persistent) {
-            logger.warn("GTCEu script cache: {}; recompiling without persistent reuse for this session", reason,
-                    cause);
+            logger.warn("GTCEu script cache: {}; recompiling without persistent reuse for this session", reason, cause);
         }
         this.persistent = false;
     }

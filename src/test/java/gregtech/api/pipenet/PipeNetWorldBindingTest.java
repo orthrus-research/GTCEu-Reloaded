@@ -1,15 +1,13 @@
 package gregtech.api.pipenet;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.util.world.DummyWorld;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class PipeNetWorldBindingTest {
 
@@ -31,8 +29,8 @@ public class PipeNetWorldBindingTest {
         assertDoesNotThrow(() -> restored.readFromNBT(saved));
 
         assertNull(restored.getWorld());
-        assertFalse(restored.hasQuarantinedData(),
-                "A valid saved graph must not be quarantined by an unbound callback");
+        assertFalse(
+                restored.hasQuarantinedData(), "A valid saved graph must not be quarantined by an unbound callback");
         WorldAwareCallbackNetwork initial = restored.getNetFromPos(pos);
         assertNotNull(initial);
         assertEquals(0, initial.callbacks);

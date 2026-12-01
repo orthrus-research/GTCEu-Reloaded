@@ -2,7 +2,6 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.recipes.modifiers.IRecipeModifierProvider;
 import gregtech.api.recipes.modifiers.RecipeModifierList;
-
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.items.IItemHandlerModifiable;

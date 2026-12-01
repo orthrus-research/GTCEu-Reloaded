@@ -1,11 +1,10 @@
 package gregtech.datafix.impl;
 
-import gregtech.datafix.migration.lib.MTEDataMigrator;
-
-import org.jetbrains.annotations.NotNull;
-
 import static gregtech.api.GTValues.MODID;
 import static gregtech.common.metatileentities.MetaTileEntities.TRANSFORMER;
+
+import gregtech.datafix.migration.lib.MTEDataMigrator;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The ID reallocation moved three kinds of machine items to IDs nothing registers: transformers to 5000+, 5015+ and

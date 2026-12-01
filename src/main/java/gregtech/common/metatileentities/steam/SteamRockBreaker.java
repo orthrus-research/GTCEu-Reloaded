@@ -1,5 +1,7 @@
 package gregtech.common.metatileentities.steam;
 
+import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
 import gregtech.api.capability.impl.NotifiableItemStackHandler;
 import gregtech.api.capability.impl.RecipeLogicSteam;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -12,7 +14,7 @@ import gregtech.api.recipes.ui.RecipeMapLayout;
 import gregtech.api.recipes.ui.RecipeMapUI;
 import gregtech.client.particle.VanillaParticleEffects;
 import gregtech.client.renderer.texture.Textures;
-
+import java.util.function.DoubleSupplier;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
@@ -23,12 +25,7 @@ import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import com.cleanroommc.modularui.drawable.UITexture;
-import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.DoubleSupplier;
 
 public class SteamRockBreaker extends SteamMetaTileEntity {
 
@@ -36,8 +33,8 @@ public class SteamRockBreaker extends SteamMetaTileEntity {
 
     public SteamRockBreaker(ResourceLocation metaTileEntityId, boolean isHighPressure) {
         super(metaTileEntityId, RecipeMaps.ROCK_BREAKER_RECIPES, Textures.ROCK_BREAKER_OVERLAY, isHighPressure);
-        this.workableHandler = new SteamRockBreakerRecipeLogic(this,
-                workableHandler.getRecipeMap(), isHighPressure, steamFluidTank, 1.0);
+        this.workableHandler = new SteamRockBreakerRecipeLogic(
+                this, workableHandler.getRecipeMap(), isHighPressure, steamFluidTank, 1.0);
         if (getWorld() != null && !getWorld().isRemote) {
             checkAdjacentFluids();
         }
@@ -92,8 +89,15 @@ public class SteamRockBreaker extends SteamMetaTileEntity {
         UITexture output = GTGuiTextures.CRUSHED_ORE_OVERLAY_STEAM.get(isHighPressure);
         return new RecipeMapLayout(RecipeMapUI.WIDTH, RecipeMapUI.HEIGHT)
                 .slot(false, false, 0, 53, 34, slot, GTGuiTextures.DUST_OVERLAY_STEAM.get(isHighPressure))
-                .progressBar(79, 35, 21, 18, GTGuiTextures.PROGRESS_BAR_MACERATE_STEAM.get(isHighPressure),
-                        Direction.RIGHT, progress, workableHandler.getRecipeMap())
+                .progressBar(
+                        79,
+                        35,
+                        21,
+                        18,
+                        GTGuiTextures.PROGRESS_BAR_MACERATE_STEAM.get(isHighPressure),
+                        Direction.RIGHT,
+                        progress,
+                        workableHandler.getRecipeMap())
                 .slot(true, false, 0, 107, 25, slot, output)
                 .slot(true, false, 1, 125, 25, slot, output)
                 .slot(true, false, 2, 107, 43, slot, output)
@@ -125,8 +129,12 @@ public class SteamRockBreaker extends SteamMetaTileEntity {
 
     protected class SteamRockBreakerRecipeLogic extends RecipeLogicSteam {
 
-        public SteamRockBreakerRecipeLogic(MetaTileEntity tileEntity, RecipeMap<?> recipeMap, boolean isHighPressure,
-                                           IFluidTank steamFluidTank, double conversionRate) {
+        public SteamRockBreakerRecipeLogic(
+                MetaTileEntity tileEntity,
+                RecipeMap<?> recipeMap,
+                boolean isHighPressure,
+                IFluidTank steamFluidTank,
+                double conversionRate) {
             super(tileEntity, recipeMap, isHighPressure, steamFluidTank, conversionRate);
         }
 

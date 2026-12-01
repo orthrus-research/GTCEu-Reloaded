@@ -1,5 +1,14 @@
 package gregtech.common.covers.ender;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.widget.IWidget;
+import com.cleanroommc.modularui.factory.GuiData;
+import com.cleanroommc.modularui.value.sync.EnumSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.layout.Flow;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IControllable;
 import gregtech.api.cover.CoverDefinition;
@@ -16,7 +25,7 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.covers.CoverPump;
 import gregtech.common.covers.filter.FluidFilterContainer;
 import gregtech.common.mui.widget.GTFluidSlot;
-
+import java.util.UUID;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
@@ -24,22 +33,10 @@ import net.minecraft.util.ITickable;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.widget.IWidget;
-import com.cleanroommc.modularui.factory.GuiData;
-import com.cleanroommc.modularui.value.sync.EnumSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.layout.Flow;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.UUID;
-
 public class CoverEnderFluidLink extends CoverAbstractEnderLink<VirtualTank>
-                                 implements CoverWithUI, ITickable, IControllable {
+        implements CoverWithUI, ITickable, IControllable {
 
     public static final int TRANSFER_RATE = 8000; // mB/t
 
@@ -47,8 +44,10 @@ public class CoverEnderFluidLink extends CoverAbstractEnderLink<VirtualTank>
     private final FluidTankSwitchShim linkedTank;
     protected final FluidFilterContainer fluidFilter;
 
-    public CoverEnderFluidLink(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                               @NotNull EnumFacing attachedSide) {
+    public CoverEnderFluidLink(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
         this.linkedTank = new FluidTankSwitchShim(this.activeEntry);
         this.fluidFilter = new FluidFilterContainer(this);
@@ -57,8 +56,7 @@ public class CoverEnderFluidLink extends CoverAbstractEnderLink<VirtualTank>
     @Override
     protected void updateLink() {
         super.updateLink();
-        if (this.linkedTank != null)
-            this.linkedTank.changeTank(this.activeEntry);
+        if (this.linkedTank != null) this.linkedTank.changeTank(this.activeEntry);
     }
 
     @Override
@@ -81,8 +79,12 @@ public class CoverEnderFluidLink extends CoverAbstractEnderLink<VirtualTank>
     }
 
     @Override
-    public void renderCover(@NotNull CCRenderState renderState, @NotNull Matrix4 translation,
-                            IVertexOperation[] pipeline, @NotNull Cuboid6 plateBox, @NotNull BlockRenderLayer layer) {
+    public void renderCover(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            IVertexOperation[] pipeline,
+            @NotNull Cuboid6 plateBox,
+            @NotNull BlockRenderLayer layer) {
         Textures.ENDER_FLUID_LINK.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
     }
 
@@ -99,8 +101,8 @@ public class CoverEnderFluidLink extends CoverAbstractEnderLink<VirtualTank>
     }
 
     protected void transferFluids() {
-        IFluidHandler fluidHandler = getCoverableView().getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY,
-                getAttachedSide());
+        IFluidHandler fluidHandler =
+                getCoverableView().getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, getAttachedSide());
         if (fluidHandler == null) return;
         if (pumpMode == CoverPump.PumpMode.IMPORT) {
             GTTransferUtils.transferFluids(fluidHandler, activeEntry, TRANSFER_RATE, fluidFilter::test);
@@ -120,8 +122,7 @@ public class CoverEnderFluidLink extends CoverAbstractEnderLink<VirtualTank>
 
     @Override
     protected IWidget createSlotWidget(VirtualTank entry) {
-        var fluidTank = GTFluidSlot.sync(entry)
-                .accessibility(false, false);
+        var fluidTank = GTFluidSlot.sync(entry).accessibility(false, false);
 
         return new GTFluidSlot()
                 .size(18)
@@ -169,8 +170,8 @@ public class CoverEnderFluidLink extends CoverAbstractEnderLink<VirtualTank>
     @Override
     public void readFromNBT(NBTTagCompound tagCompound) {
         super.readFromNBT(tagCompound);
-        this.pumpMode = GTUtility.enumByOrdinal(CoverPump.PumpMode.values(), tagCompound.getInteger("PumpMode"),
-                CoverPump.PumpMode.IMPORT);
+        this.pumpMode = GTUtility.enumByOrdinal(
+                CoverPump.PumpMode.values(), tagCompound.getInteger("PumpMode"), CoverPump.PumpMode.IMPORT);
         this.fluidFilter.deserializeNBT(tagCompound.getCompoundTag("Filter"));
     }
 

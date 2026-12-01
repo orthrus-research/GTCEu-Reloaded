@@ -2,14 +2,12 @@ package gregtech.api.recipes.properties.impl;
 
 import gregtech.api.GregTechAPI;
 import gregtech.api.recipes.properties.RecipeProperty;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 
 public final class ResearchProperty extends RecipeProperty<ResearchPropertyData> {

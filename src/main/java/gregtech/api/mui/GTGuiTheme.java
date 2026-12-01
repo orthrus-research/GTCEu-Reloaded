@@ -1,10 +1,6 @@
 package gregtech.api.mui;
 
-import gregtech.api.cover.CoverWithUI;
-import gregtech.common.ConfigHolder;
-
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import static gregtech.api.mui.GTGuiTextures.*;
 
 import com.cleanroommc.modularui.api.ITheme;
 import com.cleanroommc.modularui.api.IThemeApi;
@@ -14,14 +10,15 @@ import com.cleanroommc.modularui.screen.RichTooltip;
 import com.cleanroommc.modularui.theme.ReloadThemeEvent;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.utils.JsonBuilder;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.cover.CoverWithUI;
+import gregtech.common.ConfigHolder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-
-import static gregtech.api.mui.GTGuiTextures.*;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import org.jetbrains.annotations.Nullable;
 
 public class GTGuiTheme {
 
@@ -53,9 +50,7 @@ public class GTGuiTheme {
             .fluidSlot(IDs.STANDARD_FLUID_SLOT)
             .color(ConfigHolder.client.defaultUIColor)
             .button(IDs.STANDARD_BUTTON)
-            .simpleToggleButton(IDs.STANDARD_BUTTON,
-                    IDs.STANDARD_SLOT,
-                    ConfigHolder.client.defaultUIColor)
+            .simpleToggleButton(IDs.STANDARD_BUTTON, IDs.STANDARD_SLOT, ConfigHolder.client.defaultUIColor)
             .build();
 
     public static final GTGuiTheme COVER = templateBuilder(Names.COVER)
@@ -75,8 +70,7 @@ public class GTGuiTheme {
             .displayBackground(IDs.DISPLAY_BRONZE)
             .button(IDs.BRONZE_BUTTON)
             .color(Colors.BRONZE)
-            .simpleToggleButton(IDs.BRONZE_BUTTON, IDs.BRONZE_BUTTON_SELECTED,
-                    ConfigHolder.client.defaultUIColor)
+            .simpleToggleButton(IDs.BRONZE_BUTTON, IDs.BRONZE_BUTTON_SELECTED, ConfigHolder.client.defaultUIColor)
             .build();
 
     public static final GTGuiTheme STEEL = templateBuilder(Names.STEEL)
@@ -86,8 +80,7 @@ public class GTGuiTheme {
             .itemSlot(GTGuiTextures.IDs.STEEL_SLOT)
             .displayBackground(IDs.DISPLAY_STEEL)
             .button(IDs.STEEL_BUTTON)
-            .simpleToggleButton(IDs.STEEL_BUTTON, IDs.STEEL_BUTTON_SELECTED,
-                    ConfigHolder.client.defaultUIColor)
+            .simpleToggleButton(IDs.STEEL_BUTTON, IDs.STEEL_BUTTON_SELECTED, ConfigHolder.client.defaultUIColor)
             .color(Colors.STEEL)
             .build();
 
@@ -235,11 +228,12 @@ public class GTGuiTheme {
          * Set a custom panel (background texture) for UIs with this theme.
          */
         public Builder panel(String panelId) {
-            theme.elementBuilder.add(b -> b
-                    .add("panel", new JsonBuilder()
-                            .add("background", new JsonBuilder()
-                                    .add("type", "texture")
-                                    .add("id", panelId))));
+            theme.elementBuilder.add(b -> b.add(
+                    "panel",
+                    new JsonBuilder()
+                            .add(
+                                    "background",
+                                    new JsonBuilder().add("type", "texture").add("id", panelId))));
             return this;
         }
 
@@ -269,14 +263,15 @@ public class GTGuiTheme {
          * @param textShadow If text overlaid on this button should have a text shadow
          */
         public Builder button(String buttonId, String hoverId, int textColor, boolean textShadow) {
-            theme.elementBuilder.add(b -> b
-                    .add("button", new JsonBuilder()
-                            .add("background", new JsonBuilder()
-                                    .add("type", "texture")
-                                    .add("id", buttonId))
-                            .add("hoverBackground", new JsonBuilder()
-                                    .add("type", "texture")
-                                    .add("id", hoverId))
+            theme.elementBuilder.add(b -> b.add(
+                    "button",
+                    new JsonBuilder()
+                            .add(
+                                    "background",
+                                    new JsonBuilder().add("type", "texture").add("id", buttonId))
+                            .add(
+                                    "hoverBackground",
+                                    new JsonBuilder().add("type", "texture").add("id", hoverId))
                             .add("textColor", textColor)
                             .add("textShadow", textShadow)));
             return this;
@@ -296,11 +291,12 @@ public class GTGuiTheme {
          * @param hoverColor The color of the tooltip hover box for this widget
          */
         public Builder itemSlot(String itemSlotId, int hoverColor) {
-            theme.elementBuilder.add(b -> b
-                    .add("itemSlot", new JsonBuilder()
-                            .add("background", new JsonBuilder()
-                                    .add("type", "texture")
-                                    .add("id", itemSlotId))
+            theme.elementBuilder.add(b -> b.add(
+                    "itemSlot",
+                    new JsonBuilder()
+                            .add(
+                                    "background",
+                                    new JsonBuilder().add("type", "texture").add("id", itemSlotId))
                             .add("slotHoverColor", hoverColor)));
             return this;
         }
@@ -319,11 +315,12 @@ public class GTGuiTheme {
          * @param hoverColor  The color of the tooltip hover box for this widget
          */
         public Builder fluidSlot(String fluidSlotId, int hoverColor) {
-            theme.elementBuilder.add(b -> b
-                    .add("fluidSlot", new JsonBuilder()
-                            .add("background", new JsonBuilder()
-                                    .add("type", "texture")
-                                    .add("id", fluidSlotId))
+            theme.elementBuilder.add(b -> b.add(
+                    "fluidSlot",
+                    new JsonBuilder()
+                            .add(
+                                    "background",
+                                    new JsonBuilder().add("type", "texture").add("id", fluidSlotId))
                             .add("slotHoverColor", hoverColor)));
             return this;
         }
@@ -342,10 +339,8 @@ public class GTGuiTheme {
          * @param markedColor Color of the highlight on selected text
          */
         public Builder textField(int textColor, int markedColor) {
-            theme.elementBuilder.add(b -> b
-                    .add("textField", new JsonBuilder()
-                            .add("textColor", textColor)
-                            .add("markedColor", markedColor)));
+            theme.elementBuilder.add(b -> b.add(
+                    "textField", new JsonBuilder().add("textColor", textColor).add("markedColor", markedColor)));
             return this;
         }
 
@@ -358,12 +353,20 @@ public class GTGuiTheme {
          * @param selectedHoverBackgroundId The on-hover background for the pressed button
          * @param selectedColor             The color to apply to the pressed button
          */
-        public Builder toggleButton(String backgroundId, String hoverBackgroundId,
-                                    String selectedBackgroundId, String selectedHoverBackgroundId, int selectedColor) {
+        public Builder toggleButton(
+                String backgroundId,
+                String hoverBackgroundId,
+                String selectedBackgroundId,
+                String selectedHoverBackgroundId,
+                int selectedColor) {
             return toggleButton(
-                    backgroundId, hoverBackgroundId,
-                    selectedBackgroundId, selectedHoverBackgroundId,
-                    selectedColor, 0xFFBBBBBB, false);
+                    backgroundId,
+                    hoverBackgroundId,
+                    selectedBackgroundId,
+                    selectedHoverBackgroundId,
+                    selectedColor,
+                    0xFFBBBBBB,
+                    false);
         }
 
         /**
@@ -377,23 +380,29 @@ public class GTGuiTheme {
          * @param textColor                 The color for text overlaid on this button
          * @param textShadow                Whether to apply text shadow to text overlaid on this button
          */
-        public Builder toggleButton(String backgroundId, String hoverBackgroundId,
-                                    String selectedBackgroundId, String selectedHoverBackgroundId,
-                                    int selectedColor, int textColor, boolean textShadow) {
-            theme.elementBuilder.add(b -> b
-                    .add("toggleButton", new JsonBuilder()
-                            .add("background", new JsonBuilder()
-                                    .add("type", "texture")
-                                    .add("id", backgroundId))
-                            .add("hoverBackground", new JsonBuilder()
-                                    .add("type", "texture")
-                                    .add("id", hoverBackgroundId))
-                            .add("selectedBackground", new JsonBuilder()
-                                    .add("type", "texture")
-                                    .add("id", selectedBackgroundId))
-                            .add("selectedHoverBackground", new JsonBuilder()
-                                    .add("type", "texture")
-                                    .add("id", selectedHoverBackgroundId))
+        public Builder toggleButton(
+                String backgroundId,
+                String hoverBackgroundId,
+                String selectedBackgroundId,
+                String selectedHoverBackgroundId,
+                int selectedColor,
+                int textColor,
+                boolean textShadow) {
+            theme.elementBuilder.add(b -> b.add(
+                    "toggleButton",
+                    new JsonBuilder()
+                            .add(
+                                    "background",
+                                    new JsonBuilder().add("type", "texture").add("id", backgroundId))
+                            .add(
+                                    "hoverBackground",
+                                    new JsonBuilder().add("type", "texture").add("id", hoverBackgroundId))
+                            .add(
+                                    "selectedBackground",
+                                    new JsonBuilder().add("type", "texture").add("id", selectedBackgroundId))
+                            .add(
+                                    "selectedHoverBackground",
+                                    new JsonBuilder().add("type", "texture").add("id", selectedHoverBackgroundId))
                             .add("selectedColor", selectedColor)
                             .add("textColor", textColor)
                             .add("textShadow", textShadow)));
@@ -420,12 +429,20 @@ public class GTGuiTheme {
          * @param textColor            The color for text overlaid on this button
          * @param textShadow           Whether to apply text shadow to text overlaid on this button
          */
-        public Builder simpleToggleButton(String backgroundId, String selectedBackgroundId, int selectedColor,
-                                          int textColor, boolean textShadow) {
+        public Builder simpleToggleButton(
+                String backgroundId,
+                String selectedBackgroundId,
+                int selectedColor,
+                int textColor,
+                boolean textShadow) {
             return toggleButton(
-                    backgroundId, backgroundId,
-                    selectedBackgroundId, selectedBackgroundId,
-                    selectedColor, textColor, textShadow);
+                    backgroundId,
+                    backgroundId,
+                    selectedBackgroundId,
+                    selectedBackgroundId,
+                    selectedColor,
+                    textColor,
+                    textShadow);
         }
 
         /**

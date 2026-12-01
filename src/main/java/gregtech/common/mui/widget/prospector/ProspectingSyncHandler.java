@@ -1,5 +1,6 @@
 package gregtech.common.mui.widget.prospector;
 
+import com.cleanroommc.modularui.value.sync.SyncHandler;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.ore.StoneType;
@@ -8,7 +9,7 @@ import gregtech.api.util.GTUtility;
 import gregtech.api.util.TextFormattingUtil;
 import gregtech.api.worldgen.bedrockFluids.BedrockFluidVeinHandler;
 import gregtech.core.network.packets.PacketProspecting;
-
+import java.util.function.Consumer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -17,11 +18,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.fluids.Fluid;
-
-import com.cleanroommc.modularui.value.sync.SyncHandler;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.Consumer;
 
 /**
  * Scans the chunks around the player one per tick on the server and sends each result to the prospector screen.
@@ -51,8 +48,8 @@ public class ProspectingSyncHandler extends SyncHandler {
         int side = chunkRadius * 2 - 1;
         if (chunkIndex >= side * side) return;
         EntityPlayer player = getSyncManager().getPlayer();
-        PacketProspecting packet = scanChunk(player.world, player, chunkIndex / side - chunkRadius + 1,
-                chunkIndex % side - chunkRadius + 1);
+        PacketProspecting packet = scanChunk(
+                player.world, player, chunkIndex / side - chunkRadius + 1, chunkIndex % side - chunkRadius + 1);
         syncToClient(SCAN, packet::writePacketData);
         chunkIndex++;
     }
@@ -75,20 +72,30 @@ public class ProspectingSyncHandler extends SyncHandler {
         int playerChunkX = player.chunkCoordX;
         int playerChunkZ = player.chunkCoordZ;
         Chunk chunk = world.getChunk(playerChunkX + ox, playerChunkZ + oz);
-        PacketProspecting packet = new PacketProspecting(playerChunkX + ox, playerChunkZ + oz, playerChunkX,
-                playerChunkZ, (int) player.posX, (int) player.posZ, this.mode);
+        PacketProspecting packet = new PacketProspecting(
+                playerChunkX + ox,
+                playerChunkZ + oz,
+                playerChunkX,
+                playerChunkZ,
+                (int) player.posX,
+                (int) player.posZ,
+                this.mode);
 
         switch (mode) {
             case ORE -> scanOres(chunk, packet);
             case FLUID -> {
-                BedrockFluidVeinHandler.FluidVeinWorldEntry fStack = BedrockFluidVeinHandler
-                        .getFluidVeinWorldEntry(world, chunk.x, chunk.z);
+                BedrockFluidVeinHandler.FluidVeinWorldEntry fStack =
+                        BedrockFluidVeinHandler.getFluidVeinWorldEntry(world, chunk.x, chunk.z);
                 if (fStack != null && fStack.getDefinition() != null) {
-                    packet.addBlock(0, 3, 0, TextFormattingUtil.formatNumbers(100.0 *
-                            BedrockFluidVeinHandler.getOperationsRemaining(world, chunk.x, chunk.z) /
-                            BedrockFluidVeinHandler.MAXIMUM_VEIN_OPERATIONS));
-                    packet.addBlock(0, 2, 0,
-                            String.valueOf(BedrockFluidVeinHandler.getFluidYield(world, chunk.x, chunk.z)));
+                    packet.addBlock(
+                            0,
+                            3,
+                            0,
+                            TextFormattingUtil.formatNumbers(100.0
+                                    * BedrockFluidVeinHandler.getOperationsRemaining(world, chunk.x, chunk.z)
+                                    / BedrockFluidVeinHandler.MAXIMUM_VEIN_OPERATIONS));
+                    packet.addBlock(
+                            0, 2, 0, String.valueOf(BedrockFluidVeinHandler.getFluidYield(world, chunk.x, chunk.z)));
                     Fluid fluid = BedrockFluidVeinHandler.getFluidInChunk(world, chunk.x, chunk.z);
                     if (fluid != null) {
                         packet.addBlock(0, 1, 0, fluid.getName());
@@ -118,7 +125,9 @@ public class ProspectingSyncHandler extends SyncHandler {
 
     /** The ore dictionary name an ore block is listed under: its stone type's ore name where it has one. */
     private static String oreName(ItemStack itemBlock) {
-        String oreDictString = OreDictUnifier.getOreDictionaryNames(itemBlock).stream().findFirst().orElse("");
+        String oreDictString = OreDictUnifier.getOreDictionaryNames(itemBlock).stream()
+                .findFirst()
+                .orElse("");
         OrePrefix prefix = OreDictUnifier.getPrefix(itemBlock);
         if (prefix != null) {
             for (StoneType type : StoneType.STONE_TYPE_REGISTRY) {

@@ -3,8 +3,7 @@ package gregtech.api.definition;
 import java.util.Objects;
 
 /** Authoring provenance. Zero line/column means unknown; positive coordinates are one-based. */
-public record SourceOrigin(String frontend, String source, int line, int column, String declaration,
-                           String stage) {
+public record SourceOrigin(String frontend, String source, int line, int column, String declaration, String stage) {
 
     public SourceOrigin {
         Objects.requireNonNull(frontend, "frontend");

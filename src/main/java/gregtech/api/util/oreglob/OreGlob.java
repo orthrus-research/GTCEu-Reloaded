@@ -1,14 +1,11 @@
 package gregtech.api.util.oreglob;
 
 import gregtech.api.unification.OreDictUnifier;
-
-import net.minecraft.item.ItemStack;
-
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Collection;
 import java.util.List;
+import net.minecraft.item.ItemStack;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Glob-like string matcher language designed for ore dictionary matching.
@@ -136,7 +133,8 @@ public abstract class OreGlob {
      */
     @NotNull
     public final List<String> toFormattedString() {
-        return visualize(new OreGlobTextBuilder(OreGlobTextFormatting.DEFAULT_FORMATTING)).getLines();
+        return visualize(new OreGlobTextBuilder(OreGlobTextFormatting.DEFAULT_FORMATTING))
+                .getLines();
     }
 
     /**
@@ -147,7 +145,8 @@ public abstract class OreGlob {
      */
     @NotNull
     public final List<String> toFormattedString(@NotNull String indent) {
-        return visualize(new OreGlobTextBuilder(OreGlobTextFormatting.DEFAULT_FORMATTING, indent)).getLines();
+        return visualize(new OreGlobTextBuilder(OreGlobTextFormatting.DEFAULT_FORMATTING, indent))
+                .getLines();
     }
 
     /**
@@ -157,6 +156,9 @@ public abstract class OreGlob {
      */
     @Override
     public final String toString() {
-        return String.join("\n", visualize(new OreGlobTextBuilder(OreGlobTextFormatting.NO_FORMATTING)).getLines());
+        return String.join(
+                "\n",
+                visualize(new OreGlobTextBuilder(OreGlobTextFormatting.NO_FORMATTING))
+                        .getLines());
     }
 }

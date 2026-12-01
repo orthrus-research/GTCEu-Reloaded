@@ -1,12 +1,11 @@
 package gregtech.api.worldgen.shape;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import org.junit.jupiter.api.Test;
-
 import java.util.Random;
-
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
 public class EllipsoidGeneratorTest {
 
@@ -19,7 +18,7 @@ public class EllipsoidGeneratorTest {
         EllipsoidGenerator generator = new EllipsoidGenerator();
         generator.loadFromConfig(config);
 
-        int[] count = { 0 };
+        int[] count = {0};
         generator.generate(new Random(1), (x, y, z, withRandom) -> {
             count[0]++;
             return true;

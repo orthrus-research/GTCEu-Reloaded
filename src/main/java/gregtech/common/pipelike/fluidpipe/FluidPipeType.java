@@ -3,11 +3,9 @@ package gregtech.common.pipelike.fluidpipe;
 import gregtech.api.pipenet.block.material.IMaterialPipeType;
 import gregtech.api.unification.material.properties.FluidPipeProperties;
 import gregtech.api.unification.ore.OrePrefix;
-
 import org.jetbrains.annotations.NotNull;
 
 public enum FluidPipeType implements IMaterialPipeType<FluidPipeProperties> {
-
     TINY("tiny", 0.25f, 1, OrePrefix.pipeTinyFluid, true),
     SMALL("small", 0.375f, 2, OrePrefix.pipeSmallFluid, true),
     NORMAL("normal", 0.5f, 6, OrePrefix.pipeNormalFluid, true),
@@ -30,8 +28,8 @@ public enum FluidPipeType implements IMaterialPipeType<FluidPipeProperties> {
         this(name, thickness, capacityMultiplier, orePrefix, opaque, 1);
     }
 
-    FluidPipeType(String name, float thickness, int capacityMultiplier, OrePrefix orePrefix, boolean opaque,
-                  int channels) {
+    FluidPipeType(
+            String name, float thickness, int capacityMultiplier, OrePrefix orePrefix, boolean opaque, int channels) {
         this.name = name;
         this.thickness = thickness;
         this.capacityMultiplier = capacityMultiplier;

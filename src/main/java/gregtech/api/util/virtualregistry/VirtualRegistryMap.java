@@ -1,15 +1,13 @@
 package gregtech.api.util.virtualregistry;
 
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraftforge.common.util.INBTSerializable;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.common.util.INBTSerializable;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class VirtualRegistryMap implements INBTSerializable<NBTTagCompound> {
 
@@ -23,20 +21,17 @@ public class VirtualRegistryMap implements INBTSerializable<NBTTagCompound> {
 
     @SuppressWarnings("unchecked")
     public @Nullable <T extends VirtualEntry> T getEntry(EntryTypes<T> type, String name) {
-        if (!contains(type, name))
-            return null;
+        if (!contains(type, name)) return null;
 
         return (T) registryMap.get(type).get(name);
     }
 
     public void addEntry(String name, VirtualEntry entry) {
-        registryMap.computeIfAbsent(entry.getType(), k -> new HashMap<>())
-                .put(name, entry);
+        registryMap.computeIfAbsent(entry.getType(), k -> new HashMap<>()).put(name, entry);
     }
 
     public boolean contains(EntryTypes<?> type, String name) {
-        if (!registryMap.containsKey(type))
-            return false;
+        if (!registryMap.containsKey(type)) return false;
 
         return registryMap.get(type).containsKey(name);
     }

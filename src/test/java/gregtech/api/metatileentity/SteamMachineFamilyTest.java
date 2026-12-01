@@ -1,5 +1,19 @@
 package gregtech.api.metatileentity;
 
+import static gregtech.api.metatileentity.SimpleMachineScreenTest.collect;
+import static gregtech.api.metatileentity.SimpleMachineScreenTest.ofType;
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.cleanroommc.modularui.api.widget.IWidget;
+import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.ModularSyncManager;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import gregtech.Bootstrap;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuiTheme;
@@ -21,32 +35,15 @@ import gregtech.common.metatileentities.steam.SteamFurnace;
 import gregtech.common.metatileentities.steam.SteamHammer;
 import gregtech.common.metatileentities.steam.SteamMacerator;
 import gregtech.common.metatileentities.steam.SteamRockBreaker;
-
-import net.minecraft.util.ResourceLocation;
-
-import com.cleanroommc.modularui.api.widget.IWidget;
-import com.cleanroommc.modularui.drawable.UITexture;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.ModularSyncManager;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import com.cleanroommc.modularui.widgets.slot.ModularSlot;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.stream.Stream;
-
-import static gregtech.api.metatileentity.SimpleMachineScreenTest.collect;
-import static gregtech.api.metatileentity.SimpleMachineScreenTest.ofType;
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.util.ResourceLocation;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Each steam single-block GTCEu registers, bronze and steel, keeps the class, recipe map, casing, overlay, inventory
@@ -66,43 +63,115 @@ public class SteamMachineFamilyTest {
 
     private static Stream<Machine> machinesIn(boolean steel) {
         return Stream.of(
-                new Machine("steam_extractor", SteamExtractor.class, SteamExtractor::new, steel,
-                        RecipeMaps.EXTRACTOR_RECIPES, Textures.EXTRACTOR_OVERLAY, false, 1, -1, List.of(
+                new Machine(
+                        "steam_extractor",
+                        SteamExtractor.class,
+                        SteamExtractor::new,
+                        steel,
+                        RecipeMaps.EXTRACTOR_RECIPES,
+                        Textures.EXTRACTOR_OVERLAY,
+                        false,
+                        1,
+                        -1,
+                        List.of(
                                 input(0, 53, GTGuiTextures.EXTRACTOR_OVERLAY_STEAM, steel),
-                                progress(79, 25, 20, 18, GTGuiTextures.PROGRESS_BAR_EXTRACT_STEAM, Direction.RIGHT,
+                                progress(
+                                        79,
+                                        25,
+                                        20,
+                                        18,
+                                        GTGuiTextures.PROGRESS_BAR_EXTRACT_STEAM,
+                                        Direction.RIGHT,
                                         steel),
                                 output(null, steel))),
-                new Machine("steam_macerator", SteamMacerator.class, SteamMacerator::new, steel,
-                        RecipeMaps.MACERATOR_RECIPES, Textures.MACERATOR_OVERLAY, false, 1, 1, List.of(
+                new Machine(
+                        "steam_macerator",
+                        SteamMacerator.class,
+                        SteamMacerator::new,
+                        steel,
+                        RecipeMaps.MACERATOR_RECIPES,
+                        Textures.MACERATOR_OVERLAY,
+                        false,
+                        1,
+                        1,
+                        List.of(
                                 input(0, 53, GTGuiTextures.CRUSHED_ORE_OVERLAY_STEAM, steel),
-                                progress(79, 26, 21, 18, GTGuiTextures.PROGRESS_BAR_MACERATE_STEAM, Direction.RIGHT,
+                                progress(
+                                        79,
+                                        26,
+                                        21,
+                                        18,
+                                        GTGuiTextures.PROGRESS_BAR_MACERATE_STEAM,
+                                        Direction.RIGHT,
                                         steel),
                                 output(GTGuiTextures.DUST_OVERLAY_STEAM, steel))),
-                new Machine("steam_compressor", SteamCompressor.class, SteamCompressor::new, steel,
-                        RecipeMaps.COMPRESSOR_RECIPES, Textures.COMPRESSOR_OVERLAY, false, 1, -1, List.of(
+                new Machine(
+                        "steam_compressor",
+                        SteamCompressor.class,
+                        SteamCompressor::new,
+                        steel,
+                        RecipeMaps.COMPRESSOR_RECIPES,
+                        Textures.COMPRESSOR_OVERLAY,
+                        false,
+                        1,
+                        -1,
+                        List.of(
                                 input(0, 53, GTGuiTextures.COMPRESSOR_OVERLAY_STEAM, steel),
-                                progress(78, 25, 20, 18, GTGuiTextures.PROGRESS_BAR_COMPRESS_STEAM, Direction.RIGHT,
+                                progress(
+                                        78,
+                                        25,
+                                        20,
+                                        18,
+                                        GTGuiTextures.PROGRESS_BAR_COMPRESS_STEAM,
+                                        Direction.RIGHT,
                                         steel),
                                 output(null, steel))),
-                new Machine("steam_hammer", SteamHammer.class, SteamHammer::new, steel,
-                        RecipeMaps.FORGE_HAMMER_RECIPES, Textures.FORGE_HAMMER_OVERLAY, false, 1, -1, List.of(
+                new Machine(
+                        "steam_hammer",
+                        SteamHammer.class,
+                        SteamHammer::new,
+                        steel,
+                        RecipeMaps.FORGE_HAMMER_RECIPES,
+                        Textures.FORGE_HAMMER_OVERLAY,
+                        false,
+                        1,
+                        -1,
+                        List.of(
                                 input(0, 53, GTGuiTextures.HAMMER_OVERLAY_STEAM, steel),
-                                progress(79, 25, 20, 18, GTGuiTextures.PROGRESS_BAR_HAMMER_STEAM, Direction.DOWN,
-                                        steel),
+                                progress(
+                                        79, 25, 20, 18, GTGuiTextures.PROGRESS_BAR_HAMMER_STEAM, Direction.DOWN, steel),
                                 image(79, 41, 20, 18, GTGuiTextures.PROGRESS_BAR_HAMMER_BASE_STEAM, steel),
                                 output(null, steel))),
-                new Machine("steam_furnace", SteamFurnace.class, SteamFurnace::new, steel,
-                        RecipeMaps.FURNACE_RECIPES, Textures.FURNACE_OVERLAY, true, 1, -1, List.of(
+                new Machine(
+                        "steam_furnace",
+                        SteamFurnace.class,
+                        SteamFurnace::new,
+                        steel,
+                        RecipeMaps.FURNACE_RECIPES,
+                        Textures.FURNACE_OVERLAY,
+                        true,
+                        1,
+                        -1,
+                        List.of(
                                 input(0, 53, GTGuiTextures.FURNACE_OVERLAY_STEAM, steel),
-                                progress(79, 26, 20, 16, GTGuiTextures.PROGRESS_BAR_ARROW_STEAM, Direction.RIGHT,
-                                        steel),
+                                progress(
+                                        79, 26, 20, 16, GTGuiTextures.PROGRESS_BAR_ARROW_STEAM, Direction.RIGHT, steel),
                                 output(null, steel))),
-                new Machine("steam_alloy_smelter", SteamAlloySmelter.class, SteamAlloySmelter::new, steel,
-                        RecipeMaps.ALLOY_SMELTER_RECIPES, Textures.ALLOY_SMELTER_OVERLAY, true, 2, -1, List.of(
+                new Machine(
+                        "steam_alloy_smelter",
+                        SteamAlloySmelter.class,
+                        SteamAlloySmelter::new,
+                        steel,
+                        RecipeMaps.ALLOY_SMELTER_RECIPES,
+                        Textures.ALLOY_SMELTER_OVERLAY,
+                        true,
+                        2,
+                        -1,
+                        List.of(
                                 input(0, 53, GTGuiTextures.FURNACE_OVERLAY_STEAM, steel),
                                 input(1, 35, GTGuiTextures.FURNACE_OVERLAY_STEAM, steel),
-                                progress(79, 26, 20, 16, GTGuiTextures.PROGRESS_BAR_ARROW_STEAM, Direction.RIGHT,
-                                        steel),
+                                progress(
+                                        79, 26, 20, 16, GTGuiTextures.PROGRESS_BAR_ARROW_STEAM, Direction.RIGHT, steel),
                                 output(null, steel))));
     }
 
@@ -131,26 +200,31 @@ public class SteamMachineFamilyTest {
         SteamMetaTileEntity machine = place(expected.create());
         RecipeMapLayout layout = machine.createScreenLayout(() -> 0);
         assertEquals(expected.screen(), RecipeLayoutListing.describe(layout));
-        assertSame(expected.recipeMap(), layout.getElements(RecipeLayoutProgress.class).get(0).recipeMap());
+        assertSame(
+                expected.recipeMap(),
+                layout.getElements(RecipeLayoutProgress.class).get(0).recipeMap());
         checkScreen(machine, expected.inputs(), 1);
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(booleans = {false, true})
     public void rockBreakerKeepsItsScreen(boolean steel) {
-        SteamMetaTileEntity machine = place(new SteamRockBreaker(
-                gregtechId("steam_rock_breaker" + (steel ? "_steel" : "_bronze")), steel));
+        SteamMetaTileEntity machine =
+                place(new SteamRockBreaker(gregtechId("steam_rock_breaker" + (steel ? "_steel" : "_bronze")), steel));
         RecipeMapLayout layout = machine.createScreenLayout(() -> 0);
         UITexture slot = GTGuiTextures.SLOT_STEAM.get(steel);
         UITexture output = GTGuiTextures.CRUSHED_ORE_OVERLAY_STEAM.get(steel);
-        assertEquals(List.of(
-                slot("in", 0, 53, 34, slot, GTGuiTextures.DUST_OVERLAY_STEAM.get(steel)),
-                progress(79, 35, 21, 18, GTGuiTextures.PROGRESS_BAR_MACERATE_STEAM, Direction.RIGHT, steel),
-                slot("out", 0, 107, 25, slot, output),
-                slot("out", 1, 125, 25, slot, output),
-                slot("out", 2, 107, 43, slot, output),
-                slot("out", 3, 125, 43, slot, output)), RecipeLayoutListing.describe(layout));
-        assertSame(RecipeMaps.ROCK_BREAKER_RECIPES,
+        assertEquals(
+                List.of(
+                        slot("in", 0, 53, 34, slot, GTGuiTextures.DUST_OVERLAY_STEAM.get(steel)),
+                        progress(79, 35, 21, 18, GTGuiTextures.PROGRESS_BAR_MACERATE_STEAM, Direction.RIGHT, steel),
+                        slot("out", 0, 107, 25, slot, output),
+                        slot("out", 1, 125, 25, slot, output),
+                        slot("out", 2, 107, 43, slot, output),
+                        slot("out", 3, 125, 43, slot, output)),
+                RecipeLayoutListing.describe(layout));
+        assertSame(
+                RecipeMaps.ROCK_BREAKER_RECIPES,
                 layout.getElements(RecipeLayoutProgress.class).get(0).recipeMap());
         checkScreen(machine, 1, 4);
     }
@@ -161,8 +235,8 @@ public class SteamMachineFamilyTest {
      */
     private static void checkScreen(SteamMetaTileEntity machine, int inputs, int outputs) {
         assertSame(machine.isHighPressure ? GTGuiTheme.STEEL : GTGuiTheme.BRONZE, machine.getUITheme());
-        ModularPanel panel = machine.buildUI(null, new PanelSyncManager(new ModularSyncManager(false), true),
-                new UISettings());
+        ModularPanel panel =
+                machine.buildUI(null, new PanelSyncManager(new ModularSyncManager(false), true), new UISettings());
         List<IWidget> widgets = new ArrayList<>();
         collect(panel, widgets);
         assertEquals(1, ofType(widgets, RecipeFailureWidget.class).size());
@@ -217,10 +291,10 @@ public class SteamMachineFamilyTest {
         return String.format("item %s %d at %d,%d 18x18 %s", side, index, x, y, textures);
     }
 
-    private static String progress(int x, int y, int width, int height, SteamTexture bar, Direction direction,
-                                   boolean steel) {
-        return String.format("progress at %d,%d %dx%d %s %s recipes", x, y, width, height, bar.get(steel).location,
-                direction);
+    private static String progress(
+            int x, int y, int width, int height, SteamTexture bar, Direction direction, boolean steel) {
+        return String.format(
+                "progress at %d,%d %dx%d %s %s recipes", x, y, width, height, bar.get(steel).location, direction);
     }
 
     private static String image(int x, int y, int width, int height, SteamTexture texture, boolean steel) {
@@ -228,10 +302,17 @@ public class SteamMachineFamilyTest {
     }
 
     /** One registered steam machine as it was when each had its own class. */
-    record Machine(String name, Class<? extends SteamMetaTileEntity> type,
-                   BiFunction<ResourceLocation, Boolean, ? extends SteamMetaTileEntity> factory, boolean steel,
-                   RecipeMap<?> recipeMap, ICubeRenderer overlay, boolean bricked, int inputs, int itemOutputLimit,
-                   List<String> screen) {
+    record Machine(
+            String name,
+            Class<? extends SteamMetaTileEntity> type,
+            BiFunction<ResourceLocation, Boolean, ? extends SteamMetaTileEntity> factory,
+            boolean steel,
+            RecipeMap<?> recipeMap,
+            ICubeRenderer overlay,
+            boolean bricked,
+            int inputs,
+            int itemOutputLimit,
+            List<String> screen) {
 
         ResourceLocation id() {
             return gregtechId(name + (steel ? "_steel" : "_bronze"));

@@ -1,7 +1,6 @@
 package gregtech.api.util;
 
 import gregtech.api.unification.stack.ItemAndMetadata;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -18,7 +17,8 @@ public class CustomModPriorityComparator implements Comparator<ItemAndMetadata> 
     @Override
     public int compare(ItemAndMetadata first, ItemAndMetadata second) {
         String firstModId = Objects.requireNonNull(first.item.getRegistryName()).getNamespace();
-        String secondModId = Objects.requireNonNull(second.item.getRegistryName()).getNamespace();
+        String secondModId =
+                Objects.requireNonNull(second.item.getRegistryName()).getNamespace();
         int firstModIndex = modPriorityList.indexOf(firstModId);
         int secondModIndex = modPriorityList.indexOf(secondModId);
         if (firstModIndex == -1 && secondModIndex == -1) {

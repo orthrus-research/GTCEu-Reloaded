@@ -1,10 +1,8 @@
 package gregtech.api.capability;
 
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
-
-import net.minecraft.util.math.BlockPos;
-
 import java.util.List;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * intended for use in conjunction with {@link gregtech.api.capability.impl.DistillationTowerLogicHandler}

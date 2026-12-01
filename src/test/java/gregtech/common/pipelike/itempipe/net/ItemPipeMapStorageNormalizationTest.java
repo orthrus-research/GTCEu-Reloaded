@@ -1,24 +1,21 @@
 package gregtech.common.pipelike.itempipe.net;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.unification.material.properties.ItemPipeProperties;
 import gregtech.api.util.world.DummySaveHandler;
-
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.storage.MapStorage;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.storage.MapStorage;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 public class ItemPipeMapStorageNormalizationTest {
 
@@ -58,7 +55,8 @@ public class ItemPipeMapStorageNormalizationTest {
         assertFalse(loaded.isDirty());
         storage.saveAllData();
 
-        assertArrayEquals(originalBytes, Files.readAllBytes(files.getMapFileFromName(NAME).toPath()));
+        assertArrayEquals(
+                originalBytes, Files.readAllBytes(files.getMapFileFromName(NAME).toPath()));
     }
 
     @Test
@@ -71,8 +69,8 @@ public class ItemPipeMapStorageNormalizationTest {
         properties(invalidResistance).setString("Resistance", "malformed");
         NBTTagCompound invalidRange = canonicalRecord(31);
         properties(invalidRange).setString("Range", "malformed");
-        NBTTagCompound[] records = { rangeOnly, conflicting, invalidResistance, invalidRange };
-        int[] expected = { 19, 64, 27, 31 };
+        NBTTagCompound[] records = {rangeOnly, conflicting, invalidResistance, invalidRange};
+        int[] expected = {19, 64, 27, 31};
         for (int index = 0; index < records.length; index++) {
             DiskFiles files = writeDiskRecord(records[index]);
             MapStorage storage = new MapStorage(files);
@@ -88,7 +86,7 @@ public class ItemPipeMapStorageNormalizationTest {
 
     @Test
     void rejectedManualReloadPreservesGoodGraphWriterAndDirtyState() throws IOException {
-        for (boolean initiallyDirty : new boolean[] { false, true }) {
+        for (boolean initiallyDirty : new boolean[] {false, true}) {
             NBTTagCompound original = canonicalRecord(64);
             if (initiallyDirty) properties(original).removeTag("Range");
             MapStorage storage = new MapStorage(writeDiskRecord(original));
@@ -167,16 +165,24 @@ public class ItemPipeMapStorageNormalizationTest {
     }
 
     private static NBTTagCompound properties(NBTTagCompound record) {
-        return record.getTagList("PipeNets", 10).getCompoundTagAt(0).getCompoundTag("Nodes")
-                .getTagList("WireProperties", 10).getCompoundTagAt(0);
+        return record.getTagList("PipeNets", 10)
+                .getCompoundTagAt(0)
+                .getCompoundTag("Nodes")
+                .getTagList("WireProperties", 10)
+                .getCompoundTagAt(0);
     }
 
     private static NBTTagCompound malformedRecord() {
         NBTTagCompound malformed = canonicalRecord(99);
         properties(malformed).removeTag("Range"); // Flag a rewrite before a later node fails validation.
         malformed.setString("unknownPayload", "must survive quarantine unchanged");
-        malformed.getTagList("PipeNets", 10).getCompoundTagAt(0).getCompoundTag("Nodes")
-                .getTagList("NodeIndexes", 10).getCompoundTagAt(0).setInteger("open", 64);
+        malformed
+                .getTagList("PipeNets", 10)
+                .getCompoundTagAt(0)
+                .getCompoundTag("Nodes")
+                .getTagList("NodeIndexes", 10)
+                .getCompoundTagAt(0)
+                .setInteger("open", 64);
         return malformed;
     }
 

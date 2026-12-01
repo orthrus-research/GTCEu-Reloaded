@@ -2,7 +2,11 @@ package gregtech.client.utils;
 
 import gregtech.api.util.BlockInfo;
 import gregtech.api.util.world.DummyWorld;
-
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+import javax.vecmath.Vector3f;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
@@ -10,15 +14,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Predicate;
-
-import javax.vecmath.Vector3f;
 
 /**
  * Created with IntelliJ IDEA.
@@ -54,16 +50,14 @@ public class TrackedDummyWorld extends DummyWorld {
     }
 
     public void addBlock(BlockPos pos, BlockInfo blockInfo) {
-        if (blockInfo.getBlockState().getBlock() == Blocks.AIR)
-            return;
+        if (blockInfo.getBlockState().getBlock() == Blocks.AIR) return;
         this.renderedBlocks.add(pos);
         blockInfo.apply(this, pos);
     }
 
     @Override
     public TileEntity getTileEntity(@NotNull BlockPos pos) {
-        if (renderFilter != null && !renderFilter.test(pos))
-            return null;
+        if (renderFilter != null && !renderFilter.test(pos)) return null;
         return proxyWorld != null ? proxyWorld.getTileEntity(pos) : super.getTileEntity(pos);
     }
 

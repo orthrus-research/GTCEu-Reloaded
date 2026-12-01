@@ -4,7 +4,8 @@ import gregtech.api.GTValues;
 import gregtech.api.block.VariantBlock;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.metatileentity.multiblock.IBatteryData;
-
+import java.util.List;
+import java.util.Locale;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -16,12 +17,8 @@ import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.Locale;
 
 public class BlockBatteryPart extends VariantBlock<BlockBatteryPart.BatteryPartType> {
 
@@ -36,14 +33,20 @@ public class BlockBatteryPart extends VariantBlock<BlockBatteryPart.BatteryPartT
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull EntityLiving.SpawnPlacementType placementType) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityLiving.SpawnPlacementType placementType) {
         return false;
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag advanced) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World world,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag advanced) {
         super.addInformation(stack, world, tooltip, advanced);
 
         BatteryPartType batteryType = getState(stack);
@@ -55,18 +58,17 @@ public class BlockBatteryPart extends VariantBlock<BlockBatteryPart.BatteryPartT
     }
 
     public enum BatteryPartType implements IStringSerializable, IBatteryData {
-
         EMPTY_TIER_I,
-        LAPOTRONIC_EV(GTValues.EV, 25_000_000L * 6),      // Lapotron Crystal * 6
-        LAPOTRONIC_IV(GTValues.IV, 250_000_000L * 6),     // Lapotronic Orb * 6
+        LAPOTRONIC_EV(GTValues.EV, 25_000_000L * 6), // Lapotron Crystal * 6
+        LAPOTRONIC_IV(GTValues.IV, 250_000_000L * 6), // Lapotronic Orb * 6
 
         EMPTY_TIER_II,
         LAPOTRONIC_LuV(GTValues.LuV, 1_000_000_000L * 6), // Lapotronic Orb Cluster * 6
         LAPOTRONIC_ZPM(GTValues.ZPM, 4_000_000_000L * 6), // Energy Orb * 6
 
         EMPTY_TIER_III,
-        LAPOTRONIC_UV(GTValues.UV, 16_000_000_000L * 6),  // Energy Cluster * 6
-        ULTIMATE_UHV(GTValues.UHV, Long.MAX_VALUE),       // Ultimate Battery
+        LAPOTRONIC_UV(GTValues.UV, 16_000_000_000L * 6), // Energy Cluster * 6
+        ULTIMATE_UHV(GTValues.UHV, Long.MAX_VALUE), // Ultimate Battery
         ;
 
         private final int tier;

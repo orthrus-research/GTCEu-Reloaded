@@ -1,7 +1,10 @@
 package gregtech.common.covers.filter;
 
-import gregtech.common.items.MetaItems;
+import static gregtech.common.covers.filter.CompositeFilterTestSupport.*;
+import static gregtech.common.covers.filter.IFilter.FilterType.*;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.common.items.MetaItems;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -9,14 +12,9 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.common.covers.filter.CompositeFilterTestSupport.*;
-import static gregtech.common.covers.filter.IFilter.FilterType.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class CompositeFilterMalformedLeafTest {
 
@@ -34,11 +32,11 @@ class CompositeFilterMalformedLeafTest {
 
     @Test
     void malformedPresentItemAndFluidSlotListsCannotBecomeEmptyBlacklists() {
-        for (IFilter.FilterType type : new IFilter.FilterType[] { ITEM, FLUID }) {
+        for (IFilter.FilterType type : new IFilter.FilterType[] {ITEM, FLUID}) {
             ItemStack leaf = leaf(type);
             leaf.getTagCompound().setString("FilterSlots", "invalid");
             assertInvalidLeaf(leaf, type);
-            for (int size : new int[] { 0, 1, 8, 10 }) {
+            for (int size : new int[] {0, 1, 8, 10}) {
                 leaf = leaf(type);
                 NBTTagList slots = new NBTTagList();
                 for (int i = 0; i < size; i++) slots.appendTag(new NBTTagCompound());
@@ -55,37 +53,46 @@ class CompositeFilterMalformedLeafTest {
 
     @Test
     void malformedCriteriaAndKnownScalarsFailClosedWithoutRewritingTheChild() {
-        for (String field : new String[] { "id", "Count", "Damage", "tag", "ForgeCaps" }) {
+        for (String field : new String[] {"id", "Count", "Damage", "tag", "ForgeCaps"}) {
             ItemStack leaf = leaf(ITEM);
-            NBTTagCompound criterion = leaf.getTagCompound().getTagList("FilterSlots", 10).getCompoundTagAt(0);
+            NBTTagCompound criterion =
+                    leaf.getTagCompound().getTagList("FilterSlots", 10).getCompoundTagAt(0);
             if (field.equals("id")) criterion.setInteger(field, 1);
             else criterion.setString(field, "invalid");
             assertInvalidLeaf(leaf, ITEM);
         }
         ItemStack missingItem = leaf(ITEM);
-        missingItem.getTagCompound().getTagList("FilterSlots", 10).getCompoundTagAt(0)
+        missingItem
+                .getTagCompound()
+                .getTagList("FilterSlots", 10)
+                .getCompoundTagAt(0)
                 .setString("id", "a4:missing_item");
         assertInvalidLeaf(missingItem, ITEM);
 
-        for (String field : new String[] { "Fluid", "FluidName", "Amount", "Tag" }) {
+        for (String field : new String[] {"Fluid", "FluidName", "Amount", "Tag"}) {
             ItemStack leaf = leaf(FLUID);
-            NBTTagCompound tank = leaf.getTagCompound().getTagList("FilterSlots", 10).getCompoundTagAt(0);
+            NBTTagCompound tank =
+                    leaf.getTagCompound().getTagList("FilterSlots", 10).getCompoundTagAt(0);
             if (field.equals("Fluid")) tank.setString(field, "invalid");
             else if (field.equals("FluidName")) tank.getCompoundTag("Fluid").setInteger(field, 1);
             else tank.getCompoundTag("Fluid").setString(field, "invalid");
             assertInvalidLeaf(leaf, FLUID);
         }
         ItemStack missingFluid = leaf(FLUID);
-        missingFluid.getTagCompound().getTagList("FilterSlots", 10).getCompoundTagAt(0).getCompoundTag("Fluid")
+        missingFluid
+                .getTagCompound()
+                .getTagList("FilterSlots", 10)
+                .getCompoundTagAt(0)
+                .getCompoundTag("Fluid")
                 .setString("FluidName", "a4:missing_fluid");
         assertInvalidLeaf(missingFluid, FLUID);
 
-        for (String field : new String[] { "IsBlacklist", "IgnoreNBT", "IgnoreDamage" }) {
+        for (String field : new String[] {"IsBlacklist", "IgnoreNBT", "IgnoreDamage"}) {
             ItemStack leaf = leaf(ITEM);
             leaf.getTagCompound().setString(field, "invalid");
             assertInvalidLeaf(leaf, ITEM);
         }
-        for (String field : new String[] { "IsBlacklist", "Capacity" }) {
+        for (String field : new String[] {"IsBlacklist", "Capacity"}) {
             ItemStack leaf = leaf(FLUID);
             leaf.getTagCompound().setString(field, "invalid");
             assertInvalidLeaf(leaf, FLUID);
@@ -95,11 +102,11 @@ class CompositeFilterMalformedLeafTest {
         smartTag.setString("FilterMode", "0");
         smart.setTagCompound(smartTag);
         assertInvalidLeaf(smart, ITEM);
-        for (int mode : new int[] { -1, SmartItemFilter.SmartFilteringMode.VALUES.length }) {
+        for (int mode : new int[] {-1, SmartItemFilter.SmartFilteringMode.VALUES.length}) {
             smartTag.setInteger("FilterMode", mode);
             assertInvalidLeaf(smart, ITEM);
         }
-        for (String field : new String[] { "OreDictionaryFilter", "caseSensitive", "matchAll" }) {
+        for (String field : new String[] {"OreDictionaryFilter", "caseSensitive", "matchAll"}) {
             ItemStack ore = MetaItems.ORE_DICTIONARY_FILTER.getStackForm();
             NBTTagCompound tag = new NBTTagCompound();
             if (field.equals("OreDictionaryFilter")) tag.setInteger(field, 7);
@@ -111,9 +118,12 @@ class CompositeFilterMalformedLeafTest {
 
     @Test
     void missingDefaultsUnknownItemDataAndLegacyIntegerCountsRemainSupported() {
-        for (ItemStack child : new ItemStack[] { MetaItems.ITEM_FILTER.getStackForm(),
-                MetaItems.FLUID_FILTER.getStackForm(), MetaItems.SMART_FILTER.getStackForm(),
-                MetaItems.ORE_DICTIONARY_FILTER.getStackForm() }) {
+        for (ItemStack child : new ItemStack[] {
+            MetaItems.ITEM_FILTER.getStackForm(),
+            MetaItems.FLUID_FILTER.getStackForm(),
+            MetaItems.SMART_FILTER.getStackForm(),
+            MetaItems.ORE_DICTIONARY_FILTER.getStackForm()
+        }) {
             IFilter.FilterType type = MetaItems.FLUID_FILTER.isItemEqual(child) ? FLUID : ITEM;
             NBTTagCompound tag = new NBTTagCompound();
             tag.setBoolean("IsBlacklist", true);
@@ -134,20 +144,22 @@ class CompositeFilterMalformedLeafTest {
     }
 
     private static ItemStack leaf(IFilter.FilterType type) {
-        ItemStack leaf = type == ITEM ? itemLeaf(new ItemStack(Items.IRON_INGOT)) :
-                fluidLeaf(new FluidStack(FluidRegistry.WATER, 100));
+        ItemStack leaf = type == ITEM
+                ? itemLeaf(new ItemStack(Items.IRON_INGOT))
+                : fluidLeaf(new FluidStack(FluidRegistry.WATER, 100));
         leaf.getTagCompound().setBoolean("IsBlacklist", true);
         return leaf;
     }
 
     private static void assertInvalidLeaf(ItemStack child, IFilter.FilterType type) {
-        ItemStack valid = type == ITEM ? itemLeaf(new ItemStack(Items.IRON_INGOT)) :
-                fluidLeaf(new FluidStack(FluidRegistry.WATER, 100));
+        ItemStack valid = type == ITEM
+                ? itemLeaf(new ItemStack(Items.IRON_INGOT))
+                : fluidLeaf(new FluidStack(FluidRegistry.WATER, 100));
         CompositeFilter filter = new CompositeFilter(rawParent(type, valid, child), type);
         filter.getInventory().setOwner(() -> true);
         NBTTagCompound before = child.writeToNBT(new NBTTagCompound());
         assertFalse(filter.isValid());
-        for (boolean blacklist : new boolean[] { false, true }) {
+        for (boolean blacklist : new boolean[] {false, true}) {
             filter.setBlacklistFilter(blacklist);
             assertFalse(filter.test(new ItemStack(Items.IRON_INGOT)));
             assertFalse(filter.test(new ItemStack(Items.COAL)));

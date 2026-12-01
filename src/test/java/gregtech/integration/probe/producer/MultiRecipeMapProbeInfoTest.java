@@ -1,14 +1,12 @@
 package gregtech.integration.probe.producer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import gregtech.integration.probe.PlainProbeRenderer;
 import gregtech.integration.probe.ProbeLine;
-
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 public class MultiRecipeMapProbeInfoTest {
 
@@ -20,9 +18,11 @@ public class MultiRecipeMapProbeInfoTest {
 
     @Test
     public void listsModesAndMarksTheCurrentOne() {
-        assertEquals(List.of("<info>[gregtech.multiblock.multiple_recipemaps.header]",
-                "   <label>[recipemap.a.name]",
-                "   <info_important>[recipemap.b.name] <"),
+        assertEquals(
+                List.of(
+                        "<info>[gregtech.multiblock.multiple_recipemaps.header]",
+                        "   <label>[recipemap.a.name]",
+                        "   <info_important>[recipemap.b.name] <"),
                 lines(List.of("recipemap.a.name", "recipemap.b.name"), 1));
     }
 

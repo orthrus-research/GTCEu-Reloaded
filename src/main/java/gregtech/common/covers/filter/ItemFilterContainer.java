@@ -1,10 +1,8 @@
 package gregtech.common.covers.filter;
 
-import gregtech.api.util.IDirtyNotifiable;
-
-import net.minecraft.item.ItemStack;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
+import gregtech.api.util.IDirtyNotifiable;
+import net.minecraft.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 public class ItemFilterContainer extends BaseFilterContainer {
@@ -21,8 +19,7 @@ public class ItemFilterContainer extends BaseFilterContainer {
 
     @Override
     protected @NotNull IKey getFilterKey() {
-        return IKey.lang(() -> hasFilter() ?
-                getFilterStack().getTranslationKey() + ".name" :
-                "metaitem.item_filter.name");
+        return IKey.lang(
+                () -> hasFilter() ? getFilterStack().getTranslationKey() + ".name" : "metaitem.item_filter.name");
     }
 }

@@ -4,7 +4,15 @@ import gregtech.api.config.GTConfig;
 import gregtech.api.util.Mods;
 import gregtech.client.model.ActiveVariantBlockBakedModel;
 import gregtech.client.renderer.EmissiveLayer;
-
+import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectSet;
+import java.util.Objects;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.stream.Collectors;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyBool;
@@ -23,22 +31,11 @@ import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.common.property.IUnlistedProperty;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-import it.unimi.dsi.fastutil.objects.ObjectSet;
 import org.jetbrains.annotations.NotNull;
 import team.chisel.ctm.client.state.CTMExtendedState;
 
-import java.util.Objects;
-import java.util.concurrent.locks.ReadWriteLock;
-import java.util.concurrent.locks.ReentrantReadWriteLock;
-import java.util.stream.Collectors;
-
 public abstract class VariantActiveBlock<T extends IStringSerializable & Comparable<T>> extends VariantBlock<T>
-                                        implements IEmissiveLayerBlock {
+        implements IEmissiveLayerBlock {
 
     private static final Int2ObjectMap<ObjectSet<BlockPos>> ACTIVE_BLOCKS = new Int2ObjectOpenHashMap<>();
     private static final ReadWriteLock ACTIVE_BLOCKS_LOCK = new ReentrantReadWriteLock();
@@ -116,8 +113,8 @@ public abstract class VariantActiveBlock<T extends IStringSerializable & Compara
     public boolean canRenderInLayer(@NotNull IBlockState state, @NotNull BlockRenderLayer layer) {
         // The emissive textures of a variant without bloom are drawn in CUTOUT, as are those of one with it where no
         // renderer meshes the emissive layer
-        return layer == getRenderLayer(getState(state)) ||
-                layer == (isInEmissiveLayer(state) ? EmissiveLayer.gameLayer() : EmissiveLayer.FALLBACK);
+        return layer == getRenderLayer(getState(state))
+                || layer == (isInEmissiveLayer(state) ? EmissiveLayer.gameLayer() : EmissiveLayer.FALLBACK);
     }
 
     @Override
@@ -144,18 +141,20 @@ public abstract class VariantActiveBlock<T extends IStringSerializable & Compara
     @Override
     protected BlockStateContainer createBlockState() {
         super.createBlockState();
-        return new ExtendedBlockState(this,
-                new IProperty[] { VARIANT, ACTIVE_DEPRECATED },
-                new IUnlistedProperty[] { ACTIVE });
+        return new ExtendedBlockState(
+                this, new IProperty[] {VARIANT, ACTIVE_DEPRECATED}, new IUnlistedProperty[] {ACTIVE});
     }
 
     @NotNull
     @Override
-    public IExtendedBlockState getExtendedState(@NotNull IBlockState state, @NotNull IBlockAccess world,
-                                                @NotNull BlockPos pos) {
+    public IExtendedBlockState getExtendedState(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos) {
         IExtendedBlockState ext = ((IExtendedBlockState) state)
-                .withProperty(ACTIVE, Minecraft.getMinecraft().world != null &&
-                        isBlockActive(Minecraft.getMinecraft().world.provider.getDimension(), pos));
+                .withProperty(
+                        ACTIVE,
+                        Minecraft.getMinecraft().world != null
+                                && isBlockActive(
+                                        Minecraft.getMinecraft().world.provider.getDimension(), pos));
 
         if (Mods.CTM.isModLoaded()) {
             // if the Connected Textures Mod is loaded we wrap our IExtendedBlockState with their wrapper,
@@ -173,24 +172,23 @@ public abstract class VariantActiveBlock<T extends IStringSerializable & Compara
             ModelResourceLocation inactiveModel = model(false, value);
             ModelResourceLocation activeModel = model(true, value);
 
-            ActiveVariantBlockBakedModel model = new ActiveVariantBlockBakedModel(inactiveModel, activeModel,
-                    () -> isBloomEnabled(value));
+            ActiveVariantBlockBakedModel model =
+                    new ActiveVariantBlockBakedModel(inactiveModel, activeModel, () -> isBloomEnabled(value));
             models.put(index, model.getModelLocation());
 
             Item item = Item.getItemFromBlock(this);
             ModelLoader.setCustomModelResourceLocation(item, index, inactiveModel);
             ModelLoader.registerItemVariants(item, activeModel);
         }
-        ModelLoader.setCustomStateMapper(this,
-                b -> b.getBlockState().getValidStates().stream().collect(Collectors.toMap(
-                        s -> s,
-                        s -> models.get(s.getValue(VARIANT)))));
+        ModelLoader.setCustomStateMapper(
+                this,
+                b -> b.getBlockState().getValidStates().stream()
+                        .collect(Collectors.toMap(s -> s, s -> models.get(s.getValue(VARIANT)))));
     }
 
     private ModelResourceLocation model(boolean active, T variant) {
         return new ModelResourceLocation(
-                Objects.requireNonNull(getRegistryName()),
-                "active=" + active + ",variant=" + variant.getName());
+                Objects.requireNonNull(getRegistryName()), "active=" + active + ",variant=" + variant.getName());
     }
 
     @SideOnly(Side.CLIENT)

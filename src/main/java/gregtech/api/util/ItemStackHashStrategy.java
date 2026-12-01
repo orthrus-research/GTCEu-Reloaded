@@ -1,11 +1,9 @@
 package gregtech.api.util;
 
-import net.minecraft.item.ItemStack;
-
 import it.unimi.dsi.fastutil.Hash;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Objects;
+import net.minecraft.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A configurable generator of hashing strategies, allowing for consideration of select properties of ItemStacks when
@@ -26,7 +24,8 @@ public interface ItemStackHashStrategy extends Hash.Strategy<ItemStack> {
      * @return the ItemStackHashStrategy as described above.
      */
     static ItemStackHashStrategy comparingAll() {
-        return builder().compareItem(true)
+        return builder()
+                .compareItem(true)
                 .compareCount(true)
                 .compareDamage(true)
                 .compareTag(true)
@@ -40,14 +39,12 @@ public interface ItemStackHashStrategy extends Hash.Strategy<ItemStack> {
      * @return the ItemStackHashStrategy as described above.
      */
     static ItemStackHashStrategy comparingAllButCount() {
-        return builder().compareItem(true)
-                .compareDamage(true)
-                .compareTag(true)
-                .build();
+        return builder().compareItem(true).compareDamage(true).compareTag(true).build();
     }
 
     static ItemStackHashStrategy comparingItemDamageCount() {
-        return builder().compareItem(true)
+        return builder()
+                .compareItem(true)
                 .compareDamage(true)
                 .compareCount(true)
                 .build();
@@ -123,12 +120,14 @@ public interface ItemStackHashStrategy extends Hash.Strategy<ItemStack> {
 
                 @Override
                 public int hashCode(@Nullable ItemStack o) {
-                    return o == null || o.isEmpty() ? 0 : Objects.hash(
-                            item ? o.getItem() : null,
-                            count ? o.getCount() : null,
-                            damage ? o.getItemDamage() : null,
-                            tag ? o.getTagCompound() : null,
-                            meta ? o.getMetadata() : null);
+                    return o == null || o.isEmpty()
+                            ? 0
+                            : Objects.hash(
+                                    item ? o.getItem() : null,
+                                    count ? o.getCount() : null,
+                                    damage ? o.getItemDamage() : null,
+                                    tag ? o.getTagCompound() : null,
+                                    meta ? o.getMetadata() : null);
                 }
 
                 @Override
@@ -136,11 +135,11 @@ public interface ItemStackHashStrategy extends Hash.Strategy<ItemStack> {
                     if (a == null || a.isEmpty()) return b == null || b.isEmpty();
                     if (b == null || b.isEmpty()) return false;
 
-                    return (!item || a.getItem() == b.getItem()) &&
-                            (!count || a.getCount() == b.getCount()) &&
-                            (!damage || a.getItemDamage() == b.getItemDamage()) &&
-                            (!meta || a.getMetadata() == b.getMetadata()) &&
-                            (!tag || Objects.equals(a.getTagCompound(), b.getTagCompound()));
+                    return (!item || a.getItem() == b.getItem())
+                            && (!count || a.getCount() == b.getCount())
+                            && (!damage || a.getItemDamage() == b.getItemDamage())
+                            && (!meta || a.getMetadata() == b.getMetadata())
+                            && (!tag || Objects.equals(a.getTagCompound(), b.getTagCompound()));
                 }
             };
         }

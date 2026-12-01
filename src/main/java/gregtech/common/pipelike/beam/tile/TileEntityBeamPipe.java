@@ -6,26 +6,26 @@ import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.util.TaskScheduler;
 import gregtech.common.pipelike.beam.net.BeamNetHandler;
 import gregtech.common.pipelike.beam.net.BeamPipeNet;
-
+import java.lang.ref.WeakReference;
+import java.util.EnumMap;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.util.Constants;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.lang.ref.WeakReference;
-import java.util.EnumMap;
 
 /**
  * A pipe of a beam family, laser or optical. It reaches the endpoint at the other end of its line through a net handler
  * per face, and lights up for a while each time a request passes. The family's pipe exposes its handlers as its
  * capabilities, with placeholders on the client, and decides which connections a line may have.
  */
-public abstract class TileEntityBeamPipe<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>, NodeDataType,
-        NetType extends BeamPipeNet<NodeDataType, ?>> extends TileEntityPipeBase<PipeType, NodeDataType> {
+public abstract class TileEntityBeamPipe<
+                PipeType extends Enum<PipeType> & IPipeType<NodeDataType>,
+                NodeDataType,
+                NetType extends BeamPipeNet<NodeDataType, ?>>
+        extends TileEntityPipeBase<PipeType, NodeDataType> {
 
     // the handlers can only be created on the server
     private final EnumMap<EnumFacing, BeamNetHandler<NetType, ?>> handlers = new EnumMap<>(EnumFacing.class);
@@ -141,9 +141,9 @@ public abstract class TileEntityBeamPipe<PipeType extends Enum<PipeType> & IPipe
 
             // check the same for the targeted pipe
             TileEntity tile = getWorld().getTileEntity(getPos().offset(side));
-            if (tile instanceof IPipeTile<?, ?> pipeTile &&
-                    pipeTile.getPipeType().getClass() == this.getPipeType().getClass() &&
-                    !acceptsConnection(pipeTile, side.getOpposite())) {
+            if (tile instanceof IPipeTile<?, ?> pipeTile
+                    && pipeTile.getPipeType().getClass() == this.getPipeType().getClass()
+                    && !acceptsConnection(pipeTile, side.getOpposite())) {
                 return;
             }
         }

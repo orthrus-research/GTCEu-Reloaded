@@ -2,7 +2,8 @@ package gregtech.api.pipenet.tickable;
 
 import gregtech.api.pipenet.PipeNet;
 import gregtech.api.pipenet.WorldPipeNet;
-
+import java.util.*;
+import java.util.stream.Collectors;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
@@ -10,11 +11,8 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 
-import java.util.*;
-import java.util.stream.Collectors;
-
 public abstract class TickableWorldPipeNet<NodeDataType, T extends PipeNet<NodeDataType> & ITickable>
-                                          extends WorldPipeNet<NodeDataType, T> {
+        extends WorldPipeNet<NodeDataType, T> {
 
     private final Map<T, List<ChunkPos>> loadedChunksByPipeNet = new IdentityHashMap<>();
     private final Set<T> tickingPipeNets = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -116,9 +114,7 @@ public abstract class TickableWorldPipeNet<NodeDataType, T extends PipeNet<NodeD
     }
 
     private List<ChunkPos> getPipeNetLoadedChunks(T pipeNet) {
-        return pipeNet.getContainedChunks().stream()
-                .filter(this::isChunkLoaded)
-                .collect(Collectors.toList());
+        return pipeNet.getContainedChunks().stream().filter(this::isChunkLoaded).collect(Collectors.toList());
     }
 
     @Override

@@ -1,13 +1,11 @@
 package gregtech.loaders;
 
+import com.google.common.base.Preconditions;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.UnificationEntry;
-
 import net.minecraft.item.ItemStack;
-
-import com.google.common.base.Preconditions;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,8 +16,10 @@ public final class WoodTypeEntry {
 
     @NotNull
     public final String modid;
+
     @NotNull
     public final String woodName;
+
     @NotNull
     public final ItemStack log;
     /**
@@ -30,35 +30,51 @@ public final class WoodTypeEntry {
      * if log -> charcoal recipes should be added
      */
     public final boolean addCharcoalRecipe;
+
     @NotNull
     public final ItemStack planks;
+
     @Nullable
     public final String planksRecipeName;
+
     @NotNull
     public final ItemStack door;
+
     @Nullable
     public final String doorRecipeName;
+
     @NotNull
     public final ItemStack slab;
+
     @Nullable
     public final String slabRecipeName;
+
     public final boolean addSlabCraftingRecipe;
     public final ItemStack fence;
+
     @Nullable
     public final String fenceRecipeName;
+
     @NotNull
     public final ItemStack fenceGate;
+
     @Nullable
     public final String fenceGateRecipeName;
+
     @NotNull
     public final ItemStack stairs;
+
     @Nullable
     public final String stairsRecipeName;
+
     public final boolean addStairsCraftingRecipe;
+
     @NotNull
     public final ItemStack boat;
+
     @Nullable
     public final String boatRecipeName;
+
     public final Material material;
 
     public final boolean addLogOreDict;
@@ -79,20 +95,43 @@ public final class WoodTypeEntry {
     /**
      * @see WoodTypeEntry.Builder
      */
-    private WoodTypeEntry(@NotNull String modid, @NotNull String woodName, @NotNull ItemStack log,
-                          boolean removeCharcoalRecipe, boolean addCharcoalRecipe, @NotNull ItemStack planks,
-                          @Nullable String planksRecipeName, @NotNull ItemStack door, @Nullable String doorRecipeName,
-                          @NotNull ItemStack slab, @Nullable String slabRecipeName, boolean addSlabCraftingRecipe,
-                          @NotNull ItemStack fence, @Nullable String fenceRecipeName,
-                          @NotNull ItemStack fenceGate, @Nullable String fenceGateRecipeName, @NotNull ItemStack stairs,
-                          @Nullable String stairsRecipeName, boolean addStairsCraftingRecipe, @NotNull ItemStack boat,
-                          @Nullable String boatRecipeName, @Nullable Material material, boolean addLogOreDict,
-                          boolean addPlanksOreDict, boolean addDoorsOreDict, boolean addSlabsOreDict,
-                          boolean addFencesOreDict, boolean addFenceGatesOreDict, boolean addStairsOreDict,
-                          boolean addPlanksUnificationInfo, boolean addDoorsUnificationInfo,
-                          boolean addSlabsUnificationInfo, boolean addFencesUnificationInfo,
-                          boolean addFenceGatesUnificationInfo, boolean addStairsUnificationInfo,
-                          boolean addBoatsUnificationInfo) {
+    private WoodTypeEntry(
+            @NotNull String modid,
+            @NotNull String woodName,
+            @NotNull ItemStack log,
+            boolean removeCharcoalRecipe,
+            boolean addCharcoalRecipe,
+            @NotNull ItemStack planks,
+            @Nullable String planksRecipeName,
+            @NotNull ItemStack door,
+            @Nullable String doorRecipeName,
+            @NotNull ItemStack slab,
+            @Nullable String slabRecipeName,
+            boolean addSlabCraftingRecipe,
+            @NotNull ItemStack fence,
+            @Nullable String fenceRecipeName,
+            @NotNull ItemStack fenceGate,
+            @Nullable String fenceGateRecipeName,
+            @NotNull ItemStack stairs,
+            @Nullable String stairsRecipeName,
+            boolean addStairsCraftingRecipe,
+            @NotNull ItemStack boat,
+            @Nullable String boatRecipeName,
+            @Nullable Material material,
+            boolean addLogOreDict,
+            boolean addPlanksOreDict,
+            boolean addDoorsOreDict,
+            boolean addSlabsOreDict,
+            boolean addFencesOreDict,
+            boolean addFenceGatesOreDict,
+            boolean addStairsOreDict,
+            boolean addPlanksUnificationInfo,
+            boolean addDoorsUnificationInfo,
+            boolean addSlabsUnificationInfo,
+            boolean addFencesUnificationInfo,
+            boolean addFenceGatesUnificationInfo,
+            boolean addStairsUnificationInfo,
+            boolean addBoatsUnificationInfo) {
         this.modid = modid;
         this.woodName = woodName;
         this.log = log;
@@ -161,6 +200,7 @@ public final class WoodTypeEntry {
         private boolean addStairsCraftingRecipe;
         private ItemStack boat = ItemStack.EMPTY;
         private String boatRecipeName;
+
         @Nullable
         private Material material = null;
 
@@ -373,8 +413,14 @@ public final class WoodTypeEntry {
          * @param stairs    whether to add ore dictionary for stairs
          * @return this
          */
-        public Builder registerOre(boolean log, boolean planks, boolean door, boolean slab, boolean fence,
-                                   boolean fenceGate, boolean stairs) {
+        public Builder registerOre(
+                boolean log,
+                boolean planks,
+                boolean door,
+                boolean slab,
+                boolean fence,
+                boolean fenceGate,
+                boolean stairs) {
             this.addLogOreDict = log;
             this.addPlanksOreDict = planks;
             this.addDoorsOreDict = door;
@@ -397,8 +443,14 @@ public final class WoodTypeEntry {
          * @param boat      whether to add unification info for boats
          * @return this
          */
-        public Builder registerUnificationInfo(boolean planks, boolean door, boolean slab, boolean fence,
-                                               boolean fenceGate, boolean stairs, boolean boat) {
+        public Builder registerUnificationInfo(
+                boolean planks,
+                boolean door,
+                boolean slab,
+                boolean fence,
+                boolean fenceGate,
+                boolean stairs,
+                boolean boat) {
             this.addPlanksUnificationInfo = planks;
             this.addDoorsUnificationInfo = door;
             this.addSlabsUnificationInfo = slab;
@@ -415,13 +467,43 @@ public final class WoodTypeEntry {
         @NotNull
         public WoodTypeEntry build() {
             Preconditions.checkArgument(!planks.isEmpty(), "Planks cannot be empty.");
-            return new WoodTypeEntry(modid, woodName, log, removeCharcoalRecipe, addCharcoalRecipe, planks,
-                    planksRecipeName, door, doorRecipeName, slab, slabRecipeName, addSlabsCraftingRecipe, fence,
-                    fenceRecipeName, fenceGate, fenceGateRecipeName, stairs, stairsRecipeName, addStairsCraftingRecipe,
-                    boat, boatRecipeName, material, addLogOreDict, addPlanksOreDict, addDoorsOreDict, addSlabsOreDict,
-                    addFencesOreDict, addFenceGatesOreDict, addStairsOreDict, addPlanksUnificationInfo,
-                    addDoorsUnificationInfo, addSlabsUnificationInfo, addFencesUnificationInfo,
-                    addFenceGatesUnificationInfo, addStairsUnificationInfo, addBoatsUnificationInfo);
+            return new WoodTypeEntry(
+                    modid,
+                    woodName,
+                    log,
+                    removeCharcoalRecipe,
+                    addCharcoalRecipe,
+                    planks,
+                    planksRecipeName,
+                    door,
+                    doorRecipeName,
+                    slab,
+                    slabRecipeName,
+                    addSlabsCraftingRecipe,
+                    fence,
+                    fenceRecipeName,
+                    fenceGate,
+                    fenceGateRecipeName,
+                    stairs,
+                    stairsRecipeName,
+                    addStairsCraftingRecipe,
+                    boat,
+                    boatRecipeName,
+                    material,
+                    addLogOreDict,
+                    addPlanksOreDict,
+                    addDoorsOreDict,
+                    addSlabsOreDict,
+                    addFencesOreDict,
+                    addFenceGatesOreDict,
+                    addStairsOreDict,
+                    addPlanksUnificationInfo,
+                    addDoorsUnificationInfo,
+                    addSlabsUnificationInfo,
+                    addFencesUnificationInfo,
+                    addFenceGatesUnificationInfo,
+                    addStairsUnificationInfo,
+                    addBoatsUnificationInfo);
         }
     }
 }

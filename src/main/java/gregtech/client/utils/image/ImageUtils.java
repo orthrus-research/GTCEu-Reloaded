@@ -1,11 +1,6 @@
 package gregtech.client.utils.image;
 
 import gregtech.GregTechMod;
-
-import org.apache.commons.compress.utils.IOUtils;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -14,11 +9,13 @@ import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.util.Iterator;
-
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
+import org.apache.commons.compress.utils.IOUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class ImageUtils {
 
@@ -29,8 +26,11 @@ public class ImageUtils {
      * unique local or multicast address.
      */
     public static boolean isPublicAddress(InetAddress address) {
-        if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress() ||
-                address.isSiteLocalAddress() || address.isMulticastAddress()) {
+        if (address.isAnyLocalAddress()
+                || address.isLoopbackAddress()
+                || address.isLinkLocalAddress()
+                || address.isSiteLocalAddress()
+                || address.isMulticastAddress()) {
             return false;
         }
         byte[] bytes = address.getAddress();
@@ -47,8 +47,8 @@ public class ImageUtils {
             for (int i = 0; i < 10 && mapped; i++) mapped = bytes[i] == 0;
             if (mapped) {
                 try {
-                    return isPublicAddress(InetAddress.getByAddress(new byte[] { bytes[12], bytes[13], bytes[14],
-                            bytes[15] }));
+                    return isPublicAddress(
+                            InetAddress.getByAddress(new byte[] {bytes[12], bytes[13], bytes[14], bytes[15]}));
                 } catch (IOException e) {
                     return false;
                 }
@@ -75,8 +75,7 @@ public class ImageUtils {
         }
         ImageReader reader = iter.next();
 
-        if (reader.getFormatName().equalsIgnoreCase("gif"))
-            return "gif";
+        if (reader.getFormatName().equalsIgnoreCase("gif")) return "gif";
 
         ImageReadParam param = reader.getDefaultReadParam();
         reader.setInput(stream, true, true);

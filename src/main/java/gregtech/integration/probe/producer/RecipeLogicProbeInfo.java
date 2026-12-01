@@ -18,11 +18,9 @@ import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
-
+import java.util.List;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.capabilities.Capability;
-
-import java.util.List;
 
 /** Why a machine's recipe is not running, and the energy or steam a running recipe uses or produces. */
 public class RecipeLogicProbeInfo extends CapabilityProbeInfoProducer<AbstractRecipeLogic> {
@@ -39,17 +37,19 @@ public class RecipeLogicProbeInfo extends CapabilityProbeInfoProducer<AbstractRe
         if (!capability.isWorking() || capability instanceof PrimitiveRecipeLogic) return;
 
         MetaTileEntity metaTileEntity = context.metaTileEntity();
-        boolean steam = metaTileEntity instanceof SteamMetaTileEntity ||
-                metaTileEntity instanceof MetaTileEntityLargeBoiler ||
-                metaTileEntity instanceof RecipeMapSteamMultiblockController;
+        boolean steam = metaTileEntity instanceof SteamMetaTileEntity
+                || metaTileEntity instanceof MetaTileEntityLargeBoiler
+                || metaTileEntity instanceof RecipeMapSteamMultiblockController;
         addEnergy(capability.getInfoProviderEUt(), capability.consumesEnergy(), steam, lines);
     }
 
     static void addFailure(RecipeFailure failure, List<ProbeLine> lines) {
         RecipeFailureReason reason = failure.getReason();
         // the controllable and multiblock lines already show these states
-        if (reason == RecipeFailureReason.NONE || reason == RecipeFailureReason.DISABLED ||
-                reason == RecipeFailureReason.UNFORMED || reason == RecipeFailureReason.MUFFLER_OBSTRUCTED) {
+        if (reason == RecipeFailureReason.NONE
+                || reason == RecipeFailureReason.DISABLED
+                || reason == RecipeFailureReason.UNFORMED
+                || reason == RecipeFailureReason.MUFFLER_OBSTRUCTED) {
             return;
         }
 

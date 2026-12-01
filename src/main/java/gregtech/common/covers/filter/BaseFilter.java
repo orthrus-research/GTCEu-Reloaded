@@ -1,16 +1,5 @@
 package gregtech.common.covers.filter;
 
-import gregtech.api.items.metaitem.MetaItem;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.IDirtyNotifiable;
-import gregtech.common.covers.filter.readers.BaseFilterReader;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.fluids.FluidStack;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.screen.ModularPanel;
@@ -20,6 +9,15 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.CycleButtonWidget;
+import gregtech.api.items.metaitem.MetaItem;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.IDirtyNotifiable;
+import gregtech.common.covers.filter.readers.BaseFilterReader;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class BaseFilter implements IFilter {
@@ -35,14 +33,12 @@ public abstract class BaseFilter implements IFilter {
 
         @Override
         public @NotNull ModularPanel createPopupPanel(PanelSyncManager syncManager, String panelName) {
-            return GTGuis.createPopupPanel(panelName, 100, 100)
-                    .child(createWidgets(syncManager));
+            return GTGuis.createPopupPanel(panelName, 100, 100).child(createWidgets(syncManager));
         }
 
         @Override
         public @NotNull ModularPanel createPanel(PanelSyncManager syncManager) {
-            return GTGuis.createPanel("error", 100, 100)
-                    .child(createWidgets(syncManager));
+            return GTGuis.createPanel("error", 100, 100).child(createWidgets(syncManager));
         }
 
         @Override
@@ -67,8 +63,7 @@ public abstract class BaseFilter implements IFilter {
         if (stack.getItem() instanceof MetaItem<?> metaItem) {
             var metaValueItem = metaItem.getItem(stack);
             var factory = metaValueItem == null ? null : metaValueItem.getFilterFactory();
-            if (factory != null)
-                return factory.create(stack);
+            if (factory != null) return factory.create(stack);
         }
         return ERROR_FILTER;
     }
@@ -138,11 +133,10 @@ public abstract class BaseFilter implements IFilter {
     }
 
     public IWidget createBlacklistUI() {
-        return new ParentWidget<>().coverChildren()
+        return new ParentWidget<>()
+                .coverChildren()
                 .child(new CycleButtonWidget()
-                        .value(new BooleanSyncValue(
-                                this::isBlacklistFilter,
-                                this::setBlacklistFilter))
+                        .value(new BooleanSyncValue(this::isBlacklistFilter, this::setBlacklistFilter))
                         .stateBackground(0, GTGuiTextures.BUTTON_BLACKLIST[0])
                         .stateBackground(1, GTGuiTextures.BUTTON_BLACKLIST[1])
                         .addTooltip(0, IKey.lang("cover.filter.blacklist.disabled"))

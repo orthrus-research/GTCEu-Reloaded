@@ -4,10 +4,8 @@ import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
 import gregtech.common.pipelike.cable.tile.TileEntityCable;
-
-import net.minecraft.util.EnumFacing;
-
 import java.util.Objects;
+import net.minecraft.util.EnumFacing;
 
 public class EnergyNetHandler implements IEnergyContainer {
 
@@ -76,8 +74,8 @@ public class EnergyNetHandler implements IEnergyContainer {
             for (TileEntityCable cable : path.getPath()) {
                 if (cable.getMaxVoltage() < voltage) {
                     // a custom cable limit can sit in the same tier as the voltage; log(0) would cool it
-                    int tierDifference = Math.max(1,
-                            GTUtility.getTierByVoltage(voltage) - GTUtility.getTierByVoltage(cable.getMaxVoltage()));
+                    int tierDifference = Math.max(
+                            1, GTUtility.getTierByVoltage(voltage) - GTUtility.getTierByVoltage(cable.getMaxVoltage()));
                     int heat = (int) (Math.log(tierDifference) * 45 + 36.5);
                     cable.applyHeat(heat);
 
@@ -123,9 +121,11 @@ public class EnergyNetHandler implements IEnergyContainer {
     }
 
     private boolean refreshNetwork() {
-        if (cable.isInvalid() || !cable.hasWorld() || cable.getWorld().isRemote ||
-                !cable.getWorld().isBlockLoaded(cable.getPos()) ||
-                cable.getWorld().getTileEntity(cable.getPos()) != cable) {
+        if (cable.isInvalid()
+                || !cable.hasWorld()
+                || cable.getWorld().isRemote
+                || !cable.getWorld().isBlockLoaded(cable.getPos())
+                || cable.getWorld().getTileEntity(cable.getPos()) != cable) {
             return false;
         }
         this.net = cable.getEnergyNet();
@@ -151,9 +151,11 @@ public class EnergyNetHandler implements IEnergyContainer {
     public long changeEnergy(long energyToAdd) {
         GTLog.logger.fatal("Do not use changeEnergy() for cables! Use acceptEnergyFromNetwork()");
         if (getInputAmperage() <= 0 || getInputVoltage() <= 0) return 0;
-        return acceptEnergyFromNetwork(facing == null ? EnumFacing.UP : facing,
-                energyToAdd / getInputAmperage(),
-                energyToAdd / getInputVoltage()) * getInputVoltage();
+        return acceptEnergyFromNetwork(
+                        facing == null ? EnumFacing.UP : facing,
+                        energyToAdd / getInputAmperage(),
+                        energyToAdd / getInputVoltage())
+                * getInputVoltage();
     }
 
     @Override

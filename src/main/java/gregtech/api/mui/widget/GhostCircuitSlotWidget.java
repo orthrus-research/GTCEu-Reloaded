@@ -1,15 +1,5 @@
 package gregtech.api.mui.widget;
 
-import gregtech.api.capability.impl.GhostCircuitItemStackHandler;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.recipes.ingredients.IntCircuitIngredient;
-import gregtech.client.utils.TooltipHelper;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.items.IItemHandlerModifiable;
-
 import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.UpOrDown;
 import com.cleanroommc.modularui.api.drawable.IKey;
@@ -23,13 +13,20 @@ import com.cleanroommc.modularui.value.sync.SyncHandler;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.layout.Grid;
+import gregtech.api.capability.impl.GhostCircuitItemStackHandler;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.recipes.ingredients.IntCircuitIngredient;
+import gregtech.client.utils.TooltipHelper;
+import java.io.IOException;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.IOException;
-
-public class GhostCircuitSlotWidget extends Widget<GhostCircuitSlotWidget> implements Interactable,
-                                    RecipeViewerIngredientProvider {
+public class GhostCircuitSlotWidget extends Widget<GhostCircuitSlotWidget>
+        implements Interactable, RecipeViewerIngredientProvider {
 
     private static final int SYNC_CIRCUIT_INDEX = 10;
     private static final int SYNC_SCROLL = 3;
@@ -38,6 +35,7 @@ public class GhostCircuitSlotWidget extends Widget<GhostCircuitSlotWidget> imple
 
     @Nullable
     private IPanelHandler selectorPanel;
+
     private GhostCircuitSyncHandler syncHandler;
 
     public GhostCircuitSlotWidget() {
@@ -108,33 +106,54 @@ public class GhostCircuitSlotWidget extends Widget<GhostCircuitSlotWidget> imple
     @NotNull
     private IPanelHandler getSelectorPanel() {
         if (this.selectorPanel == null) {
-            this.selectorPanel = IPanelHandler.simple(getPanel(), (mainPanel, player) -> {
-                ItemDrawable circuitPreview = new ItemDrawable(this.syncHandler.getCircuitStack());
+            this.selectorPanel = IPanelHandler.simple(
+                    getPanel(),
+                    (mainPanel, player) -> {
+                        ItemDrawable circuitPreview = new ItemDrawable(this.syncHandler.getCircuitStack());
 
-                return GTGuis.createPopupPanel("circuit_selector", 176, 120)
-                        .child(IKey.lang("metaitem.circuit.integrated.gui").asWidget().pos(5, 5))
-                        .child(new Widget<>()
-                                .size(18)
-                                .top(19).alignX(0.5f)
-                                .overlay(circuitPreview.asIcon().margin(1))
-                                .background(GTGuiTextures.SLOT, GTGuiTextures.INT_CIRCUIT_OVERLAY))
-                        .child(new Grid()
-                                .left(7).right(7).top(41).height(4 * 18)
-                                .mapTo(9, 33, value -> new ButtonWidget<>()
+                        return GTGuis.createPopupPanel("circuit_selector", 176, 120)
+                                .child(IKey.lang("metaitem.circuit.integrated.gui")
+                                        .asWidget()
+                                        .pos(5, 5))
+                                .child(new Widget<>()
                                         .size(18)
-                                        .background(GTGuiTextures.SLOT, new ItemDrawable(
-                                                IntCircuitIngredient.getIntegratedCircuit(value)).asIcon())
-                                        .disableHoverBackground()
-                                        .onMousePressed(mouseButton -> {
-                                            getSyncHandler().syncToServer(SYNC_CIRCUIT_INDEX,
-                                                    buf -> buf.writeShort(value));
-                                            circuitPreview.setItem(IntCircuitIngredient.getIntegratedCircuit(value));
-                                            if (Interactable.hasShiftDown()) this.selectorPanel.closePanel();
-                                            return true;
-                                        }))
-                                .minColWidth(18).minRowHeight(18)
-                                .minElementMargin(0, 0));
-            }, true);
+                                        .top(19)
+                                        .alignX(0.5f)
+                                        .overlay(circuitPreview.asIcon().margin(1))
+                                        .background(GTGuiTextures.SLOT, GTGuiTextures.INT_CIRCUIT_OVERLAY))
+                                .child(new Grid()
+                                        .left(7)
+                                        .right(7)
+                                        .top(41)
+                                        .height(4 * 18)
+                                        .mapTo(
+                                                9,
+                                                33,
+                                                value -> new ButtonWidget<>()
+                                                        .size(18)
+                                                        .background(
+                                                                GTGuiTextures.SLOT,
+                                                                new ItemDrawable(
+                                                                                IntCircuitIngredient
+                                                                                        .getIntegratedCircuit(value))
+                                                                        .asIcon())
+                                                        .disableHoverBackground()
+                                                        .onMousePressed(mouseButton -> {
+                                                            getSyncHandler()
+                                                                    .syncToServer(
+                                                                            SYNC_CIRCUIT_INDEX,
+                                                                            buf -> buf.writeShort(value));
+                                                            circuitPreview.setItem(
+                                                                    IntCircuitIngredient.getIntegratedCircuit(value));
+                                                            if (Interactable.hasShiftDown())
+                                                                this.selectorPanel.closePanel();
+                                                            return true;
+                                                        }))
+                                        .minColWidth(18)
+                                        .minRowHeight(18)
+                                        .minElementMargin(0, 0));
+                    },
+                    true);
         }
         return this.selectorPanel;
     }

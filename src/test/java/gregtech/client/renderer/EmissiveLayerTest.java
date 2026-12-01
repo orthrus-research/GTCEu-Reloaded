@@ -1,17 +1,6 @@
 package gregtech.client.renderer;
 
-import gregtech.Bootstrap;
-import gregtech.api.block.IEmissiveLayerBlock;
-import gregtech.common.ConfigHolder;
-
-import net.minecraft.block.Block;
-import net.minecraft.block.material.Material;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.world.World;
-import net.minecraftforge.client.ForgeHooksClient;
-import net.minecraftforge.client.MinecraftForgeClient;
+import static org.junit.jupiter.api.Assertions.*;
 
 import dev.orthlib.api.render.Blend;
 import dev.orthlib.api.render.ContributionShape;
@@ -24,12 +13,21 @@ import dev.orthlib.client.render.FrameView;
 import dev.orthlib.client.render.ProviderHandle;
 import dev.orthlib.client.render.ProviderScope;
 import dev.orthlib.client.render.TestRenderHost;
+import gregtech.Bootstrap;
+import gregtech.api.block.IEmissiveLayerBlock;
+import gregtech.common.ConfigHolder;
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.world.World;
+import net.minecraftforge.client.ForgeHooksClient;
+import net.minecraftforge.client.MinecraftForgeClient;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Which faces the block renderers draw, by what is being meshed: Forge's layer without a renderer that meshes the
@@ -37,8 +35,8 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class EmissiveLayerTest {
 
-    private static final ContributionShape QUADS = new ContributionShape(VertexLayout.POSITION_COLOR,
-            Primitive.QUADS, Blend.OPAQUE);
+    private static final ContributionShape QUADS =
+            new ContributionShape(VertexLayout.POSITION_COLOR, Primitive.QUADS, Blend.OPAQUE);
     private static final EmissiveSource SOURCE = new EmissiveSource() {
 
         @Override
@@ -192,7 +190,9 @@ class EmissiveLayerTest {
             assertTrue(contribution.isLive());
             var contributions = this.host.snapshot().contributions();
             assertEquals(1, contributions.size());
-            assertEquals(GTBloomKind.FUSION_REACTOR.key(), contributions.getFirst().kind().definition().key());
+            assertEquals(
+                    GTBloomKind.FUSION_REACTOR.key(),
+                    contributions.getFirst().kind().definition().key());
 
             ConfigHolder.client.shader.fusionBloom.strength = 2;
             EmissiveLayer.refresh();

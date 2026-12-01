@@ -1,15 +1,13 @@
 package gregtech.client.renderer;
 
+import codechicken.lib.vec.Cuboid6;
+import java.util.Arrays;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.vec.Cuboid6;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Arrays;
 
 /**
  * What a block renderer is drawing: Forge's layer, the faces of the block that can be seen, and whether the block is
@@ -27,6 +25,7 @@ public class CubeRendererState {
      * emissive faces of a block outside it are drawn with its {@code CUTOUT} faces.
      */
     public final boolean emissiveLayer;
+
     public static boolean[] PASS_MASK = new boolean[EnumFacing.VALUES.length];
 
     static {

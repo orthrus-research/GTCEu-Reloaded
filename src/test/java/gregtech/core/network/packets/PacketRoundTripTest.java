@@ -1,29 +1,18 @@
 package gregtech.core.network.packets;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import codechicken.lib.vec.Vector3;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import gregtech.BootstrapExtension;
 import gregtech.api.network.IPacket;
 import gregtech.api.worldgen.bedrockFluids.BedrockFluidVeinHandler;
 import gregtech.api.worldgen.bedrockFluids.BedrockFluidVeinHandler.FluidVeinWorldEntry;
 import gregtech.api.worldgen.config.BedrockFluidDepositDefinition;
 import gregtech.common.mui.widget.prospector.ProspectorMode;
-
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
-
-import codechicken.lib.vec.Vector3;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Named;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
-
 import java.io.IOException;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
@@ -42,8 +31,16 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Encodes every GregTech packet, decodes the bytes into a packet made the way the network handler makes one, and
@@ -55,8 +52,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class PacketRoundTripTest {
 
     /** Packets that cannot be encoded here, with the reason. */
-    private static final Map<Class<?>, String> NOT_ENCODABLE = Map.of(PacketKeysPressed.class,
-            "its encoder reads the client's key bindings");
+    private static final Map<Class<?>, String> NOT_ENCODABLE =
+            Map.of(PacketKeysPressed.class, "its encoder reads the client's key bindings");
 
     private static BedrockFluidDepositDefinition oil;
     private static BedrockFluidDepositDefinition gas;
@@ -75,24 +72,31 @@ class PacketRoundTripTest {
 
     static Stream<Named<Supplier<IPacket>>> packets() {
         return Stream.of(
-                packet("block particle", () -> new PacketBlockParticle(new BlockPos(12, -3, 400),
-                        new Vector3(1.5, 64.25, -7.75), 12)),
+                packet(
+                        "block particle",
+                        () -> new PacketBlockParticle(new BlockPos(12, -3, 400), new Vector3(1.5, 64.25, -7.75), 12)),
                 packet("clipboard", () -> new PacketClipboard("line one\nline two, é and ✓")),
-                packet("clipboard NBT update", () -> new PacketClipboardNBTUpdate(-1, new BlockPos(5, 70, -9), 7,
-                        buffer(3, 1, 4, 1, 5))),
-                packet("clipboard widget update", () -> new PacketClipboardUIWidgetUpdate(1, new BlockPos(-30, 4, 8),
-                        2, buffer(9, 2, 6))),
+                packet(
+                        "clipboard NBT update",
+                        () -> new PacketClipboardNBTUpdate(-1, new BlockPos(5, 70, -9), 7, buffer(3, 1, 4, 1, 5))),
+                packet(
+                        "clipboard widget update",
+                        () -> new PacketClipboardUIWidgetUpdate(1, new BlockPos(-30, 4, 8), 2, buffer(9, 2, 6))),
                 packet("fluid vein list", () -> {
                     HashMap<FluidVeinWorldEntry, Integer> veins = new HashMap<>();
                     veins.put(new FluidVeinWorldEntry(oil, 120, 99_000), 30);
                     veins.put(new FluidVeinWorldEntry(gas, 15, 4), 5);
                     return new PacketFluidVeinList(veins);
                 }),
-                packet("cape change", () -> new PacketNotifyCapeChange(new UUID(0x1234_5678L, -42L),
-                        new ResourceLocation("gregtech", "textures/capes/round_trip.png"))),
+                packet(
+                        "cape change",
+                        () -> new PacketNotifyCapeChange(
+                                new UUID(0x1234_5678L, -42L),
+                                new ResourceLocation("gregtech", "textures/capes/round_trip.png"))),
                 packet("cape removal", () -> new PacketNotifyCapeChange(new UUID(7L, 8L), null)),
-                packet("plugin synced", () -> new PacketPluginSynced(0, new BlockPos(100, 1, 100), 3,
-                        buffer(0, 127, 255))),
+                packet(
+                        "plugin synced",
+                        () -> new PacketPluginSynced(0, new BlockPos(100, 1, 100), 3, buffer(0, 127, 255))),
                 packet("recover machine", () -> new PacketRecoverMTE(-1, new BlockPos(-1, 255, 1))),
                 packet("reload shaders", PacketReloadShaders::new),
                 packet("toolbelt selection to the server", () -> new PacketToolbeltSelectionChange.Server(5)),
@@ -113,7 +117,8 @@ class PacketRoundTripTest {
 
     @Test
     void everyPacketClassIsRoundTripped() throws IOException, URISyntaxException {
-        Set<String> covered = packets().map(named -> named.getPayload().get().getClass().getName())
+        Set<String> covered = packets()
+                .map(named -> named.getPayload().get().getClass().getName())
                 .collect(Collectors.toCollection(TreeSet::new));
         NOT_ENCODABLE.keySet().forEach(type -> covered.add(type.getName()));
         assertEquals(packetClasses(), covered, "a packet class needs a round trip here, or a reason it has none");
@@ -144,8 +149,10 @@ class PacketRoundTripTest {
     }
 
     private static BedrockFluidDepositDefinition fluidVein(String name, String fluid, int weight) {
-        JsonObject json = new JsonParser().parse("{\"weight\": " + weight + ", \"yield\": {\"min\": 10, \"max\": 90}," +
-                " \"depletion\": {\"amount\": 1, \"chance\": 50}, \"fluid\": \"" + fluid + "\"}").getAsJsonObject();
+        JsonObject json = new JsonParser()
+                .parse("{\"weight\": " + weight + ", \"yield\": {\"min\": 10, \"max\": 90},"
+                        + " \"depletion\": {\"amount\": 1, \"chance\": 50}, \"fluid\": \"" + fluid + "\"}")
+                .getAsJsonObject();
         BedrockFluidDepositDefinition definition = new BedrockFluidDepositDefinition(name);
         assertTrue(definition.initializeFromConfig(json));
         return definition;
@@ -161,8 +168,9 @@ class PacketRoundTripTest {
             for (Path file : files.toList()) {
                 String fileName = file.getFileName().toString();
                 if (!fileName.endsWith(".class")) continue;
-                String name = PacketClipboard.class.getPackageName() + '.' +
-                        fileName.substring(0, fileName.length() - ".class".length());
+                String name = PacketClipboard.class.getPackageName()
+                        + '.'
+                        + fileName.substring(0, fileName.length() - ".class".length());
                 Class<?> type;
                 try {
                     type = Class.forName(name, false, PacketRoundTripTest.class.getClassLoader());
@@ -185,8 +193,8 @@ class PacketRoundTripTest {
             assertArrayEquals(bytes(buffer), bytes((PacketBuffer) actual), path);
         } else if (expected instanceof Vector3 vector) {
             Vector3 other = (Vector3) actual;
-            assertArrayEquals(new double[] { vector.x, vector.y, vector.z },
-                    new double[] { other.x, other.y, other.z }, path);
+            assertArrayEquals(
+                    new double[] {vector.x, vector.y, vector.z}, new double[] {other.x, other.y, other.z}, path);
         } else if (expected instanceof List<?> list) {
             List<?> other = (List<?>) actual;
             assertEquals(list.size(), other.size(), path);
@@ -196,34 +204,35 @@ class PacketRoundTripTest {
             for (int i = 0; i < Array.getLength(expected); i++) {
                 assertFieldsEqual(Array.get(expected, i), Array.get(actual, i), path + '[' + i + ']');
             }
-        } else if (expected instanceof Map<?, ?> map && map.keySet().stream()
-                .allMatch(FluidVeinWorldEntry.class::isInstance)) {
-                    assertEquals(describeVeins(map), describeVeins((Map<?, ?>) actual), path);
-                } else
-            if (expected.getClass().getPackageName().equals(PacketClipboard.class.getPackageName())) {
-                assertEquals(expected.getClass(), actual.getClass(), path);
-                for (Class<?> type = expected.getClass(); type != Object.class; type = type.getSuperclass()) {
-                    for (Field field : type.getDeclaredFields()) {
-                        if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) continue;
-                        field.setAccessible(true);
-                        try {
-                            assertFieldsEqual(field.get(expected), field.get(actual), path + '.' + field.getName());
-                        } catch (IllegalAccessException e) {
-                            throw new AssertionError(e);
-                        }
+        } else if (expected instanceof Map<?, ?> map
+                && map.keySet().stream().allMatch(FluidVeinWorldEntry.class::isInstance)) {
+            assertEquals(describeVeins(map), describeVeins((Map<?, ?>) actual), path);
+        } else if (expected.getClass().getPackageName().equals(PacketClipboard.class.getPackageName())) {
+            assertEquals(expected.getClass(), actual.getClass(), path);
+            for (Class<?> type = expected.getClass(); type != Object.class; type = type.getSuperclass()) {
+                for (Field field : type.getDeclaredFields()) {
+                    if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) continue;
+                    field.setAccessible(true);
+                    try {
+                        assertFieldsEqual(field.get(expected), field.get(actual), path + '.' + field.getName());
+                    } catch (IllegalAccessException e) {
+                        throw new AssertionError(e);
                     }
                 }
-            } else {
-                assertEquals(expected, actual, path);
             }
+        } else {
+            assertEquals(expected, actual, path);
+        }
     }
 
     private static Set<String> describeVeins(Map<?, ?> veins) {
-        return veins.entrySet().stream().map(entry -> {
-            FluidVeinWorldEntry vein = (FluidVeinWorldEntry) entry.getKey();
-            return vein.getDefinition().getDepositName() + " yield " + vein.getFluidYield() + " operations " +
-                    vein.getOperationsRemaining() + " weight " + entry.getValue();
-        }).collect(Collectors.toCollection(TreeSet::new));
+        return veins.entrySet().stream()
+                .map(entry -> {
+                    FluidVeinWorldEntry vein = (FluidVeinWorldEntry) entry.getKey();
+                    return vein.getDefinition().getDepositName() + " yield " + vein.getFluidYield() + " operations "
+                            + vein.getOperationsRemaining() + " weight " + entry.getValue();
+                })
+                .collect(Collectors.toCollection(TreeSet::new));
     }
 
     private static byte[] bytes(PacketBuffer buffer) {

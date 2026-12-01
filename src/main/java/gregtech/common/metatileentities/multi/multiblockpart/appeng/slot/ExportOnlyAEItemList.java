@@ -1,12 +1,10 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.slot;
 
+import appeng.api.storage.data.IAEItemStack;
 import gregtech.api.capability.impl.NotifiableItemStackHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
-import appeng.api.storage.data.IAEItemStack;
 import org.jetbrains.annotations.NotNull;
 
 public class ExportOnlyAEItemList extends NotifiableItemStackHandler {

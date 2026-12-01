@@ -3,19 +3,16 @@ package gregtech.client.model;
 import gregtech.api.unification.ore.StoneType;
 import gregtech.client.renderer.EmissiveLayer;
 import gregtech.client.utils.RenderUtil;
-
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.client.MinecraftForgeClient;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 public class EmissiveOreBakedModel extends OreBakedModel {
 

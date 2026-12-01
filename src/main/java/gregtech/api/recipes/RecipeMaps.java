@@ -1,5 +1,9 @@
 package gregtech.api.recipes;
 
+import static gregtech.api.GTValues.*;
+import static gregtech.api.util.GTUtility.gregtechId;
+
+import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
 import gregtech.api.GTValues;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.recipes.builders.AssemblyLineRecipeBuilder;
@@ -30,13 +34,7 @@ import gregtech.api.unification.material.Materials;
 import gregtech.api.util.AssemblyLineManager;
 import gregtech.api.util.GTUtility;
 import gregtech.core.sound.GTSoundEvents;
-
 import net.minecraft.init.SoundEvents;
-
-import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
-
-import static gregtech.api.GTValues.*;
-import static gregtech.api.util.GTUtility.gregtechId;
 
 /**
  * Notes:
@@ -47,7 +45,6 @@ import static gregtech.api.util.GTUtility.gregtechId;
  * as the former accounts for cable loss, preventing full Amp recipes which can be annoying to deal with.
  *
  */
-
 public final class RecipeMaps {
 
     /**
@@ -66,9 +63,8 @@ public final class RecipeMaps {
      * This is a relatively simple example for creating Bronze.
      * Note that the use of <B>OrePrefix</B> ensures that OreDictionary Entries are used for the recipe.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> ALLOY_SMELTER_RECIPES = new RecipeMapBuilder<>("alloy_smelter",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> ALLOY_SMELTER_RECIPES = new RecipeMapBuilder<>(
+                    "alloy_smelter", new SimpleRecipeBuilder())
             .itemInputs(2)
             .itemOutputs(1)
             .itemSlotOverlay(GTGuiTextures.FURNACE_OVERLAY_1, false)
@@ -105,9 +101,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> ARC_FURNACE_RECIPES = new RecipeMapBuilder<>("arc_furnace",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> ARC_FURNACE_RECIPES = new RecipeMapBuilder<>(
+                    "arc_furnace", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(9)
             .fluidInputs(1)
@@ -133,9 +128,8 @@ public final class RecipeMaps {
      *         .duration(100).EUt(1).buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> ASSEMBLER_RECIPES = new RecipeMapBuilder<>("assembler",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> ASSEMBLER_RECIPES = new RecipeMapBuilder<>(
+                    "assembler", new SimpleRecipeBuilder())
             .itemInputs(9)
             .itemOutputs(1)
             .fluidInputs(1)
@@ -144,8 +138,8 @@ public final class RecipeMaps {
             .sound(GTSoundEvents.ASSEMBLER)
             .onExpand(gregtechId("assembler_solder"), (recipeBuilder, derived) -> {
                 var fluidInputs = recipeBuilder.getFluidInputs();
-                if (fluidInputs.size() == 1 && fluidInputs.get(0).getInputFluidStack().getFluid() ==
-                        Materials.SolderingAlloy.getFluid()) {
+                if (fluidInputs.size() == 1
+                        && fluidInputs.get(0).getInputFluidStack().getFluid() == Materials.SolderingAlloy.getFluid()) {
                     int amount = fluidInputs.get(0).getInputFluidStack().amount;
 
                     derived.accept(
@@ -174,11 +168,10 @@ public final class RecipeMaps {
      * The Assembly Line Recipe Builder creates additional Research Recipes for its outputs in the Scanner or Research
      * Station when specified.
      */
-
     public static final RecipeMap<AssemblyLineRecipeBuilder> ASSEMBLY_LINE_RECIPES = new RecipeMapAssemblyLine<>(
-            "assembly_line", new AssemblyLineRecipeBuilder(), AssemblyLineUI::new)
-            .onRecipeBuild(gregtechId("default_research_recipe"),
-                    (RecipeExpansion<AssemblyLineRecipeBuilder>) AssemblyLineManager::expandDefaultResearchRecipes);
+                    "assembly_line", new AssemblyLineRecipeBuilder(), AssemblyLineUI::new)
+            .onRecipeBuild(gregtechId("default_research_recipe"), (RecipeExpansion<AssemblyLineRecipeBuilder>)
+                    AssemblyLineManager::expandDefaultResearchRecipes);
 
     /**
      * Example:
@@ -193,9 +186,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> AUTOCLAVE_RECIPES = new RecipeMapBuilder<>("autoclave",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> AUTOCLAVE_RECIPES = new RecipeMapBuilder<>(
+                    "autoclave", new SimpleRecipeBuilder())
             .itemInputs(2)
             .itemOutputs(2)
             .fluidInputs(1)
@@ -221,9 +213,8 @@ public final class RecipeMaps {
      *
      * Just like other SimpleRecipeBuilder RecipeMaps, <B>circuit</B> can be used to easily set a circuit
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> BENDER_RECIPES = new RecipeMapBuilder<>("bender",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> BENDER_RECIPES = new RecipeMapBuilder<>(
+                    "bender", new SimpleRecipeBuilder())
             .itemInputs(2)
             .itemOutputs(1)
             .itemSlotOverlay(GTGuiTextures.BENDER_OVERLAY, false, false)
@@ -255,9 +246,8 @@ public final class RecipeMaps {
      * ingot
      * cooling recipe.
      */
-
-    public static final RecipeMap<BlastRecipeBuilder> BLAST_RECIPES = new RecipeMapBuilder<>("electric_blast_furnace",
-            new BlastRecipeBuilder())
+    public static final RecipeMap<BlastRecipeBuilder> BLAST_RECIPES = new RecipeMapBuilder<>(
+                    "electric_blast_furnace", new BlastRecipeBuilder())
             .itemInputs(3)
             .itemOutputs(3)
             .fluidInputs(1)
@@ -280,9 +270,8 @@ public final class RecipeMaps {
      * Any Recipe added to the Brewery not specifying a <B>duration</B> value will default to 128.
      * Any Recipe added to the Brewery not specifying an <B>EUt</B> value will default 4.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> BREWING_RECIPES = new RecipeMapBuilder<>("brewery",
-            new SimpleRecipeBuilder().duration(128).EUt(4))
+    public static final RecipeMap<SimpleRecipeBuilder> BREWING_RECIPES = new RecipeMapBuilder<>(
+                    "brewery", new SimpleRecipeBuilder().duration(128).EUt(4))
             .itemInputs(1)
             .fluidInputs(1)
             .fluidOutputs(1)
@@ -308,10 +297,8 @@ public final class RecipeMaps {
      * The Canner mostly checks its recipes when used, to prevent overpopulating the JEI page for the machine.
      * It will empty or fill any fluid handler, so there is no need to add explicit recipes for the fluid handlers.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> CANNER_RECIPES = new RecipeMapFluidCanner("canner",
-            new SimpleRecipeBuilder(), recipeMap -> {
-
+    public static final RecipeMap<SimpleRecipeBuilder> CANNER_RECIPES =
+            new RecipeMapFluidCanner("canner", new SimpleRecipeBuilder(), recipeMap -> {
                 RecipeMapUI<?> ui = new RecipeMapUI<>(recipeMap, true, true, true, true, false);
                 ui.setItemSlotOverlay(GTGuiTextures.CANNER_OVERLAY, false, false);
                 ui.setItemSlotOverlay(GTGuiTextures.CANISTER_OVERLAY, false, true);
@@ -341,9 +328,8 @@ public final class RecipeMaps {
      * <p>
      * Any Centrifuge recipe not specifying an <B>EUt</B> value will have the value default to 5.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> CENTRIFUGE_RECIPES = new RecipeMapBuilder<>("centrifuge",
-            new SimpleRecipeBuilder().EUt(5))
+    public static final RecipeMap<SimpleRecipeBuilder> CENTRIFUGE_RECIPES = new RecipeMapBuilder<>(
+                    "centrifuge", new SimpleRecipeBuilder().EUt(5))
             .itemInputs(2)
             .itemOutputs(6)
             .fluidInputs(1)
@@ -367,9 +353,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> CHEMICAL_BATH_RECIPES = new RecipeMapBuilder<>("chemical_bath",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> CHEMICAL_BATH_RECIPES = new RecipeMapBuilder<>(
+                    "chemical_bath", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(6)
             .fluidInputs(1)
@@ -403,9 +388,8 @@ public final class RecipeMaps {
      * <p>
      * Any recipe added to the Chemical Reactor not specifying an <B>EUt</B> value will default to 30.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> CHEMICAL_RECIPES = new RecipeMapBuilder<>("chemical_reactor",
-            new SimpleRecipeBuilder().EUt(VA[LV]))
+    public static final RecipeMap<SimpleRecipeBuilder> CHEMICAL_RECIPES = new RecipeMapBuilder<>(
+                    "chemical_reactor", new SimpleRecipeBuilder().EUt(VA[LV]))
             .itemInputs(2)
             .itemOutputs(2)
             .fluidInputs(3)
@@ -418,8 +402,10 @@ public final class RecipeMaps {
             .fluidSlotOverlay(GTGuiTextures.VIAL_OVERLAY_2, true)
             .progressBar(GTGuiTextures.PROGRESS_BAR_ARROW_MULTIPLE)
             .sound(GTValues.FOOLS.get() ? GTSoundEvents.SCIENCE : GTSoundEvents.CHEMICAL_REACTOR)
-            .onExpand(gregtechId("lcr_copy"),
-                    (recipeBuilder, derived) -> derived.accept(RecipeMaps.LARGE_CHEMICAL_RECIPES.recipeBuilder()
+            .onExpand(
+                    gregtechId("lcr_copy"),
+                    (recipeBuilder, derived) -> derived.accept(RecipeMaps.LARGE_CHEMICAL_RECIPES
+                            .recipeBuilder()
                             .inputs(recipeBuilder.getInputs().toArray(new GTRecipeInput[0]))
                             .fluidInputs(recipeBuilder.getFluidInputs())
                             .outputs(recipeBuilder.getOutputs())
@@ -458,9 +444,8 @@ public final class RecipeMaps {
      * <p>
      * This action can be negated by simply specifying a fluid input in the recipe.
      */
-
     public static final RecipeMap<CircuitAssemblerRecipeBuilder> CIRCUIT_ASSEMBLER_RECIPES = new RecipeMapBuilder<>(
-            "circuit_assembler", new CircuitAssemblerRecipeBuilder())
+                    "circuit_assembler", new CircuitAssemblerRecipeBuilder())
             .itemInputs(6)
             .itemOutputs(1)
             .fluidInputs(1)
@@ -469,15 +454,16 @@ public final class RecipeMaps {
             .sound(GTSoundEvents.ASSEMBLER)
             .onExpand(gregtechId("circuit_assembler_solder"), (recipeBuilder, derived) -> {
                 if (recipeBuilder.getFluidInputs().isEmpty()) {
-                    derived.accept(recipeBuilder.copy()
-                            .fluidInputs(Materials.SolderingAlloy.getFluid(Math.max(1,
-                                    (GTValues.L / 2) * recipeBuilder.getSolderMultiplier()))));
+                    derived.accept(recipeBuilder
+                            .copy()
+                            .fluidInputs(Materials.SolderingAlloy.getFluid(
+                                    Math.max(1, (GTValues.L / 2) * recipeBuilder.getSolderMultiplier()))));
 
                     // Don't call buildAndRegister as we are mutating the original recipe and already in the
                     // middle of a buildAndRegister call.
                     // Adding a second call will result in duplicate recipe generation attempts
-                    recipeBuilder.fluidInputs(Materials.Tin.getFluid(Math.max(1, GTValues.L *
-                            recipeBuilder.getSolderMultiplier())));
+                    recipeBuilder.fluidInputs(
+                            Materials.Tin.getFluid(Math.max(1, GTValues.L * recipeBuilder.getSolderMultiplier())));
                 }
             })
             .build();
@@ -496,9 +482,8 @@ public final class RecipeMaps {
      *
      * As a Primitive Machine, the Coke Oven does not need an <B>EUt</B> parameter specified for the Recipe Builder.
      */
-
-    public static final RecipeMap<PrimitiveRecipeBuilder> COKE_OVEN_RECIPES = new RecipeMapBuilder<>("coke_oven",
-            new PrimitiveRecipeBuilder())
+    public static final RecipeMap<PrimitiveRecipeBuilder> COKE_OVEN_RECIPES = new RecipeMapBuilder<>(
+                    "coke_oven", new PrimitiveRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(1)
             .fluidOutputs(1)
@@ -521,9 +506,8 @@ public final class RecipeMaps {
      * Any Recipe added to the Compressor not specifying an <B>EUt</B> value will default to 2.
      * Any Recipe added to the Compressor not specifying a <B>duration</B> value will default to 200.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> COMPRESSOR_RECIPES = new RecipeMapBuilder<>("compressor",
-            new SimpleRecipeBuilder().duration(200).EUt(2))
+    public static final RecipeMap<SimpleRecipeBuilder> COMPRESSOR_RECIPES = new RecipeMapBuilder<>(
+                    "compressor", new SimpleRecipeBuilder().duration(200).EUt(2))
             .itemInputs(1)
             .itemOutputs(1)
             .itemSlotOverlay(GTGuiTextures.COMPRESSOR_OVERLAY, false)
@@ -545,9 +529,8 @@ public final class RecipeMaps {
      *         		.buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> CRACKING_RECIPES = new RecipeMapBuilder<>("cracker",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> CRACKING_RECIPES = new RecipeMapBuilder<>(
+                    "cracker", new SimpleRecipeBuilder())
             .itemInputs(1)
             .fluidInputs(2)
             .fluidOutputs(2)
@@ -576,9 +559,8 @@ public final class RecipeMaps {
      * To negate this <B>onRecipeBuild</B> action, simply add a fluid input to the recipe passed to the Cutter Recipe
      * Map.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> CUTTER_RECIPES = new RecipeMapBuilder<>("cutter",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> CUTTER_RECIPES = new RecipeMapBuilder<>(
+                    "cutter", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(2)
             .fluidInputs(1)
@@ -593,25 +575,23 @@ public final class RecipeMaps {
                     long eut = recipeBuilder.getEUt();
                     derived.accept(recipeBuilder
                             .copy()
-                            .fluidInputs(Materials.Water.getFluid(GTUtility.safeCastLongToInt(Math.max(4,
-                                    Math.min(1000, duration * eut / 320)))))
+                            .fluidInputs(Materials.Water.getFluid(
+                                    GTUtility.safeCastLongToInt(Math.max(4, Math.min(1000, duration * eut / 320)))))
                             .duration(duration * 2));
 
                     derived.accept(recipeBuilder
                             .copy()
-                            .fluidInputs(
-                                    Materials.DistilledWater.getFluid(GTUtility.safeCastLongToInt(Math.max(3,
-                                            Math.min(750, duration * eut / 426)))))
+                            .fluidInputs(Materials.DistilledWater.getFluid(
+                                    GTUtility.safeCastLongToInt(Math.max(3, Math.min(750, duration * eut / 426)))))
                             .duration((int) (duration * 1.5)));
 
                     // Don't call buildAndRegister as we are mutating the original recipe and already in the
                     // middle of a buildAndRegister call.
                     // Adding a second call will result in duplicate recipe generation attempts
                     recipeBuilder
-                            .fluidInputs(Materials.Lubricant.getFluid(GTUtility.safeCastLongToInt(Math.max(1,
-                                    Math.min(250, duration * eut / 1280)))))
+                            .fluidInputs(Materials.Lubricant.getFluid(
+                                    GTUtility.safeCastLongToInt(Math.max(1, Math.min(250, duration * eut / 1280)))))
                             .duration(Math.max(1, duration));
-
                 }
             })
             .build();
@@ -642,9 +622,8 @@ public final class RecipeMaps {
      * <p>
      * This behavior can be disabled by adding a <B>.disableDistilleryRecipes()</B> onto the recipe builder.
      */
-
     public static final RecipeMap<UniversalDistillationRecipeBuilder> DISTILLATION_RECIPES = new RecipeMapBuilder<>(
-            "distillation_tower", new UniversalDistillationRecipeBuilder())
+                    "distillation_tower", new UniversalDistillationRecipeBuilder())
             .itemOutputs(1)
             .fluidInputs(1)
             .fluidOutputs(12)
@@ -665,9 +644,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> DISTILLERY_RECIPES = new RecipeMapBuilder<>("distillery",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> DISTILLERY_RECIPES = new RecipeMapBuilder<>(
+                    "distillery", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(1)
             .fluidInputs(1)
@@ -694,9 +672,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> ELECTROLYZER_RECIPES = new RecipeMapBuilder<>("electrolyzer",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> ELECTROLYZER_RECIPES = new RecipeMapBuilder<>(
+                    "electrolyzer", new SimpleRecipeBuilder())
             .itemInputs(2)
             .itemOutputs(6)
             .fluidInputs(1)
@@ -722,9 +699,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
     public static final RecipeMap<SimpleRecipeBuilder> ELECTROMAGNETIC_SEPARATOR_RECIPES = new RecipeMapBuilder<>(
-            "electromagnetic_separator", new SimpleRecipeBuilder())
+                    "electromagnetic_separator", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(4)
             .itemSlotOverlay(GTGuiTextures.CRUSHED_ORE_OVERLAY, false)
@@ -747,9 +723,8 @@ public final class RecipeMaps {
      * Any Recipe added to the Extractor not specifying an <B>EUt</B> value will default to 2.
      * Any Recipe added to the Extractor not specifying an <B>duration</B> value will default to 400.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> EXTRACTOR_RECIPES = new RecipeMapBuilder<>("extractor",
-            new SimpleRecipeBuilder().duration(400).EUt(2))
+    public static final RecipeMap<SimpleRecipeBuilder> EXTRACTOR_RECIPES = new RecipeMapBuilder<>(
+                    "extractor", new SimpleRecipeBuilder().duration(400).EUt(2))
             .itemInputs(1)
             .itemOutputs(1)
             .fluidOutputs(1)
@@ -771,9 +746,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> EXTRUDER_RECIPES = new RecipeMapBuilder<>("extruder",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> EXTRUDER_RECIPES = new RecipeMapBuilder<>(
+                    "extruder", new SimpleRecipeBuilder())
             .itemInputs(2)
             .itemOutputs(1)
             .itemSlotOverlay(GTGuiTextures.MOLD_OVERLAY, false, true)
@@ -794,9 +768,8 @@ public final class RecipeMaps {
      *
      * Any Recipe added to the Fermenter not specifying an <B>EUt</B> value will default to 2.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> FERMENTING_RECIPES = new RecipeMapBuilder<>("fermenter",
-            new SimpleRecipeBuilder().EUt(2))
+    public static final RecipeMap<SimpleRecipeBuilder> FERMENTING_RECIPES = new RecipeMapBuilder<>(
+                    "fermenter", new SimpleRecipeBuilder().EUt(2))
             .itemInputs(1)
             .itemOutputs(1)
             .fluidInputs(1)
@@ -819,9 +792,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> FLUID_HEATER_RECIPES = new RecipeMapBuilder<>("fluid_heater",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> FLUID_HEATER_RECIPES = new RecipeMapBuilder<>(
+                    "fluid_heater", new SimpleRecipeBuilder())
             .itemInputs(1)
             .fluidInputs(1)
             .fluidOutputs(1)
@@ -844,9 +816,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
     public static final RecipeMap<SimpleRecipeBuilder> FLUID_SOLIDFICATION_RECIPES = new RecipeMapBuilder<>(
-            "fluid_solidifier", new SimpleRecipeBuilder())
+                    "fluid_solidifier", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(1)
             .fluidInputs(1)
@@ -866,9 +837,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> FORGE_HAMMER_RECIPES = new RecipeMapBuilder<>("forge_hammer",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> FORGE_HAMMER_RECIPES = new RecipeMapBuilder<>(
+                    "forge_hammer", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(1)
             .itemSlotOverlay(GTGuiTextures.HAMMER_OVERLAY, false)
@@ -889,9 +859,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> FORMING_PRESS_RECIPES = new RecipeMapFormingPress(
-            "forming_press", new SimpleRecipeBuilder(), FormingPressUI::new);
+    public static final RecipeMap<SimpleRecipeBuilder> FORMING_PRESS_RECIPES =
+            new RecipeMapFormingPress("forming_press", new SimpleRecipeBuilder(), FormingPressUI::new);
 
     /**
      *
@@ -913,9 +882,8 @@ public final class RecipeMaps {
      * However, when adding a recipe to our Furnace Recipe Map, these new recipes are not added to the Vanilla Furnace
      * Recipe List, so any recipes added will be exclusive to the GTCEu Furnaces.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> FURNACE_RECIPES = new RecipeMapFurnace("electric_furnace",
-            new SimpleRecipeBuilder(), recipeMap -> {
+    public static final RecipeMap<SimpleRecipeBuilder> FURNACE_RECIPES =
+            new RecipeMapFurnace("electric_furnace", new SimpleRecipeBuilder(), recipeMap -> {
                 RecipeMapUI<?> ui = new RecipeMapUI<>(recipeMap, true, true, true, true, false);
                 ui.setItemSlotOverlay(GTGuiTextures.FURNACE_OVERLAY_1, false);
                 ui.setProgressBar(GTGuiTextures.PROGRESS_BAR_ARROW, Direction.RIGHT);
@@ -944,9 +912,8 @@ public final class RecipeMaps {
      * MK2: 160MEU - 320MEU
      * MK3: 320MEU - 640MEU
      */
-
-    public static final RecipeMap<FusionRecipeBuilder> FUSION_RECIPES = new RecipeMapBuilder<>("fusion_reactor",
-            new FusionRecipeBuilder())
+    public static final RecipeMap<FusionRecipeBuilder> FUSION_RECIPES = new RecipeMapBuilder<>(
+                    "fusion_reactor", new FusionRecipeBuilder())
             .fluidInputs(2)
             .fluidOutputs(1)
             .progressBar(GTGuiTextures.PROGRESS_BAR_FUSION)
@@ -954,7 +921,7 @@ public final class RecipeMaps {
             .build();
 
     public static final RecipeMap<SimpleRecipeBuilder> GAS_COLLECTOR_RECIPES = new RecipeMapBuilder<>(
-            "gas_collector", new SimpleRecipeBuilder())
+                    "gas_collector", new SimpleRecipeBuilder())
             .itemInputs(1)
             .fluidOutputs(1)
             .itemSlotOverlay(GTGuiTextures.INT_CIRCUIT_OVERLAY, false, true)
@@ -998,9 +965,9 @@ public final class RecipeMaps {
      * as the explosive, with the number of explosives being the count of the passed ItemStack.
      * Note that the count must be between 1 and 64 inclusive
      */
-
     public static final RecipeMap<ImplosionRecipeBuilder> IMPLOSION_RECIPES = new RecipeMapBuilder<>(
-            "implosion_compressor", new ImplosionRecipeBuilder().duration(20).EUt(VA[LV]))
+                    "implosion_compressor",
+                    new ImplosionRecipeBuilder().duration(20).EUt(VA[LV]))
             .itemInputs(3)
             .itemOutputs(2)
             .itemSlotOverlay(GTGuiTextures.IMPLOSION_OVERLAY_1, false, true)
@@ -1029,9 +996,8 @@ public final class RecipeMaps {
      * <p>
      * Any Recipe added to the Large Chemical Reactor not specifying an <B>EUt</B> value will default to 30.
      */
-
     public static final RecipeMap<SimpleRecipeBuilder> LARGE_CHEMICAL_RECIPES = new RecipeMapBuilder<>(
-            "large_chemical_reactor", new SimpleRecipeBuilder().EUt(VA[LV]))
+                    "large_chemical_reactor", new SimpleRecipeBuilder().EUt(VA[LV]))
             .itemInputs(3)
             .itemOutputs(3)
             .fluidInputs(5)
@@ -1060,9 +1026,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> LASER_ENGRAVER_RECIPES = new RecipeMapBuilder<>("laser_engraver",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> LASER_ENGRAVER_RECIPES = new RecipeMapBuilder<>(
+                    "laser_engraver", new SimpleRecipeBuilder())
             .itemInputs(2)
             .itemOutputs(1)
             .itemSlotOverlay(GTGuiTextures.LENS_OVERLAY, false, true)
@@ -1081,9 +1046,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> LATHE_RECIPES = new RecipeMapBuilder<>("lathe",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> LATHE_RECIPES = new RecipeMapBuilder<>(
+                    "lathe", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(2)
             .itemSlotOverlay(GTGuiTextures.PIPE_OVERLAY_1, false)
@@ -1108,9 +1072,8 @@ public final class RecipeMaps {
      * Any Recipe added to the Macerator not specifying an <B>EUt</B> value will default to 2.
      * Any Recipe added to the Macerator not specifying a <B>duration</B> value will default to 150.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> MACERATOR_RECIPES = new RecipeMapBuilder<>("macerator",
-            new SimpleRecipeBuilder().duration(150).EUt(2))
+    public static final RecipeMap<SimpleRecipeBuilder> MACERATOR_RECIPES = new RecipeMapBuilder<>(
+                    "macerator", new SimpleRecipeBuilder().duration(150).EUt(2))
             .itemInputs(1)
             .itemOutputs(4)
             .itemSlotOverlay(GTGuiTextures.CRUSHED_ORE_OVERLAY, false)
@@ -1122,10 +1085,9 @@ public final class RecipeMaps {
     /**
      * Currently unused
      */
-
     @SuppressWarnings("unused")
     public static final RecipeMap<SimpleRecipeBuilder> MASS_FABRICATOR_RECIPES = new RecipeMapBuilder<>(
-            "mass_fabricator", new SimpleRecipeBuilder())
+                    "mass_fabricator", new SimpleRecipeBuilder())
             .itemInputs(1)
             .fluidInputs(1)
             .fluidOutputs(2)
@@ -1150,9 +1112,8 @@ public final class RecipeMaps {
      * 				.buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> MIXER_RECIPES = new RecipeMapBuilder<>("mixer",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> MIXER_RECIPES = new RecipeMapBuilder<>(
+                    "mixer", new SimpleRecipeBuilder())
             .itemInputs(6)
             .itemOutputs(1)
             .fluidInputs(2)
@@ -1178,9 +1139,8 @@ public final class RecipeMaps {
      * Any Recipe added to the Ore Washer not specifying an <B>EUt</B> value will default to 16.
      * Any Recipe added to the Ore Washer not specifying a <B>duration</B> value will default to 400.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> ORE_WASHER_RECIPES = new RecipeMapBuilder<>("ore_washer",
-            new SimpleRecipeBuilder().duration(400).EUt(16))
+    public static final RecipeMap<SimpleRecipeBuilder> ORE_WASHER_RECIPES = new RecipeMapBuilder<>(
+                    "ore_washer", new SimpleRecipeBuilder().duration(400).EUt(16))
             .itemInputs(2)
             .itemOutputs(3)
             .fluidInputs(1)
@@ -1205,9 +1165,8 @@ public final class RecipeMaps {
      * Any Recipe added to the Packer not specifying an <B>EUt</B> value will default to 12.
      * Any Recipe added to the Packer not specifying a <B>duration</B> value will default to 10.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> PACKER_RECIPES = new RecipeMapBuilder<>("packer",
-            new SimpleRecipeBuilder().EUt(12).duration(10))
+    public static final RecipeMap<SimpleRecipeBuilder> PACKER_RECIPES = new RecipeMapBuilder<>(
+                    "packer", new SimpleRecipeBuilder().EUt(12).duration(10))
             .itemInputs(2)
             .itemOutputs(2)
             .itemSlotOverlay(GTGuiTextures.BOX_OVERLAY, false, true)
@@ -1228,9 +1187,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> POLARIZER_RECIPES = new RecipeMapBuilder<>("polarizer",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> POLARIZER_RECIPES = new RecipeMapBuilder<>(
+                    "polarizer", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(1)
             .progressBar(GTGuiTextures.PROGRESS_BAR_MAGNET)
@@ -1253,9 +1211,8 @@ public final class RecipeMaps {
      * As a Primitive Machine, the Primitive Blast Furnace does not need an <B>EUt</B> parameter specified for the
      * Recipe Builder.
      */
-
     public static final RecipeMap<PrimitiveRecipeBuilder> PRIMITIVE_BLAST_FURNACE_RECIPES = new RecipeMapBuilder<>(
-            "primitive_blast_furnace", new PrimitiveRecipeBuilder())
+                    "primitive_blast_furnace", new PrimitiveRecipeBuilder())
             .itemInputs(3)
             .modifyItemInputs(false)
             .itemOutputs(3)
@@ -1280,9 +1237,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> PYROLYSE_RECIPES = new RecipeMapBuilder<>("pyrolyse_oven",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> PYROLYSE_RECIPES = new RecipeMapBuilder<>(
+                    "pyrolyse_oven", new SimpleRecipeBuilder())
             .itemInputs(2)
             .itemOutputs(1)
             .fluidInputs(1)
@@ -1293,10 +1249,9 @@ public final class RecipeMaps {
     /**
      * Currently unused
      */
-
     @SuppressWarnings("unused")
-    public static final RecipeMap<SimpleRecipeBuilder> REPLICATOR_RECIPES = new RecipeMapBuilder<>("replicator",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> REPLICATOR_RECIPES = new RecipeMapBuilder<>(
+                    "replicator", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(1)
             .fluidInputs(2)
@@ -1310,11 +1265,11 @@ public final class RecipeMaps {
             .sound(GTSoundEvents.REPLICATOR)
             .build();
 
-    public static final RecipeMap<ComputationRecipeBuilder> RESEARCH_STATION_RECIPES = new RecipeMapResearchStation<>(
-            "research_station", new ComputationRecipeBuilder(), ResearchStationUI::new);
+    public static final RecipeMap<ComputationRecipeBuilder> RESEARCH_STATION_RECIPES =
+            new RecipeMapResearchStation<>("research_station", new ComputationRecipeBuilder(), ResearchStationUI::new);
 
-    public static final RecipeMap<SimpleRecipeBuilder> ROCK_BREAKER_RECIPES = new RecipeMapBuilder<>("rock_breaker",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> ROCK_BREAKER_RECIPES = new RecipeMapBuilder<>(
+                    "rock_breaker", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(4)
             .itemSlotOverlay(GTGuiTextures.DUST_OVERLAY, false)
@@ -1336,9 +1291,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> SCANNER_RECIPES = new RecipeMapScanner("scanner",
-            new SimpleRecipeBuilder(), recipeMap -> {
+    public static final RecipeMap<SimpleRecipeBuilder> SCANNER_RECIPES =
+            new RecipeMapScanner("scanner", new SimpleRecipeBuilder(), recipeMap -> {
                 RecipeMapUI<?> ui = new RecipeMapUI<>(recipeMap, true, true, true, true, false);
                 ui.setItemSlotOverlay(GTGuiTextures.DATA_ORB_OVERLAY, false, false);
                 ui.setItemSlotOverlay(GTGuiTextures.SCANNER_OVERLAY, false, true);
@@ -1362,9 +1316,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> SIFTER_RECIPES = new RecipeMapBuilder<>("sifter",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> SIFTER_RECIPES = new RecipeMapBuilder<>(
+                    "sifter", new SimpleRecipeBuilder())
             .itemInputs(1)
             .itemOutputs(6)
             .progressBar(GTGuiTextures.PROGRESS_BAR_SIFT, Direction.DOWN)
@@ -1388,9 +1341,9 @@ public final class RecipeMaps {
      * Any Recipe added to the Thermal Centrifuge not specifying an <B>EUt</B> value will default to 30.
      * Any Recipe added to the Thermal Centrifuge not specifying a <B>duration</B> value will default to 400.
      */
-
     public static final RecipeMap<SimpleRecipeBuilder> THERMAL_CENTRIFUGE_RECIPES = new RecipeMapBuilder<>(
-            "thermal_centrifuge", new SimpleRecipeBuilder().duration(400).EUt(30))
+                    "thermal_centrifuge",
+                    new SimpleRecipeBuilder().duration(400).EUt(30))
             .itemInputs(1)
             .itemOutputs(3)
             .itemSlotOverlay(GTGuiTextures.CRUSHED_ORE_OVERLAY, false)
@@ -1412,9 +1365,8 @@ public final class RecipeMaps {
      *
      * Any Recipe added to the Thermal Centrifuge not specifying an <B>EUt</B> value will default to 120.
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> VACUUM_RECIPES = new RecipeMapBuilder<>("vacuum_freezer",
-            new SimpleRecipeBuilder().EUt(VA[MV]))
+    public static final RecipeMap<SimpleRecipeBuilder> VACUUM_RECIPES = new RecipeMapBuilder<>(
+                    "vacuum_freezer", new SimpleRecipeBuilder().EUt(VA[MV]))
             .itemInputs(1)
             .itemOutputs(1)
             .fluidInputs(2)
@@ -1434,9 +1386,8 @@ public final class RecipeMaps {
      *         .buildAndRegister();
      * </pre>
      */
-
-    public static final RecipeMap<SimpleRecipeBuilder> WIREMILL_RECIPES = new RecipeMapBuilder<>("wiremill",
-            new SimpleRecipeBuilder())
+    public static final RecipeMap<SimpleRecipeBuilder> WIREMILL_RECIPES = new RecipeMapBuilder<>(
+                    "wiremill", new SimpleRecipeBuilder())
             .itemInputs(2)
             .itemOutputs(1)
             .itemSlotOverlay(GTGuiTextures.WIREMILL_OVERLAY, false)
@@ -1450,7 +1401,7 @@ public final class RecipeMaps {
     //////////////////////////////////////
 
     public static final RecipeMap<FuelRecipeBuilder> COMBUSTION_GENERATOR_FUELS = new RecipeMapBuilder<>(
-            "combustion_generator", new FuelRecipeBuilder())
+                    "combustion_generator", new FuelRecipeBuilder())
             .fluidInputs(1)
             .fluidSlotOverlay(GTGuiTextures.FURNACE_OVERLAY_2, false)
             .progressBar(GTGuiTextures.PROGRESS_BAR_ARROW_MULTIPLE)
@@ -1459,8 +1410,8 @@ public final class RecipeMaps {
             .generator()
             .build();
 
-    public static final RecipeMap<FuelRecipeBuilder> GAS_TURBINE_FUELS = new RecipeMapBuilder<>("gas_turbine",
-            new FuelRecipeBuilder())
+    public static final RecipeMap<FuelRecipeBuilder> GAS_TURBINE_FUELS = new RecipeMapBuilder<>(
+                    "gas_turbine", new FuelRecipeBuilder())
             .fluidInputs(1)
             .fluidSlotOverlay(GTGuiTextures.DARK_CANISTER_OVERLAY, false)
             .progressBar(GTGuiTextures.PROGRESS_BAR_GAS_COLLECTOR)
@@ -1469,8 +1420,8 @@ public final class RecipeMaps {
             .generator()
             .build();
 
-    public static final RecipeMap<FuelRecipeBuilder> STEAM_TURBINE_FUELS = new RecipeMapBuilder<>("steam_turbine",
-            new FuelRecipeBuilder())
+    public static final RecipeMap<FuelRecipeBuilder> STEAM_TURBINE_FUELS = new RecipeMapBuilder<>(
+                    "steam_turbine", new FuelRecipeBuilder())
             .fluidInputs(1)
             .fluidOutputs(1)
             .fluidSlotOverlay(GTGuiTextures.CENTRIFUGE_OVERLAY, false)
@@ -1481,7 +1432,7 @@ public final class RecipeMaps {
             .build();
 
     public static final RecipeMap<FuelRecipeBuilder> SEMI_FLUID_GENERATOR_FUELS = new RecipeMapBuilder<>(
-            "semi_fluid_generator", new FuelRecipeBuilder())
+                    "semi_fluid_generator", new FuelRecipeBuilder())
             .fluidInputs(1)
             .fluidSlotOverlay(GTGuiTextures.FURNACE_OVERLAY_2, false)
             .progressBar(GTGuiTextures.PROGRESS_BAR_ARROW_MULTIPLE)
@@ -1490,8 +1441,8 @@ public final class RecipeMaps {
             .generator()
             .build();
 
-    public static final RecipeMap<FuelRecipeBuilder> PLASMA_GENERATOR_FUELS = new RecipeMapBuilder<>("plasma_generator",
-            new FuelRecipeBuilder())
+    public static final RecipeMap<FuelRecipeBuilder> PLASMA_GENERATOR_FUELS = new RecipeMapBuilder<>(
+                    "plasma_generator", new FuelRecipeBuilder())
             .fluidInputs(1)
             .fluidOutputs(1)
             .fluidSlotOverlay(GTGuiTextures.CENTRIFUGE_OVERLAY, false)

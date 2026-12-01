@@ -8,10 +8,8 @@ import gregtech.integration.probe.ProbeInfoProducer;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
-
-import net.minecraft.util.text.TextFormatting;
-
 import java.util.List;
+import net.minecraft.util.text.TextFormatting;
 
 /** A small steam boiler's steam output, heating up or cooling down, and missing water. */
 public class SteamBoilerProbeInfo implements ProbeInfoProducer {
@@ -19,13 +17,16 @@ public class SteamBoilerProbeInfo implements ProbeInfoProducer {
     @Override
     public void addInfo(ProbeContext context, List<ProbeLine> lines) {
         if (context.metaTileEntity() instanceof SteamBoiler boiler) {
-            addLines(boiler.getTotalSteamOutput(), boiler.isBurning(), boiler.hasWater(),
-                    boiler.getCurrentTemperature(), lines);
+            addLines(
+                    boiler.getTotalSteamOutput(),
+                    boiler.isBurning(),
+                    boiler.hasWater(),
+                    boiler.getCurrentTemperature(),
+                    lines);
         }
     }
 
-    static void addLines(int steamOutput, boolean burning, boolean hasWater, int temperature,
-                         List<ProbeLine> lines) {
+    static void addLines(int steamOutput, boolean burning, boolean hasWater, int temperature, List<ProbeLine> lines) {
         // a boiler that neither makes steam nor has fuel has nothing to report
         if (steamOutput <= 0 && !burning) return;
 
@@ -59,6 +60,9 @@ public class SteamBoilerProbeInfo implements ProbeInfoProducer {
     }
 
     private static ProbeText.Builder red(String key) {
-        return ProbeText.builder().style(ProbeStyle.INFO).format(TextFormatting.RED).translation(key);
+        return ProbeText.builder()
+                .style(ProbeStyle.INFO)
+                .format(TextFormatting.RED)
+                .translation(key);
     }
 }

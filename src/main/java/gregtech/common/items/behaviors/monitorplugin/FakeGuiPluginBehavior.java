@@ -1,5 +1,11 @@
 package gregtech.common.items.behaviors.monitorplugin;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widget.ParentWidget;
+import com.cleanroommc.modularui.widgets.ButtonWidget;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.items.behavior.MonitorPluginBaseBehavior;
 import gregtech.api.items.behavior.ProxyHolderPluginBehavior;
@@ -10,7 +16,11 @@ import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.pattern.PatternMatchContext;
 import gregtech.client.utils.RenderUtil;
-
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.nbt.NBTTagCompound;
@@ -20,19 +30,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widget.ParentWidget;
-import com.cleanroommc.modularui.widgets.ButtonWidget;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 /**
  * The GUI proxy plugin, which showed the screen of the proxied machine, or of one of its multiblock parts, on the
@@ -45,6 +42,7 @@ public class FakeGuiPluginBehavior extends ProxyHolderPluginBehavior {
     public static final String NOTICE = "metaitem.plugin.fake_gui.notice";
     /** The notice's widest line and its line height, in the monitor's 128 text pixels across. */
     private static final int NOTICE_WIDTH = 120;
+
     private static final int NOTICE_LINE_HEIGHT = 10;
 
     private int partIndex;
@@ -76,14 +74,18 @@ public class FakeGuiPluginBehavior extends ProxyHolderPluginBehavior {
             }
             if (multi.structurePattern == null) return null;
             PatternMatchContext context = multi.structurePattern.checkPatternFastAt(
-                    target.getWorld(), target.getPos(), target.getFrontFacing().getOpposite(), multi.getUpwardsFacing(),
+                    target.getWorld(),
+                    target.getPos(),
+                    target.getFrontFacing().getOpposite(),
+                    multi.getUpwardsFacing(),
                     multi.allowsFlip());
             if (context == null) {
                 return null;
             }
             Set<IMultiblockPart> rawPartsSet = context.getOrCreate("MultiblockParts", HashSet::new);
             List<IMultiblockPart> parts = new ArrayList<>(rawPartsSet);
-            parts.sort(Comparator.comparing((it) -> ((MetaTileEntity) it).getPos().hashCode()));
+            parts.sort(
+                    Comparator.comparing((it) -> ((MetaTileEntity) it).getPos().hashCode()));
             if (parts.size() > partIndex - 1 && parts.get(partIndex - 1) instanceof MetaTileEntity) {
                 target = (MetaTileEntity) parts.get(partIndex - 1);
                 partPos = target.getPos();
@@ -117,8 +119,8 @@ public class FakeGuiPluginBehavior extends ProxyHolderPluginBehavior {
     @Override
     @SideOnly(Side.CLIENT)
     public void renderPlugin(float partialTicks, RayTraceResult rayTraceResult) {
-        List<String> lines = Minecraft.getMinecraft().fontRenderer.listFormattedStringToWidth(I18n.format(NOTICE),
-                NOTICE_WIDTH);
+        List<String> lines =
+                Minecraft.getMinecraft().fontRenderer.listFormattedStringToWidth(I18n.format(NOTICE), NOTICE_WIDTH);
         float lineHeight = NOTICE_LINE_HEIGHT / 128f;
         float top = -(lines.size() - 1) * lineHeight / 2;
         for (int i = 0; i < lines.size(); i++) {

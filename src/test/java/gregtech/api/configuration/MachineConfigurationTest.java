@@ -1,5 +1,7 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.impl.EnergyContainerHandler;
 import gregtech.api.cover.Cover;
@@ -18,7 +20,9 @@ import gregtech.common.covers.filter.SimpleItemFilter;
 import gregtech.common.items.MetaItems;
 import gregtech.common.metatileentities.electric.MetaTileEntityGasCollector;
 import gregtech.common.metatileentities.electric.SimpleMachineMetaTileEntityResizable;
-
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -27,16 +31,9 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-import java.util.List;
-import java.util.function.Consumer;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class MachineConfigurationTest {
 
@@ -49,11 +46,19 @@ public class MachineConfigurationTest {
     public static void bootstrap() {
         testItems = ConfigurationTestItems.setup();
         recipeMap = new RecipeMapBuilder<>("configuration_card_test", new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(1).fluidInputs(1).fluidOutputs(1).build();
-        conveyorDefinition = new CoverDefinition(GTUtility.gregtechId("configuration_conveyor"),
-                (definition, holder, side) -> new CoverConveyor(definition, holder, side, 1, 64), ItemStack.EMPTY);
-        pumpDefinition = new CoverDefinition(GTUtility.gregtechId("configuration_pump"),
-                (definition, holder, side) -> new CoverPump(definition, holder, side, 1, 64000), ItemStack.EMPTY);
+                .itemInputs(1)
+                .itemOutputs(1)
+                .fluidInputs(1)
+                .fluidOutputs(1)
+                .build();
+        conveyorDefinition = new CoverDefinition(
+                GTUtility.gregtechId("configuration_conveyor"),
+                (definition, holder, side) -> new CoverConveyor(definition, holder, side, 1, 64),
+                ItemStack.EMPTY);
+        pumpDefinition = new CoverDefinition(
+                GTUtility.gregtechId("configuration_pump"),
+                (definition, holder, side) -> new CoverPump(definition, holder, side, 1, 64000),
+                ItemStack.EMPTY);
     }
 
     @AfterAll
@@ -76,8 +81,8 @@ public class MachineConfigurationTest {
         target.getImportItems().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 7));
         target.getExportItems().setStackInSlot(0, new ItemStack(Items.GOLD_INGOT, 3));
         target.getImportFluids().fill(new FluidStack(FluidRegistry.WATER, 1234), true);
-        EnergyContainerHandler energy = (EnergyContainerHandler) target
-                .getMTETrait(GregtechDataCodes.ENERGY_CONTAINER_TRAIT);
+        EnergyContainerHandler energy =
+                (EnergyContainerHandler) target.getMTETrait(GregtechDataCodes.ENERGY_CONTAINER_TRAIT);
         energy.setEnergyStored(1024);
         NBTTagCompound active = target.getRecipeLogic().serializeNBT();
         active.setInteger("Progress", 37);
@@ -177,18 +182,23 @@ public class MachineConfigurationTest {
         pump.getFluidFilterContainer().setFilterStack(MetaItems.FLUID_FILTER.getStackForm());
         conveyor.getItemFilterContainer().setBlacklistFilter(true);
         pump.getFluidFilterContainer().setBlacklistFilter(true);
-        ((SimpleItemFilter) conveyor.getItemFilterContainer().getFilter()).getFilterReader()
+        ((SimpleItemFilter) conveyor.getItemFilterContainer().getFilter())
+                .getFilterReader()
                 .setStackInSlot(0, new ItemStack(Items.GOLD_INGOT));
-        ((SimpleFluidFilter) pump.getFluidFilterContainer().getFilter()).getFilterReader().getFluidTank(0)
+        ((SimpleFluidFilter) pump.getFluidFilterContainer().getFilter())
+                .getFilterReader()
+                .getFluidTank(0)
                 .setFluid(new FluidStack(FluidRegistry.LAVA, 1));
-        NBTTagCompound itemFilter = conveyor.getItemFilterContainer().serializeNBT().copy();
-        NBTTagCompound fluidFilter = pump.getFluidFilterContainer().serializeNBT().copy();
+        NBTTagCompound itemFilter =
+                conveyor.getItemFilterContainer().serializeNBT().copy();
+        NBTTagCompound fluidFilter =
+                pump.getFluidFilterContainer().serializeNBT().copy();
         // Filter getters lazily create NBT; confirm the configured snapshots are stable before the paste.
         assertEquals(itemFilter, conveyor.getItemFilterContainer().serializeNBT());
         assertEquals(fluidFilter, pump.getFluidFilterContainer().serializeNBT());
         NBTTagCompound data = clipboard(source);
         configureMachine(data.getCompoundTag("Settings"));
-        for (EnumFacing side : new EnumFacing[] { EnumFacing.WEST, EnumFacing.EAST }) {
+        for (EnumFacing side : new EnumFacing[] {EnumFacing.WEST, EnumFacing.EAST}) {
             NBTTagCompound cover = coverSettings(data, side);
             cover.setInteger("Rate", side == EnumFacing.WEST ? 7 : 12345);
             cover.setInteger("Mode", 0);
@@ -225,8 +235,15 @@ public class MachineConfigurationTest {
         wrongLayout.getCompoundTag("Covers").setTag("5", new NBTTagCompound());
         assertThrows(IllegalArgumentException.class, () -> prepare(world, target, wrongLayout));
         ConfigurationContext denied = new ConfigurationContext(world, (pos, face) -> face != EnumFacing.EAST);
-        assertThrows(IllegalArgumentException.class, () -> ConfigurationClipboard.prepare(before, "machine",
-                target.getConfigurationAdapter(), target, denied, new ConfigurationTransaction()));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> ConfigurationClipboard.prepare(
+                        before,
+                        "machine",
+                        target.getConfigurationAdapter(),
+                        target,
+                        denied,
+                        new ConfigurationTransaction()));
         assertEquals(before, clipboard(target));
     }
 
@@ -238,13 +255,15 @@ public class MachineConfigurationTest {
         SimpleMachineMetaTileEntityResizable resizable = new SimpleMachineMetaTileEntityResizable(
                 GTUtility.gregtechId("configuration_resizable"), recipeMap, 2, 2, null, 2);
         assertNotNull(resizable.getConfigurationAdapter());
-        assertNull(new MetaTileEntityGasCollector(GTUtility.gregtechId("configuration_gas"), recipeMap, null, 1, true,
-                tier -> 16000).getConfigurationAdapter());
+        assertNull(new MetaTileEntityGasCollector(
+                        GTUtility.gregtechId("configuration_gas"), recipeMap, null, 1, true, tier -> 16000)
+                .getConfigurationAdapter());
         ConfigurationTestWorld world = new ConfigurationTestWorld();
         SimpleMachineMetaTileEntity machine = machine(world, new BlockPos(0, 64, 0));
         CoverConveyor inheritedCover = new CoverConveyor(conveyorDefinition, machine, EnumFacing.EAST, 1, 64) {};
         assertNotNull(inheritedCover.getConfigurationAdapter());
-        assertNull(new CoverRoboticArm(conveyorDefinition, machine, EnumFacing.WEST, 1, 64).getConfigurationAdapter(),
+        assertNull(
+                new CoverRoboticArm(conveyorDefinition, machine, EnumFacing.WEST, 1, 64).getConfigurationAdapter(),
                 "The robotic arm keeps its explicit opt-out");
         CoverConveyor optedOut = new CoverConveyor(conveyorDefinition, machine, EnumFacing.EAST, 1, 64) {
 
@@ -281,7 +300,9 @@ public class MachineConfigurationTest {
     }
 
     private static NBTTagCompound coverSettings(NBTTagCompound clipboard, EnumFacing side) {
-        return clipboard.getCompoundTag("Covers").getCompoundTag(Integer.toString(side.getIndex()))
+        return clipboard
+                .getCompoundTag("Covers")
+                .getCompoundTag(Integer.toString(side.getIndex()))
                 .getCompoundTag("Settings");
     }
 
@@ -297,16 +318,21 @@ public class MachineConfigurationTest {
         data.setInteger("Circuit", 32);
     }
 
-    private static ConfigurationTransaction prepare(ConfigurationTestWorld world, SimpleMachineMetaTileEntity target,
-                                                    NBTTagCompound data) {
+    private static ConfigurationTransaction prepare(
+            ConfigurationTestWorld world, SimpleMachineMetaTileEntity target, NBTTagCompound data) {
         ConfigurationTransaction transaction = new ConfigurationTransaction();
-        ConfigurationClipboard.prepare(data, "machine", target.getConfigurationAdapter(), target,
-                new ConfigurationContext(world, (pos, side) -> true), transaction);
+        ConfigurationClipboard.prepare(
+                data,
+                "machine",
+                target.getConfigurationAdapter(),
+                target,
+                new ConfigurationContext(world, (pos, side) -> true),
+                transaction);
         return transaction;
     }
 
-    private static boolean paste(ConfigurationTestWorld world, SimpleMachineMetaTileEntity target,
-                                 NBTTagCompound data) {
+    private static boolean paste(
+            ConfigurationTestWorld world, SimpleMachineMetaTileEntity target, NBTTagCompound data) {
         return prepare(world, target, data).execute();
     }
 }

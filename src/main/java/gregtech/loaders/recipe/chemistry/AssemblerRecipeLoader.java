@@ -1,10 +1,5 @@
 package gregtech.loaders.recipe.chemistry;
 
-import gregtech.common.ConfigHolder;
-
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-
 import static gregtech.api.GTValues.*;
 import static gregtech.api.recipes.RecipeMaps.ASSEMBLER_RECIPES;
 import static gregtech.api.unification.material.Materials.*;
@@ -17,174 +12,250 @@ import static gregtech.common.blocks.BlockTurbineCasing.TurbineCasingType.*;
 import static gregtech.common.blocks.MetaBlocks.*;
 import static gregtech.common.items.MetaItems.*;
 
+import gregtech.common.ConfigHolder;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+
 public class AssemblerRecipeLoader {
 
     public static void init() {
         // Gearbox-like
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(plate, Bronze, 4)
                 .input(gear, Bronze, 2)
                 .input(frameGt, Bronze)
                 .circuitMeta(4)
                 .outputs(TURBINE_CASING.getItemVariant(BRONZE_GEARBOX, ConfigHolder.recipes.casingsPerCraft))
-                .duration(50).EUt(16).buildAndRegister();
+                .duration(50)
+                .EUt(16)
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(plate, Steel, 4)
                 .input(gear, Steel, 2)
                 .input(frameGt, Steel)
                 .circuitMeta(4)
                 .outputs(TURBINE_CASING.getItemVariant(STEEL_GEARBOX, ConfigHolder.recipes.casingsPerCraft))
-                .duration(50).EUt(16).buildAndRegister();
+                .duration(50)
+                .EUt(16)
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(plate, StainlessSteel, 4)
                 .input(gear, StainlessSteel, 2)
                 .input(frameGt, StainlessSteel)
                 .circuitMeta(4)
                 .outputs(TURBINE_CASING.getItemVariant(STAINLESS_STEEL_GEARBOX, ConfigHolder.recipes.casingsPerCraft))
-                .duration(50).EUt(16).buildAndRegister();
+                .duration(50)
+                .EUt(16)
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(plate, Titanium, 4)
                 .input(gear, Titanium, 2)
                 .input(frameGt, Titanium)
                 .circuitMeta(4)
                 .outputs(TURBINE_CASING.getItemVariant(TITANIUM_GEARBOX, ConfigHolder.recipes.casingsPerCraft))
-                .duration(50).EUt(16).buildAndRegister();
+                .duration(50)
+                .EUt(16)
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(plate, TungstenSteel, 4)
                 .input(gear, TungstenSteel, 2)
                 .input(frameGt, TungstenSteel)
                 .circuitMeta(4)
                 .outputs(TURBINE_CASING.getItemVariant(TUNGSTENSTEEL_GEARBOX, ConfigHolder.recipes.casingsPerCraft))
-                .duration(50).EUt(16).buildAndRegister();
+                .duration(50)
+                .EUt(16)
+                .buildAndRegister();
 
         // Other
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(rotor, Titanium, 2)
                 .input(pipeNormalFluid, Titanium, 4)
                 .inputs(METAL_CASING.getItemVariant(TITANIUM_STABLE))
                 .outputs(MULTIBLOCK_CASING.getItemVariant(ENGINE_INTAKE_CASING, ConfigHolder.recipes.casingsPerCraft))
-                .duration(50).EUt(16).buildAndRegister();
+                .duration(50)
+                .EUt(16)
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(rotor, TungstenSteel, 2)
                 .input(pipeNormalFluid, TungstenSteel, 4)
                 .inputs(METAL_CASING.getItemVariant(TUNGSTENSTEEL_ROBUST))
-                .outputs(MULTIBLOCK_CASING.getItemVariant(EXTREME_ENGINE_INTAKE_CASING,
-                        ConfigHolder.recipes.casingsPerCraft))
-                .duration(50).EUt(16).buildAndRegister();
+                .outputs(MULTIBLOCK_CASING.getItemVariant(
+                        EXTREME_ENGINE_INTAKE_CASING, ConfigHolder.recipes.casingsPerCraft))
+                .duration(50)
+                .EUt(16)
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(plate, Invar, 2)
                 .inputs(new ItemStack(Items.FLINT))
                 .output(TOOL_LIGHTER_INVAR)
-                .duration(256).EUt(16).buildAndRegister();
+                .duration(256)
+                .EUt(16)
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(plate, Platinum, 2)
                 .inputs(new ItemStack(Items.FLINT))
                 .output(TOOL_LIGHTER_PLATINUM)
-                .duration(256).EUt(256).buildAndRegister();
+                .duration(256)
+                .EUt(256)
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(dust, Redstone)
                 .input(FLUID_CELL)
                 .output(SPRAY_EMPTY)
-                .duration(200).EUt(VA[ULV]).buildAndRegister();
+                .duration(200)
+                .EUt(VA[ULV])
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(plate, Tin, 6)
                 .input(SPRAY_EMPTY)
                 .input(paneGlass.name(), 1)
                 .output(FOAM_SPRAYER)
-                .duration(200).EUt(VA[ULV]).buildAndRegister();
+                .duration(200)
+                .EUt(VA[ULV])
+                .buildAndRegister();
 
         // Matches/lighters recipes
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(bolt, Wood)
                 .input(dustSmall, Phosphorus)
                 .output(TOOL_MATCHES)
-                .duration(16).EUt(16).buildAndRegister();
+                .duration(16)
+                .EUt(16)
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(bolt, Wood)
                 .input(dustSmall, TricalciumPhosphate)
                 .output(TOOL_MATCHES)
-                .duration(16).EUt(16).buildAndRegister();
+                .duration(16)
+                .EUt(16)
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(bolt, Wood, 4)
                 .input(dust, Phosphorus)
                 .output(TOOL_MATCHES, 4)
-                .duration(64).EUt(16).buildAndRegister();
+                .duration(64)
+                .EUt(16)
+                .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder()
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(bolt, Wood, 4)
                 .input(dust, TricalciumPhosphate)
                 .output(TOOL_MATCHES, 4)
-                .duration(64).EUt(16).buildAndRegister();
+                .duration(64)
+                .EUt(16)
+                .buildAndRegister();
 
         // Voltage Coils
-        ASSEMBLER_RECIPES.recipeBuilder().duration(200).EUt(VA[ULV])
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
+                .duration(200)
+                .EUt(VA[ULV])
                 .input(stick, IronMagnetic)
                 .input(wireFine, Lead, 16)
                 .circuitMeta(1)
                 .outputs(VOLTAGE_COIL_ULV.getStackForm())
                 .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder().duration(200).EUt(VA[LV])
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
+                .duration(200)
+                .EUt(VA[LV])
                 .input(stick, IronMagnetic)
                 .input(wireFine, Steel, 16)
                 .circuitMeta(1)
                 .outputs(VOLTAGE_COIL_LV.getStackForm())
                 .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder().duration(200).EUt(VA[MV])
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
+                .duration(200)
+                .EUt(VA[MV])
                 .input(stick, SteelMagnetic)
                 .input(wireFine, Aluminium, 16)
                 .circuitMeta(1)
                 .outputs(VOLTAGE_COIL_MV.getStackForm())
                 .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder().duration(200).EUt(VA[HV])
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
+                .duration(200)
+                .EUt(VA[HV])
                 .input(stick, SteelMagnetic)
                 .input(wireFine, BlackSteel, 16)
                 .circuitMeta(1)
                 .outputs(VOLTAGE_COIL_HV.getStackForm())
                 .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder().duration(200).EUt(VA[EV])
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
+                .duration(200)
+                .EUt(VA[EV])
                 .input(stick, NeodymiumMagnetic)
                 .input(wireFine, Platinum, 16)
                 .circuitMeta(1)
                 .outputs(VOLTAGE_COIL_EV.getStackForm())
                 .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder().duration(200).EUt(VA[IV])
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
+                .duration(200)
+                .EUt(VA[IV])
                 .input(stick, NeodymiumMagnetic)
                 .input(wireFine, Iridium, 16)
                 .circuitMeta(1)
                 .outputs(VOLTAGE_COIL_IV.getStackForm())
                 .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder().duration(200).EUt(VA[LuV])
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
+                .duration(200)
+                .EUt(VA[LuV])
                 .input(stick, SamariumMagnetic)
                 .input(wireFine, Osmiridium, 16)
                 .circuitMeta(1)
                 .outputs(VOLTAGE_COIL_LuV.getStackForm())
                 .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder().duration(200).EUt(VA[ZPM])
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
+                .duration(200)
+                .EUt(VA[ZPM])
                 .input(stick, SamariumMagnetic)
                 .input(wireFine, Europium, 16)
                 .circuitMeta(1)
                 .outputs(VOLTAGE_COIL_ZPM.getStackForm())
                 .buildAndRegister();
 
-        ASSEMBLER_RECIPES.recipeBuilder().duration(200).EUt(VA[UV])
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
+                .duration(200)
+                .EUt(VA[UV])
                 .input(stick, SamariumMagnetic)
                 .input(wireFine, Tritanium, 16)
                 .circuitMeta(1)
@@ -192,7 +263,10 @@ public class AssemblerRecipeLoader {
                 .buildAndRegister();
 
         // Neutron Reflector
-        ASSEMBLER_RECIPES.recipeBuilder().duration(4000).EUt(VA[MV])
+        ASSEMBLER_RECIPES
+                .recipeBuilder()
+                .duration(4000)
+                .EUt(VA[MV])
                 .input(plate, Ruridit)
                 .input(plateDouble, Beryllium, 4)
                 .input(plateDouble, TungstenCarbide, 2)

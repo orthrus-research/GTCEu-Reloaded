@@ -7,11 +7,9 @@ import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
-
+import java.util.List;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.capabilities.Capability;
-
-import java.util.List;
 
 /** Whether a multiblock's structure is formed, and whether it is obstructed. */
 public class MultiblockProbeInfo extends CapabilityProbeInfoProducer<IMultiblockController> {

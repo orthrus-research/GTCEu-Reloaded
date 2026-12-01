@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.recipes.logic.OverclockingLogic.standardOC;
+
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.multiblock.ParallelLogicType;
@@ -7,17 +9,13 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.logic.OCParams;
 import gregtech.api.recipes.logic.OCResult;
 import gregtech.api.recipes.properties.RecipePropertyStorage;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.function.Supplier;
-
-import static gregtech.api.recipes.logic.OverclockingLogic.standardOC;
+import org.jetbrains.annotations.NotNull;
 
 public class FuelRecipeLogic extends RecipeLogicEnergy {
 
-    public FuelRecipeLogic(MetaTileEntity tileEntity, RecipeMap<?> recipeMap,
-                           Supplier<IEnergyContainer> energyContainer) {
+    public FuelRecipeLogic(
+            MetaTileEntity tileEntity, RecipeMap<?> recipeMap, Supplier<IEnergyContainer> energyContainer) {
         super(tileEntity, recipeMap, energyContainer);
     }
 
@@ -45,8 +43,11 @@ public class FuelRecipeLogic extends RecipeLogicEnergy {
     }
 
     @Override
-    protected void runOverclockingLogic(@NotNull OCParams ocParams, @NotNull OCResult ocResult,
-                                        @NotNull RecipePropertyStorage propertyStorage, long maxVoltage) {
+    protected void runOverclockingLogic(
+            @NotNull OCParams ocParams,
+            @NotNull OCResult ocResult,
+            @NotNull RecipePropertyStorage propertyStorage,
+            long maxVoltage) {
         standardOC(ocParams, ocResult, maxVoltage, getOverclockingDurationFactor(), getOverclockingVoltageFactor());
     }
 

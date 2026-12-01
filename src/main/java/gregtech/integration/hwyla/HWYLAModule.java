@@ -28,22 +28,20 @@ import gregtech.integration.probe.producer.SteamBoilerProbeInfo;
 import gregtech.integration.probe.producer.TransformerProbeInfo;
 import gregtech.integration.probe.producer.WorkableProbeInfo;
 import gregtech.modules.GregTechModules;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
-
 import mcp.mobius.waila.api.IWailaPlugin;
 import mcp.mobius.waila.api.IWailaRegistrar;
 import mcp.mobius.waila.api.SpecialChars;
 import mcp.mobius.waila.api.WailaPlugin;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 
 @WailaPlugin
 @GregTechModule(
-                moduleID = GregTechModules.MODULE_HWYLA,
-                containerID = GTValues.MODID,
-                modDependencies = Mods.Names.HWYLA,
-                name = "GregTech HWYLA Integration",
-                description = "HWYLA (WAILA) Integration Module")
+        moduleID = GregTechModules.MODULE_HWYLA,
+        containerID = GTValues.MODID,
+        modDependencies = Mods.Names.HWYLA,
+        name = "GregTech HWYLA Integration",
+        description = "HWYLA (WAILA) Integration Module")
 public class HWYLAModule extends IntegrationSubmodule implements IWailaPlugin {
 
     @Override
@@ -66,24 +64,25 @@ public class HWYLAModule extends IntegrationSubmodule implements IWailaPlugin {
         // one day, if cover provider is ported to waila, register it right here
         fromClient(registrar, "gregtech.block_ore", BlockOre.class, new BlockOreProbeInfo());
         fromClient(registrar, "gregtech.block_lamp", BlockLamp.class, new LampProbeInfo());
-        fromServer(registrar, "gregtech.multiblock.activetransformer", TileEntity.class,
-                new ActiveTransformerProbeInfo());
+        fromServer(
+                registrar, "gregtech.multiblock.activetransformer", TileEntity.class, new ActiveTransformerProbeInfo());
         fromServer(registrar, "gregtech.battery-buffer", TileEntity.class, new BatteryBufferProbeInfo());
-        HWYLADataAdapter.fromServerOrClient("gregtech.quantum_storage", IGregTechTileEntity.class,
-                new QuantumStorageProbeInfo()).register(registrar);
-        fromServer(registrar, "gregtech.ae_multiblock_hatch_provider", IGregTechTileEntity.class,
-                new AEHatchProbeInfo());
+        HWYLADataAdapter.fromServerOrClient(
+                        "gregtech.quantum_storage", IGregTechTileEntity.class, new QuantumStorageProbeInfo())
+                .register(registrar);
+        fromServer(
+                registrar, "gregtech.ae_multiblock_hatch_provider", IGregTechTileEntity.class, new AEHatchProbeInfo());
     }
 
     /** Registers a shared producer whose lines the server sends under a HWYLA configuration key. */
-    private static void fromServer(IWailaRegistrar registrar, String configKey, Class<?> target,
-                                   ProbeInfoProducer producer) {
+    private static void fromServer(
+            IWailaRegistrar registrar, String configKey, Class<?> target, ProbeInfoProducer producer) {
         HWYLADataAdapter.fromServer(configKey, target, producer).register(registrar);
     }
 
     /** Registers a shared producer whose lines the client produces from the block state alone. */
-    private static void fromClient(IWailaRegistrar registrar, String configKey, Class<?> target,
-                                   ProbeInfoProducer producer) {
+    private static void fromClient(
+            IWailaRegistrar registrar, String configKey, Class<?> target, ProbeInfoProducer producer) {
         HWYLADataAdapter.fromClient(configKey, target, producer).register(registrar);
     }
 

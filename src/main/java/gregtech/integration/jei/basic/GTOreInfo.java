@@ -1,5 +1,8 @@
 package gregtech.integration.jei.basic;
 
+import static gregtech.api.GTValues.M;
+
+import com.google.common.collect.ImmutableList;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.FileUtility;
@@ -16,7 +19,14 @@ import gregtech.api.worldgen.populator.SurfaceBlockPopulator;
 import gregtech.api.worldgen.populator.SurfaceRockPopulator;
 import gregtech.common.blocks.BlockOre;
 import gregtech.integration.jei.utils.JEIResourceDepositCategoryUtils;
-
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Function;
+import mezz.jei.api.ingredients.IIngredients;
+import mezz.jei.api.ingredients.VanillaTypes;
+import mezz.jei.api.recipe.IRecipeWrapper;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -28,22 +38,9 @@ import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.IFluidBlock;
-
-import com.google.common.collect.ImmutableList;
-import mezz.jei.api.ingredients.IIngredients;
-import mezz.jei.api.ingredients.VanillaTypes;
-import mezz.jei.api.recipe.IRecipeWrapper;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.function.Function;
-
-import static gregtech.api.GTValues.M;
 
 public class GTOreInfo implements IRecipeWrapper {
 
@@ -67,10 +64,12 @@ public class GTOreInfo implements IRecipeWrapper {
         // Don't default to vanilla Maximums and minimums if the values are not defined and Cubic Chunks is loaded
         // This could be improved to use the actual minimum and maximum heights, at the cost of including the CC Api
         if (Mods.CubicChunks.isModLoaded()) {
-            this.maxHeight = definition.getMaximumHeight() == Integer.MAX_VALUE ? Integer.MAX_VALUE :
-                    definition.getMaximumHeight();
-            this.minHeight = definition.getMinimumHeight() == Integer.MIN_VALUE ? Integer.MIN_VALUE :
-                    definition.getMinimumHeight();
+            this.maxHeight = definition.getMaximumHeight() == Integer.MAX_VALUE
+                    ? Integer.MAX_VALUE
+                    : definition.getMaximumHeight();
+            this.minHeight = definition.getMinimumHeight() == Integer.MIN_VALUE
+                    ? Integer.MIN_VALUE
+                    : definition.getMinimumHeight();
         } else {
             // Some veins don't have a maximum height, so set it to the maximum world height?
             this.maxHeight = definition.getMaximumHeight() == Integer.MAX_VALUE ? 255 : definition.getMaximumHeight();
@@ -216,7 +215,6 @@ public class GTOreInfo implements IRecipeWrapper {
             }
             oreList.add(item);
             firstItem = item;
-
         }
         // Add the last generated list.
         groupedItems.add(new ArrayList<>(oreList));
@@ -304,8 +302,8 @@ public class GTOreInfo implements IRecipeWrapper {
 
     private List<String> createOreLayeringTooltip(int slotIndex) {
         List<String> tooltip = new ArrayList<>();
-        FillerConfigUtils.LayeredFillerEntry filler = (FillerConfigUtils.LayeredFillerEntry) blockFiller
-                .getAllPossibleStates().get(0);
+        FillerConfigUtils.LayeredFillerEntry filler = (FillerConfigUtils.LayeredFillerEntry)
+                blockFiller.getAllPossibleStates().get(0);
         switch (slotIndex) {
             // cases are offset by 2, being the "Ore Input" and the Surface Indicator
             case 2: {

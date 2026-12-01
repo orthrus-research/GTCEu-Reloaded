@@ -2,10 +2,8 @@ package gregtech.api.unification.material.registry;
 
 import gregtech.api.GTValues;
 import gregtech.api.unification.material.Material;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Collection;
+import org.jetbrains.annotations.NotNull;
 
 public interface IMaterialRegistryManager {
 

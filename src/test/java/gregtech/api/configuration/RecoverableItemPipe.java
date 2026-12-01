@@ -1,7 +1,6 @@
 package gregtech.api.configuration;
 
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipe;
-
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 

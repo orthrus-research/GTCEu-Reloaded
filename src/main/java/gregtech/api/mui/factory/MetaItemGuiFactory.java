@@ -1,13 +1,5 @@
 package gregtech.api.mui.factory;
 
-import gregtech.api.items.metaitem.MetaItem;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumHand;
-
 import com.cleanroommc.modularui.api.IGuiHolder;
 import com.cleanroommc.modularui.factory.AbstractUIFactory;
 import com.cleanroommc.modularui.factory.GuiManager;
@@ -15,9 +7,14 @@ import com.cleanroommc.modularui.factory.HandGuiData;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.UISettings;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.items.metaitem.MetaItem;
 import java.util.Objects;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumHand;
+import org.jetbrains.annotations.NotNull;
 
 public class MetaItemGuiFactory extends AbstractUIFactory<HandGuiData> {
 
@@ -51,8 +48,8 @@ public class MetaItemGuiFactory extends AbstractUIFactory<HandGuiData> {
     @Override
     public ModularPanel createPanel(HandGuiData guiData, PanelSyncManager syncManager, UISettings settings) {
         ItemStack opened = guiData.getUsedItemStack().copy();
-        settings.canInteractWith(player -> player == guiData.getPlayer() &&
-                ItemStack.areItemsEqual(opened, guiData.getUsedItemStack()));
+        settings.canInteractWith(
+                player -> player == guiData.getPlayer() && ItemStack.areItemsEqual(opened, guiData.getUsedItemStack()));
         return super.createPanel(guiData, syncManager, settings);
     }
 

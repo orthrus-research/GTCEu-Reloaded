@@ -3,7 +3,11 @@ package gregtech.api.util.input;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.core.network.packets.PacketKeysPressed;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.player.EntityPlayer;
@@ -16,20 +20,12 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.function.Supplier;
-
 public enum KeyBind {
-
     VANILLA_JUMP(() -> () -> Minecraft.getMinecraft().gameSettings.keyBindJump),
     VANILLA_SNEAK(() -> () -> Minecraft.getMinecraft().gameSettings.keyBindSneak),
     VANILLA_FORWARD(() -> () -> Minecraft.getMinecraft().gameSettings.keyBindForward),
@@ -82,8 +78,10 @@ public enum KeyBind {
 
     @SideOnly(Side.CLIENT)
     private KeyBinding mcKeyBinding;
+
     @SideOnly(Side.CLIENT)
     private boolean isPressed;
+
     @SideOnly(Side.CLIENT)
     private boolean isKeyDown;
 

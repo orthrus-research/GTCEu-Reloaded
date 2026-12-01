@@ -1,11 +1,18 @@
 package gregtech.client.renderer;
 
+import dev.orthlib.api.render.Admission;
+import dev.orthlib.api.render.DeclaredLayer;
+import dev.orthlib.api.render.GameLayer;
+import dev.orthlib.api.render.LayerDefinition;
+import dev.orthlib.api.render.LayerRole;
+import dev.orthlib.api.render.RenderKey;
+import dev.orthlib.client.render.RenderInterface;
 import gregtech.api.block.IEmissiveLayerBlock;
 import gregtech.api.util.GTLog;
 import gregtech.client.model.customtexture.CustomTextureBakedModel;
 import gregtech.client.utils.BlockHooks;
 import gregtech.common.ConfigHolder;
-
+import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -16,17 +23,7 @@ import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import dev.orthlib.api.render.Admission;
-import dev.orthlib.api.render.DeclaredLayer;
-import dev.orthlib.api.render.GameLayer;
-import dev.orthlib.api.render.LayerDefinition;
-import dev.orthlib.api.render.LayerRole;
-import dev.orthlib.api.render.RenderKey;
-import dev.orthlib.client.render.RenderInterface;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /**
  * GTCEu's emissive layer: the terrain layer its emissive textures are meshed in, declared through OrthLib's render
@@ -52,6 +49,7 @@ public final class EmissiveLayer {
     // The settings the live declaration was made from, to tell when changed settings change it. Client thread.
     @Nullable
     private static LayerDefinition declared;
+
     private static boolean declaredMachinesEmissive;
 
     private EmissiveLayer() {}
@@ -62,8 +60,7 @@ public final class EmissiveLayer {
      */
     public static boolean isCurrent() {
         DeclaredLayer<IBlockState> current = layer;
-        return current != null ? RenderInterface.isCurrent(current) :
-                MinecraftForgeClient.getRenderLayer() == FALLBACK;
+        return current != null ? RenderInterface.isCurrent(current) : MinecraftForgeClient.getRenderLayer() == FALLBACK;
     }
 
     /**
@@ -104,8 +101,8 @@ public final class EmissiveLayer {
      * The quads a model has in every layer, the emissive layer included, whatever this thread is meshing. Emissive
      * models take their emissive quads from these.
      */
-    public static List<BakedQuad> allQuads(IBakedModel model, @Nullable IBlockState state, @Nullable EnumFacing side,
-                                           long rand) {
+    public static List<BakedQuad> allQuads(
+            IBakedModel model, @Nullable IBlockState state, @Nullable EnumFacing side, long rand) {
         if (model instanceof CustomTextureBakedModel customTextureModel) {
             return customTextureModel.getAllQuads(state, side, rand);
         }
@@ -133,8 +130,10 @@ public final class EmissiveLayer {
      */
     public static void refresh() {
         DeclaredLayer<IBlockState> current = layer;
-        if (current != null && (GTBloomKind.EMISSIVE_TEXTURES.needsDefinition() || !wanted().equals(declared) ||
-                declaredMachinesEmissive != ConfigHolder.client.machinesEmissiveTextures)) {
+        if (current != null
+                && (GTBloomKind.EMISSIVE_TEXTURES.needsDefinition()
+                        || !wanted().equals(declared)
+                        || declaredMachinesEmissive != ConfigHolder.client.machinesEmissiveTextures)) {
             layer = null;
             current.close();
         }
@@ -169,16 +168,18 @@ public final class EmissiveLayer {
         declaredMachinesEmissive = ConfigHolder.client.machinesEmissiveTextures;
         switch (RenderInterface.declareLayer(definition, EmissiveLayer::isMember)) {
             case Admission.Admitted<DeclaredLayer<IBlockState>>(var handle) -> layer = handle;
-            case Admission.Exhausted<DeclaredLayer<IBlockState>>(var limit) -> GTLog.logger.warn(
-                    "OrthLib's render interface holds its limit of {} layers; emissive textures stay in {}", limit,
-                    FALLBACK);
+            case Admission.Exhausted<DeclaredLayer<IBlockState>>(var limit) ->
+                GTLog.logger.warn(
+                        "OrthLib's render interface holds its limit of {} layers; emissive textures stay in {}",
+                        limit,
+                        FALLBACK);
         }
     }
 
     /** The declaration the settings ask for: with bloom, an emissive layer; without, a plain one, with no glow. */
     private static LayerDefinition wanted() {
-        return ConfigHolder.client.shader.emissiveTexturesBloom ?
-                new LayerDefinition(KEY, LayerRole.EMISSIVE, GameLayer.CUTOUT, GTBloomKind.EMISSIVE_TEXTURES.key()) :
-                new LayerDefinition(KEY, LayerRole.PLAIN, GameLayer.CUTOUT, null);
+        return ConfigHolder.client.shader.emissiveTexturesBloom
+                ? new LayerDefinition(KEY, LayerRole.EMISSIVE, GameLayer.CUTOUT, GTBloomKind.EMISSIVE_TEXTURES.key())
+                : new LayerDefinition(KEY, LayerRole.PLAIN, GameLayer.CUTOUT, null);
     }
 }

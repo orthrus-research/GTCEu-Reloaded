@@ -1,10 +1,10 @@
 package gregtech.core.advancement;
 
+import static gregtech.api.GregTechAPI.advancementManager;
+
 import gregtech.api.advancement.IAdvancementTrigger;
 import gregtech.core.advancement.criterion.BasicCriterion;
 import gregtech.core.advancement.criterion.DeathCriterion;
-
-import static gregtech.api.GregTechAPI.advancementManager;
 
 public class AdvancementTriggers {
 

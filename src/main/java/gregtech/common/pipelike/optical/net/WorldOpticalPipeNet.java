@@ -2,9 +2,7 @@ package gregtech.common.pipelike.optical.net;
 
 import gregtech.common.pipelike.beam.net.WorldBeamPipeNet;
 import gregtech.common.pipelike.optical.OpticalPipeProperties;
-
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 
 public class WorldOpticalPipeNet extends WorldBeamPipeNet<OpticalPipeProperties, OpticalPipeNet> {

@@ -12,16 +12,13 @@ import gregtech.common.metatileentities.storage.MetaTileEntityQuantumStorage;
 import gregtech.common.metatileentities.storage.MetaTileEntityQuantumTank;
 import gregtech.datafix.migration.impl.MigrateCoverData;
 import gregtech.datafix.migration.lib.MTEDataMigrator;
-
+import java.util.function.Consumer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.datafix.FixTypes;
 import net.minecraftforge.common.util.ModFixs;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.function.Consumer;
 
 /**
  * Rewrites, once, machine and cover data that loading used to convert from older formats every time: tank item
@@ -41,16 +38,17 @@ public final class V6LegacyDataFixer {
      * @param fixer        GTCEu's fixer
      * @param machines     every registered MTE
      */
-    public static void apply(@NotNull MTEDataMigrator dataMigrator, @NotNull ModFixs fixer,
-                             @NotNull Iterable<? extends MetaTileEntity> machines) {
+    public static void apply(
+            @NotNull MTEDataMigrator dataMigrator,
+            @NotNull ModFixs fixer,
+            @NotNull Iterable<? extends MetaTileEntity> machines) {
         for (MetaTileEntity machine : machines) {
             Consumer<NBTTagCompound> fix = machineFix(machine);
             if (fix != null) {
                 dataMigrator.migrateMTEData(machine.metaTileEntityId, fix);
             }
         }
-        fixer.registerFix(FixTypes.CHUNK,
-                new MigrateCoverData(dataMigrator.fixVersion(), V6LegacyDataFixer::fixCover));
+        fixer.registerFix(FixTypes.CHUNK, new MigrateCoverData(dataMigrator.fixVersion(), V6LegacyDataFixer::fixCover));
     }
 
     /**
@@ -59,8 +57,10 @@ public final class V6LegacyDataFixer {
      */
     public static @Nullable Consumer<@NotNull NBTTagCompound> machineFix(@NotNull MetaTileEntity machine) {
         Consumer<NBTTagCompound> fix = null;
-        if (machine instanceof MetaTileEntityQuantumTank || machine instanceof MetaTileEntityFluidHatch ||
-                machine instanceof MetaTileEntitySteamHatch || machine instanceof MetaTileEntityPumpHatch) {
+        if (machine instanceof MetaTileEntityQuantumTank
+                || machine instanceof MetaTileEntityFluidHatch
+                || machine instanceof MetaTileEntitySteamHatch
+                || machine instanceof MetaTileEntityPumpHatch) {
             fix = and(fix, LegacyMachineData::tankContainerInventory);
         }
         if (machine instanceof MetaTileEntityQuantumStorage<?>) {
@@ -78,8 +78,8 @@ public final class V6LegacyDataFixer {
         return fix;
     }
 
-    private static @NotNull Consumer<NBTTagCompound> and(@Nullable Consumer<NBTTagCompound> first,
-                                                         @NotNull Consumer<NBTTagCompound> second) {
+    private static @NotNull Consumer<NBTTagCompound> and(
+            @Nullable Consumer<NBTTagCompound> first, @NotNull Consumer<NBTTagCompound> second) {
         return first == null ? second : first.andThen(second);
     }
 

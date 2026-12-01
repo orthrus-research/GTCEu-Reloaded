@@ -1,18 +1,6 @@
 package gregtech.api.pipenet;
 
 import gregtech.api.util.GTLog;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.World;
-import net.minecraft.world.storage.WorldSavedData;
-import net.minecraftforge.common.util.Constants.NBT;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,6 +10,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.World;
+import net.minecraft.world.storage.WorldSavedData;
+import net.minecraftforge.common.util.Constants.NBT;
+import org.jetbrains.annotations.NotNull;
 
 public abstract class WorldPipeNet<NodeDataType, T extends PipeNet<NodeDataType>> extends WorldSavedData {
 
@@ -107,8 +104,10 @@ public abstract class WorldPipeNet<NodeDataType, T extends PipeNet<NodeDataType>
         T existingNet = getNetFromPos(nodePos);
         if (existingNet != null) {
             Node<NodeDataType> existing = existingNet.getNodeAt(nodePos);
-            if (Objects.equals(existing.data, nodeData) && existing.mark == mark &&
-                    existing.openConnections == openConnections && existing.isActive == isActive) {
+            if (Objects.equals(existing.data, nodeData)
+                    && existing.mark == mark
+                    && existing.openConnections == openConnections
+                    && existing.isActive == isActive) {
                 return;
             }
             existingNet.removeNode(nodePos);
@@ -118,9 +117,11 @@ public abstract class WorldPipeNet<NodeDataType, T extends PipeNet<NodeDataType>
         for (EnumFacing facing : EnumFacing.VALUES) {
             BlockPos offsetPos = nodePos.offset(facing);
             T pipeNet = getNetFromPos(offsetPos);
-            Node<NodeDataType> secondNode = pipeNet == null ? null : pipeNet.getAllNodes().get(offsetPos);
-            if (pipeNet != null && pipeNet.canAttachNode(nodeData) &&
-                    pipeNet.canNodesConnect(secondNode, facing.getOpposite(), node, null)) {
+            Node<NodeDataType> secondNode =
+                    pipeNet == null ? null : pipeNet.getAllNodes().get(offsetPos);
+            if (pipeNet != null
+                    && pipeNet.canAttachNode(nodeData)
+                    && pipeNet.canNodesConnect(secondNode, facing.getOpposite(), node, null)) {
                 if (myPipeNet == null) {
                     myPipeNet = pipeNet;
                     myPipeNet.addNode(nodePos, node);
@@ -128,7 +129,6 @@ public abstract class WorldPipeNet<NodeDataType, T extends PipeNet<NodeDataType>
                     myPipeNet.uniteNetworks(pipeNet);
                 }
             }
-
         }
         if (myPipeNet == null) {
             myPipeNet = createNetInstance();
@@ -183,8 +183,7 @@ public abstract class WorldPipeNet<NodeDataType, T extends PipeNet<NodeDataType>
     public T getNetFromPos(BlockPos blockPos) {
         List<T> pipeNetsInChunk = pipeNetsByChunk.getOrDefault(new ChunkPos(blockPos), Collections.emptyList());
         for (T pipeNet : pipeNetsInChunk) {
-            if (pipeNet.isValid() && pipeNet.containsNode(blockPos))
-                return pipeNet;
+            if (pipeNet.isValid() && pipeNet.containsNode(blockPos)) return pipeNet;
         }
         return null;
     }
@@ -229,8 +228,8 @@ public abstract class WorldPipeNet<NodeDataType, T extends PipeNet<NodeDataType>
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         Objects.requireNonNull(nbt);
-        boolean preserveRejectedRecord = !this.acceptedSavedData && this.pipeNets.isEmpty() &&
-                this.quarantinedData == null;
+        boolean preserveRejectedRecord =
+                !this.acceptedSavedData && this.pipeNets.isEmpty() && this.quarantinedData == null;
         try {
             readSavedNetworks(nbt);
             this.acceptedSavedData = true;
@@ -238,10 +237,12 @@ public abstract class WorldPipeNet<NodeDataType, T extends PipeNet<NodeDataType>
         } catch (RuntimeException exception) {
             if (preserveRejectedRecord) {
                 this.quarantinedData = nbt.copy();
-                GTLog.logger.error("Pipe network {} rejected malformed initial data. Its complete original NBT " +
-                        "is quarantined and will be preserved on save; loaded-tile recovery does not repair " +
-                        "this record. Supply an explicit validated replacement after manual inspection.",
-                        this.mapName, exception);
+                GTLog.logger.error(
+                        "Pipe network {} rejected malformed initial data. Its complete original NBT "
+                                + "is quarantined and will be preserved on save; loaded-tile recovery does not repair "
+                                + "this record. Supply an explicit validated replacement after manual inspection.",
+                        this.mapName,
+                        exception);
             }
             throw exception;
         }

@@ -1,13 +1,5 @@
 package gregtech.common.mui.widget;
 
-import gregtech.client.utils.RenderUtil;
-import gregtech.integration.jei.JustEnoughItemsModule;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.items.IItemHandler;
-
 import com.cleanroommc.modularui.api.ITheme;
 import com.cleanroommc.modularui.api.IThemeApi;
 import com.cleanroommc.modularui.api.widget.Interactable;
@@ -18,17 +10,21 @@ import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.value.sync.SyncHandler;
 import com.cleanroommc.modularui.widget.Widget;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.client.utils.RenderUtil;
+import gregtech.integration.jei.JustEnoughItemsModule;
 import java.io.IOException;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.items.IItemHandler;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class FakeItemSlot extends Widget<FakeItemSlot>
-                          implements Interactable, RecipeViewerGhostIngredientSlot<ItemStack>,
-                          RecipeViewerIngredientProvider {
+        implements Interactable, RecipeViewerGhostIngredientSlot<ItemStack>, RecipeViewerIngredientProvider {
 
     private final boolean receiveFromRecipeViewer;
 
@@ -154,9 +150,11 @@ public class FakeItemSlot extends Widget<FakeItemSlot>
 
     @Override
     public @Nullable ItemStack castGhostIngredientIfValid(@NotNull Object ingredient) {
-        return receiveFromRecipeViewer ? JustEnoughItemsModule.ingredientRegistry
-                .getIngredientHelper(ingredient)
-                .getCheatItemStack(ingredient) : null;
+        return receiveFromRecipeViewer
+                ? JustEnoughItemsModule.ingredientRegistry
+                        .getIngredientHelper(ingredient)
+                        .getCheatItemStack(ingredient)
+                : null;
     }
 
     @Override
@@ -172,6 +170,7 @@ public class FakeItemSlot extends Widget<FakeItemSlot>
 
         @Nullable
         private Supplier<@NotNull ItemStack> itemStackSupplier;
+
         @Nullable
         private Consumer<@NotNull ItemStack> itemStackConsumer;
 

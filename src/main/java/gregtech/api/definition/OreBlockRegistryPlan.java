@@ -5,15 +5,13 @@ import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.info.MaterialFlags;
 import gregtech.api.unification.material.properties.PropertyKey;
 import gregtech.api.unification.material.registry.MaterialRegistry;
-
-import net.minecraft.util.ResourceLocation;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.util.ResourceLocation;
 
 /** Validates the complete generated-ore naming plan before Forge registries are mutated. */
 public final class OreBlockRegistryPlan {
@@ -39,13 +37,19 @@ public final class OreBlockRegistryPlan {
             OreBlockIdentity identity = material.getProperty(PropertyKey.ORE).getBlockIdentity();
             if (identity == null) {
                 // Existing world IDs are data contracts, independent of the authoring engine.
-                identity = new OreBlockIdentity(new SourceOrigin("java", "generated ore blocks", 0, 0,
-                        material.getRegistryName(), "blocks"), material.getResourceLocation(),
+                identity = new OreBlockIdentity(
+                        new SourceOrigin("java", "generated ore blocks", 0, 0, material.getRegistryName(), "blocks"),
+                        material.getResourceLocation(),
                         new ResourceLocation(GTValues.MODID, "ore_" + material.getName()));
             }
             if (!identity.material().equals(material.getResourceLocation())) {
-                error(errors, identity, "ore.material", "material", "Identity belongs to " + identity.material() +
-                        " but was assigned to " + material.getResourceLocation());
+                error(
+                        errors,
+                        identity,
+                        "ore.material",
+                        "material",
+                        "Identity belongs to " + identity.material() + " but was assigned to "
+                                + material.getResourceLocation());
             }
             definitions.add(identity);
         }
@@ -59,18 +63,27 @@ public final class OreBlockRegistryPlan {
         List<DefinitionDiagnostic> errors = new ArrayList<>();
         for (OreBlockIdentity identity : List.copyOf(definitions)) {
             if (materials.putIfAbsent(identity.material(), identity) != null) {
-                error(errors, identity, "ore.duplicate_material", "material",
+                error(
+                        errors,
+                        identity,
+                        "ore.duplicate_material",
+                        "material",
                         "Material is declared more than once: " + identity.material());
             }
             OreBlockIdentity previous = names.putIfAbsent(identity.registryBase(), identity);
             if (previous != null) {
-                error(errors, identity, "ore.registry_collision", "registryBase",
-                        "Generated ore base " + identity.registryBase() + " is claimed by " + previous.material() +
-                                " at " + previous.origin().location() + " and " + identity.material());
+                error(
+                        errors,
+                        identity,
+                        "ore.registry_collision",
+                        "registryBase",
+                        "Generated ore base " + identity.registryBase() + " is claimed by " + previous.material()
+                                + " at " + previous.origin().location() + " and " + identity.material());
             }
         }
-        return errors.isEmpty() ? DefinitionResult.success(new OreBlockRegistryPlan(materials)) :
-                DefinitionResult.failure(errors);
+        return errors.isEmpty()
+                ? DefinitionResult.success(new OreBlockRegistryPlan(materials))
+                : DefinitionResult.failure(errors);
     }
 
     public ResourceLocation blockName(ResourceLocation material, int stoneGroup) {
@@ -79,8 +92,8 @@ public final class OreBlockRegistryPlan {
         return identity.blockName(stoneGroup);
     }
 
-    private static void error(List<DefinitionDiagnostic> errors, OreBlockIdentity identity, String code,
-                              String field, String message) {
+    private static void error(
+            List<DefinitionDiagnostic> errors, OreBlockIdentity identity, String code, String field, String message) {
         errors.add(
                 new DefinitionDiagnostic(code, DefinitionDiagnostic.Severity.ERROR, identity.origin(), field, message));
     }

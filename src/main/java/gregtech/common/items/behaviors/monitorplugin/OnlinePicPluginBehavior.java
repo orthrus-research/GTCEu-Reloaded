@@ -1,19 +1,5 @@
 package gregtech.common.items.behaviors.monitorplugin;
 
-import gregtech.api.capability.GregtechDataCodes;
-import gregtech.api.items.behavior.MonitorPluginBaseBehavior;
-import gregtech.client.renderer.texture.picture.PictureTexture;
-import gregtech.client.utils.RenderUtil;
-import gregtech.client.utils.image.DownloadThread;
-import gregtech.common.ConfigHolder;
-
-import net.minecraft.client.resources.I18n;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.math.RayTraceResult;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.value.StringValue;
 import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
@@ -24,11 +10,22 @@ import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.items.behavior.MonitorPluginBaseBehavior;
+import gregtech.client.renderer.texture.picture.PictureTexture;
+import gregtech.client.utils.RenderUtil;
+import gregtech.client.utils.image.DownloadThread;
+import gregtech.common.ConfigHolder;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.jetbrains.annotations.Nullable;
 
 public class OnlinePicPluginBehavior extends MonitorPluginBaseBehavior {
 
@@ -44,10 +41,13 @@ public class OnlinePicPluginBehavior extends MonitorPluginBaseBehavior {
 
     @SideOnly(Side.CLIENT)
     private DownloadThread downloader;
+
     @SideOnly(Side.CLIENT)
     public PictureTexture texture;
+
     @SideOnly(Side.CLIENT)
     public boolean failed;
+
     @SideOnly(Side.CLIENT)
     public String error;
 
@@ -61,9 +61,12 @@ public class OnlinePicPluginBehavior extends MonitorPluginBaseBehavior {
         scaleX = snap(scaleX, 0, 1, 0.05);
         scaleY = snap(scaleY, 0, 1, 0.05);
         if (Float.isNaN(rotation) || Float.isNaN(scaleX) || Float.isNaN(scaleY)) return;
-        if (this.url.equals(url) && this.rotation == rotation && this.scaleX == scaleX && this.scaleY == scaleY &&
-                this.flippedX == flippedX && this.flippedY == flippedY)
-            return;
+        if (this.url.equals(url)
+                && this.rotation == rotation
+                && this.scaleX == scaleX
+                && this.scaleY == scaleY
+                && this.flippedX == flippedX
+                && this.flippedY == flippedY) return;
         this.url = url;
         this.rotation = rotation;
         this.scaleX = scaleX;
@@ -99,9 +102,11 @@ public class OnlinePicPluginBehavior extends MonitorPluginBaseBehavior {
         try {
             URI uri = new URI(url);
             String scheme = uri.getScheme();
-            return scheme != null && uri.getHost() != null && !uri.getHost().isEmpty() &&
-                    ("http".equals(scheme.toLowerCase(Locale.ROOT)) ||
-                            "https".equals(scheme.toLowerCase(Locale.ROOT)));
+            return scheme != null
+                    && uri.getHost() != null
+                    && !uri.getHost().isEmpty()
+                    && ("http".equals(scheme.toLowerCase(Locale.ROOT))
+                            || "https".equals(scheme.toLowerCase(Locale.ROOT)));
         } catch (URISyntaxException e) {
             return false;
         }
@@ -166,17 +171,23 @@ public class OnlinePicPluginBehavior extends MonitorPluginBaseBehavior {
 
     @Override
     public void buildConfigUI(ParentWidget<?> parent, PanelSyncManager syncManager) {
-        StringSyncValue urlValue = new StringSyncValue(() -> this.url,
+        StringSyncValue urlValue = new StringSyncValue(
+                () -> this.url,
                 value -> setConfig(value, this.rotation, this.scaleX, this.scaleY, this.flippedX, this.flippedY));
-        FloatSyncValue rotationValue = new FloatSyncValue(() -> this.rotation,
+        FloatSyncValue rotationValue = new FloatSyncValue(
+                () -> this.rotation,
                 value -> setConfig(this.url, value, this.scaleX, this.scaleY, this.flippedX, this.flippedY));
-        FloatSyncValue scaleXValue = new FloatSyncValue(() -> this.scaleX,
+        FloatSyncValue scaleXValue = new FloatSyncValue(
+                () -> this.scaleX,
                 value -> setConfig(this.url, this.rotation, value, this.scaleY, this.flippedX, this.flippedY));
-        FloatSyncValue scaleYValue = new FloatSyncValue(() -> this.scaleY,
+        FloatSyncValue scaleYValue = new FloatSyncValue(
+                () -> this.scaleY,
                 value -> setConfig(this.url, this.rotation, this.scaleX, value, this.flippedX, this.flippedY));
-        BooleanSyncValue flippedXValue = new BooleanSyncValue(() -> this.flippedX,
+        BooleanSyncValue flippedXValue = new BooleanSyncValue(
+                () -> this.flippedX,
                 value -> setConfig(this.url, this.rotation, this.scaleX, this.scaleY, value, this.flippedY));
-        BooleanSyncValue flippedYValue = new BooleanSyncValue(() -> this.flippedY,
+        BooleanSyncValue flippedYValue = new BooleanSyncValue(
+                () -> this.flippedY,
                 value -> setConfig(this.url, this.rotation, this.scaleX, this.scaleY, this.flippedX, value));
         syncManager.syncValue("url", urlValue);
         syncManager.syncValue("rotation", rotationValue);
@@ -188,9 +199,12 @@ public class OnlinePicPluginBehavior extends MonitorPluginBaseBehavior {
         // the address is typed here and sent only when confirmed
         StringValue typedUrl = new StringValue(this.url);
         parent.child(IKey.dynamic(() -> {
-            String shown = urlValue.getStringValue();
-            return shown.length() > 40 ? shown.substring(0, 39) + "..." : shown;
-        }).asWidget().pos(20, 20).size(220, 10))
+                            String shown = urlValue.getStringValue();
+                            return shown.length() > 40 ? shown.substring(0, 39) + "..." : shown;
+                        })
+                        .asWidget()
+                        .pos(20, 20)
+                        .size(220, 10))
                 .child(new TextFieldWidget()
                         .pos(20, 30)
                         .size(175, 10)
@@ -226,11 +240,10 @@ public class OnlinePicPluginBehavior extends MonitorPluginBaseBehavior {
     public void renderPlugin(float partialTicks, RayTraceResult rayTraceResult) {
         if (this.url.isEmpty()) return;
         if (!ConfigHolder.client.monitorOnlinePictures) {
-            RenderUtil.renderText(0, 0, 0.002f, 1 / 128f, 0xFFFFFFFF,
-                    I18n.format("metaitem.plugin.online_pic.disabled"), true);
+            RenderUtil.renderText(
+                    0, 0, 0.002f, 1 / 128f, 0xFFFFFFFF, I18n.format("metaitem.plugin.online_pic.disabled"), true);
         } else if (texture != null && texture.hasTexture()) {
-            texture.render(-0.5f, -0.5f, 1, 1, this.rotation, this.scaleX, this.scaleY, this.flippedX,
-                    this.flippedY);
+            texture.render(-0.5f, -0.5f, 1, 1, this.rotation, this.scaleX, this.scaleY, this.flippedX, this.flippedY);
         } else {
             this.loadTexture();
         }
@@ -257,8 +270,8 @@ public class OnlinePicPluginBehavior extends MonitorPluginBaseBehavior {
                 if (downloader.hasFailed()) {
                     failed = true;
                     error = downloader.getError();
-                    DownloadThread.LOGGER.error("Could not load image of " +
-                            (this.screen != null ? this.screen.getPos().toString() : "") + " " + error);
+                    DownloadThread.LOGGER.error("Could not load image of "
+                            + (this.screen != null ? this.screen.getPos().toString() : "") + " " + error);
                 } else {
                     texture = DownloadThread.loadImage(downloader);
                 }

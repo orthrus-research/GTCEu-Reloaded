@@ -1,8 +1,15 @@
 package gregtech.modules;
 
+import com.google.common.base.Preconditions;
 import gregtech.api.GTValues;
 import gregtech.api.modules.*;
-
+import it.unimi.dsi.fastutil.objects.Object2ReferenceLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import java.io.File;
+import java.lang.reflect.InvocationTargetException;
+import java.util.*;
+import java.util.stream.Collectors;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.config.Configuration;
@@ -10,21 +17,11 @@ import net.minecraftforge.common.config.Property;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.discovery.ASMDataTable;
 import net.minecraftforge.fml.common.event.*;
-
-import com.google.common.base.Preconditions;
-import it.unimi.dsi.fastutil.objects.Object2ReferenceLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
-import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
-
-import java.io.File;
-import java.lang.reflect.InvocationTargetException;
-import java.util.*;
-import java.util.stream.Collectors;
 
 public final class ModuleManager implements IModuleManager {
 
@@ -57,8 +54,8 @@ public final class ModuleManager implements IModuleManager {
     private boolean isModuleEnabled(@NotNull IGregTechModule module) {
         GregTechModule annotation = module.getClass().getAnnotation(GregTechModule.class);
         String comment = getComment(module);
-        Property prop = getConfiguration().get(MODULE_CFG_CATEGORY_NAME,
-                annotation.containerID() + ":" + annotation.moduleID(), true, comment);
+        Property prop = getConfiguration()
+                .get(MODULE_CFG_CATEGORY_NAME, annotation.containerID() + ":" + annotation.moduleID(), true, comment);
         return prop.getBoolean();
     }
 
@@ -100,8 +97,7 @@ public final class ModuleManager implements IModuleManager {
         containers = containers.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
                 .collect(Collectors.toMap(
-                        Map.Entry::getKey, Map.Entry::getValue,
-                        (a, b) -> a, Object2ReferenceLinkedOpenHashMap::new));
+                        Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, Object2ReferenceLinkedOpenHashMap::new));
 
         currentStage = ModuleStage.M_SETUP;
         configFolder = new File(configDirectory, GTValues.MODID);
@@ -269,7 +265,8 @@ public final class ModuleManager implements IModuleManager {
         Set<IGregTechModule> modulesToLoad = new ReferenceLinkedOpenHashSet<>();
         Configuration config = getConfiguration();
         config.load();
-        config.addCustomCategoryComment(MODULE_CFG_CATEGORY_NAME,
+        config.addCustomCategoryComment(
+                MODULE_CFG_CATEGORY_NAME,
                 "Module configuration file. Can individually enable/disable modules from GregTech and its addons");
 
         for (IModuleContainer container : containers.values()) {
@@ -315,8 +312,10 @@ public final class ModuleManager implements IModuleManager {
                     GregTechModule annotation = module.getClass().getAnnotation(GregTechModule.class);
                     String moduleID = annotation.moduleID();
                     toLoad.remove(new ResourceLocation(annotation.containerID(), moduleID));
-                    logger.info("Module {} is missing at least one of module dependencies: {}, skipping loading...",
-                            moduleID, dependencies);
+                    logger.info(
+                            "Module {} is missing at least one of module dependencies: {}, skipping loading...",
+                            moduleID,
+                            dependencies);
                 }
             }
         } while (changed);
@@ -338,8 +337,11 @@ public final class ModuleManager implements IModuleManager {
         } while (changed);
 
         for (IGregTechModule module : modulesToLoad) {
-            logger.error("Module {} has dependencies that could not be ordered before it (a dependency cycle?): {}, " +
-                    "skipping loading...", module, module.getDependencyUids());
+            logger.error(
+                    "Module {} has dependencies that could not be ordered before it (a dependency cycle?): {}, "
+                            + "skipping loading...",
+                    module,
+                    module.getDependencyUids());
         }
 
         loadedModules.addAll(sortedModules.values());
@@ -400,37 +402,46 @@ public final class ModuleManager implements IModuleManager {
             // read the toggle from the annotation data, before the class is loaded: a disabled module must not
             // run its static initialisers or constructor. Core modules are left to the full check later.
             String containerID = (String) data.getAnnotationInfo().get("containerID");
-            if (containerID != null && moduleID != null &&
-                    !Boolean.TRUE.equals(data.getAnnotationInfo().get("coreModule")) &&
-                    !getConfiguration().get(MODULE_CFG_CATEGORY_NAME, containerID + ":" + moduleID, true)
+            if (containerID != null
+                    && moduleID != null
+                    && !Boolean.TRUE.equals(data.getAnnotationInfo().get("coreModule"))
+                    && !getConfiguration()
+                            .get(MODULE_CFG_CATEGORY_NAME, containerID + ":" + moduleID, true)
                             .getBoolean()) {
                 logger.debug("Module disabled: {}:{}", containerID, moduleID);
                 continue;
             }
-            List<String> modDependencies = (List<String>) data.getAnnotationInfo().get("modDependencies");
+            List<String> modDependencies =
+                    (List<String>) data.getAnnotationInfo().get("modDependencies");
             if (modDependencies == null || modDependencies.stream().allMatch(Loader::isModLoaded)) {
                 try {
                     Class<?> clazz = Class.forName(data.getClassName());
                     if (IGregTechModule.class.isAssignableFrom(clazz)) {
                         instances.add((IGregTechModule) clazz.getConstructor().newInstance());
                     } else {
-                        logger.error("Module of class {} with id {} is not an instanceof IGregTechModule",
-                                clazz.getName(), moduleID);
+                        logger.error(
+                                "Module of class {} with id {} is not an instanceof IGregTechModule",
+                                clazz.getName(),
+                                moduleID);
                     }
-                } catch (ClassNotFoundException | IllegalAccessException | InstantiationException |
-                         NoSuchMethodException | InvocationTargetException e) {
+                } catch (ClassNotFoundException
+                        | IllegalAccessException
+                        | InstantiationException
+                        | NoSuchMethodException
+                        | InvocationTargetException e) {
                     logger.error("Could not initialize module {}", moduleID, e);
                 }
             } else {
-                logger.info("Module {} is missing at least one of mod dependencies: {}, skipping loading...", moduleID,
+                logger.info(
+                        "Module {} is missing at least one of mod dependencies: {}, skipping loading...",
+                        moduleID,
                         modDependencies);
             }
         }
         return instances.stream()
-                .sorted(Comparator.comparing((m) -> m.getClass()
-                        .getAnnotation(GregTechModule.class),
-                        Comparator.comparing(GregTechModule::containerID)
-                                .thenComparing(GregTechModule::moduleID)))
+                .sorted(Comparator.comparing(
+                        (m) -> m.getClass().getAnnotation(GregTechModule.class),
+                        Comparator.comparing(GregTechModule::containerID).thenComparing(GregTechModule::moduleID)))
                 .collect(Collectors.toList());
     }
 
@@ -449,8 +460,11 @@ public final class ModuleManager implements IModuleManager {
                 } else {
                     logger.error("Module Container Class {} is not an instanceof IModuleContainer", clazz.getName());
                 }
-            } catch (ClassNotFoundException | IllegalAccessException | InstantiationException | NoSuchMethodException |
-                     InvocationTargetException e) {
+            } catch (ClassNotFoundException
+                    | IllegalAccessException
+                    | InstantiationException
+                    | NoSuchMethodException
+                    | InvocationTargetException e) {
                 logger.error("Could not initialize module container {}", data.getClassName(), e);
             }
         }

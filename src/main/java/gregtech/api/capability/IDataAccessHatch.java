@@ -1,11 +1,9 @@
 package gregtech.api.capability;
 
 import gregtech.api.recipes.Recipe;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.Collection;
+import org.jetbrains.annotations.NotNull;
 
 public interface IDataAccessHatch {
 

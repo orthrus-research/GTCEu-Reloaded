@@ -1,11 +1,9 @@
 package gregtech.api.mui.widget;
 
-import gregtech.api.mui.sync.GTFluidSyncHandler;
-
-import net.minecraftforge.fluids.FluidStack;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.screen.RichTooltip;
+import gregtech.api.mui.sync.GTFluidSyncHandler;
+import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 
 /**

@@ -1,5 +1,8 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import net.minecraft.init.Items;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
@@ -9,12 +12,8 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class PatternBufferTokenTest {
 
@@ -46,7 +45,8 @@ class PatternBufferTokenTest {
         ItemStack valid = drop(1000, "tag");
         assertThrows(IllegalArgumentException.class, () -> PatternBufferTokens.fluid(valid, false));
         assertNull(PatternBufferTokens.fluid(new ItemStack(Items.IRON_INGOT), false));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> PatternBufferTokens.fluid(new ItemStack(token("gas_drop")), true));
         ItemStack display = valid.copy();
         display.getTagCompound().setBoolean("DisplayOnly", true);
@@ -64,7 +64,7 @@ class PatternBufferTokenTest {
 
     @Test
     void wrongTypedOrUnknownDropPayloadNeverFallsBackToWater() {
-        for (String key : new String[] { "Fluid", "FluidTag", "DisplayOnly" }) {
+        for (String key : new String[] {"Fluid", "FluidTag", "DisplayOnly"}) {
             ItemStack malformed = drop(10, "tag");
             malformed.getTagCompound().setInteger(key, 1);
             assertThrows(IllegalArgumentException.class, () -> PatternBufferTokens.fluid(malformed, true), key);
@@ -78,18 +78,18 @@ class PatternBufferTokenTest {
     void packetCountAndPresentFluidFieldsAreStrictAndAmountIsNeverMultiplied() {
         ItemStack packet = new ItemStack(token("fluid_packet"));
         packet.setTagCompound(new NBTTagCompound());
-        packet.getTagCompound().setTag("FluidStack",
-                new FluidStack(FluidRegistry.WATER, 1347).writeToNBT(new NBTTagCompound()));
+        packet.getTagCompound()
+                .setTag("FluidStack", new FluidStack(FluidRegistry.WATER, 1347).writeToNBT(new NBTTagCompound()));
         assertEquals(1347, PatternBufferTokens.fluid(packet, true).amount);
         packet.setCount(2);
         assertThrows(IllegalArgumentException.class, () -> PatternBufferTokens.fluid(packet, true));
         packet.setCount(1);
-        for (String key : new String[] { "FluidName", "Amount", "Tag" }) {
+        for (String key : new String[] {"FluidName", "Amount", "Tag"}) {
             ItemStack malformed = packet.copy();
             malformed.getTagCompound().getCompoundTag("FluidStack").setString(key, "wrong");
             assertThrows(IllegalArgumentException.class, () -> PatternBufferTokens.fluid(malformed, true), key);
         }
-        for (int amount : new int[] { 0, -1 }) {
+        for (int amount : new int[] {0, -1}) {
             ItemStack malformed = packet.copy();
             malformed.getTagCompound().getCompoundTag("FluidStack").setInteger("Amount", amount);
             assertThrows(IllegalArgumentException.class, () -> PatternBufferTokens.fluid(malformed, true));
@@ -117,7 +117,7 @@ class PatternBufferTokenTest {
         NBTTagCompound valid = PatternBufferCodec.writeItem(new ItemStack(Items.IRON_INGOT, 300));
         assertEquals(1, valid.getCompoundTag("Stack").getByte("Count"));
         assertEquals(300, PatternBufferCodec.readItem(valid).getCount());
-        for (String key : new String[] { "Stack", "Amount" }) {
+        for (String key : new String[] {"Stack", "Amount"}) {
             NBTTagCompound malformed = valid.copy();
             malformed.setString(key, "wrong");
             assertThrows(IllegalArgumentException.class, () -> PatternBufferCodec.readItem(malformed));
@@ -125,7 +125,7 @@ class PatternBufferTokenTest {
         NBTTagCompound nativeIntegerCount = valid.copy();
         nativeIntegerCount.getCompoundTag("Stack").setInteger("Count", 1);
         assertEquals(300, PatternBufferCodec.readItem(nativeIntegerCount).getCount());
-        for (String key : new String[] { "id", "Damage", "tag", "ForgeCaps" }) {
+        for (String key : new String[] {"id", "Damage", "tag", "ForgeCaps"}) {
             NBTTagCompound malformed = valid.copy();
             malformed.getCompoundTag("Stack").setInteger(key, 1);
             assertThrows(IllegalArgumentException.class, () -> PatternBufferCodec.readItem(malformed), key);

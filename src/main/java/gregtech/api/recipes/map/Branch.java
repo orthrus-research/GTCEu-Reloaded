@@ -1,16 +1,14 @@
 package gregtech.api.recipes.map;
 
 import gregtech.api.recipes.Recipe;
-
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.jetbrains.annotations.NotNull;
 
 public class Branch {
 
@@ -47,9 +45,9 @@ public class Branch {
     }
 
     private static Map<AbstractMapIngredient, Either<Recipe, Branch>> copyNodes(
-                                                                                Map<AbstractMapIngredient, Either<Recipe, Branch>> source,
-                                                                                Set<Recipe> removed,
-                                                                                Map<Branch, Branch> copies) {
+            Map<AbstractMapIngredient, Either<Recipe, Branch>> source,
+            Set<Recipe> removed,
+            Map<Branch, Branch> copies) {
         Map<AbstractMapIngredient, Either<Recipe, Branch>> result = new Object2ObjectOpenHashMap<>(source.size());
         source.forEach((key, value) -> {
             if (value.left().isPresent()) {
@@ -65,12 +63,16 @@ public class Branch {
     public Stream<Recipe> getRecipes(boolean filterHidden) {
         Stream<Recipe> stream = terminalRecipe == null ? Stream.empty() : Stream.of(terminalRecipe);
         if (nodes != null) {
-            stream = Stream.concat(stream, nodes.values().stream()
-                    .flatMap(either -> either.map(Stream::of, right -> right.getRecipes(filterHidden))));
+            stream = Stream.concat(
+                    stream,
+                    nodes.values().stream()
+                            .flatMap(either -> either.map(Stream::of, right -> right.getRecipes(filterHidden))));
         }
         if (specialNodes != null) {
-            stream = Stream.concat(stream, specialNodes.values().stream()
-                    .flatMap(either -> either.map(Stream::of, right -> right.getRecipes(filterHidden))));
+            stream = Stream.concat(
+                    stream,
+                    specialNodes.values().stream()
+                            .flatMap(either -> either.map(Stream::of, right -> right.getRecipes(filterHidden))));
         }
         if (filterHidden) {
             stream = stream.filter(t -> !t.isHidden());
@@ -79,8 +81,9 @@ public class Branch {
     }
 
     public boolean isEmptyBranch() {
-        return terminalRecipe == null && (nodes == null || nodes.isEmpty()) &&
-                (specialNodes == null || specialNodes.isEmpty());
+        return terminalRecipe == null
+                && (nodes == null || nodes.isEmpty())
+                && (specialNodes == null || specialNodes.isEmpty());
     }
 
     @NotNull

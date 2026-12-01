@@ -3,7 +3,18 @@ package gregtech.integration.jei.utils;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.Mods;
 import gregtech.api.worldgen.config.OreDepositDefinition;
-
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.ints.IntSortedSet;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.resources.I18n;
@@ -11,21 +22,7 @@ import net.minecraft.world.DimensionType;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.DimensionManager;
-
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntList;
-import it.unimi.dsi.fastutil.ints.IntSortedSet;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.function.Predicate;
 
 /**
  * Common util methods shared between {@link gregtech.integration.jei.basic.GTOreCategory}
@@ -89,12 +86,13 @@ public class JEIResourceDepositCategoryUtils {
      * @param dimStartYPos    The Starting Y Position of the displayed dimension names
      * @param dimDisplayPosX  The Starting X Position of the displayed dimension names
      */
-    public static void drawMultiLineCommaSeparatedDimensionList(Int2ObjectMap<String> namedDimensions,
-                                                                int[] dimensionIDs,
-                                                                FontRenderer fontRenderer,
-                                                                int dimStartXPos,
-                                                                int dimStartYPos,
-                                                                int dimDisplayPosX) {
+    public static void drawMultiLineCommaSeparatedDimensionList(
+            Int2ObjectMap<String> namedDimensions,
+            int[] dimensionIDs,
+            FontRenderer fontRenderer,
+            int dimStartXPos,
+            int dimStartYPos,
+            int dimDisplayPosX) {
         for (int i = 0; i < dimensionIDs.length; i++) {
             StringBuilder stb = new StringBuilder().append(dimensionIDs[i]);
             String dimName = namedDimensions.get(dimensionIDs[i]);

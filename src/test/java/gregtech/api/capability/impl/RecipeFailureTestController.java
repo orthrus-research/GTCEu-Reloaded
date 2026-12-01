@@ -9,7 +9,6 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.DummyWorld;
 import gregtech.client.renderer.ICubeRenderer;
-
 import net.minecraft.world.World;
 
 class RecipeFailureTestController extends RecipeMapMultiblockController {

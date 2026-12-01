@@ -1,22 +1,21 @@
 package gregtech.api.network;
 
-import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
 
 public class PacketDataListEncodingTest {
 
     @Test
     public void updatesRoundTripInOrder() {
         PacketDataList list = new PacketDataList();
-        list.add(7, new byte[] { 1, 2, 3 });
+        list.add(7, new byte[] {1, 2, 3});
         list.add(300, new byte[0]);
-        list.add(7, new byte[] { 9 });
+        list.add(7, new byte[] {9});
 
         byte[] encoded = list.dumpToBytes();
         assertTrue(list.isEmpty());
@@ -31,8 +30,8 @@ public class PacketDataListEncodingTest {
         });
 
         assertEquals(List.of(7, 300, 7), ids);
-        assertArrayEquals(new byte[] { 1, 2, 3 }, data.get(0));
+        assertArrayEquals(new byte[] {1, 2, 3}, data.get(0));
         assertArrayEquals(new byte[0], data.get(1));
-        assertArrayEquals(new byte[] { 9 }, data.get(2));
+        assertArrayEquals(new byte[] {9}, data.get(2));
     }
 }

@@ -1,5 +1,9 @@
 package gregtech.client.renderer.pipe;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.uv.IconTransformation;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.IPipeType;
 import gregtech.api.pipenet.tile.IPipeTile;
@@ -9,19 +13,12 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.ConfigHolder;
 import gregtech.common.pipelike.laser.LaserPipeType;
 import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
-
+import java.util.EnumMap;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.util.EnumFacing;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.uv.IconTransformation;
 import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.EnumMap;
 
 public class LaserPipeRenderer extends PipeRenderer {
 
@@ -38,17 +35,23 @@ public class LaserPipeRenderer extends PipeRenderer {
     }
 
     @Override
-    public void buildRenderer(PipeRenderContext renderContext, BlockPipe<?, ?, ?> blockPipe,
-                              @Nullable IPipeTile<?, ?> pipeTile, IPipeType<?> pipeType, @Nullable Material material) {
+    public void buildRenderer(
+            PipeRenderContext renderContext,
+            BlockPipe<?, ?, ?> blockPipe,
+            @Nullable IPipeTile<?, ?> pipeTile,
+            IPipeType<?> pipeType,
+            @Nullable Material material) {
         if (pipeType instanceof LaserPipeType) {
-            renderContext.addOpenFaceRender(new IconTransformation(pipeTextures.get(pipeType)))
+            renderContext
+                    .addOpenFaceRender(new IconTransformation(pipeTextures.get(pipeType)))
                     .addSideRender(false, new IconTransformation(Textures.LASER_PIPE_SIDE));
             if (pipeTile != null && pipeTile.isPainted()) {
                 renderContext.addSideRender(new IconTransformation(Textures.LASER_PIPE_OVERLAY));
             }
 
-            renderContext.setActive(!ConfigHolder.client.preventAnimatedCables &&
-                    pipeTile instanceof TileEntityLaserPipe laserPipe && laserPipe.isActive());
+            renderContext.setActive(!ConfigHolder.client.preventAnimatedCables
+                    && pipeTile instanceof TileEntityLaserPipe laserPipe
+                    && laserPipe.isActive());
         }
     }
 
@@ -59,8 +62,8 @@ public class LaserPipeRenderer extends PipeRenderer {
             for (EnumFacing side : EnumFacing.VALUES) {
                 if ((renderContext.getConnections() & (1 << side.getIndex())) == 0) {
                     int oppositeIndex = side.getOpposite().getIndex();
-                    if ((renderContext.getConnections() & (1 << oppositeIndex)) <= 0 ||
-                            (renderContext.getConnections() & 0b111111 & ~(1 << oppositeIndex)) != 0) {
+                    if ((renderContext.getConnections() & (1 << oppositeIndex)) <= 0
+                            || (renderContext.getConnections() & 0b111111 & ~(1 << oppositeIndex)) != 0) {
                         // render pipe side
                         IVertexOperation[] ops = renderContext.getBaseVertexOperation();
                         ops = ArrayUtils.addAll(ops, new IconTransformation(Textures.LASER_PIPE_OVERLAY_EMISSIVE));
@@ -73,8 +76,7 @@ public class LaserPipeRenderer extends PipeRenderer {
                         if (connectionSide.getAxis() != side.getAxis()) {
                             // render side textures
                             IVertexOperation[] ops = renderContext.getBaseVertexOperation();
-                            ops = ArrayUtils.addAll(ops,
-                                    new IconTransformation(Textures.LASER_PIPE_OVERLAY_EMISSIVE));
+                            ops = ArrayUtils.addAll(ops, new IconTransformation(Textures.LASER_PIPE_OVERLAY_EMISSIVE));
                             renderFace(renderState, ops, connectionSide, sideCuboid);
                         }
                     }

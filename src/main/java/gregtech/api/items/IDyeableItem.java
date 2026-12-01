@@ -11,7 +11,6 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
-
 import org.jetbrains.annotations.NotNull;
 
 public interface IDyeableItem {
@@ -51,9 +50,15 @@ public interface IDyeableItem {
         nbttagcompound.setInteger(COLOR_KEY, color);
     }
 
-    default @NotNull EnumActionResult onItemUseFirst(@NotNull EntityPlayer player, @NotNull World world,
-                                                     @NotNull BlockPos pos, @NotNull EnumFacing side, float hitX,
-                                                     float hitY, float hitZ, @NotNull EnumHand hand) {
+    default @NotNull EnumActionResult onItemUseFirst(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing side,
+            float hitX,
+            float hitY,
+            float hitZ,
+            @NotNull EnumHand hand) {
         ItemStack stack = player.getHeldItem(hand);
         if (this.hasColor(stack)) {
             IBlockState iblockstate = world.getBlockState(pos);

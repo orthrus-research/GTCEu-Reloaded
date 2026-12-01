@@ -1,15 +1,5 @@
 package gregtech.integration.forestry.frames;
 
-import gregtech.api.GTValues;
-import gregtech.api.util.Mods;
-
-import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import forestry.api.apiculture.IBee;
 import forestry.api.apiculture.IBeeHousing;
 import forestry.api.apiculture.IBeeModifier;
@@ -17,11 +7,18 @@ import forestry.api.apiculture.IHiveFrame;
 import forestry.api.core.IItemModelRegister;
 import forestry.api.core.IModelManager;
 import forestry.api.core.Tabs;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.GTValues;
+import gregtech.api.util.Mods;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.util.ITooltipFlag;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class GTItemFrame extends Item implements IHiveFrame, IItemModelRegister {
 
@@ -39,8 +36,11 @@ public class GTItemFrame extends Item implements IHiveFrame, IItemModelRegister 
 
     @SideOnly(Side.CLIENT)
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World worldIn, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flagIn) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World worldIn,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flagIn) {
         // TODO
         super.addInformation(stack, worldIn, tooltip, flagIn);
     }
@@ -64,7 +64,8 @@ public class GTItemFrame extends Item implements IHiveFrame, IItemModelRegister 
     @SuppressWarnings("deprecation")
     @Override
     public void registerModel(@NotNull Item item, @NotNull IModelManager manager) {
-        manager.registerItemModel(item, 0, Mods.Names.FORESTRY, "gt.frame_" + type.getName().toLowerCase(Locale.ROOT));
+        manager.registerItemModel(
+                item, 0, Mods.Names.FORESTRY, "gt.frame_" + type.getName().toLowerCase(Locale.ROOT));
     }
 
     public ItemStack getItemStack() {

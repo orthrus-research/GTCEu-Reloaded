@@ -1,13 +1,12 @@
 package gregtech.api.capability.impl;
 
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
-
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 /**
  * Which input buses a multiblock in distinct mode may skip. A bus whose contents matched no recipe is invalidated and
@@ -31,8 +30,11 @@ final class DistinctBusInvalidation {
      * @return whether a search may find a recipe: nothing is invalidated, a notification revived a bus, or some bus
      *         was never invalidated
      */
-    static boolean canSearch(List<IItemHandlerModifiable> invalidated, List<IItemHandlerModifiable> notifiedItems,
-                             List<IFluidHandler> notifiedFluids, Supplier<List<IItemHandlerModifiable>> buses) {
+    static boolean canSearch(
+            List<IItemHandlerModifiable> invalidated,
+            List<IItemHandlerModifiable> notifiedItems,
+            List<IFluidHandler> notifiedFluids,
+            Supplier<List<IItemHandlerModifiable>> buses) {
         if (invalidated.isEmpty()) return true;
 
         boolean canWork = false;

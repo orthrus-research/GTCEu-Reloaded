@@ -4,18 +4,15 @@ import gregtech.api.capability.IFilter;
 import gregtech.api.config.GTConfig;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.Materials;
-
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Common fluid filter implementations.
  */
 public enum CommonFluidFilters implements IFilter<FluidStack> {
-
     ALLOW_ALL {
 
         @Override

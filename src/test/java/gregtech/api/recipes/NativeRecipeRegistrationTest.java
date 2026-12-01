@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GregTechAPI;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
@@ -9,22 +11,17 @@ import gregtech.api.unification.stack.ItemAndMetadata;
 import gregtech.api.unification.stack.MaterialStack;
 import gregtech.api.unification.stack.RecyclingData;
 import gregtech.api.util.ValidationResult;
-
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class NativeRecipeRegistrationTest {
 
@@ -41,8 +38,8 @@ class NativeRecipeRegistrationTest {
     void capture() {
         baseline = GregTechAPI.RECYCLING_MANAGER.snapshot();
         invalidBefore = RecipeMap.isFoundInvalidRecipe();
-        GregTechAPI.RECYCLING_MANAGER.registerRecyclingData(new ItemStack(Items.APPLE),
-                new RecyclingData(new MaterialStack(Materials.Iron, 100)));
+        GregTechAPI.RECYCLING_MANAGER.registerRecyclingData(
+                new ItemStack(Items.APPLE), new RecyclingData(new MaterialStack(Materials.Iron, 100)));
     }
 
     @AfterEach
@@ -70,8 +67,8 @@ class NativeRecipeRegistrationTest {
         var accepted = recipe(map).buildAndRegisterWithReceipt().orElseThrow();
         var data = composition();
         long revision = GregTechAPI.RECYCLING_MANAGER.revision();
-        GregTechAPI.RECYCLING_MANAGER.registerRecyclingData(new ItemStack(Items.APPLE),
-                new RecyclingData(new MaterialStack(Materials.Gold, 700)));
+        GregTechAPI.RECYCLING_MANAGER.registerRecyclingData(
+                new ItemStack(Items.APPLE), new RecyclingData(new MaterialStack(Materials.Gold, 700)));
         assertTrue(recipe(map).buildAndRegisterWithReceipt().isEmpty());
         assertSame(data, composition());
         assertEquals(revision + 1, GregTechAPI.RECYCLING_MANAGER.revision());
@@ -97,8 +94,12 @@ class NativeRecipeRegistrationTest {
     void recyclingWithoutDeterministicOutputRejectsWithoutIndexingAnEmptyList() {
         var map = map().build();
         long revision = GregTechAPI.RECYCLING_MANAGER.revision();
-        var builder = map.recipeBuilder().inputs(new ItemStack(Items.APPLE))
-                .chancedOutput(new ItemStack(Items.DIAMOND), 5000, 0).duration(20).EUt(8).withRecycling();
+        var builder = map.recipeBuilder()
+                .inputs(new ItemStack(Items.APPLE))
+                .chancedOutput(new ItemStack(Items.DIAMOND), 5000, 0)
+                .duration(20)
+                .EUt(8)
+                .withRecycling();
         assertTrue(builder.buildAndRegisterWithReceipt().isEmpty());
         assertTrue(map.getRecipeList().isEmpty());
         assertEquals(revision, GregTechAPI.RECYCLING_MANAGER.revision());
@@ -107,42 +108,59 @@ class NativeRecipeRegistrationTest {
     @Test
     void buildActionRunsOnceAndCompositionUsesItsFinalInputs() {
         var calls = new AtomicInteger();
-        var map = map().itemInputs(2).onBuild(new ResourceLocation("test", "input"), builder -> {
-            calls.incrementAndGet();
-            builder.inputs(new ItemStack(Items.APPLE, 3));
-        }).build();
+        var map = map().itemInputs(2)
+                .onBuild(new ResourceLocation("test", "input"), builder -> {
+                    calls.incrementAndGet();
+                    builder.inputs(new ItemStack(Items.APPLE, 3));
+                })
+                .build();
         var receipt = recipe(map).buildAndRegisterWithReceipt().orElseThrow();
         assertEquals(1, calls.get());
-        assertEquals(5, receipt.recipe().getInputs().stream().mapToInt(input -> input.getAmount()).sum());
+        assertEquals(
+                5,
+                receipt.recipe().getInputs().stream()
+                        .mapToInt(input -> input.getAmount())
+                        .sum());
         assertEquals(500, composition().getMaterials().getFirst().amount);
     }
 
     @Test
     void mapPostValidationRunsOnceAndItsAcceptedRecipeSuppliesComposition() {
         var calls = new AtomicInteger();
-        var map = new RecipeMap<SimpleRecipeBuilder>("native_postvalidate_" + IDS.incrementAndGet(),
-                new SimpleRecipeBuilder(), value -> new RecipeMapUI<>(value, false, false, false, false, false),
-                2, 1, 0, 0) {
+        var map =
+                new RecipeMap<SimpleRecipeBuilder>(
+                        "native_postvalidate_" + IDS.incrementAndGet(),
+                        new SimpleRecipeBuilder(),
+                        value -> new RecipeMapUI<>(value, false, false, false, false, false),
+                        2,
+                        1,
+                        0,
+                        0) {
 
-            @Override
-            protected ValidationResult<Recipe> postValidateRecipe(ValidationResult<Recipe> candidate) {
-                calls.incrementAndGet();
-                var modified = new SimpleRecipeBuilder(candidate.getResult(), this)
-                        .inputs(new ItemStack(Items.APPLE, 3)).build();
-                return super.postValidateRecipe(modified);
-            }
-        };
+                    @Override
+                    protected ValidationResult<Recipe> postValidateRecipe(ValidationResult<Recipe> candidate) {
+                        calls.incrementAndGet();
+                        var modified = new SimpleRecipeBuilder(candidate.getResult(), this)
+                                .inputs(new ItemStack(Items.APPLE, 3))
+                                .build();
+                        return super.postValidateRecipe(modified);
+                    }
+                };
         var receipt = recipe(map).buildAndRegisterWithReceipt().orElseThrow();
         assertEquals(1, calls.get());
-        assertEquals(5, receipt.recipe().getInputs().stream().mapToInt(input -> input.getAmount()).sum());
+        assertEquals(
+                5,
+                receipt.recipe().getInputs().stream()
+                        .mapToInt(input -> input.getAmount())
+                        .sum());
         assertEquals(500, composition().getMaterials().getFirst().amount);
     }
 
     @Test
     void compositionOverflowIsDetectedBeforeRecipeAdmission() {
         var map = map().build();
-        GregTechAPI.RECYCLING_MANAGER.registerRecyclingData(new ItemStack(Items.APPLE),
-                new RecyclingData(new MaterialStack(Materials.Iron, Long.MAX_VALUE)));
+        GregTechAPI.RECYCLING_MANAGER.registerRecyclingData(
+                new ItemStack(Items.APPLE), new RecyclingData(new MaterialStack(Materials.Iron, Long.MAX_VALUE)));
         long revision = GregTechAPI.RECYCLING_MANAGER.revision();
         assertThrows(ArithmeticException.class, () -> recipe(map).buildAndRegisterWithReceipt());
         assertTrue(map.getRecipeList().isEmpty());
@@ -151,12 +169,17 @@ class NativeRecipeRegistrationTest {
 
     private static RecipeMapBuilder<SimpleRecipeBuilder> map() {
         return new RecipeMapBuilder<>("native_receipt_" + IDS.incrementAndGet(), new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(1);
+                .itemInputs(1)
+                .itemOutputs(1);
     }
 
     private static SimpleRecipeBuilder recipe(RecipeMap<SimpleRecipeBuilder> map) {
-        return map.recipeBuilder().inputs(new ItemStack(Items.APPLE, 2)).outputs(new ItemStack(Items.DIAMOND))
-                .duration(20).EUt(8).withRecycling();
+        return map.recipeBuilder()
+                .inputs(new ItemStack(Items.APPLE, 2))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .duration(20)
+                .EUt(8)
+                .withRecycling();
     }
 
     private static RecyclingData composition() {

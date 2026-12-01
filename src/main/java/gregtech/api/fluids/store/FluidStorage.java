@@ -1,9 +1,7 @@
 package gregtech.api.fluids.store;
 
 import gregtech.api.fluids.FluidBuilder;
-
 import net.minecraftforge.fluids.Fluid;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

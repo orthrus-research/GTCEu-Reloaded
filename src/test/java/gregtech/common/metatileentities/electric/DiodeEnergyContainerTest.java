@@ -1,13 +1,12 @@
 package gregtech.common.metatileentities.electric;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.util.GTUtility;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class DiodeEnergyContainerTest {
 

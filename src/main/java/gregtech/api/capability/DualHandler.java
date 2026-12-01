@@ -3,17 +3,14 @@ package gregtech.api.capability;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.util.ItemStackHashStrategy;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class DualHandler implements IItemHandlerModifiable, IMultipleTankHandler, INotifiableHandler {
 
@@ -22,6 +19,7 @@ public class DualHandler implements IItemHandlerModifiable, IMultipleTankHandler
 
     @NotNull
     protected IItemHandlerModifiable itemDelegate;
+
     @NotNull
     protected IMultipleTankHandler fluidDelegate;
 
@@ -30,9 +28,10 @@ public class DualHandler implements IItemHandlerModifiable, IMultipleTankHandler
     List<MetaTileEntity> notifiableEntities = new ArrayList<>();
     private final boolean isExport;
 
-    public DualHandler(@NotNull IItemHandlerModifiable itemDelegate,
-                       @NotNull IMultipleTankHandler fluidDelegate,
-                       boolean isExport) {
+    public DualHandler(
+            @NotNull IItemHandlerModifiable itemDelegate,
+            @NotNull IMultipleTankHandler fluidDelegate,
+            boolean isExport) {
         this.itemDelegate = itemDelegate;
         this.fluidDelegate = fluidDelegate;
         this.isExport = isExport;
@@ -44,9 +43,7 @@ public class DualHandler implements IItemHandlerModifiable, IMultipleTankHandler
         this.unwrapped = list;
     }
 
-    public DualHandler(@NotNull IItemHandlerModifiable itemDelegate,
-                       @NotNull IFluidTank fluidTank,
-                       boolean isExport) {
+    public DualHandler(@NotNull IItemHandlerModifiable itemDelegate, @NotNull IFluidTank fluidTank, boolean isExport) {
         this(itemDelegate, new FluidTankList(false, fluidTank), isExport);
     }
 
@@ -71,16 +68,14 @@ public class DualHandler implements IItemHandlerModifiable, IMultipleTankHandler
     @Override
     public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
         var remainder = itemDelegate.insertItem(slot, stack, simulate);
-        if (!simulate && !strategy.equals(remainder, stack))
-            onContentsChanged();
+        if (!simulate && !strategy.equals(remainder, stack)) onContentsChanged();
         return remainder;
     }
 
     @Override
     public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
         var extracted = itemDelegate.extractItem(slot, amount, simulate);
-        if (!simulate && !extracted.isEmpty())
-            onContentsChanged();
+        if (!simulate && !extracted.isEmpty()) onContentsChanged();
         return extracted;
     }
 
@@ -98,8 +93,7 @@ public class DualHandler implements IItemHandlerModifiable, IMultipleTankHandler
     public void setStackInSlot(int slot, @NotNull ItemStack stack) {
         var oldStack = itemDelegate.getStackInSlot(slot);
         itemDelegate.setStackInSlot(slot, stack);
-        if (!strategy.equals(oldStack, stack))
-            onContentsChanged();
+        if (!strategy.equals(oldStack, stack)) onContentsChanged();
     }
 
     @Override
@@ -160,8 +154,7 @@ public class DualHandler implements IItemHandlerModifiable, IMultipleTankHandler
 
     @Override
     public void addNotifiableMetaTileEntity(MetaTileEntity metaTileEntity) {
-        if (metaTileEntity == null || this.notifiableEntities.contains(metaTileEntity))
-            return;
+        if (metaTileEntity == null || this.notifiableEntities.contains(metaTileEntity)) return;
         this.notifiableEntities.add(metaTileEntity);
     }
 
@@ -209,24 +202,21 @@ public class DualHandler implements IItemHandlerModifiable, IMultipleTankHandler
         @Override
         public int fill(FluidStack resource, boolean doFill) {
             int filled = getDelegate().fill(resource, doFill);
-            if (doFill && filled > 0)
-                tank.onContentsChanged();
+            if (doFill && filled > 0) tank.onContentsChanged();
             return filled;
         }
 
         @Override
         public FluidStack drain(FluidStack resource, boolean doDrain) {
             var drained = getDelegate().drain(resource, doDrain);
-            if (doDrain && drained != null)
-                tank.onContentsChanged();
+            if (doDrain && drained != null) tank.onContentsChanged();
             return drained;
         }
 
         @Override
         public FluidStack drain(int maxDrain, boolean doDrain) {
             var drained = getDelegate().drain(maxDrain, doDrain);
-            if (doDrain && drained != null)
-                tank.onContentsChanged();
+            if (doDrain && drained != null) tank.onContentsChanged();
             return drained;
         }
 

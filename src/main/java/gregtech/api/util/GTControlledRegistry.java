@@ -1,11 +1,9 @@
 package gregtech.api.util;
 
 import gregtech.api.GTValues;
-
 import net.minecraft.util.registry.RegistryNamespaced;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
-
 import org.jetbrains.annotations.NotNull;
 
 public class GTControlledRegistry<K, V> extends RegistryNamespaced<K, V> {
@@ -61,16 +59,17 @@ public class GTControlledRegistry<K, V> extends RegistryNamespaced<K, V> {
         if (container != null && container.getModId().equals(GTValues.MODID)) {
             return true;
         }
-        GTLog.logger.error("Ignored an attempt to {} a GregTech registry by {}: only GregTech may do so",
-                operation, container == null ? "no active mod" : container.getModId());
+        GTLog.logger.error(
+                "Ignored an attempt to {} a GregTech registry by {}: only GregTech may do so",
+                operation,
+                container == null ? "no active mod" : container.getModId());
         return false;
     }
 
     public void register(int id, @NotNull K key, @NotNull V value) {
         if (frozen) {
             throw new IllegalStateException(
-                    String.format("Tried to register %s (%s) with id %d, but the registry is frozen!", value, key,
-                            id));
+                    String.format("Tried to register %s (%s) with id %d, but the registry is frozen!", value, key, id));
         }
         if (id < 0 || id >= maxId) {
             throw new IndexOutOfBoundsException("Id is out of range: " + id);
@@ -78,9 +77,9 @@ public class GTControlledRegistry<K, V> extends RegistryNamespaced<K, V> {
 
         V objectWithId = getObjectById(id);
         if (objectWithId != null) {
-            throw new IllegalArgumentException(
-                    String.format("Tried to reassign id %d to %s (%s), but it is already assigned to %s (%s)!",
-                            id, value, key, objectWithId, getNameForObject(objectWithId)));
+            throw new IllegalArgumentException(String.format(
+                    "Tried to reassign id %d to %s (%s), but it is already assigned to %s (%s)!",
+                    id, value, key, objectWithId, getNameForObject(objectWithId)));
         }
         super.putObject(key, value);
         underlyingIntegerMap.put(value, id);

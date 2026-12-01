@@ -3,7 +3,6 @@ package gregtech.client.renderer.handler;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.client.utils.RenderUtil;
 import gregtech.common.blocks.BlockLamp;
-
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.item.Item;
@@ -57,7 +56,6 @@ public class LampItemOverlayRenderer {
     }
 
     public enum OverlayType {
-
         NONE,
         NO_BLOOM,
         NO_LIGHT,

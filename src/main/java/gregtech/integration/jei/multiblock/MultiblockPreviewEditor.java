@@ -6,15 +6,7 @@ import gregtech.api.pattern.TraceabilityPredicate;
 import gregtech.api.util.BlockInfo;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.ItemStackHashStrategy;
-
-import net.minecraft.client.resources.I18n;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-
 import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -22,6 +14,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 /** Recipe-local editor. A proposed layout becomes visible only after full, independent pattern validation. */
 final class MultiblockPreviewEditor implements AutoCloseable {
@@ -112,8 +109,9 @@ final class MultiblockPreviewEditor implements AutoCloseable {
         Map<BlockPos, PreviewBlock> proposal = new LinkedHashMap<>(snapshot().blocks);
         for (Map.Entry<BlockPos, PreviewBlock> entry : snapshot().blocks.entrySet()) {
             boolean samePosition = entry.getKey().equals(pos);
-            boolean sameGroup = matchingParts && old.samePart(entry.getValue()) &&
-                    accepts(scene.predicates.get(entry.getKey()), candidate.predicate);
+            boolean sameGroup = matchingParts
+                    && old.samePart(entry.getValue())
+                    && accepts(scene.predicates.get(entry.getKey()), candidate.predicate);
             if (samePosition || sameGroup) proposal.put(entry.getKey(), candidate.block.withFacingOf(entry.getValue()));
         }
         return accept(snapshot().withBlocks(proposal));

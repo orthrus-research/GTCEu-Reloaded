@@ -1,10 +1,21 @@
 package gregtech.common.covers.detector;
 
+import static gregtech.api.capability.GregtechDataCodes.UPDATE_INVERTED;
+
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.utils.Color;
+import com.cleanroommc.modularui.value.sync.LongSyncValue;
+import com.cleanroommc.modularui.widgets.layout.Flow;
+import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
 import gregtech.api.cover.CoverBase;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.cover.CoverableView;
 import gregtech.common.mui.widget.GTTextFieldWidget;
-
+import java.util.function.Consumer;
+import java.util.function.LongConsumer;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
@@ -13,22 +24,8 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextComponentTranslation;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.utils.Color;
-import com.cleanroommc.modularui.value.sync.LongSyncValue;
-import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.function.Consumer;
-import java.util.function.LongConsumer;
-import java.util.function.LongSupplier;
-import java.util.function.Supplier;
-
-import static gregtech.api.capability.GregtechDataCodes.UPDATE_INVERTED;
 
 public abstract class CoverDetectorBase extends CoverBase {
 
@@ -39,8 +36,10 @@ public abstract class CoverDetectorBase extends CoverBase {
     private boolean isInverted = false;
     private int redstoneSignalOutput = 0;
 
-    public CoverDetectorBase(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                             @NotNull EnumFacing attachedSide) {
+    public CoverDetectorBase(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
     }
 
@@ -65,8 +64,7 @@ public abstract class CoverDetectorBase extends CoverBase {
 
     @Override
     public void readCustomData(int discriminator, @NotNull PacketBuffer buf) {
-        if (discriminator == UPDATE_INVERTED)
-            setInverted(buf.readBoolean());
+        if (discriminator == UPDATE_INVERTED) setInverted(buf.readBoolean());
     }
 
     public final void setRedstoneSignalOutput(int redstoneSignalOutput) {
@@ -118,14 +116,15 @@ public abstract class CoverDetectorBase extends CoverBase {
     }
 
     @Override
-    public @NotNull EnumActionResult onScrewdriverClick(@NotNull EntityPlayer playerIn, @NotNull EnumHand hand,
-                                                        @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onScrewdriverClick(
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         if (getWorld().isRemote) {
             return EnumActionResult.SUCCESS;
         }
 
-        String translationKey = isInverted() ? "gregtech.cover.detector_base.message_inverted_state" :
-                "gregtech.cover.detector_base.message_normal_state";
+        String translationKey = isInverted()
+                ? "gregtech.cover.detector_base.message_inverted_state"
+                : "gregtech.cover.detector_base.message_normal_state";
         playerIn.sendStatusMessage(new TextComponentTranslation(translationKey), true);
 
         toggleInvertedWithNotification();
@@ -157,22 +156,25 @@ public abstract class CoverDetectorBase extends CoverBase {
         return MathHelper.clamp(val, minValue, maxValue);
     }
 
-    protected static Flow createMinMaxRow(@NotNull String lang, @NotNull LongSupplier getter,
-                                          @Nullable LongConsumer setter) {
+    protected static Flow createMinMaxRow(
+            @NotNull String lang, @NotNull LongSupplier getter, @Nullable LongConsumer setter) {
         return createMinMaxRow(lang, getter, setter, null, null);
     }
 
-    protected static Flow createMinMaxRow(@NotNull String lang, @NotNull LongSupplier getter,
-                                          @Nullable LongConsumer setter,
-                                          @Nullable Supplier<String> postFix,
-                                          @Nullable Consumer<GTTextFieldWidget> listener) {
+    protected static Flow createMinMaxRow(
+            @NotNull String lang,
+            @NotNull LongSupplier getter,
+            @Nullable LongConsumer setter,
+            @Nullable Supplier<String> postFix,
+            @Nullable Consumer<GTTextFieldWidget> listener) {
         return createMinMaxRow(lang, new LongSyncValue(getter, setter), postFix, listener);
     }
 
-    protected static Flow createMinMaxRow(@NotNull String lang,
-                                          @NotNull LongSyncValue syncValue,
-                                          @Nullable Supplier<String> postFix,
-                                          @Nullable Consumer<GTTextFieldWidget> listener) {
+    protected static Flow createMinMaxRow(
+            @NotNull String lang,
+            @NotNull LongSyncValue syncValue,
+            @Nullable Supplier<String> postFix,
+            @Nullable Consumer<GTTextFieldWidget> listener) {
         return Flow.row()
                 .name("min/max row")
                 .coverChildrenHeight()

@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.definition.SourceOrigin;
@@ -7,27 +9,22 @@ import gregtech.api.recipes.definition.*;
 import gregtech.api.recipes.fixtures.RecyclingUnificationFixture;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.stack.ItemAndMetadata;
-
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 class IncrementalRecoveryAdoptionTest {
 
     private static final AtomicInteger IDS = new AtomicInteger(24000);
-    private static final SourceOrigin SOURCE = new SourceOrigin("java", "IncrementalRecoveryAdoptionTest", 1, 1,
-            "incremental", "postInit");
+    private static final SourceOrigin SOURCE =
+            new SourceOrigin("java", "IncrementalRecoveryAdoptionTest", 1, 1, "incremental", "postInit");
     private static RecyclingUnificationFixture unification;
 
     @BeforeAll
@@ -57,15 +54,25 @@ class IncrementalRecoveryAdoptionTest {
         var first = input();
         var second = input();
         var name = new ResourceLocation("incremental_recovery_test", "recipe_" + IDS.incrementAndGet());
-        var definition = new ShapelessCraftingDefinition(SOURCE, name, "", ItemValue.of(new ItemStack(Items.DIAMOND)),
+        var definition = new ShapelessCraftingDefinition(
+                SOURCE,
+                name,
+                "",
+                ItemValue.of(new ItemStack(Items.DIAMOND)),
                 List.of(ItemIngredient.exact(new ItemStack(Items.PAPER))));
         List<CraftingMutation> declarations = List.of(definition);
         var originalFirst = seed(first);
         NativeRecipeRegistration originalSecond = null;
         try {
-            assertTrue(replace(registrar, crafting, declarations, List.of(route(first, GTValues.M)),
-                    List.of(policy(first)),
-                    List.of(originalFirst)).value().isPresent());
+            assertTrue(replace(
+                            registrar,
+                            crafting,
+                            declarations,
+                            List.of(route(first, GTValues.M)),
+                            List.of(policy(first)),
+                            List.of(originalFirst))
+                    .value()
+                    .isPresent());
             originalSecond = seed(second);
             var previous = find(first);
             var generated = registrar.generatedRecovery("incremental");
@@ -76,9 +83,13 @@ class IncrementalRecoveryAdoptionTest {
             assertTrue(registrar.generatedRecovery("absent").isEmpty());
             assertTrue(other.generatedRecovery("incremental").isEmpty());
             var previousCrafting = ForgeRegistries.RECIPES.getValue(name);
-            var invalid = replace(registrar, crafting, List.of(new DisabledCraftingDefinition(SOURCE, name)),
+            var invalid = replace(
+                    registrar,
+                    crafting,
+                    List.of(new DisabledCraftingDefinition(SOURCE, name)),
                     List.of(route(first, GTValues.M), route(second, Long.MAX_VALUE)),
-                    List.of(policy(first), policy(second)), List.of(originalSecond));
+                    List.of(policy(first), policy(second)),
+                    List.of(originalSecond));
             assertTrue(invalid.value().isEmpty());
             assertSame(previous, find(first));
             assertSame(originalSecond.recipe(), find(second));
@@ -88,7 +99,8 @@ class IncrementalRecoveryAdoptionTest {
             var routes = List.of(route(first, 2 * GTValues.M), route(second, 3 * GTValues.M));
             var policies = List.of(policy(first), policy(second));
             var accepted = replace(registrar, crafting, declarations, routes, policies, List.of(originalSecond));
-            assertTrue(accepted.value().isPresent(), () -> accepted.diagnostics().toString());
+            assertTrue(
+                    accepted.value().isPresent(), () -> accepted.diagnostics().toString());
             assertEquals(2, find(first).getOutputs().getFirst().getCount());
             assertEquals(3, find(second).getOutputs().getFirst().getCount());
             var firstGenerated = previous;
@@ -96,22 +108,46 @@ class IncrementalRecoveryAdoptionTest {
                     .noneMatch(value -> value.recipe() == firstGenerated));
             previous = find(first);
             var previousSecond = find(second);
-            assertEquals("recipe.baseline.identity", replace(registrar, crafting, declarations, routes, policies,
-                    List.of(originalFirst)).diagnostics().getFirst().code());
-            assertEquals("recipe.baseline.identity", replace(registrar, crafting, declarations, routes, policies,
-                    List.of(new NativeRecipeRegistration(RecipeMaps.MACERATOR_RECIPES, previous)))
-                    .diagnostics().getFirst().code());
-            assertEquals("recipe.baseline.identity", other.replaceRecovery("steal", List.of(), List.of(),
-                    List.of(new NativeRecipeRegistration(RecipeMaps.MACERATOR_RECIPES, previous)))
-                    .diagnostics().getFirst().code());
+            assertEquals(
+                    "recipe.baseline.identity",
+                    replace(registrar, crafting, declarations, routes, policies, List.of(originalFirst))
+                            .diagnostics()
+                            .getFirst()
+                            .code());
+            assertEquals(
+                    "recipe.baseline.identity",
+                    replace(
+                                    registrar,
+                                    crafting,
+                                    declarations,
+                                    routes,
+                                    policies,
+                                    List.of(new NativeRecipeRegistration(RecipeMaps.MACERATOR_RECIPES, previous)))
+                            .diagnostics()
+                            .getFirst()
+                            .code());
+            assertEquals(
+                    "recipe.baseline.identity",
+                    other.replaceRecovery(
+                                    "steal",
+                                    List.of(),
+                                    List.of(),
+                                    List.of(new NativeRecipeRegistration(RecipeMaps.MACERATOR_RECIPES, previous)))
+                            .diagnostics()
+                            .getFirst()
+                            .code());
             assertSame(previous, find(first));
             assertSame(previousSecond, find(second));
-            assertTrue(replace(registrar, crafting, List.of(), List.of(), List.of(), List.of()).value().isPresent());
+            assertTrue(replace(registrar, crafting, List.of(), List.of(), List.of(), List.of())
+                    .value()
+                    .isPresent());
             assertNull(find(first));
             assertNull(find(second));
             assertTrue(registrar.generatedRecovery("incremental").isEmpty());
             if (crafting) assertTrue(ForgeRegistries.RECIPES.getValue(name).isDynamic());
-            assertTrue(replace(registrar, crafting, declarations, routes, policies, List.of()).value().isPresent());
+            assertTrue(replace(registrar, crafting, declarations, routes, policies, List.of())
+                    .value()
+                    .isPresent());
             assertTrue(registrar.clear().value().isPresent());
             assertTrue(registrar.generatedRecovery("incremental").isEmpty());
             assertSame(originalFirst.recipe(), find(first));
@@ -126,14 +162,15 @@ class IncrementalRecoveryAdoptionTest {
     }
 
     private static gregtech.api.definition.DefinitionResult<RegistrationReceipt> replace(
-                                                                                         RecipeDefinitionRegistrar registrar,
-                                                                                         boolean crafting,
-                                                                                         List<CraftingMutation> declarations,
-                                                                                         List<RecyclingContribution> routes,
-                                                                                         List<RecyclingRecoveryDefinition> policies,
-                                                                                         List<NativeRecipeRegistration> baselines) {
-        return crafting ? registrar.replaceCrafting("incremental", declarations, routes, policies, baselines) :
-                registrar.replaceRecovery("incremental", routes, policies, baselines);
+            RecipeDefinitionRegistrar registrar,
+            boolean crafting,
+            List<CraftingMutation> declarations,
+            List<RecyclingContribution> routes,
+            List<RecyclingRecoveryDefinition> policies,
+            List<NativeRecipeRegistration> baselines) {
+        return crafting
+                ? registrar.replaceCrafting("incremental", declarations, routes, policies, baselines)
+                : registrar.replaceRecovery("incremental", routes, policies, baselines);
     }
 
     private static ItemStack input() {
@@ -141,8 +178,14 @@ class IncrementalRecoveryAdoptionTest {
     }
 
     private static NativeRecipeRegistration seed(ItemStack input) {
-        return RecipeMaps.MACERATOR_RECIPES.recipeBuilder().inputs(input).outputs(new ItemStack(Items.COAL))
-                .duration(20).EUt(8).buildAndRegisterWithReceipt().orElseThrow();
+        return RecipeMaps.MACERATOR_RECIPES
+                .recipeBuilder()
+                .inputs(input)
+                .outputs(new ItemStack(Items.COAL))
+                .duration(20)
+                .EUt(8)
+                .buildAndRegisterWithReceipt()
+                .orElseThrow();
     }
 
     private static Recipe find(ItemStack input) {
@@ -150,8 +193,13 @@ class IncrementalRecoveryAdoptionTest {
     }
 
     private static RecyclingContribution route(ItemStack output, long amount) {
-        return new RecyclingContribution(SOURCE, new ItemAndMetadata(output), 1, Map.of(),
-                Map.of(Materials.Iron, amount), RecyclingRoutePolicy.REPLACE);
+        return new RecyclingContribution(
+                SOURCE,
+                new ItemAndMetadata(output),
+                1,
+                Map.of(),
+                Map.of(Materials.Iron, amount),
+                RecyclingRoutePolicy.REPLACE);
     }
 
     private static RecyclingRecoveryDefinition policy(ItemStack input) {

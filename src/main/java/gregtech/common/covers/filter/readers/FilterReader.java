@@ -3,7 +3,6 @@ package gregtech.common.covers.filter.readers;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-
 import org.jetbrains.annotations.NotNull;
 
 public interface FilterReader {

@@ -1,7 +1,6 @@
 package gregtech.api.pipenet.tickable;
 
 import gregtech.api.pipenet.PipeNet;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ITickable;
 
@@ -18,8 +17,8 @@ final class TickablePipeFixtureNetwork extends PipeNet<Integer> implements ITick
 
     @Override
     public boolean equals(Object other) {
-        return this == other || this.valueEqual && other instanceof TickablePipeFixtureNetwork network &&
-                network.valueEqual;
+        return this == other
+                || this.valueEqual && other instanceof TickablePipeFixtureNetwork network && network.valueEqual;
     }
 
     @Override

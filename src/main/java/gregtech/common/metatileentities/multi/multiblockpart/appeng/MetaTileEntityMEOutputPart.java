@@ -1,24 +1,5 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.api.GTValues;
-import gregtech.api.capability.GregtechDataCodes;
-import gregtech.api.capability.GregtechTileCapabilities;
-import gregtech.api.capability.INotifiableHandler;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
-import gregtech.api.metatileentity.multiblock.MultiblockWithDisplayBase;
-import gregtech.api.mui.GTGuis;
-import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.INBTSerializable;
-
 import appeng.api.config.Actionable;
 import appeng.api.storage.IMEMonitor;
 import appeng.api.storage.data.IAEStack;
@@ -33,18 +14,35 @@ import com.cleanroommc.modularui.screen.UISettings;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-
+import gregtech.api.GTValues;
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.capability.GregtechTileCapabilities;
+import gregtech.api.capability.INotifiableHandler;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
+import gregtech.api.metatileentity.multiblock.MultiblockWithDisplayBase;
+import gregtech.api.mui.GTGuis;
+import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.util.INBTSerializable;
 
 /**
  * An ME output bus or hatch: what a recipe outputs waits in an unbounded buffer until the network takes it. This
  * holds everything that does not depend on whether the buffer holds items or fluids.
  */
-public abstract class MetaTileEntityMEOutputPart<T extends IAEStack<T>,
-        B extends IItemList<T> & INBTSerializable<NBTTagList>> extends MetaTileEntityAEHostablePart<T> {
+public abstract class MetaTileEntityMEOutputPart<
+                T extends IAEStack<T>, B extends IItemList<T> & INBTSerializable<NBTTagList>>
+        extends MetaTileEntityAEHostablePart<T> {
 
-    public final static String WORKING_TAG = "WorkingEnabled";
+    public static final String WORKING_TAG = "WorkingEnabled";
     private final MEStackType<T, ?> stackType;
     private final String bufferTag;
     private boolean workingEnabled = true;
@@ -141,9 +139,16 @@ public abstract class MetaTileEntityMEOutputPart<T extends IAEStack<T>,
         guiSyncManager.syncValue("me_online", online);
         return GTGuis.createPanel(this, 176, 18 + 18 * 4 + 94)
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(10, 5))
-                .child(IKey.dynamicKey(() -> IKey.lang(online.getBoolValue() ? "gregtech.gui.me_network.online" :
-                        "gregtech.gui.me_network.offline")).asWidget().pos(10, 15))
-                .child(IKey.lang("gregtech.gui.waiting_list").color(Color.WHITE.main).asWidget().pos(10, 25))
+                .child(IKey.dynamicKey(() -> IKey.lang(
+                                online.getBoolValue()
+                                        ? "gregtech.gui.me_network.online"
+                                        : "gregtech.gui.me_network.offline"))
+                        .asWidget()
+                        .pos(10, 15))
+                .child(IKey.lang("gregtech.gui.waiting_list")
+                        .color(Color.WHITE.main)
+                        .asWidget()
+                        .pos(10, 25))
                 .child(new MEBufferListWidget<>(stackType, waiting::getEntries, 3).pos(10, 35))
                 .bindPlayerInventory();
     }
@@ -224,8 +229,7 @@ public abstract class MetaTileEntityMEOutputPart<T extends IAEStack<T>,
         private final List<MetaTileEntity> notifiableEntities = new ArrayList<>();
         private final MetaTileEntity holder;
 
-        protected InaccessibleInfiniteHandler(MetaTileEntity holder, IItemList<T> internalBuffer,
-                                              MetaTileEntity mte) {
+        protected InaccessibleInfiniteHandler(MetaTileEntity holder, IItemList<T> internalBuffer, MetaTileEntity mte) {
             this.holder = holder;
             this.internalBuffer = internalBuffer;
             this.notifiableEntities.add(mte);

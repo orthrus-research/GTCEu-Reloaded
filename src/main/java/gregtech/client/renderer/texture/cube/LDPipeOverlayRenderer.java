@@ -2,19 +2,16 @@ package gregtech.client.renderer.texture.cube;
 
 import gregtech.api.GTValues;
 import gregtech.client.renderer.ICubeRenderer;
-
+import java.util.EnumMap;
+import java.util.Locale;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.EnumMap;
-import java.util.Locale;
 
 /**
  * Intended for removal. Is only meant of LD pipes with only one regular and optionally an emissive texture per face.
@@ -59,11 +56,12 @@ public class LDPipeOverlayRenderer extends AlignedOrientedOverlayRenderer {
 
             // emissive
 
-            TextureAtlasSprite normalSpriteEmissive = ICubeRenderer.getResource(textureMap, modID,
-                    overlayPath + EMISSIVE);
+            TextureAtlasSprite normalSpriteEmissive =
+                    ICubeRenderer.getResource(textureMap, modID, overlayPath + EMISSIVE);
 
-            sprites.put(overlayFace, new ActivePredicate(normalSprite, normalSprite, null,
-                    normalSpriteEmissive, null, null));
+            sprites.put(
+                    overlayFace,
+                    new ActivePredicate(normalSprite, normalSprite, null, normalSpriteEmissive, null, null));
         }
 
         if (!foundTexture) {

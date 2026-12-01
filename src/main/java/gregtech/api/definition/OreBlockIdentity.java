@@ -1,8 +1,7 @@
 package gregtech.api.definition;
 
-import net.minecraft.util.ResourceLocation;
-
 import java.util.Objects;
+import net.minecraft.util.ResourceLocation;
 
 /** Startup identity of one material's generated ore blocks; the stone group is appended to the base. */
 public record OreBlockIdentity(SourceOrigin origin, ResourceLocation material, ResourceLocation registryBase) {

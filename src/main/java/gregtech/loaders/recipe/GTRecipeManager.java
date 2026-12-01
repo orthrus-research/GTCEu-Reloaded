@@ -5,13 +5,14 @@ import gregtech.common.crafting.DyeableRecipes;
 import gregtech.loaders.recipe.handlers.DecompositionRecipeHandler;
 import gregtech.loaders.recipe.handlers.RecipeHandlerList;
 import gregtech.loaders.recipe.handlers.ToolRecipeHandler;
-
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public final class GTRecipeManager {
 
-    private GTRecipeManager() {/**/}
+    private GTRecipeManager() {
+        /**/
+    }
 
     public static void preLoad() {
         ToolRecipeHandler.initializeMetaItems();

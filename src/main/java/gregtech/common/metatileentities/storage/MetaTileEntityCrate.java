@@ -1,30 +1,6 @@
 package gregtech.common.metatileentities.storage;
 
-import gregtech.api.items.itemhandlers.GTItemStackHandler;
-import gregtech.api.items.toolitem.ToolClasses;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.recipes.ModHandler;
-import gregtech.api.unification.material.Material;
-import gregtech.api.util.GTUtility;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.common.items.MetaItems;
-
-import net.minecraft.block.SoundType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.I18n;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import net.minecraftforge.items.ItemStackHandler;
+import static gregtech.api.capability.GregtechDataCodes.IS_TAPED;
 
 import codechicken.lib.colour.ColourRGBA;
 import codechicken.lib.raytracer.CuboidRayTraceResult;
@@ -40,14 +16,35 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.SyncHandlers;
 import com.cleanroommc.modularui.widgets.layout.Grid;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.items.toolitem.ToolClasses;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.recipes.ModHandler;
+import gregtech.api.unification.material.Material;
+import gregtech.api.util.GTUtility;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.items.MetaItems;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.block.SoundType;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.items.ItemStackHandler;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import static gregtech.api.capability.GregtechDataCodes.IS_TAPED;
 
 public class MetaTileEntityCrate extends MetaTileEntity {
 
@@ -132,10 +129,14 @@ public class MetaTileEntityCrate extends MetaTileEntity {
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         if (material.toString().contains("wood")) {
-            Textures.WOODEN_CRATE.render(renderState, translation,
-                    GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()), pipeline);
+            Textures.WOODEN_CRATE.render(
+                    renderState,
+                    translation,
+                    GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()),
+                    pipeline);
         } else {
-            int baseColor = ColourRGBA.multiply(GTUtility.convertRGBtoOpaqueRGBA_CL(material.getMaterialRGB()),
+            int baseColor = ColourRGBA.multiply(
+                    GTUtility.convertRGBtoOpaqueRGBA_CL(material.getMaterialRGB()),
                     GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()));
             Textures.METAL_CRATE.render(renderState, translation, baseColor, pipeline);
         }
@@ -171,37 +172,43 @@ public class MetaTileEntityCrate extends MetaTileEntity {
             widgets.add(new ArrayList<>());
             for (int j = 0; j < this.rowSize; j++) {
                 int index = i * rowSize + j;
-                widgets.get(i).add(new ItemSlot().slot(SyncHandlers.itemSlot(inventory, index)
-                        .slotGroup("item_inv")
-                        .changeListener((newItem, onlyAmountChanged, client, init) -> {
-                            if (client || init) return;
+                widgets.get(i)
+                        .add(new ItemSlot()
+                                .slot(SyncHandlers.itemSlot(inventory, index)
+                                        .slotGroup("item_inv")
+                                        .changeListener((newItem, onlyAmountChanged, client, init) -> {
+                                            if (client || init) return;
 
-                            for (var facing : EnumFacing.VALUES) {
-                                var neighbor = getNeighbor(facing);
-                                if (neighbor instanceof IGregTechTileEntity gtte) {
-                                    gtte.getMetaTileEntity().onNeighborChanged();
-                                }
-                            }
-                        })));
+                                            for (var facing : EnumFacing.VALUES) {
+                                                var neighbor = getNeighbor(facing);
+                                                if (neighbor instanceof IGregTechTileEntity gtte) {
+                                                    gtte.getMetaTileEntity().onNeighborChanged();
+                                                }
+                                            }
+                                        })));
             }
         }
         return GTGuis.createPanel(this, rowSize * 18 + 14, 18 + 4 * 18 + 5 + 14 + 18 * rows)
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .bindPlayerInventory()
                 .child(new Grid()
-                        .top(18).left(7).right(7).height(rows * 18)
+                        .top(18)
+                        .left(7)
+                        .right(7)
+                        .height(rows * 18)
                         .minElementMargin(0, 0)
-                        .minColWidth(18).minRowHeight(18)
+                        .minColWidth(18)
+                        .minRowHeight(18)
                         .matrix(widgets));
     }
 
     @Override
-    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                CuboidRayTraceResult hitResult) {
+    public boolean onRightClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         ItemStack stack = playerIn.getHeldItem(hand);
         if (playerIn.isSneaking() && !keepsInventory()) {
-            if (stack.isItemEqual(MetaItems.DUCT_TAPE.getStackForm()) ||
-                    stack.isItemEqual(MetaItems.BASIC_TAPE.getStackForm())) {
+            if (stack.isItemEqual(MetaItems.DUCT_TAPE.getStackForm())
+                    || stack.isItemEqual(MetaItems.BASIC_TAPE.getStackForm())) {
                 if (!playerIn.isCreative()) {
                     stack.shrink(1);
                 }

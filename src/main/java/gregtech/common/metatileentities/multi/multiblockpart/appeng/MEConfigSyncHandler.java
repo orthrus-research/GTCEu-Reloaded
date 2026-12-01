@@ -1,17 +1,14 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAESlot;
-
-import net.minecraft.network.PacketBuffer;
-
 import appeng.api.storage.data.IAEStack;
 import com.cleanroommc.modularui.value.sync.SyncHandler;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAESlot;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import net.minecraft.network.PacketBuffer;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * An ME input part's sixteen config slots on its screen: the client is sent what each slot is configured with and
@@ -45,8 +42,13 @@ final class MEConfigSyncHandler<T extends IAEStack<T>, N> extends SyncHandler {
      *                   configured with it already
      * @param edited     runs on the server after an edit, to save it
      */
-    MEConfigSyncHandler(MEStackType<T, N> stackType, ExportOnlyAESlot<T>[] slots, boolean stocking,
-                        BooleanSupplier autoPull, Predicate<N> configured, Runnable edited) {
+    MEConfigSyncHandler(
+            MEStackType<T, N> stackType,
+            ExportOnlyAESlot<T>[] slots,
+            boolean stocking,
+            BooleanSupplier autoPull,
+            Predicate<N> configured,
+            Runnable edited) {
         this.stackType = stackType;
         this.slots = slots;
         this.stocking = stocking;
@@ -194,7 +196,8 @@ final class MEConfigSyncHandler<T extends IAEStack<T>, N> extends SyncHandler {
     public void readOnServer(int id, PacketBuffer buf) {
         int index = buf.readVarInt();
         switch (id) {
-            case SET_FROM_CURSOR -> configure(index, stackType.fromCursor(getSyncManager().getCursorItem()));
+            case SET_FROM_CURSOR ->
+                configure(index, stackType.fromCursor(getSyncManager().getCursorItem()));
             case SET_FROM_INGREDIENT -> configure(index, stackType.readNative(buf));
             case CLEAR -> {
                 if (isEditable(index)) {

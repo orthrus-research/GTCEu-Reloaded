@@ -7,15 +7,13 @@ import gregtech.api.capability.IElectricItem;
 import gregtech.api.config.GTConfig;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.util.GTUtility;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class EnergyContainerBatteryCharger extends EnergyContainerHandler {
 
@@ -30,14 +28,12 @@ public class EnergyContainerBatteryCharger extends EnergyContainerHandler {
 
     @Override
     public long acceptEnergyFromNetwork(EnumFacing side, long voltage, long amperage) {
-        if (amperage <= 0 || voltage <= 0)
-            return 0;
+        if (amperage <= 0 || voltage <= 0) return 0;
 
         List<Object> batteries = getNonFullBatteries();
         long maxAmps = batteries.size() * AMPS_PER_BATTERY - amps;
         long usedAmps = Math.min(maxAmps, amperage);
-        if (maxAmps <= 0)
-            return 0;
+        if (maxAmps <= 0) return 0;
 
         if (side == null || inputsEnergy(side)) {
             if (voltage > getInputVoltage()) {
@@ -58,12 +54,14 @@ public class EnergyContainerBatteryCharger extends EnergyContainerHandler {
                 if (item instanceof IElectricItem) {
                     IElectricItem electricItem = (IElectricItem) item;
                     energy -= electricItem.charge(
-                            Math.min(distributed, GTValues.V[electricItem.getTier()] * AMPS_PER_BATTERY), getTier(),
-                            true, false);
+                            Math.min(distributed, GTValues.V[electricItem.getTier()] * AMPS_PER_BATTERY),
+                            getTier(),
+                            true,
+                            false);
                 } else if (item instanceof IEnergyStorage) {
                     IEnergyStorage energyStorage = (IEnergyStorage) item;
-                    energy -= FeCompat.insertEu(energyStorage,
-                            Math.min(distributed, GTValues.V[getTier()] * AMPS_PER_BATTERY));
+                    energy -= FeCompat.insertEu(
+                            energyStorage, Math.min(distributed, GTValues.V[getTier()] * AMPS_PER_BATTERY));
                 }
             }
 
@@ -161,8 +159,7 @@ public class EnergyContainerBatteryCharger extends EnergyContainerHandler {
 
     public IElectricItem getBatteryContainer(ItemStack itemStack) {
         IElectricItem electricItem = itemStack.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
-        if (electricItem != null && getTier() >= electricItem.getTier())
-            return electricItem;
+        if (electricItem != null && getTier() >= electricItem.getTier()) return electricItem;
         return null;
     }
 

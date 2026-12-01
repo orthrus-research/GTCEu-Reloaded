@@ -1,12 +1,10 @@
 package gregtech.api.config;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.GameStateExtension;
 import gregtech.common.ConfigHolder;
 import gregtech.common.ConfigHolderView;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -14,8 +12,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 @ExtendWith(GameStateExtension.class)
 class GTConfigTest {
@@ -52,10 +50,12 @@ class GTConfigTest {
 
     @Test
     void listsCannotChangeTheConfig() {
-        ConfigHolder.machines.boilerFluids = new String[] { "water" };
+        ConfigHolder.machines.boilerFluids = new String[] {"water"};
         List<String> fluids = GTConfig.get().boilerFluids();
         assertThrows(UnsupportedOperationException.class, () -> fluids.set(0, "lava"));
-        assertThrows(UnsupportedOperationException.class, () -> GTConfig.get().modPriorities().add("minecraft"));
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> GTConfig.get().modPriorities().add("minecraft"));
         assertEquals("water", ConfigHolder.machines.boilerFluids[0]);
     }
 
@@ -65,7 +65,8 @@ class GTConfigTest {
             if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) continue;
             Class<?> type = field.getType();
             if (type.isPrimitive() || type == String.class || type == String[].class || type.isEnum()) {
-                entries.computeIfAbsent(field.getName(), name -> new ArrayList<>()).add(new Entry(options, field));
+                entries.computeIfAbsent(field.getName(), name -> new ArrayList<>())
+                        .add(new Entry(options, field));
             } else {
                 collect(field.get(options), entries);
             }
@@ -78,7 +79,7 @@ class GTConfigTest {
             case Integer number -> number + 1;
             case Double number -> number + 0.5;
             case String text -> text + "_changed";
-            case String[] ignored -> new String[] { "first_changed", "second_changed" };
+            case String[] ignored -> new String[] {"first_changed", "second_changed"};
             default -> throw new IllegalArgumentException("no change for " + value);
         };
     }

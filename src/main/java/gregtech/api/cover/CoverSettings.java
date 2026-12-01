@@ -3,17 +3,14 @@ package gregtech.api.cover;
 import gregtech.api.configuration.ConfigurationAdapter;
 import gregtech.api.configuration.ConfigurationData;
 import gregtech.api.configuration.ScalarConfigurationAdapter;
-
-import net.minecraft.nbt.NBTTagCompound;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Unmodifiable;
-
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import net.minecraft.nbt.NBTTagCompound;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Unmodifiable;
 
 /**
  * The configurable settings of one kind of cover. Its NBT, its configuration card adapter and its sync values all

@@ -2,7 +2,6 @@ package gregtech.api.recipes.definition;
 
 import gregtech.api.recipes.ingredients.GTRecipeInput;
 import gregtech.api.recipes.ingredients.GTRecipeOreInput;
-
 import java.util.Objects;
 
 /** Ore membership follows the native ore dictionary; NBT matching is an explicit additional constraint. */

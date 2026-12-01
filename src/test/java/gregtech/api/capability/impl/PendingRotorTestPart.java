@@ -5,7 +5,6 @@ import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.DummyWorld;
 import gregtech.common.metatileentities.multi.electric.generator.MetaTileEntityLargeTurbine;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityRotorHolder;
-
 import net.minecraft.world.World;
 
 class PendingRotorTestPart extends MetaTileEntityRotorHolder {

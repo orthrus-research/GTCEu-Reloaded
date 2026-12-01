@@ -3,7 +3,6 @@ package gregtech.common.items.armor;
 import gregtech.api.items.armor.ArmorMetaItem;
 import gregtech.common.ConfigHolder;
 import gregtech.common.items.MetaItems;
-
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.EnumRarity;
 
@@ -11,16 +10,24 @@ public class MetaArmor extends ArmorMetaItem<ArmorMetaItem<?>.ArmorMetaValueItem
 
     @Override
     public void registerSubItems() {
-        MetaItems.NIGHTVISION_GOGGLES = addItem(1, "nightvision_goggles").setArmorLogic(new NightvisionGoggles(2,
-                80_000L * (long) Math.max(1, Math.pow(4, ConfigHolder.tools.voltageTierNightVision - 1)),
-                ConfigHolder.tools.voltageTierNightVision, EntityEquipmentSlot.HEAD));
+        MetaItems.NIGHTVISION_GOGGLES = addItem(1, "nightvision_goggles")
+                .setArmorLogic(new NightvisionGoggles(
+                        2,
+                        80_000L * (long) Math.max(1, Math.pow(4, ConfigHolder.tools.voltageTierNightVision - 1)),
+                        ConfigHolder.tools.voltageTierNightVision,
+                        EntityEquipmentSlot.HEAD));
 
         MetaItems.SEMIFLUID_JETPACK = addItem(2, "liquid_fuel_jetpack").setArmorLogic(new PowerlessJetpack());
-        MetaItems.ELECTRIC_JETPACK = addItem(3, "electric_jetpack").setArmorLogic(new Jetpack(30,
-                1_000_000L * (long) Math.max(1, Math.pow(4, ConfigHolder.tools.voltageTierImpeller - 2)),
-                ConfigHolder.tools.voltageTierImpeller)).setModelAmount(8).setRarity(EnumRarity.UNCOMMON);
+        MetaItems.ELECTRIC_JETPACK = addItem(3, "electric_jetpack")
+                .setArmorLogic(new Jetpack(
+                        30,
+                        1_000_000L * (long) Math.max(1, Math.pow(4, ConfigHolder.tools.voltageTierImpeller - 2)),
+                        ConfigHolder.tools.voltageTierImpeller))
+                .setModelAmount(8)
+                .setRarity(EnumRarity.UNCOMMON);
         MetaItems.ELECTRIC_JETPACK_ADVANCED = addItem(4, "advanced_electric_jetpack")
-                .setArmorLogic(new AdvancedJetpack(512,
+                .setArmorLogic(new AdvancedJetpack(
+                        512,
                         6_400_000L * (long) Math.max(1, Math.pow(4, ConfigHolder.tools.voltageTierAdvImpeller - 4)),
                         ConfigHolder.tools.voltageTierAdvImpeller))
                 .setRarity(EnumRarity.RARE);
@@ -41,7 +48,8 @@ public class MetaArmor extends ArmorMetaItem<ArmorMetaItem<?>.ArmorMetaValueItem
                 .setArmorLogic(new NanoMuscleSuite(EntityEquipmentSlot.FEET, energyPerUse, maxCapacity, tier))
                 .setRarity(EnumRarity.UNCOMMON);
         MetaItems.NANO_CHESTPLATE_ADVANCED = addItem(30, "nms.advanced_chestplate")
-                .setArmorLogic(new AdvancedNanoMuscleSuite(energyPerUse,
+                .setArmorLogic(new AdvancedNanoMuscleSuite(
+                        energyPerUse,
                         12_800_000L * (long) Math.max(1, Math.pow(4, ConfigHolder.tools.voltageTierAdvNanoSuit - 3)),
                         ConfigHolder.tools.voltageTierAdvNanoSuit))
                 .setRarity(EnumRarity.RARE);
@@ -62,9 +70,10 @@ public class MetaArmor extends ArmorMetaItem<ArmorMetaItem<?>.ArmorMetaValueItem
                 .setArmorLogic(new QuarkTechSuite(EntityEquipmentSlot.FEET, energyPerUse, maxCapacity, tier))
                 .setRarity(EnumRarity.RARE);
         MetaItems.QUANTUM_CHESTPLATE_ADVANCED = addItem(50, "qts.advanced_chestplate")
-                .setArmorLogic(new AdvancedQuarkTechSuite(energyPerUse,
-                        1_000_000_000L *
-                                (long) Math.max(1, Math.pow(4, ConfigHolder.tools.voltageTierAdvQuarkTech - 6)),
+                .setArmorLogic(new AdvancedQuarkTechSuite(
+                        energyPerUse,
+                        1_000_000_000L
+                                * (long) Math.max(1, Math.pow(4, ConfigHolder.tools.voltageTierAdvQuarkTech - 6)),
                         ConfigHolder.tools.voltageTierAdvQuarkTech))
                 .setRarity(EnumRarity.EPIC);
     }

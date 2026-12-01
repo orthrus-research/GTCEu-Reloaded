@@ -7,7 +7,6 @@ import com.cleanroommc.modularui.widgets.textfield.TextFieldHandler;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldRenderer;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-
 import java.util.Map;
 import java.util.function.Function;
 
@@ -56,8 +55,7 @@ public class HighlightedTextField extends TextFieldWidget {
     public void onRemoveFocus(ModularGuiContext context) {
         super.onRemoveFocus(context);
         highlighter.runHighlighter(getText());
-        if (isSynced())
-            this.stringSyncValue.setStringValue(getText(), true, true);
+        if (isSynced()) this.stringSyncValue.setStringValue(getText(), true, true);
         if (onUnfocus != null) onUnfocus.run();
     }
 

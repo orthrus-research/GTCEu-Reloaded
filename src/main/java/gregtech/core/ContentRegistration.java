@@ -22,9 +22,7 @@ import gregtech.common.items.MetaItems;
 import gregtech.common.items.ToolItems;
 import gregtech.common.metatileentities.MetaTileEntities;
 import gregtech.core.unification.material.internal.MaterialRegistryManager;
-
 import net.minecraftforge.common.MinecraftForge;
-
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -93,9 +91,7 @@ public final class ContentRegistration {
         MaterialEvent materialEvent = new MaterialEvent();
         logger.info("Registering GTCEu Materials");
         Materials.register();
-        MaterialRegistryManager.getInstance()
-                .getRegistry(GTValues.MODID)
-                .setFallbackMaterial(Materials.Aluminium);
+        MaterialRegistryManager.getInstance().getRegistry(GTValues.MODID).setFallbackMaterial(Materials.Aluminium);
 
         // Then, register addon Materials
         logger.info("Registering addon Materials");

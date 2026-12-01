@@ -8,7 +8,8 @@ import gregtech.api.unification.material.Materials;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.GradientUtil;
 import gregtech.common.blocks.explosive.BlockGTExplosive;
-
+import java.awt.*;
+import java.util.List;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockTNT;
@@ -38,13 +39,9 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.awt.*;
-import java.util.List;
 
 public class LighterBehaviour implements IItemBehaviour, IItemDurabilityManager, ISubItemHandler {
 
@@ -65,15 +62,15 @@ public class LighterBehaviour implements IItemBehaviour, IItemDurabilityManager,
         this(null, usesFluid, hasMultipleUses, canOpen);
     }
 
-    public LighterBehaviour(boolean usesFluid, boolean hasMultipleUses, boolean canOpen, Item destroyItem,
-                            int maxUses) {
+    public LighterBehaviour(
+            boolean usesFluid, boolean hasMultipleUses, boolean canOpen, Item destroyItem, int maxUses) {
         this(null, usesFluid, hasMultipleUses, canOpen);
         this.maxUses = maxUses;
         this.destroyItem = destroyItem;
     }
 
-    public LighterBehaviour(@Nullable ResourceLocation overrideLocation, boolean usesFluid, boolean hasMultipleUses,
-                            boolean canOpen) {
+    public LighterBehaviour(
+            @Nullable ResourceLocation overrideLocation, boolean usesFluid, boolean hasMultipleUses, boolean canOpen) {
         this.overrideLocation = overrideLocation;
         this.usesFluid = usesFluid;
         this.hasMultipleUses = hasMultipleUses;
@@ -86,8 +83,14 @@ public class LighterBehaviour implements IItemBehaviour, IItemDurabilityManager,
             NBTTagCompound compound = GTUtility.getOrCreateNbtCompound(stack);
             // If this item does not have opening mechanics, or if it does and is currently open
             if ((!canOpen || compound.getBoolean(LIGHTER_OPEN)) && consumeFuel(player, stack)) {
-                player.getEntityWorld().playSound(null, player.getPosition(), SoundEvents.ITEM_FLINTANDSTEEL_USE,
-                        SoundCategory.PLAYERS, 1.0F, GTValues.RNG.nextFloat() * 0.4F + 0.8F);
+                player.getEntityWorld()
+                        .playSound(
+                                null,
+                                player.getPosition(),
+                                SoundEvents.ITEM_FLINTANDSTEEL_USE,
+                                SoundCategory.PLAYERS,
+                                1.0F,
+                                GTValues.RNG.nextFloat() * 0.4F + 0.8F);
                 ((EntityCreeper) entity).ignite();
                 return true;
             }
@@ -108,8 +111,15 @@ public class LighterBehaviour implements IItemBehaviour, IItemDurabilityManager,
     }
 
     @Override
-    public EnumActionResult onItemUseFirst(@NotNull EntityPlayer player, @NotNull World world, BlockPos pos,
-                                           EnumFacing side, float hitX, float hitY, float hitZ, EnumHand hand) {
+    public EnumActionResult onItemUseFirst(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            BlockPos pos,
+            EnumFacing side,
+            float hitX,
+            float hitY,
+            float hitZ,
+            EnumHand hand) {
         ItemStack stack = player.getHeldItem(hand);
         NBTTagCompound compound = GTUtility.getOrCreateNbtCompound(stack);
 
@@ -117,8 +127,14 @@ public class LighterBehaviour implements IItemBehaviour, IItemDurabilityManager,
         // If this item does not have opening mechanics, or if it does and is currently open
         // If the item has opening mechanics, and the player is sneaking, close the item instead
         if ((!canOpen || (compound.getBoolean(LIGHTER_OPEN)) && !player.isSneaking()) && consumeFuel(player, stack)) {
-            player.getEntityWorld().playSound(null, player.getPosition(), SoundEvents.ITEM_FLINTANDSTEEL_USE,
-                    SoundCategory.PLAYERS, 1.0F, GTValues.RNG.nextFloat() * 0.4F + 0.8F);
+            player.getEntityWorld()
+                    .playSound(
+                            null,
+                            player.getPosition(),
+                            SoundEvents.ITEM_FLINTANDSTEEL_USE,
+                            SoundCategory.PLAYERS,
+                            1.0F,
+                            GTValues.RNG.nextFloat() * 0.4F + 0.8F);
             IBlockState blockState = world.getBlockState(pos);
             Block block = blockState.getBlock();
             if (block instanceof BlockTNT tnt) {
@@ -154,8 +170,7 @@ public class LighterBehaviour implements IItemBehaviour, IItemDurabilityManager,
     }
 
     public boolean consumeFuel(EntityPlayer entity, ItemStack stack) {
-        if (entity != null && entity.isCreative())
-            return true;
+        if (entity != null && entity.isCreative()) return true;
 
         int usesLeft = getUsesLeft(stack);
 
@@ -169,10 +184,9 @@ public class LighterBehaviour implements IItemBehaviour, IItemDurabilityManager,
 
     private int getUsesLeft(@NotNull ItemStack stack) {
         if (usesFluid) {
-            IFluidHandlerItem fluidHandlerItem = stack
-                    .getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
-            if (fluidHandlerItem == null)
-                return 0;
+            IFluidHandlerItem fluidHandlerItem =
+                    stack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+            if (fluidHandlerItem == null) return 0;
 
             FluidStack drained = fluidHandlerItem.drain(Integer.MAX_VALUE, false);
             return drained == null ? 0 : drained.amount;
@@ -191,8 +205,8 @@ public class LighterBehaviour implements IItemBehaviour, IItemDurabilityManager,
 
     private void setUsesLeft(EntityPlayer entity, @NotNull ItemStack stack, int usesLeft) {
         if (usesFluid) {
-            IFluidHandlerItem fluidHandlerItem = stack
-                    .getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+            IFluidHandlerItem fluidHandlerItem =
+                    stack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
             if (fluidHandlerItem != null) {
                 FluidStack drained = fluidHandlerItem.drain(Integer.MAX_VALUE, false);
                 if (drained != null) {
@@ -214,9 +228,10 @@ public class LighterBehaviour implements IItemBehaviour, IItemDurabilityManager,
     @Override
     public void addPropertyOverride(@NotNull Item item) {
         if (overrideLocation != null) {
-            item.addPropertyOverride(overrideLocation,
-                    (stack, world, entity) -> GTUtility.getOrCreateNbtCompound(stack).getBoolean(LIGHTER_OPEN) ? 1.0F :
-                            0.0F);
+            item.addPropertyOverride(
+                    overrideLocation,
+                    (stack, world, entity) ->
+                            GTUtility.getOrCreateNbtCompound(stack).getBoolean(LIGHTER_OPEN) ? 1.0F : 0.0F);
         }
     }
 
@@ -224,8 +239,8 @@ public class LighterBehaviour implements IItemBehaviour, IItemDurabilityManager,
     public double getDurabilityForDisplay(ItemStack itemStack) {
         if (usesFluid) {
             // Lighters
-            IFluidHandlerItem fluidHandlerItem = itemStack
-                    .getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+            IFluidHandlerItem fluidHandlerItem =
+                    itemStack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
             if (fluidHandlerItem == null) return 0.0;
             IFluidTankProperties properties = fluidHandlerItem.getTankProperties()[0];
             FluidStack fluidStack = properties.getContents();
@@ -274,8 +289,8 @@ public class LighterBehaviour implements IItemBehaviour, IItemDurabilityManager,
         if (usesFluid) {
             // Show Lighters as filled in JEI
             ItemStack copy = itemStack.copy();
-            IFluidHandlerItem fluidHandlerItem = copy
-                    .getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+            IFluidHandlerItem fluidHandlerItem =
+                    copy.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
             if (fluidHandlerItem != null) {
                 fluidHandlerItem.fill(Materials.Butane.getFluid(Integer.MAX_VALUE), true);
                 subItems.add(copy);

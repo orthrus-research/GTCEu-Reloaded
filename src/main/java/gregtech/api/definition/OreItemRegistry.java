@@ -4,10 +4,6 @@ import gregtech.api.GregTechAPI;
 import gregtech.api.items.metaitem.MetaOreDictItem;
 import gregtech.api.unification.material.info.MaterialIconSet;
 import gregtech.api.unification.ore.OrePrefix;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -15,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 
 /** Startup-only content. A rejected batch changes neither queued definitions nor native items. */
 public final class OreItemRegistry {
@@ -45,7 +43,11 @@ public final class OreItemRegistry {
                 error(errors, item, "content.name", "materialName", "Use a nonempty lower-case material name");
             }
             if (!names.add(item.materialName() + "/" + item.orePrefix())) {
-                error(errors, item, "content.name.duplicate", "materialName",
+                error(
+                        errors,
+                        item,
+                        "content.name.duplicate",
+                        "materialName",
                         "Item name and prefix are already assigned");
             }
             if (item.rgb() < 0 || item.rgb() > 0xFFFFFF)
@@ -65,14 +67,19 @@ public final class OreItemRegistry {
         if (carrier != null) return carrier;
         var resolved = resolveReferences();
         if (resolved.value().isEmpty()) {
-            throw new IllegalStateException(resolved.diagnostics().stream().map(DefinitionDiagnostic::format)
+            throw new IllegalStateException(resolved.diagnostics().stream()
+                    .map(DefinitionDiagnostic::format)
                     .collect(java.util.stream.Collectors.joining("\n")));
         }
         this.carrier = new MetaOreDictItem((short) 0);
         this.carrier.setRegistryName(carrierId);
         for (OreItemDefinition item : definitions.values()) {
-            carrier.addOreDictItem(item.metadata(), item.materialName(), item.rgb(),
-                    MaterialIconSet.ICON_SETS.get(item.iconSet()), OrePrefix.getPrefix(item.orePrefix()),
+            carrier.addOreDictItem(
+                    item.metadata(),
+                    item.materialName(),
+                    item.rgb(),
+                    MaterialIconSet.ICON_SETS.get(item.iconSet()),
+                    OrePrefix.getPrefix(item.orePrefix()),
                     item.formula());
         }
         return carrier;
@@ -91,8 +98,9 @@ public final class OreItemRegistry {
             if (OrePrefix.getPrefix(item.orePrefix()) == null)
                 error(errors, item, "content.prefix.unknown", "orePrefix", "Unknown ore prefix: " + item.orePrefix());
         }
-        return errors.isEmpty() ? DefinitionResult.success(List.copyOf(definitions.values())) :
-                DefinitionResult.failure(errors);
+        return errors.isEmpty()
+                ? DefinitionResult.success(List.copyOf(definitions.values()))
+                : DefinitionResult.failure(errors);
     }
 
     public synchronized List<OreItemDefinition> definitions() {
@@ -107,8 +115,8 @@ public final class OreItemRegistry {
         return new ItemStack(carrier, amount, metadata);
     }
 
-    private static void error(List<DefinitionDiagnostic> errors, OreItemDefinition item, String code,
-                              String field, String message) {
+    private static void error(
+            List<DefinitionDiagnostic> errors, OreItemDefinition item, String code, String field, String message) {
         errors.add(new DefinitionDiagnostic(code, DefinitionDiagnostic.Severity.ERROR, item.origin(), field, message));
     }
 }

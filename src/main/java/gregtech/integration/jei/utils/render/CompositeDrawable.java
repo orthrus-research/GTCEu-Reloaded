@@ -1,12 +1,10 @@
 package gregtech.integration.jei.utils.render;
 
-import net.minecraft.client.Minecraft;
-
-import mezz.jei.api.gui.IDrawable;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.LinkedList;
 import java.util.List;
+import mezz.jei.api.gui.IDrawable;
+import net.minecraft.client.Minecraft;
+import org.jetbrains.annotations.NotNull;
 
 public class CompositeDrawable implements IDrawable {
 

@@ -1,17 +1,14 @@
 package gregtech.api.recipes.properties;
 
 import gregtech.api.util.GTLog;
-
+import java.util.Collections;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
-
-import java.util.Collections;
-import java.util.Map;
-import java.util.Set;
 
 public interface RecipePropertyStorage {
 
@@ -111,8 +108,8 @@ public interface RecipePropertyStorage {
         @Override
         public void deserializeNBT(@NotNull NBTTagCompound nbt) {
             if (!nbt.isEmpty()) {
-                GTLog.logger.warn("Tried to deserialize non-empty tag in RecipePropertyStorage.EMPTY: {}", nbt,
-                        new Throwable());
+                GTLog.logger.warn(
+                        "Tried to deserialize non-empty tag in RecipePropertyStorage.EMPTY: {}", nbt, new Throwable());
             }
         }
     };

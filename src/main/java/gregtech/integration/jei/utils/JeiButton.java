@@ -1,17 +1,14 @@
 package gregtech.integration.jei.utils;
 
-import gregtech.client.utils.RenderUtil;
-
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.renderer.GlStateManager;
-
 import com.cleanroommc.modularui.drawable.UITexture;
-
+import gregtech.client.utils.RenderUtil;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.renderer.GlStateManager;
 
 public class JeiButton {
 
@@ -64,13 +61,15 @@ public class JeiButton {
     }
 
     public boolean isHovering(int mouseX, int mouseY) {
-        return mouseX >= x && mouseY >= y && mouseX <= x + width && mouseY <= y + height &&
-                activeSupplier.getAsBoolean();
+        return mouseX >= x
+                && mouseY >= y
+                && mouseX <= x + width
+                && mouseY <= y + height
+                && activeSupplier.getAsBoolean();
     }
 
     public void render(Minecraft minecraft, int recipeWidth, int recipeHeight, int mouseX, int mouseY) {
-        if (!activeSupplier.getAsBoolean())
-            return;
+        if (!activeSupplier.getAsBoolean()) return;
         for (Layer layer : layers) {
             layer.draw(x, y, width, height);
         }
@@ -94,8 +93,12 @@ public class JeiButton {
             FontRenderer font = Minecraft.getMinecraft().fontRenderer;
             List<String> lines = font.listFormattedStringToWidth(text.get(), width - 4);
             String line = lines.isEmpty() ? "" : lines.get(0) + (lines.size() > 1 ? ".." : "");
-            font.drawString(line, x + (width - font.getStringWidth(line)) / 2f, y + (height - font.FONT_HEIGHT) / 2f,
-                    color, false);
+            font.drawString(
+                    line,
+                    x + (width - font.getStringWidth(line)) / 2f,
+                    y + (height - font.FONT_HEIGHT) / 2f,
+                    color,
+                    false);
             GlStateManager.color(1, 1, 1, 1);
         };
     }

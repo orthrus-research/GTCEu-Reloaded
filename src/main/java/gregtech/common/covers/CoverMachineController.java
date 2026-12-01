@@ -1,21 +1,5 @@
 package gregtech.common.covers;
 
-import gregtech.api.capability.GregtechTileCapabilities;
-import gregtech.api.capability.IControllable;
-import gregtech.api.cover.*;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.GTUtility;
-import gregtech.client.renderer.texture.Textures;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.*;
-import net.minecraft.util.text.TextFormatting;
-
 import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -35,19 +19,34 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.capability.GregtechTileCapabilities;
+import gregtech.api.capability.IControllable;
+import gregtech.api.cover.*;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.GTUtility;
+import gregtech.client.renderer.texture.Textures;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.*;
+import net.minecraft.util.text.TextFormatting;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class CoverMachineController extends CoverBase implements CoverWithUI {
 
     private boolean isInverted;
     private ControllerMode controllerMode;
 
-    public CoverMachineController(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                                  @NotNull EnumFacing attachedSide) {
+    public CoverMachineController(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
         this.isInverted = false;
         this.controllerMode = ControllerMode.MACHINE;
@@ -99,8 +98,8 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
     }
 
     @Override
-    public @NotNull EnumActionResult onScrewdriverClick(@NotNull EntityPlayer playerIn, @NotNull EnumHand hand,
-                                                        @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onScrewdriverClick(
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         if (!getCoverableView().getWorld().isRemote) {
             openUI((EntityPlayerMP) playerIn);
         }
@@ -109,8 +108,8 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
 
     @Override
     public ModularPanel buildUI(SidedPosGuiData guiData, PanelSyncManager guiSyncManager, UISettings settings) {
-        EnumSyncValue<ControllerMode> controllerModeValue = new EnumSyncValue<>(ControllerMode.class,
-                this::getControllerMode, this::setControllerMode);
+        EnumSyncValue<ControllerMode> controllerModeValue =
+                new EnumSyncValue<>(ControllerMode.class, this::getControllerMode, this::setControllerMode);
         BooleanSyncValue invertedValue = new BooleanSyncValue(this::isInverted, this::setInverted);
 
         guiSyncManager.syncValue("controller_mode", controllerModeValue);
@@ -119,39 +118,60 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
         return GTGuis.createPanel(this, 176, 112)
                 .child(CoverWithUI.createTitleRow(getPickItem()))
                 .child(Flow.column()
-                        .widthRel(1.0f).margin(7, 0)
-                        .top(24).coverChildrenHeight()
+                        .widthRel(1.0f)
+                        .margin(7, 0)
+                        .top(24)
+                        .coverChildrenHeight()
 
                         // Inverted mode
                         .child(createSettingsRow()
                                 .child(new ToggleButton()
-                                        .size(16).left(0)
-                                        .value(new BoolValue.Dynamic(invertedValue::getValue,
-                                                $ -> invertedValue.setValue(true)))
+                                        .size(16)
+                                        .left(0)
+                                        .value(new BoolValue.Dynamic(
+                                                invertedValue::getValue, $ -> invertedValue.setValue(true)))
                                         .overlay(GTGuiTextures.BUTTON_REDSTONE_ON)
                                         .selectedBackground(GTGuiTextures.MC_BUTTON_DISABLED))
-                                .child(IKey.lang("cover.machine_controller.enable_with_redstone").asWidget()
-                                        .heightRel(1.0f).left(20)))
+                                .child(IKey.lang("cover.machine_controller.enable_with_redstone")
+                                        .asWidget()
+                                        .heightRel(1.0f)
+                                        .left(20)))
                         .child(createSettingsRow()
                                 .child(new ToggleButton()
-                                        .size(16).left(0)
-                                        .value(new BoolValue.Dynamic(() -> !invertedValue.getValue(),
-                                                $ -> invertedValue.setValue(false)))
+                                        .size(16)
+                                        .left(0)
+                                        .value(new BoolValue.Dynamic(
+                                                () -> !invertedValue.getValue(), $ -> invertedValue.setValue(false)))
                                         .overlay(GTGuiTextures.BUTTON_REDSTONE_OFF)
                                         .selectedBackground(GTGuiTextures.MC_BUTTON_DISABLED))
-                                .child(IKey.lang("cover.machine_controller.disable_with_redstone").asWidget()
-                                        .heightRel(1.0f).left(20)))
+                                .child(IKey.lang("cover.machine_controller.disable_with_redstone")
+                                        .asWidget()
+                                        .heightRel(1.0f)
+                                        .left(20)))
 
                         // Separating line
-                        .child(new Rectangle().setColor(UI_TEXT_COLOR).asWidget()
-                                .height(1).widthRel(0.9f).alignX(0.5f).marginBottom(4).marginTop(4))
+                        .child(new Rectangle()
+                                .setColor(UI_TEXT_COLOR)
+                                .asWidget()
+                                .height(1)
+                                .widthRel(0.9f)
+                                .alignX(0.5f)
+                                .marginBottom(4)
+                                .marginTop(4))
 
                         // Controlling selector
-                        .child(createSettingsRow().height(16 + 2 + 16)
-                                .child(Flow.column().heightRel(1.0f).coverChildrenWidth()
-                                        .child(IKey.lang("cover.machine_controller.control").asWidget()
-                                                .left(0).height(16).marginBottom(2))
-                                        .child(modeButton(controllerModeValue, ControllerMode.MACHINE).left(0)))
+                        .child(createSettingsRow()
+                                .height(16 + 2 + 16)
+                                .child(Flow.column()
+                                        .heightRel(1.0f)
+                                        .coverChildrenWidth()
+                                        .child(IKey.lang("cover.machine_controller.control")
+                                                .asWidget()
+                                                .left(0)
+                                                .height(16)
+                                                .marginBottom(2))
+                                        .child(modeButton(controllerModeValue, ControllerMode.MACHINE)
+                                                .left(0)))
                                 .child(modeColumn(controllerModeValue, ControllerMode.COVER_UP, IKey.str("U"))
                                         .right(100))
                                 .child(modeColumn(controllerModeValue, ControllerMode.COVER_DOWN, IKey.str("D"))
@@ -167,7 +187,9 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
     }
 
     private Flow modeColumn(EnumSyncValue<ControllerMode> syncValue, ControllerMode mode, IKey title) {
-        return Flow.column().coverChildrenHeight().width(18)
+        return Flow.column()
+                .coverChildrenHeight()
+                .width(18)
                 .child(title.asWidget().size(16).marginBottom(2).alignment(Alignment.Center))
                 .child(modeButton(syncValue, mode));
     }
@@ -189,7 +211,9 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
                 detail = IKey.lang("cover.machine_controller.machine_not_controllable");
             }
 
-            return GTGuiTextures.MC_BUTTON.asWidget().size(18)
+            return GTGuiTextures.MC_BUTTON
+                    .asWidget()
+                    .size(18)
                     .overlay(GTGuiTextures.BUTTON_CROSS)
                     .tooltip(t -> t.addLine(IKey.lang(mode.localeName)).addLine(detail));
         }
@@ -203,7 +227,8 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
             stack = getCoverableView().getCoverAtSide(mode.side).getDefinition().getDropItemStack();
         }
 
-        return new ToggleButton().size(18)
+        return new ToggleButton()
+                .size(18)
                 .value(boolValueOf(syncValue, mode))
                 .overlay(new ItemDrawable(stack).asIcon().size(16))
                 .tooltip(t -> t.addLine(IKey.lang(mode.localeName))
@@ -211,10 +236,15 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
     }
 
     @Override
-    public void onAttachment(@NotNull CoverableView coverableView, @NotNull EnumFacing side,
-                             @Nullable EntityPlayer player, @NotNull ItemStack itemStack) {
+    public void onAttachment(
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing side,
+            @Nullable EntityPlayer player,
+            @NotNull ItemStack itemStack) {
         super.onAttachment(coverableView, side, player, itemStack);
-        this.controllerMode = getAllowedModes(getCoverableView(), getAttachedSide()).iterator().next();
+        this.controllerMode = getAllowedModes(getCoverableView(), getAttachedSide())
+                .iterator()
+                .next();
         updateRedstoneStatus();
     }
 
@@ -225,10 +255,14 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
     }
 
     @Override
-    public void renderCover(@NotNull CCRenderState renderState, @NotNull Matrix4 translation,
-                            IVertexOperation[] pipeline, @NotNull Cuboid6 plateBox, @NotNull BlockRenderLayer layer) {
-        Textures.MACHINE_CONTROLLER_OVERLAY.renderSided(getAttachedSide(), plateBox, renderState, pipeline,
-                translation);
+    public void renderCover(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            IVertexOperation[] pipeline,
+            @NotNull Cuboid6 plateBox,
+            @NotNull BlockRenderLayer layer) {
+        Textures.MACHINE_CONTROLLER_OVERLAY.renderSided(
+                getAttachedSide(), plateBox, renderState, pipeline, translation);
     }
 
     @Override
@@ -244,8 +278,8 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
     private @Nullable IControllable getControllable(ControllerMode mode) {
         EnumFacing side = mode.side;
         if (side == null) {
-            return getCoverableView().getCapability(GregtechTileCapabilities.CAPABILITY_CONTROLLABLE,
-                    getAttachedSide());
+            return getCoverableView()
+                    .getCapability(GregtechTileCapabilities.CAPABILITY_CONTROLLABLE, getAttachedSide());
         } else {
             Cover cover = getCoverableView().getCoverAtSide(side);
             if (cover == null) {
@@ -280,8 +314,8 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
         EnumFacing attachedSide = getAttachedSide();
         CoverableView coverable = getCoverableView();
         for (EnumFacing side : EnumFacing.values()) {
-            if (side != attachedSide &&
-                    coverable.getCoverAtSide(side) instanceof CoverMachineController machineController) {
+            if (side != attachedSide
+                    && coverable.getCoverAtSide(side) instanceof CoverMachineController machineController) {
                 cover = machineController;
                 otherAllow = otherAllow && cover.controllerMode == controllerMode && cover.shouldAllowWorking();
             }
@@ -300,8 +334,8 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
     public void readFromNBT(@NotNull NBTTagCompound tagCompound) {
         super.readFromNBT(tagCompound);
         this.isInverted = tagCompound.getBoolean("Inverted");
-        this.controllerMode = GTUtility.enumByOrdinal(ControllerMode.VALUES, tagCompound.getInteger("ControllerMode"),
-                ControllerMode.MACHINE);
+        this.controllerMode = GTUtility.enumByOrdinal(
+                ControllerMode.VALUES, tagCompound.getInteger("ControllerMode"), ControllerMode.MACHINE);
     }
 
     @Override
@@ -319,7 +353,6 @@ public class CoverMachineController extends CoverBase implements CoverWithUI {
     }
 
     public enum ControllerMode implements IStringSerializable {
-
         MACHINE("cover.machine_controller.mode.machine", null),
         COVER_UP("cover.machine_controller.mode.cover_up", EnumFacing.UP),
         COVER_DOWN("cover.machine_controller.mode.cover_down", EnumFacing.DOWN),

@@ -1,19 +1,17 @@
 package gregtech.api.pipenet;
 
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.storage.MapStorage;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Path;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.storage.MapStorage;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 public class PipeNetQuarantineTest {
 
@@ -34,8 +32,8 @@ public class PipeNetQuarantineTest {
         }
         MapStorage storage = new MapStorage(files);
 
-        QuarantineStorageWorld loaded = (QuarantineStorageWorld) storage.getOrLoadData(QuarantineStorageWorld.class,
-                NAME);
+        QuarantineStorageWorld loaded =
+                (QuarantineStorageWorld) storage.getOrLoadData(QuarantineStorageWorld.class, NAME);
 
         assertNotNull(loaded, "MapStorage catches the decoder exception and returns its created object");
         assertTrue(loaded.hasQuarantinedData());
@@ -97,8 +95,13 @@ public class PipeNetQuarantineTest {
         original.addNode(POS, 1, 0, 63, true);
         NBTTagCompound malformed = original.writeToNBT(new NBTTagCompound());
         malformed.setString("unknownPayload", "must survive without silent repair");
-        malformed.getTagList("PipeNets", 10).getCompoundTagAt(0).getCompoundTag("Nodes")
-                .getTagList("NodeIndexes", 10).getCompoundTagAt(0).setInteger("open", 64);
+        malformed
+                .getTagList("PipeNets", 10)
+                .getCompoundTagAt(0)
+                .getCompoundTag("Nodes")
+                .getTagList("NodeIndexes", 10)
+                .getCompoundTagAt(0)
+                .setInteger("open", 64);
         return malformed;
     }
 }

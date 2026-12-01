@@ -1,18 +1,16 @@
 package gregtech.client.renderer.scene;
 
 import gregtech.api.util.PositionedRect;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.lwjgl.opengl.GL11;
 
 /**
  * Created with IntelliJ IDEA.
- * 
+ *
  * @Author: KilaBash
  * @Date: 2021/8/24
  * @Description: Real-time rendering renderer.
@@ -34,8 +32,8 @@ public class ImmediateWorldSceneRenderer extends WorldSceneRenderer {
         int windowHeight = (int) (height / (resolution.getScaledHeight() * 1.0) * mc.displayHeight);
         // translate gui coordinates to window's ones (y is inverted)
         int windowX = (int) (x / (resolution.getScaledWidth() * 1.0) * mc.displayWidth);
-        int windowY = mc.displayHeight - (int) (y / (resolution.getScaledHeight() * 1.0) * mc.displayHeight) -
-                windowHeight;
+        int windowY =
+                mc.displayHeight - (int) (y / (resolution.getScaledHeight() * 1.0) * mc.displayHeight) - windowHeight;
 
         return super.getPositionedRect(windowX, windowY, windowWidth, windowHeight);
     }

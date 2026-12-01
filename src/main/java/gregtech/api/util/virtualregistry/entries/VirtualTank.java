@@ -2,14 +2,12 @@ package gregtech.api.util.virtualregistry.entries;
 
 import gregtech.api.util.virtualregistry.EntryTypes;
 import gregtech.api.util.virtualregistry.VirtualEntry;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
 import org.jetbrains.annotations.Nullable;
 
 public class VirtualTank extends VirtualEntry implements IFluidTank, IFluidHandler {
@@ -20,10 +18,9 @@ public class VirtualTank extends VirtualEntry implements IFluidTank, IFluidHandl
 
     @Nullable
     private FluidStack fluidStack = null;
+
     private int capacity;
-    private final IFluidTankProperties[] props = new IFluidTankProperties[] {
-            createProperty(this)
-    };
+    private final IFluidTankProperties[] props = new IFluidTankProperties[] {createProperty(this)};
 
     public VirtualTank(int capacity) {
         this.capacity = capacity;
@@ -70,12 +67,9 @@ public class VirtualTank extends VirtualEntry implements IFluidTank, IFluidHandl
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof VirtualTank other)) return false;
-        if (this.fluidStack == null && other.fluidStack == null)
-            return super.equals(o);
-        if (this.fluidStack == null || other.fluidStack == null)
-            return false;
-        if (this.fluidStack.isFluidStackIdentical(other.fluidStack))
-            return super.equals(o);
+        if (this.fluidStack == null && other.fluidStack == null) return super.equals(o);
+        if (this.fluidStack == null || other.fluidStack == null) return false;
+        if (this.fluidStack.isFluidStackIdentical(other.fluidStack)) return super.equals(o);
 
         return false;
     }
@@ -85,8 +79,7 @@ public class VirtualTank extends VirtualEntry implements IFluidTank, IFluidHandl
         var tag = super.serializeNBT();
         tag.setInteger(CAPACITY_KEY, this.capacity);
 
-        if (this.fluidStack != null)
-            tag.setTag(FLUID_KEY, this.fluidStack.writeToNBT(new NBTTagCompound()));
+        if (this.fluidStack != null) tag.setTag(FLUID_KEY, this.fluidStack.writeToNBT(new NBTTagCompound()));
 
         return tag;
     }
@@ -96,15 +89,14 @@ public class VirtualTank extends VirtualEntry implements IFluidTank, IFluidHandl
         super.deserializeNBT(nbt);
         if (nbt.hasKey(CAPACITY_KEY)) this.capacity = nbt.getInteger(CAPACITY_KEY);
 
-        if (nbt.hasKey(FLUID_KEY))
-            setFluid(FluidStack.loadFluidStackFromNBT(nbt.getCompoundTag(FLUID_KEY)));
+        if (nbt.hasKey(FLUID_KEY)) setFluid(FluidStack.loadFluidStackFromNBT(nbt.getCompoundTag(FLUID_KEY)));
     }
 
     @Override
     public int fill(FluidStack fluidStack, boolean doFill) {
-        if (fluidStack == null || fluidStack.amount <= 0 ||
-                (this.fluidStack != null && !fluidStack.isFluidEqual(this.fluidStack)))
-            return 0;
+        if (fluidStack == null
+                || fluidStack.amount <= 0
+                || (this.fluidStack != null && !fluidStack.isFluidEqual(this.fluidStack))) return 0;
 
         // a tank holding more than its capacity takes nothing rather than giving fluid back
         int fillAmt = Math.max(0, Math.min(fluidStack.amount, getCapacity() - this.getFluidAmount()));
@@ -129,8 +121,7 @@ public class VirtualTank extends VirtualEntry implements IFluidTank, IFluidHandl
     @Nullable
     @Override
     public FluidStack drain(int amount, boolean doDrain) {
-        if (this.fluidStack == null || amount <= 0)
-            return null;
+        if (this.fluidStack == null || amount <= 0) return null;
 
         int drainAmt = Math.min(this.getFluidAmount(), amount);
         FluidStack drainedFluid = new FluidStack(this.fluidStack, drainAmt);

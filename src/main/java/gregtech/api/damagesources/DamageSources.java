@@ -1,14 +1,12 @@
 package gregtech.api.damagesources;
 
 import gregtech.api.items.toolitem.IGTTool;
-
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSource;
-
 import org.jetbrains.annotations.Nullable;
 
 public class DamageSources {
@@ -17,8 +15,8 @@ public class DamageSources {
     private static final DamageSource HEAT = new DamageSource("heat").setFireDamage();
     private static final DamageSource FROST = new DamageSource("frost");
     // held hot and cryogenic items burn through armour; separate sources, so the shared ones keep armour
-    private static final DamageSource HEAT_BYPASSING_ARMOR = new DamageSource("heat").setFireDamage()
-            .setDamageBypassesArmor();
+    private static final DamageSource HEAT_BYPASSING_ARMOR =
+            new DamageSource("heat").setFireDamage().setDamageBypassesArmor();
     private static final DamageSource FROST_BYPASSING_ARMOR = new DamageSource("frost").setDamageBypassesArmor();
     private static final DamageSource CHEMICAL = new DamageSource("chemical").setDamageBypassesArmor();
     private static final DamageSource ELECTRIC = new DamageSource("electric");

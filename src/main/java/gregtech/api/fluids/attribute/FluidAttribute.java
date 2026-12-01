@@ -1,11 +1,9 @@
 package gregtech.api.fluids.attribute;
 
-import net.minecraft.util.ResourceLocation;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.util.ResourceLocation;
+import org.jetbrains.annotations.NotNull;
 
 public final class FluidAttribute {
 
@@ -14,9 +12,10 @@ public final class FluidAttribute {
     private final Consumer<List<String>> containerTooltip;
     private final int hashCode;
 
-    public FluidAttribute(@NotNull ResourceLocation resourceLocation,
-                          @NotNull Consumer<List<@NotNull String>> fluidTooltip,
-                          @NotNull Consumer<List<@NotNull String>> containerTooltip) {
+    public FluidAttribute(
+            @NotNull ResourceLocation resourceLocation,
+            @NotNull Consumer<List<@NotNull String>> fluidTooltip,
+            @NotNull Consumer<List<@NotNull String>> containerTooltip) {
         this.resourceLocation = resourceLocation;
         this.fluidTooltip = fluidTooltip;
         this.containerTooltip = containerTooltip;

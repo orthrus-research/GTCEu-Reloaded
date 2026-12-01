@@ -1,17 +1,6 @@
 package gregtech.api.metatileentity;
 
-import gregtech.BootstrapExtension;
-import gregtech.api.GregTechAPI;
-import gregtech.api.metatileentity.registry.MTERegistry;
-import gregtech.api.mui.sync.GTFluidSyncHandler;
-import gregtech.api.mui.widget.GhostCircuitSlotWidget;
-import gregtech.api.mui.widget.RecipeFailureWidget;
-import gregtech.api.mui.widget.RecipeProgressWidget;
-import gregtech.api.util.world.DummyWorld;
-import gregtech.common.mui.widget.GTFluidSlot;
-
-import net.minecraftforge.fluids.IFluidTank;
-import net.minecraftforge.items.IItemHandler;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.screen.ModularPanel;
@@ -21,16 +10,24 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
+import gregtech.BootstrapExtension;
+import gregtech.api.GregTechAPI;
+import gregtech.api.metatileentity.registry.MTERegistry;
+import gregtech.api.mui.sync.GTFluidSyncHandler;
+import gregtech.api.mui.widget.GhostCircuitSlotWidget;
+import gregtech.api.mui.widget.RecipeFailureWidget;
+import gregtech.api.mui.widget.RecipeProgressWidget;
+import gregtech.api.util.world.DummyWorld;
+import gregtech.common.mui.widget.GTFluidSlot;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraftforge.fluids.IFluidTank;
+import net.minecraftforge.items.IItemHandler;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Every electric single-block machine's screen shows each slot and tank of its inventories once, with the rules the
@@ -46,8 +43,8 @@ class SimpleMachineScreenTest {
     void everyMachineScreenShowsItsInventoriesWithTheirRules() {
         for (SimpleMachineMetaTileEntity machine : machines()) {
             String id = machine.metaTileEntityId.toString();
-            ModularPanel panel = machine.buildUI(null,
-                    new PanelSyncManager(new ModularSyncManager(false), true), new UISettings());
+            ModularPanel panel =
+                    machine.buildUI(null, new PanelSyncManager(new ModularSyncManager(false), true), new UISettings());
             List<IWidget> widgets = new ArrayList<>();
             collect(panel, widgets);
 
@@ -59,11 +56,14 @@ class SimpleMachineScreenTest {
             assertSame(machine.workable.getRecipeMap(), bars.get(0).getRecipeMap(), id);
             assertEquals(1, ofType(widgets, RecipeFailureWidget.class).size(), id);
 
-            int outputKinds = (machine.exportItems.getSlots() > 0 ? 1 : 0) +
-                    (machine.exportFluids.getTanks() > 0 ? 1 : 0);
+            int outputKinds =
+                    (machine.exportItems.getSlots() > 0 ? 1 : 0) + (machine.exportFluids.getTanks() > 0 ? 1 : 0);
             assertEquals(outputKinds, ofType(widgets, ToggleButton.class).size(), id);
             boolean circuit = machine.exportItems.getSlots() + machine.exportFluids.getTanks() <= 9;
-            assertEquals(circuit ? 1 : 0, ofType(widgets, GhostCircuitSlotWidget.class).size(), id);
+            assertEquals(
+                    circuit ? 1 : 0,
+                    ofType(widgets, GhostCircuitSlotWidget.class).size(),
+                    id);
         }
     }
 

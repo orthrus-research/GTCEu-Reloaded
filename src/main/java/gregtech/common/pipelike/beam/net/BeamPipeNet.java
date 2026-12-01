@@ -4,16 +4,13 @@ import gregtech.api.pipenet.Node;
 import gregtech.api.pipenet.PipeNet;
 import gregtech.api.pipenet.WorldPipeNet;
 import gregtech.api.util.FacingPos;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.Map;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Map;
 
 /**
  * A connected beam line. Its nodes all share one node data, which is not saved, and it caches the route from each
@@ -87,8 +84,8 @@ public abstract class BeamPipeNet<NodeDataType, RouteType extends BeamRoutePath<
     }
 
     @Override
-    protected void transferNodeData(Map<BlockPos, Node<NodeDataType>> transferredNodes,
-                                    PipeNet<NodeDataType> parentNet) {
+    protected void transferNodeData(
+            Map<BlockPos, Node<NodeDataType>> transferredNodes, PipeNet<NodeDataType> parentNet) {
         super.transferNodeData(transferredNodes, parentNet);
         netData.clear();
         ((BeamPipeNet<?, ?>) parentNet).netData.clear();

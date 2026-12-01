@@ -1,5 +1,6 @@
 package gregtech;
 
+import com.cleanroommc.common.CleanroomEnvironment;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.GregTechAPIInternal;
@@ -14,7 +15,16 @@ import gregtech.core.ContentRegistration;
 import gregtech.core.CoreModule;
 import gregtech.core.unification.material.internal.MaterialRegistryManager;
 import gregtech.modules.ModuleManager;
-
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.Locale;
@@ -44,28 +54,19 @@ import net.minecraftforge.fml.relauncher.CoreModManager;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.registries.GameData;
-
-import com.cleanroommc.common.CleanroomEnvironment;
 import org.jetbrains.annotations.Nullable;
 import org.objectweb.asm.Type;
-
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.nio.file.Files;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
 
 public final class Bootstrap {
 
     /** The classes whose {@link CapabilityInject} fields the game's loader would fill. */
-    private static final List<Class<?>> CAPABILITY_HOLDERS = List.of(GregtechCapabilities.class,
-            GregtechTileCapabilities.class, GTWorldGenCapability.class, CapabilityItemHandler.class,
-            CapabilityFluidHandler.class, CapabilityEnergy.class);
+    private static final List<Class<?>> CAPABILITY_HOLDERS = List.of(
+            GregtechCapabilities.class,
+            GregtechTileCapabilities.class,
+            GTWorldGenCapability.class,
+            CapabilityItemHandler.class,
+            CapabilityFluidHandler.class,
+            CapabilityEnergy.class);
 
     private static boolean bootstrapped = false;
     private static @Nullable Throwable failure;
@@ -118,11 +119,12 @@ public final class Bootstrap {
             // constructed; the input cache keeps its size there, so give it a file of this JVM's own
             Field persistentPath = PersistentData.class.getDeclaredField("path");
             persistentPath.setAccessible(true);
-            persistentPath.set(PersistentData.instance(),
+            persistentPath.set(
+                    PersistentData.instance(),
                     Files.createTempDirectory("gregtech").resolve("persistent_data.dat"));
 
-            RegistryEvent.Register<IRecipe> recipes = new RegistryEvent.Register<>(GameData.RECIPES,
-                    ForgeRegistries.RECIPES);
+            RegistryEvent.Register<IRecipe> recipes =
+                    new RegistryEvent.Register<>(GameData.RECIPES, ForgeRegistries.RECIPES);
             CommonProxy.initComponents(recipes);
             CommonProxy.registerRecipes(recipes);
             CommonProxy.runEarlyMaterialHandlers(recipes);
@@ -146,7 +148,7 @@ public final class Bootstrap {
             deobfuscatedEnvironment.setBoolean(null, true);
 
             Method setLocale = I18n.class.getDeclaredMethod("setLocale", Locale.class); // No need to care about
-                                                                                        // obfuscation
+            // obfuscation
             setLocale.setAccessible(true);
             setLocale.invoke(null, new Locale());
 
@@ -192,7 +194,11 @@ public final class Bootstrap {
             for (Field field : holder.getDeclaredFields()) {
                 CapabilityInject inject = field.getAnnotation(CapabilityInject.class);
                 if (inject != null) {
-                    table.addASMData(null, CapabilityInject.class.getName(), holder.getName(), field.getName(),
+                    table.addASMData(
+                            null,
+                            CapabilityInject.class.getName(),
+                            holder.getName(),
+                            field.getName(),
                             Collections.singletonMap("value", Type.getType(inject.value())));
                 }
             }
@@ -290,8 +296,8 @@ public final class Bootstrap {
         }
 
         @Override
-        public void fireNetRegistrationEvent(EventBus bus, NetworkManager manager, Set<String> channelSet,
-                                             String channel, Side side) {
+        public void fireNetRegistrationEvent(
+                EventBus bus, NetworkManager manager, Set<String> channelSet, String channel, Side side) {
             throw new UnsupportedOperationException();
         }
 

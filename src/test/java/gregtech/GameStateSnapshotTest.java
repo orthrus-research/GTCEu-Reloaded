@@ -1,5 +1,7 @@
 package gregtech;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.machines.BlockMachine;
@@ -15,17 +17,12 @@ import gregtech.common.ConfigHolder;
 import gregtech.common.metatileentities.MetaTileEntities;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityElectricBlastFurnace;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityItemBus;
-
+import java.util.List;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class GameStateSnapshotTest {
 
@@ -59,10 +56,21 @@ class GameStateSnapshotTest {
         int macerated = RecipeMaps.MACERATOR_RECIPES.getRecipeList().size();
         GameStateSnapshot snapshot = GameStateSnapshot.take();
 
-        new RecipeMapBuilder<>(blast.unlocalizedName, new SimpleRecipeBuilder()).itemInputs(1).itemOutputs(1).build();
-        new RecipeMapBuilder<>("snapshot_test_map", new SimpleRecipeBuilder()).itemInputs(1).itemOutputs(1).build();
-        RecipeMaps.MACERATOR_RECIPES.recipeBuilder().inputs(new ItemStack(Blocks.COBBLESTONE))
-                .outputs(new ItemStack(Blocks.GRAVEL)).EUt(2).duration(20).buildAndRegister();
+        new RecipeMapBuilder<>(blast.unlocalizedName, new SimpleRecipeBuilder())
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
+        new RecipeMapBuilder<>("snapshot_test_map", new SimpleRecipeBuilder())
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
+        RecipeMaps.MACERATOR_RECIPES
+                .recipeBuilder()
+                .inputs(new ItemStack(Blocks.COBBLESTONE))
+                .outputs(new ItemStack(Blocks.GRAVEL))
+                .EUt(2)
+                .duration(20)
+                .buildAndRegister();
         assertNotSame(blast, RecipeMap.getByName(blast.unlocalizedName));
         assertEquals(macerated + 1, RecipeMaps.MACERATOR_RECIPES.getRecipeList().size());
         snapshot.restore();
@@ -84,8 +92,8 @@ class GameStateSnapshotTest {
         MTERegistry created = GregTechAPI.mteManager.createRegistry("snapshot_test");
         created.setBlock(new BlockMachine());
         created.unfreeze();
-        MetaTileEntities.registerMetaTileEntity(0,
-                new MetaTileEntityItemBus(new ResourceLocation("snapshot_test", "bus"), 1, false));
+        MetaTileEntities.registerMetaTileEntity(
+                0, new MetaTileEntityItemBus(new ResourceLocation("snapshot_test", "bus"), 1, false));
         MetaTileEntity shadow = new MetaTileEntityElectricBlastFurnace(blastKey);
         machines.register(Short.MAX_VALUE - 1, blastKey, shadow);
         assertSame(shadow, machines.getObject(blastKey));
@@ -95,6 +103,8 @@ class GameStateSnapshotTest {
         assertSame(MetaTileEntities.ELECTRIC_BLAST_FURNACE, machines.getObject(blastKey));
         assertNull(machines.getObjectById(Short.MAX_VALUE - 1));
         assertEquals(registered, machines.getKeys().size());
-        assertEquals(bus, MultiblockAbility.REGISTRY.get(MultiblockAbility.IMPORT_ITEMS).size());
+        assertEquals(
+                bus,
+                MultiblockAbility.REGISTRY.get(MultiblockAbility.IMPORT_ITEMS).size());
     }
 }

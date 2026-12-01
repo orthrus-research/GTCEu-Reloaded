@@ -1,13 +1,5 @@
 package gregtech.common.mui.widget;
 
-import gregtech.api.mui.sync.GTFluidSyncHandler;
-import gregtech.client.utils.RenderUtil;
-
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.IFluidTank;
-
 import com.cleanroommc.modularui.api.ITheme;
 import com.cleanroommc.modularui.api.UpOrDown;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
@@ -25,11 +17,17 @@ import com.cleanroommc.modularui.utils.MouseData;
 import com.cleanroommc.modularui.utils.NumberFormat;
 import com.cleanroommc.modularui.value.sync.SyncHandler;
 import com.cleanroommc.modularui.widget.Widget;
+import gregtech.api.mui.sync.GTFluidSyncHandler;
+import gregtech.client.utils.RenderUtil;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.IFluidTank;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public final class GTFluidSlot extends Widget<GTFluidSlot> implements Interactable, RecipeViewerIngredientProvider,
-                               RecipeViewerGhostIngredientSlot<FluidStack> {
+public final class GTFluidSlot extends Widget<GTFluidSlot>
+        implements Interactable, RecipeViewerIngredientProvider, RecipeViewerGhostIngredientSlot<FluidStack> {
 
     private final TextRenderer textRenderer = new TextRenderer();
     private GTFluidSyncHandler syncHandler;
@@ -85,8 +83,7 @@ public final class GTFluidSlot extends Widget<GTFluidSlot> implements Interactab
     @Override
     public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
         FluidStack content = this.syncHandler.getFluid();
-        if (content == null)
-            content = this.syncHandler.getLockedFluid();
+        if (content == null) content = this.syncHandler.getLockedFluid();
 
         float height = getArea().h() - 2;
         int y = 1;
@@ -113,8 +110,7 @@ public final class GTFluidSlot extends Widget<GTFluidSlot> implements Interactab
     @Override
     public @NotNull Result onMousePressed(int mouseButton) {
         var data = MouseData.create(mouseButton);
-        if (this.syncHandler.isPhantom() ||
-                this.syncHandler.canFillSlot() || this.syncHandler.canDrainSlot()) {
+        if (this.syncHandler.isPhantom() || this.syncHandler.canFillSlot() || this.syncHandler.canDrainSlot()) {
             this.syncHandler.handleClick(data);
 
             return Result.SUCCESS;
@@ -125,8 +121,8 @@ public final class GTFluidSlot extends Widget<GTFluidSlot> implements Interactab
     @Override
     public boolean onMouseScroll(UpOrDown scrollDirection, int amount) {
         if (!this.syncHandler.isPhantom()) return false;
-        if ((scrollDirection.isUp() && !this.syncHandler.canFillSlot()) ||
-                (scrollDirection.isDown() && !this.syncHandler.canDrainSlot())) {
+        if ((scrollDirection.isUp() && !this.syncHandler.canFillSlot())
+                || (scrollDirection.isDown() && !this.syncHandler.canDrainSlot())) {
             return false;
         }
         MouseData mouseData = MouseData.create(scrollDirection.modifier);
@@ -143,12 +139,12 @@ public final class GTFluidSlot extends Widget<GTFluidSlot> implements Interactab
     public void setGhostIngredient(@NotNull FluidStack ingredient) {
         if (this.syncHandler.isPhantom()) {
             this.syncHandler.setFluid(ingredient);
-            this.syncHandler.syncToServer(GTFluidSyncHandler.UPDATE_TANK,
-                    buffer -> NetworkUtils.writeFluidStack(buffer, ingredient));
+            this.syncHandler.syncToServer(
+                    GTFluidSyncHandler.UPDATE_TANK, buffer -> NetworkUtils.writeFluidStack(buffer, ingredient));
         } else {
             this.syncHandler.lockFluid(ingredient);
-            this.syncHandler.syncToServer(GTFluidSyncHandler.LOCK_FLUID,
-                    buffer -> NetworkUtils.writeFluidStack(buffer, ingredient));
+            this.syncHandler.syncToServer(
+                    GTFluidSyncHandler.LOCK_FLUID, buffer -> NetworkUtils.writeFluidStack(buffer, ingredient));
         }
     }
 

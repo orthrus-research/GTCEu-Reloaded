@@ -1,11 +1,9 @@
 package gregtech.api.util;
 
-import gregtech.integration.jei.JustEnoughItemsModule;
-
-import net.minecraft.item.ItemStack;
-
 import com.cleanroommc.modularui.integration.jei.ModularUIJeiPlugin;
 import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerGhostIngredientSlot;
+import gregtech.integration.jei.JustEnoughItemsModule;
+import net.minecraft.item.ItemStack;
 
 public class JEIUtil {
 

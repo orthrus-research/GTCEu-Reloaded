@@ -3,7 +3,8 @@ plugins {
     id 'maven-publish'
     id 'com.cleanroommc.cleanroomgradle'
     id 'set.cleanroom'
-    id 'com.diffplug.spotless' version '8.0.0'
+    id 'com.diffplug.spotless' version '8.12.0'
+    id 'com.palantir.java-format' version '2.103.0'
 }
 group = 'gregtech'
 version = modVersion
@@ -140,13 +141,11 @@ test {
     testLogging { events 'failed', 'skipped'; exceptionFormat = 'full' }
 }
 spotless {
+    // com.palantir.java-format adds palantir-java-format to this target; it lays out the code, orders the imports and
+    // removes unused ones. On the build's JDK 26 it runs in-process, parsing with that JDK's javac.
     java {
         target 'src/main/java/**/*.java', 'src/test/java/**/*.java'
         toggleOffOn()
-        importOrderFile('spotless.importorder')
-        removeUnusedImports()
-        endWithNewline()
-        eclipse('4.37').configFile('spotless.eclipseformat.xml')
     }
 }
 // Default consumers must receive production (SRG) names. The MCP archive is an explicit development classifier.

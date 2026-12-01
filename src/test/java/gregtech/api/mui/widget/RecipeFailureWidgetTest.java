@@ -1,22 +1,19 @@
 package gregtech.api.mui.widget;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.cleanroommc.modularui.value.sync.GenericSyncValue;
 import gregtech.BootstrapExtension;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.recipes.logic.RecipeFailure;
 import gregtech.api.recipes.logic.RecipeFailureReason;
-
-import net.minecraft.network.PacketBuffer;
-
-import com.cleanroommc.modularui.value.sync.GenericSyncValue;
 import io.netty.buffer.Unpooled;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.network.PacketBuffer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * The recipe failure indicator receives the server's reason when the screen opens and whenever it changes, and shows
@@ -50,7 +47,8 @@ class RecipeFailureWidgetTest {
             buffer.writeVarInt(999);
             buffer.writeLong(100);
             buffer.writeLong(1);
-            assertEquals(RecipeFailureReason.REQUIREMENTS, RecipeFailure.read(buffer).getReason());
+            assertEquals(
+                    RecipeFailureReason.REQUIREMENTS, RecipeFailure.read(buffer).getReason());
             assertEquals(0, buffer.readableBytes());
         } finally {
             buffer.release();
@@ -94,15 +92,17 @@ class RecipeFailureWidgetTest {
         RecipeFailureWidget widget = new RecipeFailureWidget(failure::get, GTGuiTextures.INDICATOR_NO_STEAM_BRONZE);
         for (RecipeFailureReason reason : RecipeFailureReason.values()) {
             failure.set(RecipeFailure.of(reason));
-            boolean energy = reason == RecipeFailureReason.NOT_ENOUGH_ENERGY ||
-                    reason == RecipeFailureReason.NOT_ENOUGH_STEAM;
-            assertSame(energy ? GTGuiTextures.INDICATOR_NO_STEAM_BRONZE : GTGuiTextures.INFO_ICON, widget.getIcon(),
+            boolean energy =
+                    reason == RecipeFailureReason.NOT_ENOUGH_ENERGY || reason == RecipeFailureReason.NOT_ENOUGH_STEAM;
+            assertSame(
+                    energy ? GTGuiTextures.INDICATOR_NO_STEAM_BRONZE : GTGuiTextures.INFO_ICON,
+                    widget.getIcon(),
                     reason.toString());
         }
     }
 
-    private static void send(GenericSyncValue<RecipeFailure> from,
-                             GenericSyncValue<RecipeFailure> to) throws Exception {
+    private static void send(GenericSyncValue<RecipeFailure> from, GenericSyncValue<RecipeFailure> to)
+            throws Exception {
         PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
         try {
             from.write(buffer);

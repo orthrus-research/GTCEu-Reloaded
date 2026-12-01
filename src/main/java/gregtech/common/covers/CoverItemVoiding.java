@@ -1,23 +1,5 @@
 package gregtech.common.covers;
 
-import gregtech.api.capability.GregtechTileCapabilities;
-import gregtech.api.configuration.ConfigurationAdapter;
-import gregtech.api.cover.CoverDefinition;
-import gregtech.api.cover.CoverableView;
-import gregtech.api.items.toolitem.ToolAction;
-import gregtech.client.renderer.texture.Textures;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
-
 import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -32,17 +14,34 @@ import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import gregtech.api.capability.GregtechTileCapabilities;
+import gregtech.api.configuration.ConfigurationAdapter;
+import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverableView;
+import gregtech.api.items.toolitem.ToolAction;
+import gregtech.client.renderer.texture.Textures;
+import java.util.Set;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Set;
 
 public class CoverItemVoiding extends CoverConveyor {
 
     protected final NullItemHandler nullItemHandler = new NullItemHandler();
 
-    public CoverItemVoiding(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                            @NotNull EnumFacing attachedSide) {
+    public CoverItemVoiding(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide, 0, Integer.MAX_VALUE);
         this.isWorkingAllowed = false;
     }
@@ -73,8 +72,8 @@ public class CoverItemVoiding extends CoverConveyor {
     }
 
     protected void doTransferItems() {
-        IItemHandler myItemHandler = getCoverableView().getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                getAttachedSide());
+        IItemHandler myItemHandler =
+                getCoverableView().getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, getAttachedSide());
         if (myItemHandler == null) {
             return;
         }
@@ -104,7 +103,9 @@ public class CoverItemVoiding extends CoverConveyor {
         BooleanSyncValue isWorking = new BooleanSyncValue(this::isWorkingEnabled, this::setWorkingEnabled);
 
         return super.createUI(data, guiSyncManager)
-                .child(Flow.row().height(18).widthRel(1f)
+                .child(Flow.row()
+                        .height(18)
+                        .widthRel(1f)
                         .marginBottom(2)
                         .child(new ToggleButton()
                                 .value(isWorking)
@@ -130,19 +131,25 @@ public class CoverItemVoiding extends CoverConveyor {
     }
 
     @Override
-    public void renderCover(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline,
-                            Cuboid6 plateBox, BlockRenderLayer layer) {
+    public void renderCover(
+            CCRenderState renderState,
+            Matrix4 translation,
+            IVertexOperation[] pipeline,
+            Cuboid6 plateBox,
+            BlockRenderLayer layer) {
         Textures.ITEM_VOIDING.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
     }
 
     @Override
-    public @NotNull EnumActionResult onSoftMalletClick(@NotNull EntityPlayer playerIn, @NotNull EnumHand hand,
-                                                       @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onSoftMalletClick(
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         this.isWorkingAllowed = !this.isWorkingAllowed;
         if (!playerIn.world.isRemote) {
             markDirty();
-            playerIn.sendStatusMessage(new TextComponentTranslation(isWorkingEnabled() ?
-                    "cover.voiding.message.enabled" : "cover.voiding.message.disabled"), true);
+            playerIn.sendStatusMessage(
+                    new TextComponentTranslation(
+                            isWorkingEnabled() ? "cover.voiding.message.enabled" : "cover.voiding.message.disabled"),
+                    true);
         }
         return EnumActionResult.SUCCESS;
     }

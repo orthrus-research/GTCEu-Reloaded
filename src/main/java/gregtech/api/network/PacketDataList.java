@@ -1,13 +1,11 @@
 package gregtech.api.network;
 
+import io.netty.buffer.Unpooled;
+import java.util.Arrays;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.PacketBuffer;
-
-import io.netty.buffer.Unpooled;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Arrays;
 
 /**
  * An optimised data structure backed by two arrays.

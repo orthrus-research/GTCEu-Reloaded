@@ -1,7 +1,8 @@
 package gregtech.client.renderer.handler;
 
+import codechicken.lib.render.item.IItemRenderer;
+import codechicken.lib.util.TransformUtils;
 import gregtech.api.items.toolitem.ItemGTToolbelt;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderItem;
@@ -11,9 +12,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.model.IModelState;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.item.IItemRenderer;
-import codechicken.lib.util.TransformUtils;
 
 @SideOnly(Side.CLIENT)
 public class ToolbeltRenderer implements IItemRenderer {

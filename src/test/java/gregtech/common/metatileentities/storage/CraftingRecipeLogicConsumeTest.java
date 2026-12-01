@@ -1,20 +1,17 @@
 package gregtech.common.metatileentities.storage;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gregtech.Bootstrap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.lang.reflect.Field;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
-
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Field;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class CraftingRecipeLogicConsumeTest {
 

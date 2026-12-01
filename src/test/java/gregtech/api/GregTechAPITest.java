@@ -1,5 +1,7 @@
 package gregtech.api;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.advancement.IAdvancementManager;
 import gregtech.api.block.coil.CoilManager;
@@ -11,20 +13,16 @@ import gregtech.api.sound.ISoundManager;
 import gregtech.api.unification.material.registry.IMaterialRegistryManager;
 import gregtech.api.unification.material.registry.MarkerMaterialRegistry;
 import gregtech.common.ConfigHolder;
-
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class GregTechAPITest {
 
@@ -36,32 +34,68 @@ class GregTechAPITest {
     static Stream<Accessor<?>> accessors() throws ReflectiveOperationException {
         String construction = "FMLConstructionEvent", preInit = "FMLPreInitializationEvent";
         return Stream.of(
-                new Accessor<>("moduleManager", construction, stub(IModuleManager.class),
-                        () -> GregTechAPI.moduleManager, v -> GregTechAPI.moduleManager = v,
+                new Accessor<>(
+                        "moduleManager",
+                        construction,
+                        stub(IModuleManager.class),
+                        () -> GregTechAPI.moduleManager,
+                        v -> GregTechAPI.moduleManager = v,
                         GregTechAPI::moduleManager),
-                new Accessor<>("networkHandler", construction, stub(INetworkHandler.class),
-                        () -> GregTechAPI.networkHandler, v -> GregTechAPI.networkHandler = v,
+                new Accessor<>(
+                        "networkHandler",
+                        construction,
+                        stub(INetworkHandler.class),
+                        () -> GregTechAPI.networkHandler,
+                        v -> GregTechAPI.networkHandler = v,
                         GregTechAPI::networkHandler),
-                new Accessor<>("commandManager", "FMLServerStartingEvent", stub(ICommandManager.class),
-                        () -> GregTechAPI.commandManager, v -> GregTechAPI.commandManager = v,
+                new Accessor<>(
+                        "commandManager",
+                        "FMLServerStartingEvent",
+                        stub(ICommandManager.class),
+                        () -> GregTechAPI.commandManager,
+                        v -> GregTechAPI.commandManager = v,
                         GregTechAPI::commandManager),
-                new Accessor<>("advancementManager", preInit, stub(IAdvancementManager.class),
-                        () -> GregTechAPI.advancementManager, v -> GregTechAPI.advancementManager = v,
+                new Accessor<>(
+                        "advancementManager",
+                        preInit,
+                        stub(IAdvancementManager.class),
+                        () -> GregTechAPI.advancementManager,
+                        v -> GregTechAPI.advancementManager = v,
                         GregTechAPI::advancementManager),
-                new Accessor<>("soundManager", preInit, stub(ISoundManager.class),
-                        () -> GregTechAPI.soundManager, v -> GregTechAPI.soundManager = v,
+                new Accessor<>(
+                        "soundManager",
+                        preInit,
+                        stub(ISoundManager.class),
+                        () -> GregTechAPI.soundManager,
+                        v -> GregTechAPI.soundManager = v,
                         GregTechAPI::soundManager),
-                new Accessor<>("materialManager", construction, stub(IMaterialRegistryManager.class),
-                        () -> GregTechAPI.materialManager, v -> GregTechAPI.materialManager = v,
+                new Accessor<>(
+                        "materialManager",
+                        construction,
+                        stub(IMaterialRegistryManager.class),
+                        () -> GregTechAPI.materialManager,
+                        v -> GregTechAPI.materialManager = v,
                         GregTechAPI::materialManager),
-                new Accessor<>("markerMaterialRegistry", preInit, construct(MarkerMaterialRegistry.class),
-                        () -> GregTechAPI.markerMaterialRegistry, v -> GregTechAPI.markerMaterialRegistry = v,
+                new Accessor<>(
+                        "markerMaterialRegistry",
+                        preInit,
+                        construct(MarkerMaterialRegistry.class),
+                        () -> GregTechAPI.markerMaterialRegistry,
+                        v -> GregTechAPI.markerMaterialRegistry = v,
                         GregTechAPI::markerMaterialRegistry),
-                new Accessor<>("mteManager", preInit, construct(MTEManager.class),
-                        () -> GregTechAPI.mteManager, v -> GregTechAPI.mteManager = v,
+                new Accessor<>(
+                        "mteManager",
+                        preInit,
+                        construct(MTEManager.class),
+                        () -> GregTechAPI.mteManager,
+                        v -> GregTechAPI.mteManager = v,
                         GregTechAPI::mteManager),
-                new Accessor<>("coilManager", preInit, construct(CoilManager.class),
-                        () -> GregTechAPI.coilManager, v -> GregTechAPI.coilManager = v,
+                new Accessor<>(
+                        "coilManager",
+                        preInit,
+                        construct(CoilManager.class),
+                        () -> GregTechAPI.coilManager,
+                        v -> GregTechAPI.coilManager = v,
                         GregTechAPI::coilManager));
     }
 
@@ -97,7 +131,9 @@ class GregTechAPITest {
     }
 
     private static <T> T stub(Class<T> type) {
-        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type },
+        return type.cast(Proxy.newProxyInstance(
+                type.getClassLoader(),
+                new Class<?>[] {type},
                 (proxy, method, args) -> "toString".equals(method.getName()) ? "stub " + type.getSimpleName() : null));
     }
 
@@ -107,8 +143,8 @@ class GregTechAPITest {
         return constructor.newInstance();
     }
 
-    private record Accessor<T>(String field, String stage, T value, Supplier<T> read, Consumer<T> write,
-                               Supplier<T> accessor) {
+    private record Accessor<T>(
+            String field, String stage, T value, Supplier<T> read, Consumer<T> write, Supplier<T> accessor) {
 
         void check() {
             T previous = read.get();

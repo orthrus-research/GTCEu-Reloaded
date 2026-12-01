@@ -1,20 +1,7 @@
 package gregtech.common.metatileentities.electric;
 
-import gregtech.BootstrapExtension;
-import gregtech.api.GTValues;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.MetaTileEntityHolder;
-import gregtech.api.mui.sync.GTFluidSyncHandler;
-import gregtech.api.util.world.DummyWorld;
-
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.fluids.FluidRegistry;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.items.IItemHandler;
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.network.NetworkUtils;
@@ -27,15 +14,25 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widget.WidgetTree;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
+import gregtech.BootstrapExtension;
+import gregtech.api.GTValues;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.MetaTileEntityHolder;
+import gregtech.api.mui.sync.GTFluidSyncHandler;
+import gregtech.api.util.world.DummyWorld;
 import io.netty.buffer.Unpooled;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.items.IItemHandler;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 @ExtendWith(BootstrapExtension.class)
 class SmallMachineScreenTest {
@@ -58,8 +55,8 @@ class SmallMachineScreenTest {
 
     @Test
     void itemCollectorRangeStaysWithinItsTier() throws Exception {
-        MetaTileEntityItemCollector collector = new MetaTileEntityItemCollector(gregtechId("screen_collector"),
-                GTValues.LV, 8);
+        MetaTileEntityItemCollector collector =
+                new MetaTileEntityItemCollector(gregtechId("screen_collector"), GTValues.LV, 8);
         PanelSyncManager manager = manager();
         ModularPanel panel = collector.buildUI(null, manager, new UISettings());
         assertDoesNotThrow(() -> WidgetTree.collectSyncValues(manager, panel));
@@ -73,8 +70,8 @@ class SmallMachineScreenTest {
         assertEquals(1, range(collector));
 
         // loading keeps the same bounds: no saved range is the tier's whole range, a saved one is clamped
-        MetaTileEntityItemCollector loaded = new MetaTileEntityItemCollector(gregtechId("screen_collector"),
-                GTValues.LV, 8);
+        MetaTileEntityItemCollector loaded =
+                new MetaTileEntityItemCollector(gregtechId("screen_collector"), GTValues.LV, 8);
         loaded.readFromNBT(new NBTTagCompound());
         assertEquals(8, range(loaded));
         NBTTagCompound tooFar = new NBTTagCompound();
@@ -106,7 +103,8 @@ class SmallMachineScreenTest {
         GTFluidSyncHandler tank = (GTFluidSyncHandler) manager.findSyncHandler("pump_tank");
         pump.getExportFluids().fill(new FluidStack(FluidRegistry.WATER, 1000), true);
         lock(tank, new FluidStack(FluidRegistry.LAVA, 1000));
-        assertFalse(pump.writeToNBT(new NBTTagCompound()).getBoolean("IsLocked"),
+        assertFalse(
+                pump.writeToNBT(new NBTTagCompound()).getBoolean("IsLocked"),
                 "a tank holding fluid keeps its lock as it is");
 
         pump.getExportFluids().drain(Integer.MAX_VALUE, true);

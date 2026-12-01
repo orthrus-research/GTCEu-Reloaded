@@ -1,21 +1,18 @@
 package gregtech.common.mui.widget.monitor;
 
-import gregtech.client.utils.RenderUtil;
-import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityCentralMonitor;
-import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityMonitorScreen;
-
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.drawable.GuiDraw;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.widget.Widget;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.client.utils.RenderUtil;
+import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityCentralMonitor;
+import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityMonitorScreen;
 import java.util.function.BiConsumer;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * One cell of a central monitor's screen grid: the screen's frame colour while it is active, a larger view of it
@@ -30,8 +27,8 @@ public class MonitorScreenGridWidget extends Widget<MonitorScreenGridWidget> imp
     private final int row;
     private final BiConsumer<Integer, Integer> onClick;
 
-    public MonitorScreenGridWidget(MetaTileEntityCentralMonitor controller, int column, int row,
-                                   BiConsumer<Integer, Integer> onClick) {
+    public MonitorScreenGridWidget(
+            MetaTileEntityCentralMonitor controller, int column, int row, BiConsumer<Integer, Integer> onClick) {
         this.controller = controller;
         this.column = column;
         this.row = row;

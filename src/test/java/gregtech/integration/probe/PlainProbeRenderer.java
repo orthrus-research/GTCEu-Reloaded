@@ -1,14 +1,12 @@
 package gregtech.integration.probe;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.EnumFacing;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.StringJoiner;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Renders probe lines plainly for assertions: a key in brackets with its arguments, a style in angle brackets, a
@@ -39,8 +37,8 @@ public final class PlainProbeRenderer implements ProbeTextRenderer {
         ProbeProgress progress = line.getProgress();
         ProbeText lineText = line.getText();
         if (progress != null) {
-            text = "bar " + progress.current() + "/" + progress.max() + " " + progress.unit() + " | " +
-                    progress.fallback().render(INSTANCE);
+            text = "bar " + progress.current() + "/" + progress.max() + " " + progress.unit() + " | "
+                    + progress.fallback().render(INSTANCE);
         } else {
             text = lineText == null ? "(name)" : lineText.render(INSTANCE);
         }

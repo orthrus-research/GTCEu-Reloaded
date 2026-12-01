@@ -1,11 +1,10 @@
 package gregtech.api.pipenet;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class PipeNetCallbackPhaseTest {
 

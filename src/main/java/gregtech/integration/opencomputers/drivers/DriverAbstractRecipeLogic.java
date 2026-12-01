@@ -8,24 +8,21 @@ import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.chance.output.impl.ChancedFluidOutput;
 import gregtech.api.recipes.chance.output.impl.ChancedItemOutput;
 import gregtech.api.recipes.ingredients.GTRecipeInput;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import li.cil.oc.api.machine.Arguments;
+import li.cil.oc.api.machine.Callback;
+import li.cil.oc.api.machine.Context;
+import li.cil.oc.api.network.ManagedEnvironment;
+import li.cil.oc.api.prefab.DriverSidedTileEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
-
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import li.cil.oc.api.machine.Arguments;
-import li.cil.oc.api.machine.Callback;
-import li.cil.oc.api.machine.Context;
-import li.cil.oc.api.network.ManagedEnvironment;
-import li.cil.oc.api.prefab.DriverSidedTileEntity;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 public class DriverAbstractRecipeLogic extends DriverSidedTileEntity {
 
@@ -49,13 +46,13 @@ public class DriverAbstractRecipeLogic extends DriverSidedTileEntity {
         if (tileEntity instanceof IGregTechTileEntity) {
             IWorkable capability = tileEntity.getCapability(GregtechTileCapabilities.CAPABILITY_WORKABLE, side);
             if (capability instanceof AbstractRecipeLogic)
-                return new EnvironmentAbstractRecipeLogic((IGregTechTileEntity) tileEntity,
-                        (AbstractRecipeLogic) capability);
+                return new EnvironmentAbstractRecipeLogic(
+                        (IGregTechTileEntity) tileEntity, (AbstractRecipeLogic) capability);
         }
         return null;
     }
 
-    public final static class EnvironmentAbstractRecipeLogic extends EnvironmentMetaTileEntity<AbstractRecipeLogic> {
+    public static final class EnvironmentAbstractRecipeLogic extends EnvironmentMetaTileEntity<AbstractRecipeLogic> {
 
         public EnvironmentAbstractRecipeLogic(IGregTechTileEntity holder, AbstractRecipeLogic capability) {
             super(holder, capability, "gt_recipeLogic");
@@ -108,7 +105,8 @@ public class DriverAbstractRecipeLogic extends DriverSidedTileEntity {
                 }
 
                 List<Map<String, Object>> chancedItemOutput = new ArrayList<>();
-                List<ChancedItemOutput> chancedOutputs = previousRecipe.getChancedOutputs().getChancedEntries();
+                List<ChancedItemOutput> chancedOutputs =
+                        previousRecipe.getChancedOutputs().getChancedEntries();
                 chancedOutputs.forEach(iR -> {
                     Map<String, Object> output = new Object2ObjectOpenHashMap<>();
                     output.put("chance", iR.getChance());
@@ -134,8 +132,8 @@ public class DriverAbstractRecipeLogic extends DriverSidedTileEntity {
                 }
 
                 List<Map<String, Object>> chancedFluidOutput = new ArrayList<>();
-                List<ChancedFluidOutput> chancedFluidOutputs = previousRecipe.getChancedFluidOutputs()
-                        .getChancedEntries();
+                List<ChancedFluidOutput> chancedFluidOutputs =
+                        previousRecipe.getChancedFluidOutputs().getChancedEntries();
                 chancedFluidOutputs.forEach(iR -> {
                     Map<String, Object> output = new Object2ObjectOpenHashMap<>();
                     output.put("chance", iR.getChance());
@@ -147,9 +145,9 @@ public class DriverAbstractRecipeLogic extends DriverSidedTileEntity {
                 if (!chancedFluidOutput.isEmpty()) {
                     recipe.put("chancedFluidOutput", chancedFluidOutput);
                 }
-                return new Object[] { recipe };
+                return new Object[] {recipe};
             }
-            return new Object[] { null };
+            return new Object[] {null};
         }
     }
 }

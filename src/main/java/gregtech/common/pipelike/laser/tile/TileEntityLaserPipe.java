@@ -9,10 +9,8 @@ import gregtech.common.pipelike.laser.LaserPipeProperties;
 import gregtech.common.pipelike.laser.LaserPipeType;
 import gregtech.common.pipelike.laser.net.LaserNetHandler;
 import gregtech.common.pipelike.laser.net.LaserPipeNet;
-
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
-
 import org.jetbrains.annotations.Nullable;
 
 public class TileEntityLaserPipe extends TileEntityBeamPipe<LaserPipeType, LaserPipeProperties, LaserPipeNet> {

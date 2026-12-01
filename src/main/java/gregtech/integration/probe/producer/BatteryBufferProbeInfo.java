@@ -7,11 +7,9 @@ import gregtech.integration.probe.CapabilityProbeInfoProducer;
 import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeText;
-
+import java.util.List;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.capabilities.Capability;
-
-import java.util.List;
 
 /** A battery buffer's average input and output per tick over the last second. */
 public class BatteryBufferProbeInfo extends CapabilityProbeInfoProducer<IEnergyContainer> {
@@ -34,7 +32,11 @@ public class BatteryBufferProbeInfo extends CapabilityProbeInfoProducer<IEnergyC
 
     /** A label in a colour, followed by an average energy rate in white. */
     static ProbeLine averageLine(TextFormatting color, String key, long average) {
-        ProbeText rate = ProbeText.builder().format(TextFormatting.WHITE).quantity(average, "EU/t").build();
-        return ProbeLine.text(ProbeText.builder().format(color).translation(key, rate).build());
+        ProbeText rate = ProbeText.builder()
+                .format(TextFormatting.WHITE)
+                .quantity(average, "EU/t")
+                .build();
+        return ProbeLine.text(
+                ProbeText.builder().format(color).translation(key, rate).build());
     }
 }

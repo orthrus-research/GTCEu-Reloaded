@@ -8,16 +8,14 @@ import gregtech.api.util.TextFormattingUtil;
 import gregtech.common.covers.*;
 import gregtech.common.covers.ender.CoverEnderFluidLink;
 import gregtech.common.covers.filter.*;
-
+import mcjty.theoneprobe.api.IProbeHitData;
+import mcjty.theoneprobe.api.IProbeInfo;
+import mcjty.theoneprobe.api.TextStyleClass;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.capabilities.Capability;
-
-import mcjty.theoneprobe.api.IProbeHitData;
-import mcjty.theoneprobe.api.IProbeInfo;
-import mcjty.theoneprobe.api.TextStyleClass;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,9 +33,12 @@ public class CoverInfoProvider extends CapabilityInfoProvider<CoverHolder> {
     }
 
     @Override
-    protected void addProbeInfo(@NotNull CoverHolder capability, @NotNull IProbeInfo probeInfo,
-                                @NotNull EntityPlayer player, @NotNull TileEntity tileEntity,
-                                @NotNull IProbeHitData data) {
+    protected void addProbeInfo(
+            @NotNull CoverHolder capability,
+            @NotNull IProbeInfo probeInfo,
+            @NotNull EntityPlayer player,
+            @NotNull TileEntity tileEntity,
+            @NotNull IProbeHitData data) {
         Cover cover = capability.getCoverAtSide(data.getSideHit());
         if (cover instanceof CoverConveyor conveyor) {
             conveyorInfo(probeInfo, conveyor);
@@ -63,19 +64,17 @@ public class CoverInfoProvider extends CapabilityInfoProvider<CoverHolder> {
 
         if (conveyor instanceof CoverItemVoiding) {
             itemVoidingInfo(probeInfo, (CoverItemVoiding) conveyor);
-        } else if (!(conveyor instanceof CoverRoboticArm arm) ||
-                arm.getTransferMode() == TransferMode.TRANSFER_ANY) {
-                    // only display the regular rate if the cover does not have a specialized rate
-                    transferRateText(probeInfo, conveyor.getConveyorMode(), " " + rateUnit, conveyor.getTransferRate());
-                }
+        } else if (!(conveyor instanceof CoverRoboticArm arm) || arm.getTransferMode() == TransferMode.TRANSFER_ANY) {
+            // only display the regular rate if the cover does not have a specialized rate
+            transferRateText(probeInfo, conveyor.getConveyorMode(), " " + rateUnit, conveyor.getTransferRate());
+        }
 
         ItemFilterContainer filter = conveyor.getItemFilterContainer();
         if (conveyor instanceof CoverRoboticArm roboticArm) {
-            if (roboticArm.getTransferMode() != TransferMode.TRANSFER_ANY)
-                rateUnit = lang("cover.robotic_arm.exact");
+            if (roboticArm.getTransferMode() != TransferMode.TRANSFER_ANY) rateUnit = lang("cover.robotic_arm.exact");
 
-            transferModeText(probeInfo, roboticArm.getTransferMode(), rateUnit,
-                    filter.getTransferSize(), filter.hasFilter());
+            transferModeText(
+                    probeInfo, roboticArm.getTransferMode(), rateUnit, filter.getTransferSize(), filter.hasFilter());
         }
         itemFilterText(probeInfo, filter.getFilter());
     }
@@ -92,7 +91,11 @@ public class CoverInfoProvider extends CapabilityInfoProvider<CoverHolder> {
         ItemFilterContainer container = voiding.getItemFilterContainer();
         if (voiding instanceof CoverItemVoidingAdvanced advanced) {
             VoidingMode mode = advanced.getVoidingMode();
-            voidingText(probeInfo, mode, unit, container.getTransferSize(),
+            voidingText(
+                    probeInfo,
+                    mode,
+                    unit,
+                    container.getTransferSize(),
                     container.hasFilter() && !container.isBlacklistFilter());
         }
     }
@@ -104,29 +107,39 @@ public class CoverInfoProvider extends CapabilityInfoProvider<CoverHolder> {
      * @param pump      the pump to get data from
      */
     private static void pumpInfo(@NotNull IProbeInfo probeInfo, @NotNull CoverPump pump) {
-        String rateUnit = lang(pump.getBucketMode() == CoverPump.BucketMode.BUCKET ?
-                "cover.bucket.mode.bucket_rate" :
-                "cover.bucket.mode.milli_bucket_rate");
+        String rateUnit = lang(
+                pump.getBucketMode() == CoverPump.BucketMode.BUCKET
+                        ? "cover.bucket.mode.bucket_rate"
+                        : "cover.bucket.mode.milli_bucket_rate");
 
         if (pump instanceof CoverFluidVoiding) {
             fluidVoidingInfo(probeInfo, (CoverFluidVoiding) pump);
-        } else if (!(pump instanceof CoverFluidRegulator regulator) ||
-                regulator.getTransferMode() == TransferMode.TRANSFER_ANY) {
-                    // do not display the regular rate if the cover has a specialized rate
-                    transferRateText(probeInfo, pump.getPumpMode(), " " + rateUnit,
-                            pump.getBucketMode() == CoverPump.BucketMode.BUCKET ? pump.getTransferRate() / 1000 :
-                                    pump.getTransferRate());
-                }
+        } else if (!(pump instanceof CoverFluidRegulator regulator)
+                || regulator.getTransferMode() == TransferMode.TRANSFER_ANY) {
+            // do not display the regular rate if the cover has a specialized rate
+            transferRateText(
+                    probeInfo,
+                    pump.getPumpMode(),
+                    " " + rateUnit,
+                    pump.getBucketMode() == CoverPump.BucketMode.BUCKET
+                            ? pump.getTransferRate() / 1000
+                            : pump.getTransferRate());
+        }
 
         FluidFilterContainer filter = pump.getFluidFilterContainer();
         if (pump instanceof CoverFluidRegulator regulator) {
             if (regulator.getTransferMode() != TransferMode.TRANSFER_ANY)
-                rateUnit = lang(regulator.getBucketMode() == CoverPump.BucketMode.BUCKET ?
-                        "gregtech.top.unit.fluid_buckets" :
-                        "gregtech.top.unit.fluid_milibuckets");
+                rateUnit = lang(
+                        regulator.getBucketMode() == CoverPump.BucketMode.BUCKET
+                                ? "gregtech.top.unit.fluid_buckets"
+                                : "gregtech.top.unit.fluid_milibuckets");
 
-            transferModeText(probeInfo, regulator.getTransferMode(), rateUnit, regulator
-                    .getFluidFilterContainer().getTransferSize(), filter.hasFilter() && !filter.isBlacklistFilter());
+            transferModeText(
+                    probeInfo,
+                    regulator.getTransferMode(),
+                    rateUnit,
+                    regulator.getFluidFilterContainer().getTransferSize(),
+                    filter.hasFilter() && !filter.isBlacklistFilter());
         }
         fluidFilterText(probeInfo, filter.getFilter());
     }
@@ -138,17 +151,22 @@ public class CoverInfoProvider extends CapabilityInfoProvider<CoverHolder> {
      * @param voiding   the voiding cover to get data from
      */
     private static void fluidVoidingInfo(@NotNull IProbeInfo probeInfo, @NotNull CoverFluidVoiding voiding) {
-        String unit = lang(voiding.getBucketMode() == CoverPump.BucketMode.BUCKET ?
-                "gregtech.top.unit.fluid_buckets" :
-                "gregtech.top.unit.fluid_milibuckets");
+        String unit = lang(
+                voiding.getBucketMode() == CoverPump.BucketMode.BUCKET
+                        ? "gregtech.top.unit.fluid_buckets"
+                        : "gregtech.top.unit.fluid_milibuckets");
         var container = voiding.getFluidFilterContainer();
 
         if (voiding instanceof CoverFluidVoidingAdvanced advanced) {
             VoidingMode mode = advanced.getVoidingMode();
             // do not display amount in overflow when a filter is present
-            voidingText(probeInfo, mode, unit,
-                    voiding.getBucketMode() == CoverPump.BucketMode.BUCKET ? advanced.getTransferAmount() / 1000 :
-                            advanced.getTransferAmount(),
+            voidingText(
+                    probeInfo,
+                    mode,
+                    unit,
+                    voiding.getBucketMode() == CoverPump.BucketMode.BUCKET
+                            ? advanced.getTransferAmount() / 1000
+                            : advanced.getTransferAmount(),
                     container.hasFilter() && !container.isBlacklistFilter());
         }
     }
@@ -182,7 +200,10 @@ public class CoverInfoProvider extends CapabilityInfoProvider<CoverHolder> {
      * @param enderFluidLink the ender fluid link cover to get data from
      */
     private static void enderFluidLinkInfo(@NotNull IProbeInfo probeInfo, @NotNull CoverEnderFluidLink enderFluidLink) {
-        transferRateText(probeInfo, enderFluidLink.getPumpMode(), " " + lang("cover.ender_fluid_link.transfer_unit"),
+        transferRateText(
+                probeInfo,
+                enderFluidLink.getPumpMode(),
+                " " + lang("cover.ender_fluid_link.transfer_unit"),
                 enderFluidLink.isIoEnabled() ? CoverEnderFluidLink.TRANSFER_RATE : 0);
         fluidFilterText(probeInfo, enderFluidLink.getFluidFilterContainer().getFilter());
 
@@ -200,12 +221,15 @@ public class CoverInfoProvider extends CapabilityInfoProvider<CoverHolder> {
      * @param rateUnit  the unit of what is transferred
      * @param rate      the transfer rate of the mode
      */
-    private static void transferRateText(@NotNull IProbeInfo probeInfo, @NotNull IIOMode mode, @NotNull String rateUnit,
-                                         int rate) {
+    private static void transferRateText(
+            @NotNull IProbeInfo probeInfo, @NotNull IIOMode mode, @NotNull String rateUnit, int rate) {
         String modeText = mode.isImport() ? lang("gregtech.top.mode.import") : lang("gregtech.top.mode.export");
         modeText += " ";
-        probeInfo.text(TextStyleClass.OK + modeText + TextStyleClass.LABEL + TextFormattingUtil.formatNumbers(rate) +
-                rateUnit);
+        probeInfo.text(TextStyleClass.OK
+                + modeText
+                + TextStyleClass.LABEL
+                + TextFormattingUtil.formatNumbers(rate)
+                + rateUnit);
     }
 
     /**
@@ -216,8 +240,12 @@ public class CoverInfoProvider extends CapabilityInfoProvider<CoverHolder> {
      * @param rate      the transfer rate of the mode
      * @param hasFilter whether the cover has a filter installed
      */
-    private static void transferModeText(@NotNull IProbeInfo probeInfo, @NotNull TransferMode mode,
-                                         @NotNull String rateUnit, int rate, boolean hasFilter) {
+    private static void transferModeText(
+            @NotNull IProbeInfo probeInfo,
+            @NotNull TransferMode mode,
+            @NotNull String rateUnit,
+            int rate,
+            boolean hasFilter) {
         String text = TextStyleClass.OK + lang(mode.getName());
         if (!hasFilter && mode != TransferMode.TRANSFER_ANY)
             text += TextStyleClass.LABEL + " " + TextFormattingUtil.formatNumbers(rate) + " " + rateUnit;
@@ -234,8 +262,12 @@ public class CoverInfoProvider extends CapabilityInfoProvider<CoverHolder> {
      * @param amount    the transfer rate of the mode
      * @param hasFilter whether the cover has a filter in it or not
      */
-    private static void voidingText(@NotNull IProbeInfo probeInfo, @NotNull VoidingMode mode, @NotNull String unit,
-                                    int amount, boolean hasFilter) {
+    private static void voidingText(
+            @NotNull IProbeInfo probeInfo,
+            @NotNull VoidingMode mode,
+            @NotNull String unit,
+            int amount,
+            boolean hasFilter) {
         String text = TextFormatting.RED + lang(mode.getName());
         if (mode != VoidingMode.VOID_ANY && !hasFilter)
             text += " " + TextFormattingUtil.formatNumbers(amount) + " " + unit;

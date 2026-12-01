@@ -1,7 +1,0 @@
-# Spotless import groups, in order: GregTech, net, everything else (2=), java, javax, then static imports (\#).
-0=gregtech
-1=net
-2=
-3=java
-4=javax
-5=\#

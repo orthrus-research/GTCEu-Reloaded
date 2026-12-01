@@ -2,7 +2,6 @@ package gregtech.api.unification.material;
 
 import gregtech.api.GregTechAPI;
 import gregtech.api.util.GTUtility;
-
 import org.jetbrains.annotations.NotNull;
 
 /**

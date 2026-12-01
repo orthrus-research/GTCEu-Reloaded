@@ -1,7 +1,6 @@
 package gregtech.api.recipes.chance.output;
 
 import gregtech.api.recipes.chance.boost.BoostableChanceEntry;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -25,10 +24,9 @@ public abstract class BoostableChanceOutput<T> extends ChancedOutput<T> implemen
 
     @Override
     public String toString() {
-        return "BoostableChanceOutput{" +
-                "ingredient=" + getIngredient() +
-                ", chance=" + getChance() +
-                ", chanceBoost=" + getChanceBoost() +
-                '}';
+        return "BoostableChanceOutput{" + "ingredient="
+                + getIngredient() + ", chance="
+                + getChance() + ", chanceBoost="
+                + getChanceBoost() + '}';
     }
 }

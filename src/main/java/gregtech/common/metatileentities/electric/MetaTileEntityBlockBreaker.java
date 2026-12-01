@@ -1,5 +1,21 @@
 package gregtech.common.metatileentities.electric;
 
+import static gregtech.api.capability.GregtechDataCodes.UPDATE_OUTPUT_FACING;
+
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.IWidget;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.SyncHandlers;
+import com.cleanroommc.modularui.widgets.SlotGroupWidget;
+import com.cleanroommc.modularui.widgets.layout.Grid;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.GTValues;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -12,7 +28,10 @@ import gregtech.api.util.GregFakePlayer;
 import gregtech.api.util.function.TriPredicate;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.RenderUtil;
-
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.BlockSkull;
@@ -33,38 +52,16 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.api.widget.IWidget;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.SyncHandlers;
-import com.cleanroommc.modularui.widgets.SlotGroupWidget;
-import com.cleanroommc.modularui.widgets.layout.Grid;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-import static gregtech.api.capability.GregtechDataCodes.UPDATE_OUTPUT_FACING;
 
 public class MetaTileEntityBlockBreaker extends TieredMetaTileEntity {
 
     private EnumFacing outputFacing;
     private int breakProgressTicksLeft;
     private float currentBlockHardness;
-    private static final List<@NotNull TriPredicate<@NotNull World, @NotNull BlockPos, @NotNull FakePlayer>> PREDICATE_LIST = new ObjectArrayList<>(
-            3);
+    private static final List<@NotNull TriPredicate<@NotNull World, @NotNull BlockPos, @NotNull FakePlayer>>
+            PREDICATE_LIST = new ObjectArrayList<>(3);
 
     static {
         PREDICATE_LIST.add((world, blockPos, fakePlayer) -> !world.isAirBlock(blockPos));
@@ -83,7 +80,8 @@ public class MetaTileEntityBlockBreaker extends TieredMetaTileEntity {
      * returned {@code false}.
      */
     @SuppressWarnings("unused")
-    public static void registerBlockBreakerPredicate(@NotNull TriPredicate<@NotNull World, @NotNull BlockPos, @NotNull FakePlayer> predicate) {
+    public static void registerBlockBreakerPredicate(
+            @NotNull TriPredicate<@NotNull World, @NotNull BlockPos, @NotNull FakePlayer> predicate) {
         PREDICATE_LIST.add(predicate);
     }
 
@@ -100,10 +98,10 @@ public class MetaTileEntityBlockBreaker extends TieredMetaTileEntity {
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        Textures.ROCK_BREAKER_OVERLAY.renderOrientedState(renderState, translation, pipeline, getFrontFacing(), false,
-                false);
-        Textures.PIPE_OUT_OVERLAY.renderSided(getOutputFacing(), renderState,
-                RenderUtil.adjustTrans(translation, getOutputFacing(), 2), pipeline);
+        Textures.ROCK_BREAKER_OVERLAY.renderOrientedState(
+                renderState, translation, pipeline, getFrontFacing(), false, false);
+        Textures.PIPE_OUT_OVERLAY.renderSided(
+                getOutputFacing(), renderState, RenderUtil.adjustTrans(translation, getOutputFacing(), 2), pipeline);
     }
 
     @Override
@@ -132,8 +130,9 @@ public class MetaTileEntityBlockBreaker extends TieredMetaTileEntity {
         }
 
         IBlockState blockState = world.getBlockState(lookingAtPos);
-        if (breakProgressTicksLeft > 0 && --breakProgressTicksLeft == 0 &&
-                energyContainer.getEnergyStored() >= getEnergyPerBlockBreak()) {
+        if (breakProgressTicksLeft > 0
+                && --breakProgressTicksLeft == 0
+                && energyContainer.getEnergyStored() >= getEnergyPerBlockBreak()) {
             float hardness = blockState.getBlockHardness(world, lookingAtPos);
             if (hardness >= 0.0f && Math.abs(hardness - currentBlockHardness) < 0.5f) {
                 List<ItemStack> drops = attemptBreakBlockAndObtainDrops(world, lookingAtPos, blockState, fakePlayer);
@@ -153,8 +152,8 @@ public class MetaTileEntityBlockBreaker extends TieredMetaTileEntity {
         }
     }
 
-    protected void addToInventoryOrDropItems(@NotNull List<ItemStack> drops, @NotNull World world,
-                                             @NotNull EnumFacing frontFacing) {
+    protected void addToInventoryOrDropItems(
+            @NotNull List<ItemStack> drops, @NotNull World world, @NotNull EnumFacing frontFacing) {
         double itemSpawnX = getPos().getX() + 0.5 + frontFacing.getXOffset();
         double itemSpawnY = getPos().getY() + 0.5 + frontFacing.getYOffset();
         double itemSpawnZ = getPos().getZ() + 0.5 + frontFacing.getZOffset();
@@ -168,10 +167,11 @@ public class MetaTileEntityBlockBreaker extends TieredMetaTileEntity {
         }
     }
 
-    protected @NotNull List<ItemStack> attemptBreakBlockAndObtainDrops(@NotNull World world,
-                                                                       @NotNull BlockPos lookingAtPos,
-                                                                       @NotNull IBlockState blockState,
-                                                                       @NotNull EntityPlayer entityPlayer) {
+    protected @NotNull List<ItemStack> attemptBreakBlockAndObtainDrops(
+            @NotNull World world,
+            @NotNull BlockPos lookingAtPos,
+            @NotNull IBlockState blockState,
+            @NotNull EntityPlayer entityPlayer) {
         TileEntity tileEntity = world.getTileEntity(lookingAtPos);
         Block block = blockState.getBlock();
         if (block instanceof BlockSkull) {
@@ -201,8 +201,8 @@ public class MetaTileEntityBlockBreaker extends TieredMetaTileEntity {
     }
 
     @Override
-    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                 CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         if (!playerIn.isSneaking()) {
             EnumFacing currentOutputSide = getOutputFacing();
             if (currentOutputSide == facing || getFrontFacing() == facing) return false;
@@ -326,8 +326,11 @@ public class MetaTileEntityBlockBreaker extends TieredMetaTileEntity {
             widgets.add(new ArrayList<>());
             for (int j = 0; j < rowSize; j++) {
                 int index = i * rowSize + j;
-                widgets.get(i).add(new ItemSlot().slot(SyncHandlers.itemSlot(exportItems, index)
-                        .slotGroup("item_inv").accessibility(false, true)));
+                widgets.get(i)
+                        .add(new ItemSlot()
+                                .slot(SyncHandlers.itemSlot(exportItems, index)
+                                        .slotGroup("item_inv")
+                                        .accessibility(false, true)));
             }
         }
 
@@ -335,9 +338,11 @@ public class MetaTileEntityBlockBreaker extends TieredMetaTileEntity {
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .child(SlotGroupWidget.playerInventory(false).left(7).bottom(7))
                 .child(new Grid()
-                        .top(18).height(rowSize * 18)
+                        .top(18)
+                        .height(rowSize * 18)
                         .minElementMargin(0, 0)
-                        .minColWidth(18).minRowHeight(18)
+                        .minColWidth(18)
+                        .minRowHeight(18)
                         .alignX(0.5f)
                         .matrix(widgets));
     }
@@ -348,13 +353,13 @@ public class MetaTileEntityBlockBreaker extends TieredMetaTileEntity {
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.block_breaker.tooltip"));
         tooltip.add(I18n.format("gregtech.universal.tooltip.uses_per_op", getEnergyPerBlockBreak()));
-        tooltip.add(I18n.format("gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(),
-                GTValues.VNF[getTier()]));
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(), GTValues.VNF[getTier()]));
         tooltip.add(
                 I18n.format("gregtech.universal.tooltip.energy_storage_capacity", energyContainer.getEnergyCapacity()));
         tooltip.add(I18n.format("gregtech.universal.tooltip.item_storage_capacity", getInventorySize()));

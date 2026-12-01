@@ -15,7 +15,11 @@ import gregtech.api.util.GTLog;
 import gregtech.api.util.TextFormattingUtil;
 import gregtech.common.covers.CoverPump;
 import gregtech.common.pipelike.fluidpipe.net.PipeTankList;
-
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.SoundEvents;
@@ -39,15 +43,8 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements ITickable, IDataInfoProvider {
 
@@ -56,8 +53,10 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
     private final EnumMap<EnumFacing, PipeTankList> tankLists = new EnumMap<>(EnumFacing.class);
     private FluidTank[] fluidTanks;
     private final Map<Integer, NBTTagCompound> retainedFluidData = new HashMap<>();
+
     @Nullable
     private NBTBase uncertainFluidTransfer;
+
     private boolean distributingFluid;
     private long timer = 0L;
     private final int offset = GTValues.RNG.nextInt(20);
@@ -71,8 +70,7 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
     public <T> T getCapabilityInternal(Capability<T> capability, @Nullable EnumFacing facing) {
         if (capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY) {
             PipeTankList tankList = getTankList(facing);
-            if (tankList == null)
-                return null;
+            if (tankList == null) return null;
             return CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(tankList);
         }
         return super.getCapabilityInternal(capability, facing);
@@ -88,16 +86,15 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
                 lastReceivedFrom = 0;
             }
 
-            boolean shouldDistribute = !distributingFluid && uncertainFluidTransfer == null &&
-                    (oldLastReceivedFrom == lastReceivedFrom);
+            boolean shouldDistribute =
+                    !distributingFluid && uncertainFluidTransfer == null && (oldLastReceivedFrom == lastReceivedFrom);
             boolean distributed = false;
             int tanks = getNodeData().getTanks();
             for (int i = 0, j = GTValues.RNG.nextInt(tanks); i < tanks; i++) {
                 int index = (i + j) % tanks;
                 FluidTank tank = getFluidTanks()[index];
                 FluidStack fluid = tank.getFluid();
-                if (fluid == null)
-                    continue;
+                if (fluid == null) continue;
                 if (fluid.amount <= 0) {
                     tank.setFluid(null);
                     continue;
@@ -144,8 +141,8 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
 
             TileEntity neighbor = getNeighbor(facing);
             if (neighbor == null) continue;
-            IFluidHandler fluidHandler = neighbor.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY,
-                    facing.getOpposite());
+            IFluidHandler fluidHandler =
+                    neighbor.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, facing.getOpposite());
             if (fluidHandler == null) continue;
 
             IFluidHandler pipeTank = tank;
@@ -157,8 +154,8 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
                 // Shutter covers return null capability when active, so check here to prevent NPE
                 if (pipeTank == null || checkForPumpCover(cover)) continue;
             } else {
-                CoverableView coverable = neighbor.getCapability(GregtechTileCapabilities.CAPABILITY_COVER_HOLDER,
-                        facing.getOpposite());
+                CoverableView coverable =
+                        neighbor.getCapability(GregtechTileCapabilities.CAPABILITY_COVER_HOLDER, facing.getOpposite());
                 if (coverable != null) {
                     cover = coverable.getCoverAtSide(facing.getOpposite());
                     if (checkForPumpCover(cover)) continue;
@@ -179,8 +176,7 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
             maxFluid.amount = amount; // Because some mods do actually modify input fluid stack
         }
 
-        if (availableCapacity <= 0)
-            return;
+        if (availableCapacity <= 0) return;
 
         // How much of this fluid is available for distribution?
         final double maxAmount = Math.min(getCapacityPerTank() / 2, fluid.amount);
@@ -191,16 +187,16 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
             if (remainingAmount <= 0) break;
             if (availableCapacity > maxAmount) {
                 transaction.amount = (int) Math.floor(transaction.amount * maxAmount / availableCapacity); // Distribute
-                                                                                                           // fluids
-                                                                                                           // based on
-                                                                                                           // percentage
-                                                                                                           // available
-                                                                                                           // space at
-                                                                                                           // destination
+                // fluids
+                // based on
+                // percentage
+                // available
+                // space at
+                // destination
             }
             if (transaction.amount == 0) {
                 if (tank.getFluidAmount() <= 0) break; // If there is no more stored fluid, stop transferring to prevent
-                                                       // dupes
+                // dupes
                 transaction.amount = 1; // If the percent is not enough to give at least 1L, try to give 1L
             } else if (transaction.amount < 0) {
                 continue;
@@ -255,8 +251,8 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
 
         boolean burning = prop.getMaxFluidTemperature() < fluid.getTemperature(stack);
         boolean leaking = !prop.isGasProof() && fluid.isGaseous(stack);
-        boolean shattering = !prop.isCryoProof() &&
-                fluid.getTemperature(stack) < FluidConstants.CRYOGENIC_FLUID_THRESHOLD;
+        boolean shattering =
+                !prop.isCryoProof() && fluid.getTemperature(stack) < FluidConstants.CRYOGENIC_FLUID_THRESHOLD;
         boolean corroding = false;
         boolean melting = false;
 
@@ -285,27 +281,32 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
         }
     }
 
-    public void destroyPipe(FluidStack stack, boolean isBurning, boolean isLeaking, boolean isCorroding,
-                            boolean isShattering, boolean isMelting) {
+    public void destroyPipe(
+            FluidStack stack,
+            boolean isBurning,
+            boolean isLeaking,
+            boolean isCorroding,
+            boolean isShattering,
+            boolean isMelting) {
         // prevent the sound from spamming when filled from anything not a pipe
         if (getOffsetTimer() % 10 == 0) {
             world.playSound(null, pos, SoundEvents.BLOCK_LAVA_EXTINGUISH, SoundCategory.BLOCKS, 1.0F, 1.0F);
         }
 
         if (isLeaking) {
-            TileEntityFluidPipe.spawnParticles(world, pos, EnumFacing.UP, EnumParticleTypes.SMOKE_NORMAL,
-                    7 + GTValues.RNG.nextInt(2));
+            TileEntityFluidPipe.spawnParticles(
+                    world, pos, EnumFacing.UP, EnumParticleTypes.SMOKE_NORMAL, 7 + GTValues.RNG.nextInt(2));
 
             // voids 10%
             stack.amount = Math.max(0, stack.amount * 9 / 10);
 
             // apply heat damage in area surrounding the pipe
             if (getOffsetTimer() % 20 == 0) {
-                List<EntityLivingBase> entities = getPipeWorld().getEntitiesWithinAABB(EntityLivingBase.class,
-                        new AxisAlignedBB(getPipePos()).grow(2));
+                List<EntityLivingBase> entities = getPipeWorld()
+                        .getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(getPipePos()).grow(2));
                 for (EntityLivingBase entityLivingBase : entities) {
-                    EntityDamageUtil.applyTemperatureDamage(entityLivingBase, stack.getFluid().getTemperature(stack),
-                            2.0F, 10);
+                    EntityDamageUtil.applyTemperatureDamage(
+                            entityLivingBase, stack.getFluid().getTemperature(stack), 2.0F, 10);
                 }
             }
 
@@ -316,16 +317,16 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
         }
 
         if (isCorroding) {
-            TileEntityFluidPipe.spawnParticles(world, pos, EnumFacing.UP, EnumParticleTypes.CRIT_MAGIC,
-                    3 + GTValues.RNG.nextInt(2));
+            TileEntityFluidPipe.spawnParticles(
+                    world, pos, EnumFacing.UP, EnumParticleTypes.CRIT_MAGIC, 3 + GTValues.RNG.nextInt(2));
 
             // voids 25%
             stack.amount = Math.max(0, stack.amount * 3 / 4);
 
             // apply chemical damage in area surrounding the pipe
             if (getOffsetTimer() % 20 == 0) {
-                List<EntityLivingBase> entities = getPipeWorld().getEntitiesWithinAABB(EntityLivingBase.class,
-                        new AxisAlignedBB(getPipePos()).grow(1));
+                List<EntityLivingBase> entities = getPipeWorld()
+                        .getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(getPipePos()).grow(1));
                 for (EntityLivingBase entityLivingBase : entities) {
                     EntityDamageUtil.applyChemicalDamage(entityLivingBase, 2);
                 }
@@ -339,8 +340,8 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
         }
 
         if (isBurning || isMelting) {
-            TileEntityFluidPipe.spawnParticles(world, pos, EnumFacing.UP, EnumParticleTypes.FLAME,
-                    (isMelting ? 7 : 3) + GTValues.RNG.nextInt(2));
+            TileEntityFluidPipe.spawnParticles(
+                    world, pos, EnumFacing.UP, EnumParticleTypes.FLAME, (isMelting ? 7 : 3) + GTValues.RNG.nextInt(2));
 
             // voids 75%
             stack.amount = Math.max(0, stack.amount / 4);
@@ -352,11 +353,11 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
 
             // apply heat damage in area surrounding the pipe
             if (isMelting && getOffsetTimer() % 20 == 0) {
-                List<EntityLivingBase> entities = getPipeWorld().getEntitiesWithinAABB(EntityLivingBase.class,
-                        new AxisAlignedBB(getPipePos()).grow(2));
+                List<EntityLivingBase> entities = getPipeWorld()
+                        .getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(getPipePos()).grow(2));
                 for (EntityLivingBase entityLivingBase : entities) {
-                    EntityDamageUtil.applyTemperatureDamage(entityLivingBase, stack.getFluid().getTemperature(stack),
-                            2.0F, 10);
+                    EntityDamageUtil.applyTemperatureDamage(
+                            entityLivingBase, stack.getFluid().getTemperature(stack), 2.0F, 10);
                 }
             }
 
@@ -368,19 +369,19 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
         }
 
         if (isShattering) {
-            TileEntityFluidPipe.spawnParticles(world, pos, EnumFacing.UP, EnumParticleTypes.CLOUD,
-                    3 + GTValues.RNG.nextInt(2));
+            TileEntityFluidPipe.spawnParticles(
+                    world, pos, EnumFacing.UP, EnumParticleTypes.CLOUD, 3 + GTValues.RNG.nextInt(2));
 
             // voids 75%
             stack.amount = Math.max(0, stack.amount / 4);
 
             // apply frost damage in area surrounding the pipe
             if (getOffsetTimer() % 20 == 0) {
-                List<EntityLivingBase> entities = getPipeWorld().getEntitiesWithinAABB(EntityLivingBase.class,
-                        new AxisAlignedBB(getPipePos()).grow(2));
+                List<EntityLivingBase> entities = getPipeWorld()
+                        .getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(getPipePos()).grow(2));
                 for (EntityLivingBase entityLivingBase : entities) {
-                    EntityDamageUtil.applyTemperatureDamage(entityLivingBase, stack.getFluid().getTemperature(stack),
-                            2.0F, 10);
+                    EntityDamageUtil.applyTemperatureDamage(
+                            entityLivingBase, stack.getFluid().getTemperature(stack), 2.0F, 10);
                 }
             }
 
@@ -480,9 +481,13 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
             if (reportingFailure != failure) failure.addSuppressed(reportingFailure);
         }
         try {
-            GTLog.logger
-                    .error("Fluid transfer outcome unknown at {} toward {}. Automatic pipe distribution is paused. " +
-                            "Record: {}", getPos(), facing, record, failure);
+            GTLog.logger.error(
+                    "Fluid transfer outcome unknown at {} toward {}. Automatic pipe distribution is paused. "
+                            + "Record: {}",
+                    getPos(),
+                    facing,
+                    record,
+                    failure);
         } catch (RuntimeException | Error reportingFailure) {
             if (reportingFailure != failure) failure.addSuppressed(reportingFailure);
         }
@@ -525,11 +530,10 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
         for (int i = 0; i < getFluidTanks().length; i++) {
             FluidStack stack1 = getContainedFluid(i);
             NBTTagCompound fluidTag = new NBTTagCompound();
-            if (stack1 == null || stack1.amount <= 0)
-                fluidTag.setBoolean("isNull", true);
-            else
-                stack1.writeToNBT(fluidTag);
-            if (retainedFluidData.containsKey(i)) fluidTag = retainedFluidData.get(i).copy();
+            if (stack1 == null || stack1.amount <= 0) fluidTag.setBoolean("isNull", true);
+            else stack1.writeToNBT(fluidTag);
+            if (retainedFluidData.containsKey(i))
+                fluidTag = retainedFluidData.get(i).copy();
             list.appendTag(fluidTag);
         }
         int last = getFluidTanks().length - 1;
@@ -561,8 +565,9 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
             }
         }
         super.readFromNBT(nbt);
-        this.uncertainFluidTransfer = nbt.hasKey("UncertainFluidTransfer") ?
-                nbt.getTag("UncertainFluidTransfer").copy() : null;
+        this.uncertainFluidTransfer = nbt.hasKey("UncertainFluidTransfer")
+                ? nbt.getTag("UncertainFluidTransfer").copy()
+                : null;
         createTanksList();
         retainedFluidData.clear();
         for (int i = 0; i < list.tagCount(); i++) {
@@ -595,11 +600,12 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
             boolean allTanksEmpty = true;
             for (int i = 0; i < fluids.length; i++) {
                 if (fluids[i] != null) {
-                    if (fluids[i].getFluid() == null)
-                        continue;
+                    if (fluids[i].getFluid() == null) continue;
 
                     allTanksEmpty = false;
-                    list.add(new TextComponentTranslation("behavior.tricorder.tank", i,
+                    list.add(new TextComponentTranslation(
+                            "behavior.tricorder.tank",
+                            i,
                             new TextComponentTranslation(TextFormattingUtil.formatNumbers(fluids[i].amount))
                                     .setStyle(new Style().setColor(TextFormatting.GREEN)),
                             new TextComponentTranslation(TextFormattingUtil.formatNumbers(this.getCapacityPerTank()))
@@ -609,8 +615,7 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
                 }
             }
 
-            if (allTanksEmpty)
-                list.add(new TextComponentTranslation("behavior.tricorder.tanks_empty"));
+            if (allTanksEmpty) list.add(new TextComponentTranslation("behavior.tricorder.tanks_empty"));
         }
         return list;
     }

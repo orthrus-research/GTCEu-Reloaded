@@ -1,11 +1,14 @@
 package gregtech.datafix.migration.impl;
 
+import static gregtech.datafix.util.DataFixConstants.*;
+
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.machines.BlockMachine;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.datafix.migration.api.MTEMigrator;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.Map;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.ResourceLocation;
@@ -15,13 +18,7 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.chunk.NibbleArray;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.registries.GameData;
-
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Map;
-
-import static gregtech.datafix.util.DataFixConstants.*;
 
 public class MigrateMTEBlockTE implements IFixableData {
 
@@ -71,10 +68,10 @@ public class MigrateMTEBlockTE implements IFixableData {
         NBTTagList tileEntityTagList = level.getTagList(TILE_ENTITIES_TAG, Constants.NBT.TAG_COMPOUND);
         for (int i = 0; i < tileEntityTagList.tagCount(); i++) {
             NBTTagCompound tileEntityTag = tileEntityTagList.getCompoundTagAt(i);
-            if (tileEntityTag.hasKey(META_ID, Constants.NBT.TAG_STRING) &&
-                    tileEntityTag.hasKey(META_TILE_ENTITY, Constants.NBT.TAG_COMPOUND)) {
-                BlockPos pos = new BlockPos(tileEntityTag.getInteger(X), tileEntityTag.getInteger(Y),
-                        tileEntityTag.getInteger(Z));
+            if (tileEntityTag.hasKey(META_ID, Constants.NBT.TAG_STRING)
+                    && tileEntityTag.hasKey(META_TILE_ENTITY, Constants.NBT.TAG_COMPOUND)) {
+                BlockPos pos = new BlockPos(
+                        tileEntityTag.getInteger(X), tileEntityTag.getInteger(Y), tileEntityTag.getInteger(Z));
                 ResourceLocation mteId = new ResourceLocation(tileEntityTag.getString(META_ID));
                 migrator.fixMTEData(mteId, tileEntityTag.getCompoundTag(META_TILE_ENTITY));
 
@@ -95,8 +92,8 @@ public class MigrateMTEBlockTE implements IFixableData {
      * @param level  the level tag
      * @param mteIds the MTEs present in the chunk section
      */
-    private static void processChunkSections(@NotNull NBTTagCompound level,
-                                             @NotNull Map<BlockPos, ResourceLocation> mteIds) {
+    private static void processChunkSections(
+            @NotNull NBTTagCompound level, @NotNull Map<BlockPos, ResourceLocation> mteIds) {
         if (mteIds.isEmpty()) {
             return;
         }
@@ -110,8 +107,9 @@ public class MigrateMTEBlockTE implements IFixableData {
             int sectionY = chunkSectionTag.getByte(CHUNK_SECTION_Y);
             byte[] blockIDs = chunkSectionTag.getByteArray(CHUNK_SECTION_BLOCKS);
             NibbleArray blockData = new NibbleArray(chunkSectionTag.getByteArray(CHUNK_SECTION_DATA));
-            NibbleArray extendedIDs = chunkSectionTag.hasKey(CHUNK_SECTION_ADD, Constants.NBT.TAG_BYTE_ARRAY) ?
-                    new NibbleArray(chunkSectionTag.getByteArray(CHUNK_SECTION_ADD)) : null;
+            NibbleArray extendedIDs = chunkSectionTag.hasKey(CHUNK_SECTION_ADD, Constants.NBT.TAG_BYTE_ARRAY)
+                    ? new NibbleArray(chunkSectionTag.getByteArray(CHUNK_SECTION_ADD))
+                    : null;
             for (int j = 0; j < BLOCKS_PER_SECTION; j++) {
                 int x = j & 0x0F;
                 int y = j >> 8 & 0x0F;
@@ -131,8 +129,8 @@ public class MigrateMTEBlockTE implements IFixableData {
 
                 // Keep the opacity the machine was placed with; the default state is opaque, which a quantum
                 // chest or tank is not.
-                int newStateID = blockStateIDMap.get(mte.getBlock().getDefaultState()
-                        .withProperty(BlockMachine.OPAQUE, mte.isOpaqueCube()));
+                int newStateID = blockStateIDMap.get(
+                        mte.getBlock().getDefaultState().withProperty(BlockMachine.OPAQUE, mte.isOpaqueCube()));
                 byte newBlockID = (byte) (newStateID >> 4 & 0xFF);
                 byte newBlockIDExt = (byte) (newStateID >> 12 & 0x0F);
                 byte newBlockData = (byte) (newStateID & 0x0F);

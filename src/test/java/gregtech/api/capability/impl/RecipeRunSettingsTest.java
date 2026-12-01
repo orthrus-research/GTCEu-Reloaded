@@ -1,19 +1,17 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeRunSettingsTest {
 
@@ -23,8 +21,13 @@ class RecipeRunSettingsTest {
     }
 
     private static Recipe recipe(RecipeMap<SimpleRecipeBuilder> map, long eut, int duration) {
-        return map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).outputs(new ItemStack(Items.APPLE))
-                .EUt(eut).duration(duration).build().getResult();
+        return map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.APPLE))
+                .EUt(eut)
+                .duration(duration)
+                .build()
+                .getResult();
     }
 
     @Test

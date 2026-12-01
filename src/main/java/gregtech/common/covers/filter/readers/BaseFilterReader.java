@@ -1,14 +1,12 @@
 package gregtech.common.covers.filter.readers;
 
 import gregtech.api.util.IDirtyNotifiable;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.common.util.INBTSerializable;
-
 import org.jetbrains.annotations.NotNull;
 
 public class BaseFilterReader implements FilterReader, INBTSerializable<NBTTagCompound> {
@@ -75,10 +73,8 @@ public class BaseFilterReader implements FilterReader, INBTSerializable<NBTTagCo
 
     public final void setBlacklistFilter(boolean blacklistFilter) {
         if (getStackTag().getBoolean(BLACKLIST) != blacklistFilter) {
-            if (blacklistFilter)
-                getStackTag().setBoolean(BLACKLIST, true);
-            else
-                getStackTag().removeTag(BLACKLIST);
+            if (blacklistFilter) getStackTag().setBoolean(BLACKLIST, true);
+            else getStackTag().removeTag(BLACKLIST);
             onTransferRateChange();
             markDirty();
         }
@@ -112,7 +108,6 @@ public class BaseFilterReader implements FilterReader, INBTSerializable<NBTTagCo
 
     @Override
     public void deserializeNBT(NBTTagCompound nbt) {
-        if (nbt.hasKey(BLACKLIST))
-            setBlacklistFilter(nbt.getBoolean(BLACKLIST));
+        if (nbt.hasKey(BLACKLIST)) setBlacklistFilter(nbt.getBoolean(BLACKLIST));
     }
 }

@@ -1,19 +1,16 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import gregtech.Bootstrap;
 import gregtech.api.unification.material.Materials;
-
+import java.lang.reflect.Method;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Method;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public class BoilerFluidDrainTest {
 
@@ -23,8 +20,8 @@ public class BoilerFluidDrainTest {
     }
 
     private static FluidStack drain(IFluidHandler handler, int amount) throws Exception {
-        Method method = BoilerRecipeLogic.class.getDeclaredMethod("getBoilerFluidFromContainer",
-                IFluidHandler.class, int.class);
+        Method method = BoilerRecipeLogic.class.getDeclaredMethod(
+                "getBoilerFluidFromContainer", IFluidHandler.class, int.class);
         method.setAccessible(true);
         return (FluidStack) method.invoke(null, handler, amount);
     }

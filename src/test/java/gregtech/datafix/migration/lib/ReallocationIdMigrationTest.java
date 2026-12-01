@@ -1,21 +1,18 @@
 package gregtech.datafix.migration.lib;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import gregtech.Bootstrap;
 import gregtech.datafix.impl.V2PostMTEReallocFixer;
 import gregtech.datafix.impl.V4WorldAcceleratorIdFixer;
 import gregtech.datafix.impl.V5ReallocatedMachineIdFixer;
 import gregtech.datafix.migration.impl.MigrateMTEItems;
-
+import java.util.function.Consumer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.datafix.DataFixer;
 import net.minecraftforge.common.util.CompoundDataFixer;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.function.Consumer;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ReallocationIdMigrationTest {
 

@@ -1,18 +1,5 @@
 package gregtech.api.metatileentity.multiblock.ui;
 
-import gregtech.api.capability.IControllable;
-import gregtech.api.capability.IDistinctBusController;
-import gregtech.api.metatileentity.multiblock.MultiblockWithDisplayBase;
-import gregtech.api.metatileentity.multiblock.ProgressBarMultiblock;
-import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.GTLambdaUtils;
-import gregtech.api.util.KeyUtil;
-import gregtech.common.mui.widget.ScrollableTextWidget;
-
-import net.minecraft.util.text.TextFormatting;
-
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.value.IBoolValue;
@@ -36,14 +23,24 @@ import com.cleanroommc.modularui.widgets.ProgressWidget;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.capability.IControllable;
+import gregtech.api.capability.IDistinctBusController;
+import gregtech.api.metatileentity.multiblock.MultiblockWithDisplayBase;
+import gregtech.api.metatileentity.multiblock.ProgressBarMultiblock;
+import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.GTLambdaUtils;
+import gregtech.api.util.KeyUtil;
+import gregtech.common.mui.widget.ScrollableTextWidget;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import net.minecraft.util.text.TextFormatting;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class MultiblockUIFactory {
 
@@ -234,8 +231,8 @@ public class MultiblockUIFactory {
      * <i>It is not recommended to override this method</i>
      */
     public @NotNull ModularPanel buildUI(PosGuiData guiData, PanelSyncManager panelSyncManager) {
-        var panel = GTGuis.createPanel(mte, width, height)
-                .childIf(!disableDisplay, () -> createScreen(panelSyncManager));
+        var panel =
+                GTGuis.createPanel(mte, width, height).childIf(!disableDisplay, () -> createScreen(panelSyncManager));
 
         // TODO createExtras() hook for overrides?
         if (mte instanceof ProgressBarMultiblock progressBarMultiblock && progressBarMultiblock.hasBars()) {
@@ -293,8 +290,8 @@ public class MultiblockUIFactory {
      * @param panelSyncManager the sync manager for synchronizing widgets
      */
     @Nullable
-    protected Flow createBars(@NotNull ProgressBarMultiblock progressMulti,
-                              @NotNull PanelSyncManager panelSyncManager) {
+    protected Flow createBars(
+            @NotNull ProgressBarMultiblock progressMulti, @NotNull PanelSyncManager panelSyncManager) {
         final int count = progressMulti.getProgressBarCount();
         final int calculatedRows = calculateRows(count);
 
@@ -329,9 +326,7 @@ public class MultiblockUIFactory {
             for (int i = from; i < to; i++) {
                 ProgressWidget widget;
                 if (i < barBuilders.size()) {
-                    widget = barBuilders.get(i)
-                            .apply(new TemplateBarBuilder())
-                            .build();
+                    widget = barBuilders.get(i).apply(new TemplateBarBuilder()).build();
                 } else {
                     widget = new ProgressWidget()
                             .addTooltipLine("Error! no bar for index: " + i)
@@ -386,8 +381,8 @@ public class MultiblockUIFactory {
     }
 
     @NotNull
-    protected Flow createButtons(@NotNull ModularPanel mainPanel, @NotNull PanelSyncManager panelSyncManager,
-                                 PosGuiData guiData) {
+    protected Flow createButtons(
+            @NotNull ModularPanel mainPanel, @NotNull PanelSyncManager panelSyncManager, PosGuiData guiData) {
         IWidget flexButton = this.flexButton.apply(guiData, panelSyncManager);
         if (flexButton == null) {
             flexButton = new ToggleButton()
@@ -404,7 +399,8 @@ public class MultiblockUIFactory {
                 .right(4)
                 .coverChildren()
                 .child(createDistinctButton(mainPanel, panelSyncManager))
-                .childIf(mte instanceof RecipeMapMultiblockController controller && controller.canUseRecipeInputViews(),
+                .childIf(
+                        mte instanceof RecipeMapMultiblockController controller && controller.canUseRecipeInputViews(),
                         () -> createPaintGroupButton())
                 .child(createVoidingButton(mainPanel, panelSyncManager))
                 .child(flexButton)
@@ -413,7 +409,9 @@ public class MultiblockUIFactory {
 
     protected IWidget createPaintGroupButton() {
         RecipeMapMultiblockController controller = (RecipeMapMultiblockController) mte;
-        return new ToggleButton().debugName("paint_groups_button").size(18)
+        return new ToggleButton()
+                .debugName("paint_groups_button")
+                .size(18)
                 .value(new BooleanSyncValue(controller::isPaintGroupingEnabled, controller::setPaintGroupingEnabled))
                 .overlay(true, GTGuiTextures.OVERLAY_DISTINCT_BUSES[1])
                 .overlay(false, GTGuiTextures.OVERLAY_DISTINCT_BUSES[0])
@@ -422,8 +420,8 @@ public class MultiblockUIFactory {
                 .addTooltipLine(IKey.lang("gregtech.multiblock.paint_groups.tooltip"));
     }
 
-    protected IWidget createDistinctButton(@NotNull ModularPanel mainPanel,
-                                           @NotNull PanelSyncManager panelSyncManager) {
+    protected IWidget createDistinctButton(
+            @NotNull ModularPanel mainPanel, @NotNull PanelSyncManager panelSyncManager) {
         if (!(mte instanceof IDistinctBusController distinct) || !distinct.canBeDistinct()) {
             return new ToggleButton()
                     .debugName("distinct_none")
@@ -472,8 +470,8 @@ public class MultiblockUIFactory {
     protected Widget<?> createPowerButton(@NotNull ModularPanel mainPanel, @NotNull PanelSyncManager panelSyncManager) {
         if (mte instanceof IControllable controllable) {
             Icon detail = GTGuiTextures.BUTTON_POWER_DETAIL.asIcon().size(18, 6).marginTop(24);
-            BooleanSyncValue controllableSync = new BooleanSyncValue(controllable::isWorkingEnabled,
-                    controllable::setWorkingEnabled);
+            BooleanSyncValue controllableSync =
+                    new BooleanSyncValue(controllable::isWorkingEnabled, controllable::setWorkingEnabled);
 
             return new ToggleButton()
                     .debugName("power_button")

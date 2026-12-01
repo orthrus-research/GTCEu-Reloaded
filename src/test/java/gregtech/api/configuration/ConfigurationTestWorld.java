@@ -2,18 +2,16 @@ package gregtech.api.configuration;
 
 import gregtech.api.metatileentity.NeighborCacheTileEntityBase;
 import gregtech.api.util.world.DummyWorld;
-
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.storage.WorldSavedData;
-
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
 
 /** In-memory world storage; actual machines, pipe setters and WorldPipeNet implementations run unchanged. */
 final class ConfigurationTestWorld extends DummyWorld {

@@ -1,18 +1,16 @@
 package gregtech.api.recipes.ingredients;
 
-import gregtech.Bootstrap;
-import gregtech.api.items.metaitem.MetaItem;
-import gregtech.common.items.MetaItems;
-
-import net.minecraft.item.ItemStack;
-
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import gregtech.Bootstrap;
+import gregtech.api.items.metaitem.MetaItem;
+import gregtech.common.items.MetaItems;
+import net.minecraft.item.ItemStack;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class IntCircuitQueryTest {
 

@@ -1,11 +1,10 @@
 package gregtech.api.items.toolitem;
 
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.SoundEvent;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.SoundEvent;
 
 /** Session-only sound state; values must not retain the player keys. */
 final class CraftingSoundCooldown {

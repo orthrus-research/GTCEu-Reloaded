@@ -1,9 +1,8 @@
 package gregtech.api.recipes.modifiers;
 
+import java.util.Objects;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
-
-import java.util.Objects;
 
 /** Values captured for one startup attempt. Does not expose a World, controller or mutable inventory. */
 public final class RecipeModifierContext {
@@ -14,8 +13,8 @@ public final class RecipeModifierContext {
     private final long maximumVoltage;
     private final int parallelLimit;
 
-    public RecipeModifierContext(ResourceLocation machineId, int dimension, BlockPos position, long maximumVoltage,
-                                 int parallelLimit) {
+    public RecipeModifierContext(
+            ResourceLocation machineId, int dimension, BlockPos position, long maximumVoltage, int parallelLimit) {
         if (maximumVoltage < 0 || parallelLimit < 1) throw new IllegalArgumentException("Invalid machine limits");
         this.machineId = Objects.requireNonNull(machineId);
         this.dimension = dimension;

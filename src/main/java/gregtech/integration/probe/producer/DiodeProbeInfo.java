@@ -8,11 +8,9 @@ import gregtech.integration.probe.CapabilityProbeInfoProducer;
 import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeText;
-
+import java.util.List;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.capabilities.Capability;
-
-import java.util.List;
 
 /** A diode's input or output amperage, on the side looked at. */
 public class DiodeProbeInfo extends CapabilityProbeInfoProducer<IEnergyContainer> {
@@ -35,12 +33,14 @@ public class DiodeProbeInfo extends CapabilityProbeInfoProducer<IEnergyContainer
         addLines(capability.getInputAmperage(), capability.getOutputAmperage(), inputSides, outputSides, lines);
     }
 
-    static void addLines(long inputAmperage, long outputAmperage, int inputSides, int outputSides,
-                         List<ProbeLine> lines) {
-        lines.add(TransformerProbeInfo.sideLine(TextFormatting.GOLD, "gregtech.top.transform_input",
-                amperage(inputAmperage)).onSides(inputSides));
-        lines.add(TransformerProbeInfo.sideLine(TextFormatting.BLUE, "gregtech.top.transform_output",
-                amperage(outputAmperage)).onSides(outputSides));
+    static void addLines(
+            long inputAmperage, long outputAmperage, int inputSides, int outputSides, List<ProbeLine> lines) {
+        lines.add(TransformerProbeInfo.sideLine(
+                        TextFormatting.GOLD, "gregtech.top.transform_input", amperage(inputAmperage))
+                .onSides(inputSides));
+        lines.add(TransformerProbeInfo.sideLine(
+                        TextFormatting.BLUE, "gregtech.top.transform_output", amperage(outputAmperage))
+                .onSides(outputSides));
     }
 
     private static ProbeText amperage(long amperage) {

@@ -7,7 +7,11 @@ import gregtech.api.util.GTLog;
 import gregtech.api.util.random.XoShiRo256PlusPlusRandom;
 import gregtech.api.worldgen.config.BedrockFluidDepositDefinition;
 import gregtech.core.network.packets.PacketFluidVeinList;
-
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Random;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -16,21 +20,14 @@ import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.relauncher.Side;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Random;
-
 public class BedrockFluidVeinHandler {
 
-    public final static LinkedHashMap<BedrockFluidDepositDefinition, Integer> veinList = new LinkedHashMap<>();
-    private final static Map<Integer, HashMap<Integer, Integer>> totalWeightMap = new HashMap<>();
+    public static final LinkedHashMap<BedrockFluidDepositDefinition, Integer> veinList = new LinkedHashMap<>();
+    private static final Map<Integer, HashMap<Integer, Integer>> totalWeightMap = new HashMap<>();
     private static final Map<ChunkPosDimension, FluidVeinWorldEntry> veinCache = new HashMap<>();
 
     /**
@@ -60,17 +57,17 @@ public class BedrockFluidVeinHandler {
      */
     @Nullable
     public static FluidVeinWorldEntry getFluidVeinWorldEntry(@NotNull World world, int chunkX, int chunkZ) {
-        if (world.isRemote)
-            return null;
+        if (world.isRemote) return null;
 
-        ChunkPosDimension coords = new ChunkPosDimension(world.provider.getDimension(), getVeinCoord(chunkX),
-                getVeinCoord(chunkZ));
+        ChunkPosDimension coords =
+                new ChunkPosDimension(world.provider.getDimension(), getVeinCoord(chunkX), getVeinCoord(chunkZ));
 
         FluidVeinWorldEntry worldEntry = veinCache.get(coords);
         if (worldEntry == null) {
             BedrockFluidDepositDefinition definition = null;
 
-            int query = chunkRandom(world.getSeed(), getVeinCoord(chunkX), getVeinCoord(chunkZ), 90210).nextInt();
+            int query = chunkRandom(world.getSeed(), getVeinCoord(chunkX), getVeinCoord(chunkZ), 90210)
+                    .nextInt();
 
             // before version 3 the chunk that first asked decided the biome and yield, so which of the vein's 64
             // chunks was queried first changed its content; keep that for worlds whose veins were made that way
@@ -86,7 +83,8 @@ public class BedrockFluidVeinHandler {
             if (totalWeight > 0) {
                 int weight = Math.abs(query % totalWeight);
                 for (Map.Entry<BedrockFluidDepositDefinition, Integer> entry : veinList.entrySet()) {
-                    int veinWeight = entry.getValue() + entry.getKey().getBiomeWeightModifier().apply(biome);
+                    int veinWeight = entry.getValue()
+                            + entry.getKey().getBiomeWeightModifier().apply(biome);
                     if (veinWeight > 0 && entry.getKey().getDimensionFilter().test(world.provider)) {
                         weight -= veinWeight;
                         if (weight < 0) {
@@ -97,16 +95,16 @@ public class BedrockFluidVeinHandler {
                 }
             }
 
-            Random random = new XoShiRo256PlusPlusRandom(
-                    31L * 31 * sampleX + sampleZ * 31L + Long.hashCode(world.getSeed()));
+            Random random =
+                    new XoShiRo256PlusPlusRandom(31L * 31 * sampleX + sampleZ * 31L + Long.hashCode(world.getSeed()));
 
             int maximumYield = 0;
             if (definition != null) {
                 if (definition.getMaximumYield() - definition.getMinimumYield() <= 0) {
                     maximumYield = definition.getMinimumYield();
                 } else {
-                    maximumYield = random.nextInt(definition.getMaximumYield() - definition.getMinimumYield()) +
-                            definition.getMinimumYield();
+                    maximumYield = random.nextInt(definition.getMaximumYield() - definition.getMinimumYield())
+                            + definition.getMinimumYield();
                 }
                 maximumYield = Math.min(maximumYield, definition.getMaximumYield());
             }
@@ -123,8 +121,12 @@ public class BedrockFluidVeinHandler {
      */
     @NotNull
     static Random chunkRandom(long worldSeed, int x, int z, long seed) {
-        return new Random(worldSeed + (long) (x * x * 4987142) + (long) (x * 5947611) + (long) (z * z) * 4392871L +
-                (long) (z * 389711) ^ seed);
+        return new Random(worldSeed
+                        + (long) (x * x * 4987142)
+                        + (long) (x * 5947611)
+                        + (long) (z * z) * 4392871L
+                        + (long) (z * 389711)
+                ^ seed);
     }
 
     /**
@@ -151,7 +153,10 @@ public class BedrockFluidVeinHandler {
         for (Map.Entry<BedrockFluidDepositDefinition, Integer> entry : veinList.entrySet()) {
             if (entry.getKey().getDimensionFilter().test(provider)) {
                 // the same weight selection uses; veins that cannot be picked here add nothing
-                totalWeight += Math.max(0, entry.getValue() + entry.getKey().getBiomeWeightModifier().apply(biome));
+                totalWeight += Math.max(
+                        0,
+                        entry.getValue()
+                                + entry.getKey().getBiomeWeightModifier().apply(biome));
             }
         }
 
@@ -201,7 +206,8 @@ public class BedrockFluidVeinHandler {
             HashMap<FluidVeinWorldEntry, Integer> packetMap = new HashMap<>();
             for (Map.Entry<ChunkPosDimension, FluidVeinWorldEntry> entry : veinCache.entrySet()) {
                 if (entry.getKey() != null && entry.getValue() != null)
-                    packetMap.put(entry.getValue(), entry.getValue().getDefinition().getWeight());
+                    packetMap.put(
+                            entry.getValue(), entry.getValue().getDefinition().getWeight());
             }
             GregTechAPI.networkHandler.sendToAll(new PacketFluidVeinList(packetMap));
         }
@@ -285,8 +291,7 @@ public class BedrockFluidVeinHandler {
         BedrockFluidDepositDefinition definition = info.getDefinition();
 
         // prevent division by zero, veins that never deplete don't need updating
-        if (definition == null || definition.getDepletionChance() == 0)
-            return;
+        if (definition == null || definition.getDepletionChance() == 0) return;
 
         if (definition.getDepletionChance() == 100 || GTValues.RNG.nextInt(100) < definition.getDepletionChance()) {
             info.decreaseOperations(definition.getDepletionAmount());

@@ -5,14 +5,11 @@ import gregtech.api.recipes.RecipeBuilder;
 import gregtech.api.recipes.conditions.RecipeConditionSet;
 import gregtech.api.recipes.properties.impl.ConditionProperty;
 import gregtech.api.util.OverlayedItemHandler;
-
-import net.minecraft.item.ItemStack;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Collections;
 import java.util.Objects;
 import java.util.function.Function;
+import net.minecraft.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /** Preflights each append source before its output overlay or accumulated recipe changes. */
 public final class RecipeAppendModifier {
@@ -32,9 +29,11 @@ public final class RecipeAppendModifier {
     public boolean accepts(Recipe source, ItemStack available) {
         Recipe recipe = adjust(source);
         if (recipe == null) return false;
-        if (recipe.getInputs().size() != 1 || recipe.getInputs().get(0).isNonConsumable() ||
-                !recipe.getFluidInputs().isEmpty() || !recipe.getFluidOutputs().isEmpty() ||
-                !recipe.getChancedFluidOutputs().getChancedEntries().isEmpty()) {
+        if (recipe.getInputs().size() != 1
+                || recipe.getInputs().get(0).isNonConsumable()
+                || !recipe.getFluidInputs().isEmpty()
+                || !recipe.getFluidOutputs().isEmpty()
+                || !recipe.getChancedFluidOutputs().getChancedEntries().isEmpty()) {
             fail(RecipeModifierResult.Status.UNSUPPORTED, "gregtech.recipe.modifier.append_shape");
             return false;
         }
@@ -50,14 +49,17 @@ public final class RecipeAppendModifier {
             builder.getRecipeConditions()
                     .and(recipe.getProperty(ConditionProperty.getInstance(), RecipeConditionSet.EMPTY));
             int limit = RecipeModifierCopies.safeParallelLimit(recipe, requested, true);
-            limit = RecipeModifierCopies.safeItemOutputLimit(builder.getAllItemOutputs(), recipe.getAllItemOutputs(),
-                    limit);
+            limit = RecipeModifierCopies.safeItemOutputLimit(
+                    builder.getAllItemOutputs(), recipe.getAllItemOutputs(), limit);
             limit = Math.min(limit, (Integer.MAX_VALUE - builder.getDuration()) / recipe.getDuration());
-            long existingChances = (long) builder.getChancedOutputs().size() + builder.getChancedFluidOutputs().size();
-            long newChances = (long) recipe.getChancedOutputs().getChancedEntries().size() +
-                    recipe.getChancedFluidOutputs().getChancedEntries().size();
-            if (newChances > 0) limit = (int) Math.min(limit,
-                    (RecipeModifierCopies.MAX_PREPARED_CHANCE_ENTRIES - existingChances) / newChances);
+            long existingChances = (long) builder.getChancedOutputs().size()
+                    + builder.getChancedFluidOutputs().size();
+            long newChances = (long)
+                            recipe.getChancedOutputs().getChancedEntries().size()
+                    + recipe.getChancedFluidOutputs().getChancedEntries().size();
+            if (newChances > 0)
+                limit = (int) Math.min(
+                        limit, (RecipeModifierCopies.MAX_PREPARED_CHANCE_ENTRIES - existingChances) / newChances);
             if (limit == 0 && requested > 0)
                 fail(RecipeModifierResult.Status.INVALID, "gregtech.recipe.modifier.append_bounds");
             return limit;
@@ -80,8 +82,10 @@ public final class RecipeAppendModifier {
             boolean fits = insert(outputs, builder.getOutputs(), 1) && insert(outputs, recipe.getOutputs(), middle);
             if (fits) {
                 for (var chance : builder.getChancedOutputs()) {
-                    if (outputs.insertStackedItemStack(chance.getIngredient(), chance.getIngredient().getCount()) !=
-                            0) {
+                    if (outputs.insertStackedItemStack(
+                                    chance.getIngredient(),
+                                    chance.getIngredient().getCount())
+                            != 0) {
                         fits = false;
                         break;
                     }
@@ -90,8 +94,8 @@ public final class RecipeAppendModifier {
             if (fits) {
                 for (var chance : recipe.getChancedOutputs().getChancedEntries()) {
                     long amount = (long) chance.getIngredient().getCount() * middle;
-                    if (amount > Integer.MAX_VALUE ||
-                            outputs.insertStackedItemStack(chance.getIngredient(), (int) amount) != 0) {
+                    if (amount > Integer.MAX_VALUE
+                            || outputs.insertStackedItemStack(chance.getIngredient(), (int) amount) != 0) {
                         fits = false;
                         break;
                     }

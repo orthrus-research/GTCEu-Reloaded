@@ -2,7 +2,6 @@ package gregtech.api.recipes.modifiers;
 
 import gregtech.api.recipes.IdentifierPatterns;
 import gregtech.api.recipes.conditions.RecipeConditionSet;
-
 import java.util.Objects;
 
 /** Immutable numeric changes and additional AND requirements; no mutable recipe is given to a callback. */
@@ -35,16 +34,23 @@ public final class RecipeModification {
 
     /** The declared localization key is display-only and never selects executable behavior. */
     public static RecipeModification cancel(String reasonKey) {
-        if (reasonKey == null || reasonKey.isEmpty() || reasonKey.length() > 128 ||
-                !IdentifierPatterns.isReasonKey(reasonKey))
+        if (reasonKey == null
+                || reasonKey.isEmpty()
+                || reasonKey.length() > 128
+                || !IdentifierPatterns.isReasonKey(reasonKey))
             throw new IllegalArgumentException("Invalid modifier cancellation key");
         return new RecipeModification(new Builder(), reasonKey);
     }
 
     public boolean isIdentity() {
-        return cancellationKey == null && energy.isIdentity() && duration.isIdentity() && itemInputs.isIdentity() &&
-                fluidInputs.isIdentity() && itemOutputs.isIdentity() && fluidOutputs.isIdentity() &&
-                conditions.isEmpty();
+        return cancellationKey == null
+                && energy.isIdentity()
+                && duration.isIdentity()
+                && itemInputs.isIdentity()
+                && fluidInputs.isIdentity()
+                && itemOutputs.isIdentity()
+                && fluidOutputs.isIdentity()
+                && conditions.isEmpty();
     }
 
     public String cancellationKey() {

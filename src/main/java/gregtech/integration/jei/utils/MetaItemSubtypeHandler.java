@@ -2,10 +2,8 @@ package gregtech.integration.jei.utils;
 
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
-
-import net.minecraft.item.ItemStack;
-
 import mezz.jei.api.ISubtypeRegistry.ISubtypeInterpreter;
+import net.minecraft.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 public class MetaItemSubtypeHandler implements ISubtypeInterpreter {

@@ -1,25 +1,5 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.api.capability.GregtechDataCodes;
-import gregtech.api.capability.GregtechTileCapabilities;
-import gregtech.api.capability.IDataStickIntractable;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAESlot;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTBase;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraft.world.World;
-import net.minecraftforge.common.capabilities.Capability;
-
 import appeng.api.config.Actionable;
 import appeng.api.storage.IMEMonitor;
 import appeng.api.storage.data.IAEStack;
@@ -35,23 +15,40 @@ import com.cleanroommc.modularui.value.StringValue;
 import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.capability.GregtechTileCapabilities;
+import gregtech.api.capability.IDataStickIntractable;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAESlot;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.world.World;
+import net.minecraftforge.common.capabilities.Capability;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * An ME input bus or hatch: sixteen config slots kept filled from the network. This holds everything about them that
  * does not depend on whether they hold items or fluids; subclasses supply the slots and the widgets beside them.
  */
 public abstract class MetaTileEntityMEInputPart<T extends IAEStack<T>, S extends ExportOnlyAESlot<T>>
-                                               extends MetaTileEntityAEHostablePart<T>
-                                               implements IDataStickIntractable {
+        extends MetaTileEntityAEHostablePart<T> implements IDataStickIntractable {
 
-    public final static String WORKING_TAG = "WorkingEnabled";
-    protected final static int CONFIG_SIZE = 16;
+    public static final String WORKING_TAG = "WorkingEnabled";
+    protected static final int CONFIG_SIZE = 16;
     /** How many config slots make a row; the stock they hold shows beside them in rows as long. */
     private static final int ROW_LENGTH = 4;
+
     private final MEStackType<T, ?> stackType;
     private final String slotsTag;
     private final String slotTag;
@@ -65,8 +62,14 @@ public abstract class MetaTileEntityMEInputPart<T extends IAEStack<T>, S extends
      * @param dataStickTag  the key a data stick copies the configuration under
      * @param dataStickName the name a data stick takes when it copies
      */
-    MetaTileEntityMEInputPart(ResourceLocation metaTileEntityId, int tier, MEStackType<T, ?> stackType,
-                              String slotsTag, String slotTag, String dataStickTag, String dataStickName) {
+    MetaTileEntityMEInputPart(
+            ResourceLocation metaTileEntityId,
+            int tier,
+            MEStackType<T, ?> stackType,
+            String slotsTag,
+            String slotTag,
+            String dataStickTag,
+            String dataStickName) {
         super(metaTileEntityId, tier, false, stackType.getStorageChannel());
         this.stackType = stackType;
         this.slotsTag = slotsTag;
@@ -142,8 +145,9 @@ public abstract class MetaTileEntityMEInputPart<T extends IAEStack<T>, S extends
         for (S aeSlot : getAESlots()) {
             T stock = stackType.unwrap(aeSlot.getStock());
             if (stock == null || stock.getStackSize() <= 0) continue;
-            T left = monitor == null ? stock.copy() :
-                    monitor.injectItems(stock.copy(), Actionable.MODULATE, this.getActionSource());
+            T left = monitor == null
+                    ? stock.copy()
+                    : monitor.injectItems(stock.copy(), Actionable.MODULATE, this.getActionSource());
             if (left != null && left.getStackSize() > 0) remainders.add(left);
             aeSlot.setStock(null);
         }
@@ -164,23 +168,28 @@ public abstract class MetaTileEntityMEInputPart<T extends IAEStack<T>, S extends
 
         ModularPanel panel = GTGuis.createPanel(this, 176, 18 + 18 * 4 + 94 + getUIExtraHeight())
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(10, 5))
-                .child(IKey.dynamicKey(() -> IKey.lang(online.getBoolValue() ? "gregtech.gui.me_network.online" :
-                        "gregtech.gui.me_network.offline")).asWidget().pos(10, 15));
+                .child(IKey.dynamicKey(() -> IKey.lang(
+                                online.getBoolValue()
+                                        ? "gregtech.gui.me_network.online"
+                                        : "gregtech.gui.me_network.offline"))
+                        .asWidget()
+                        .pos(10, 15));
         addConfigSlots(panel, config);
         addSideWidgets(panel, guiSyncManager);
         addExtraWidgets(panel, guiSyncManager, config);
         return panel.bindPlayerInventory();
     }
 
-    private static <T extends IAEStack<T>, N> void addConfigSlots(ModularPanel panel,
-                                                                  MEConfigSyncHandler<T, N> config) {
+    private static <T extends IAEStack<T>, N> void addConfigSlots(
+            ModularPanel panel, MEConfigSyncHandler<T, N> config) {
         for (int i = 0; i < config.getSize(); i++) {
             int index = i;
             int x = index % ROW_LENGTH * 18;
             int y = 25 + index / ROW_LENGTH * 18;
             panel.child(new MEConfigSlotWidget<>(config, index).pos(7 + x, y))
-                    .child(new MEStackDisplayWidget<>(config.getStackType(), () -> config.getStock(index),
-                            GTGuiTextures.SLOT_DARK).pos(7 + 18 * 5 + x, y));
+                    .child(new MEStackDisplayWidget<>(
+                                    config.getStackType(), () -> config.getStock(index), GTGuiTextures.SLOT_DARK)
+                            .pos(7 + 18 * 5 + x, y));
         }
     }
 
@@ -191,25 +200,30 @@ public abstract class MetaTileEntityMEInputPart<T extends IAEStack<T>, S extends
 
     /** Adds the widgets below the config slots: the amount of the selected slot. */
     void addExtraWidgets(ModularPanel panel, PanelSyncManager syncManager, MEConfigSyncHandler<T, ?> config) {
-        panel.child(IKey.lang("gregtech.gui.config_slot.amount").asWidget()
-                .pos(7, 105)
-                .setEnabledIf(widget -> config.getSelected() >= 0))
+        panel.child(IKey.lang("gregtech.gui.config_slot.amount")
+                        .asWidget()
+                        .pos(7, 105)
+                        .setEnabledIf(widget -> config.getSelected() >= 0))
                 .child(new TextFieldWidget()
-                        .pos(50, 101).size(65, 14)
+                        .pos(50, 101)
+                        .size(65, 14)
                         .background(GTGuiTextures.DISPLAY)
                         .setTextColor(Color.WHITE.main)
                         .setMaxLength(10)
                         .setNumbersLong(amount -> Math.max(1, Math.min(Integer.MAX_VALUE, amount)))
-                        .value(new StringValue.Dynamic(() -> {
-                            int selected = config.getSelected();
-                            T stack = selected < 0 ? null : config.getConfig(selected);
-                            return stack == null ? "0" : Long.toString(stack.getStackSize());
-                        }, text -> {
-                            int selected = config.getSelected();
-                            try {
-                                if (selected >= 0) config.setAmount(selected, Long.parseLong(text.trim()));
-                            } catch (NumberFormatException ignored) {}
-                        }))
+                        .value(new StringValue.Dynamic(
+                                () -> {
+                                    int selected = config.getSelected();
+                                    T stack = selected < 0 ? null : config.getConfig(selected);
+                                    return stack == null ? "0" : Long.toString(stack.getStackSize());
+                                },
+                                text -> {
+                                    int selected = config.getSelected();
+                                    try {
+                                        if (selected >= 0) config.setAmount(selected, Long.parseLong(text.trim()));
+                                    } catch (NumberFormatException ignored) {
+                                    }
+                                }))
                         .setEnabledIf(widget -> config.getSelected() >= 0));
     }
 

@@ -1,12 +1,11 @@
 package gregtech.client.model;
 
-import gregtech.client.model.customtexture.MetadataSectionCTM;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import gregtech.client.model.customtexture.MetadataSectionCTM;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class MetadataSectionCTMTest {
 

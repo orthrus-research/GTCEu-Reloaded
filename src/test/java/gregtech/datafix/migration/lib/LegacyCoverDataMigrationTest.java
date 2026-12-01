@@ -1,5 +1,8 @@
 package gregtech.datafix.migration.lib;
 
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.common.covers.CoverConveyor;
 import gregtech.common.covers.CoverFluidRegulator;
 import gregtech.common.covers.CoverItemFilter;
@@ -14,7 +17,7 @@ import gregtech.common.items.MetaItems;
 import gregtech.common.metatileentities.electric.MetaTileEntityHull;
 import gregtech.datafix.impl.V6LegacyDataFixer;
 import gregtech.datafix.migration.impl.MigrateCoverData;
-
+import java.util.Set;
 import net.minecraft.init.Items;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -22,16 +25,10 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.FluidRegistry;
-
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Set;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Feeds covers saved before filters kept their settings on their item through the V6 cover fix, then loads them. */
 class LegacyCoverDataMigrationTest {
@@ -56,13 +53,18 @@ class LegacyCoverDataMigrationTest {
         new MigrateCoverData(6, V6LegacyDataFixer::fixCover).fixTagCompound(chunk);
 
         NBTTagList tiles = chunk.getCompoundTag("Level").getTagList("TileEntities", Constants.NBT.TAG_COMPOUND);
-        NBTTagCompound fixedConveyor = tiles.getCompoundTagAt(0).getCompoundTag("MetaTileEntity")
-                .getTagList("Covers", Constants.NBT.TAG_COMPOUND).getCompoundTagAt(0);
-        NBTTagCompound fixedPump = tiles.getCompoundTagAt(1).getTagList("Covers", Constants.NBT.TAG_COMPOUND)
+        NBTTagCompound fixedConveyor = tiles.getCompoundTagAt(0)
+                .getCompoundTag("MetaTileEntity")
+                .getTagList("Covers", Constants.NBT.TAG_COMPOUND)
                 .getCompoundTagAt(0);
-        assertEquals(Set.of("FilterInventory", "TransferStackSize"),
+        NBTTagCompound fixedPump = tiles.getCompoundTagAt(1)
+                .getTagList("Covers", Constants.NBT.TAG_COMPOUND)
+                .getCompoundTagAt(0);
+        assertEquals(
+                Set.of("FilterInventory", "TransferStackSize"),
                 fixedConveyor.getCompoundTag("Filter").getKeySet());
-        assertEquals(Set.of("FilterInventory"), fixedPump.getCompoundTag("Filter").getKeySet());
+        assertEquals(
+                Set.of("FilterInventory"), fixedPump.getCompoundTag("Filter").getKeySet());
     }
 
     @Test
@@ -75,7 +77,8 @@ class LegacyCoverDataMigrationTest {
         assertEquals(9, slots.tagCount());
         // the larger count came from BigStackSize; counts are ints now
         assertEquals(100, slots.getCompoundTagAt(0).getInteger("Count"));
-        assertEquals(Constants.NBT.TAG_INT, slots.getCompoundTagAt(4).getTag("Count").getId());
+        assertEquals(
+                Constants.NBT.TAG_INT, slots.getCompoundTagAt(4).getTag("Count").getId());
         assertEquals(2, slots.getCompoundTagAt(4).getInteger("Count"));
         assertFalse(slots.getCompoundTagAt(0).hasKey("Slot"));
 
@@ -83,18 +86,21 @@ class LegacyCoverDataMigrationTest {
         conveyor.readFromNBT(saved);
         assertEquals(7, conveyor.getTransferRate());
         assertEquals(CoverConveyor.ConveyorMode.IMPORT, conveyor.getConveyorMode());
-        SimpleItemFilter filter = (SimpleItemFilter) conveyor.getItemFilterContainer().getFilter();
+        SimpleItemFilter filter =
+                (SimpleItemFilter) conveyor.getItemFilterContainer().getFilter();
         assertNotNull(filter);
         assertFalse(filter.isBlacklistFilter());
-        assertEquals(Items.IRON_INGOT, filter.getFilterReader().getStackInSlot(0).getItem());
-        assertEquals(Items.GOLD_INGOT, filter.getFilterReader().getStackInSlot(4).getItem());
+        assertEquals(
+                Items.IRON_INGOT, filter.getFilterReader().getStackInSlot(0).getItem());
+        assertEquals(
+                Items.GOLD_INGOT, filter.getFilterReader().getStackInSlot(4).getItem());
         assertFalse(filter.getFilterReader().isIgnoreDamage(), "the legacy filter respected damage");
         assertTrue(filter.getFilterReader().isIgnoreNBT());
     }
 
     @Test
     void oreDictionaryFilterCoverKeepsItsExpressionAndMatching() {
-        for (boolean flags : new boolean[] { false, true }) {
+        for (boolean flags : new boolean[] {false, true}) {
             NBTTagCompound saved = cover("gregtech:ore_dictionary_filter");
             saved.setInteger("FilterMode", ItemFilterMode.FILTER_BOTH.ordinal());
             saved.setBoolean("IsBlacklist", true);
@@ -112,7 +118,8 @@ class LegacyCoverDataMigrationTest {
             CoverItemFilter cover = new CoverItemFilter(null, holder(), EnumFacing.UP, "legacy", null);
             cover.readFromNBT(saved);
             assertEquals(ItemFilterMode.FILTER_BOTH, cover.getFilterMode());
-            OreDictionaryItemFilter filter = (OreDictionaryItemFilter) cover.getFilterContainer().getFilter();
+            OreDictionaryItemFilter filter =
+                    (OreDictionaryItemFilter) cover.getFilterContainer().getFilter();
             assertNotNull(filter);
             assertTrue(filter.isBlacklistFilter());
             assertEquals("ingot*", filter.getExpression());
@@ -123,7 +130,7 @@ class LegacyCoverDataMigrationTest {
 
     @Test
     void smartFilterCoverKeepsItsModeAndFallsBackForAnUnknownOne() {
-        for (int mode : new int[] { 2, 99 }) {
+        for (int mode : new int[] {2, 99}) {
             NBTTagCompound saved = cover("gregtech:smart_filter");
             saved.setInteger("FilterMode", 0);
             saved.setBoolean("IsBlacklist", false);
@@ -134,11 +141,15 @@ class LegacyCoverDataMigrationTest {
 
             CoverItemFilter cover = new CoverItemFilter(null, holder(), EnumFacing.UP, "legacy", null);
             cover.readFromNBT(saved);
-            SmartItemFilter filter = (SmartItemFilter) cover.getFilterContainer().getFilter();
+            SmartItemFilter filter =
+                    (SmartItemFilter) cover.getFilterContainer().getFilter();
             assertNotNull(filter);
             assertFalse(filter.isBlacklistFilter());
-            assertEquals(mode == 2 ? SmartItemFilter.SmartFilteringMode.VALUES[2] :
-                    SmartItemFilter.SmartFilteringMode.ELECTROLYZER, filter.getFilteringMode());
+            assertEquals(
+                    mode == 2
+                            ? SmartItemFilter.SmartFilteringMode.VALUES[2]
+                            : SmartItemFilter.SmartFilteringMode.ELECTROLYZER,
+                    filter.getFilteringMode());
         }
     }
 
@@ -150,11 +161,13 @@ class LegacyCoverDataMigrationTest {
         CoverPump pump = new CoverPump(null, holder(), EnumFacing.UP, 1, 1280);
         pump.readFromNBT(saved);
         assertEquals(CoverPump.PumpMode.IMPORT, pump.getPumpMode());
-        SimpleFluidFilter filter = (SimpleFluidFilter) pump.getFluidFilterContainer().getFilter();
+        SimpleFluidFilter filter =
+                (SimpleFluidFilter) pump.getFluidFilterContainer().getFilter();
         assertNotNull(filter);
         assertTrue(filter.isBlacklistFilter());
         assertNotNull(filter.getFilterReader().getFluidStack(2));
-        assertEquals(FluidRegistry.WATER, filter.getFilterReader().getFluidStack(2).getFluid());
+        assertEquals(
+                FluidRegistry.WATER, filter.getFilterReader().getFluidStack(2).getFluid());
         assertNull(filter.getFilterReader().getFluidStack(3));
     }
 
@@ -166,13 +179,14 @@ class LegacyCoverDataMigrationTest {
         saved.setTag("Filter", legacyContainer(290, false, fluidSettings(fluid("water", 1, 0))));
         fix(saved);
         assertFalse(saved.hasKey("TransferAmount"));
-        NBTTagList slots = filterTag(saved.getCompoundTag("Filter")).getTagList("FilterSlots",
-                Constants.NBT.TAG_COMPOUND);
+        NBTTagList slots =
+                filterTag(saved.getCompoundTag("Filter")).getTagList("FilterSlots", Constants.NBT.TAG_COMPOUND);
         assertEquals(250, slots.getCompoundTagAt(0).getCompoundTag("Fluid").getInteger("Amount"));
 
         CoverFluidRegulator regulator = new CoverFluidRegulator(null, holder(), EnumFacing.UP, 1, 1000);
         regulator.readFromNBT(saved);
-        SimpleFluidFilter filter = (SimpleFluidFilter) regulator.getFluidFilterContainer().getFilter();
+        SimpleFluidFilter filter =
+                (SimpleFluidFilter) regulator.getFluidFilterContainer().getFilter();
         assertNotNull(filter);
         assertEquals(250, filter.getFilterReader().getFluidStack(0).amount);
 
@@ -212,7 +226,8 @@ class LegacyCoverDataMigrationTest {
         container.setTag("Filter", new NBTTagCompound());
         unknown.setTag("Filter", container);
         fix(unknown);
-        assertEquals(handler(1, item(0, "minecraft:stick", 1)),
+        assertEquals(
+                handler(1, item(0, "minecraft:stick", 1)),
                 unknown.getCompoundTag("Filter").getCompoundTag("FilterInventory"));
         assertEquals(Set.of("FilterInventory"), unknown.getCompoundTag("Filter").getKeySet());
     }
@@ -243,13 +258,15 @@ class LegacyCoverDataMigrationTest {
         NBTTagCompound pump = cover("gregtech:pump.lv");
         pump.setInteger("TransferRate", 640);
         pump.setInteger("PumpMode", CoverPump.PumpMode.IMPORT.ordinal());
-        pump.setTag("Filter", legacyContainer(290, true,
-                fluidSettings(fluid("water", 1000, 2), fluid("legacy_missing_fluid", 5, 3))));
+        pump.setTag(
+                "Filter",
+                legacyContainer(
+                        290, true, fluidSettings(fluid("water", 1000, 2), fluid("legacy_missing_fluid", 5, 3))));
         return pump;
     }
 
-    private static @NotNull NBTTagCompound legacyContainer(int filterItem, boolean blacklist,
-                                                           @NotNull NBTTagCompound settings) {
+    private static @NotNull NBTTagCompound legacyContainer(
+            int filterItem, boolean blacklist, @NotNull NBTTagCompound settings) {
         NBTTagCompound filter = item(0, "gregtech:meta_item_1", 1);
         filter.setShort("Damage", (short) filterItem);
         NBTTagCompound container = new NBTTagCompound();
@@ -278,8 +295,11 @@ class LegacyCoverDataMigrationTest {
     }
 
     private static @NotNull NBTTagCompound filterTag(@NotNull NBTTagCompound container) {
-        return container.getCompoundTag("FilterInventory").getTagList("Items", Constants.NBT.TAG_COMPOUND)
-                .getCompoundTagAt(0).getCompoundTag("tag");
+        return container
+                .getCompoundTag("FilterInventory")
+                .getTagList("Items", Constants.NBT.TAG_COMPOUND)
+                .getCompoundTagAt(0)
+                .getCompoundTag("tag");
     }
 
     private static void fix(@NotNull NBTTagCompound cover) {

@@ -3,11 +3,10 @@ package gregtech.api.capability.impl;
 import gregtech.api.capability.IOpticalComputationProvider;
 import gregtech.api.capability.IOpticalComputationReceiver;
 import gregtech.api.recipes.RecipeMap;
-
 import java.util.Collection;
 
 final class RecipeFailureComputationController extends RecipeFailureTestController
-                                               implements IOpticalComputationReceiver, IOpticalComputationProvider {
+        implements IOpticalComputationReceiver, IOpticalComputationProvider {
 
     int available;
     int simulatedRequests;

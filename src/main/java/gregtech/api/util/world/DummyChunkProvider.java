@@ -1,12 +1,11 @@
 package gregtech.api.util.world;
 
+import io.netty.util.collection.LongObjectHashMap;
+import io.netty.util.collection.LongObjectMap;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
-
-import io.netty.util.collection.LongObjectHashMap;
-import io.netty.util.collection.LongObjectMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,8 +28,7 @@ public class DummyChunkProvider implements IChunkProvider {
     @Override
     public Chunk provideChunk(int x, int z) {
         long chunkKey = ChunkPos.asLong(x, z);
-        if (loadedChunks.containsKey(chunkKey))
-            return loadedChunks.get(chunkKey);
+        if (loadedChunks.containsKey(chunkKey)) return loadedChunks.get(chunkKey);
         Chunk chunk = new Chunk(world, x, z);
         loadedChunks.put(chunkKey, chunk);
         return chunk;

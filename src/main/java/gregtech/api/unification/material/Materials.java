@@ -1,17 +1,15 @@
 package gregtech.api.unification.material;
 
+import static gregtech.api.unification.material.info.MaterialFlags.*;
+
 import gregtech.api.unification.material.info.MaterialFlag;
 import gregtech.api.unification.material.materials.*;
 import gregtech.api.unification.ore.OrePrefix;
-
-import org.jetbrains.annotations.ApiStatus;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
-
-import static gregtech.api.unification.material.info.MaterialFlags.*;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Material Registration.
@@ -82,14 +80,14 @@ public class Materials {
         MaterialFlagAddition.register();
 
         CHEMICAL_DYES = new Material[] {
-                Materials.DyeWhite, Materials.DyeOrange,
-                Materials.DyeMagenta, Materials.DyeLightBlue,
-                Materials.DyeYellow, Materials.DyeLime,
-                Materials.DyePink, Materials.DyeGray,
-                Materials.DyeLightGray, Materials.DyeCyan,
-                Materials.DyePurple, Materials.DyeBlue,
-                Materials.DyeBrown, Materials.DyeGreen,
-                Materials.DyeRed, Materials.DyeBlack
+            Materials.DyeWhite, Materials.DyeOrange,
+            Materials.DyeMagenta, Materials.DyeLightBlue,
+            Materials.DyeYellow, Materials.DyeLime,
+            Materials.DyePink, Materials.DyeGray,
+            Materials.DyeLightGray, Materials.DyeCyan,
+            Materials.DyePurple, Materials.DyeBlue,
+            Materials.DyeBrown, Materials.DyeGreen,
+            Materials.DyeRed, Materials.DyeBlack
         };
 
         // Register soft tools
@@ -118,6 +116,7 @@ public class Materials {
      * Direct Elements
      */
     public static Material Actinium;
+
     public static Material Aluminium;
     public static Material Americium;
     public static Material Antimony;
@@ -247,6 +246,7 @@ public class Materials {
      * Fantasy Elements
      */
     public static Material Naquadah;
+
     public static Material NaquadahEnriched;
     public static Material Naquadria;
     public static Material Neutronium;
@@ -258,6 +258,7 @@ public class Materials {
      * First Degree Compounds
      */
     public static Material Almandine;
+
     public static Material Andradite;
     public static Material AnnealedCopper;
     public static Material Asbestos;
@@ -314,6 +315,7 @@ public class Materials {
     @ApiStatus.Obsolete
     @Deprecated
     public static Material Phosphate;
+
     public static Material SterlingSilver;
     public static Material RoseGold;
     public static Material BlackBronze;
@@ -474,6 +476,7 @@ public class Materials {
      * Organic chemistry
      */
     public static Material SiliconeRubber;
+
     public static Material RawRubber;
     public static Material RawStyreneButadieneRubber;
     public static Material StyreneButadieneRubber;
@@ -557,6 +560,7 @@ public class Materials {
      * Not possible to determine exact Components
      */
     public static Material WoodGas;
+
     public static Material WoodVinegar;
     public static Material WoodTar;
     public static Material CharcoalByproducts;
@@ -694,6 +698,7 @@ public class Materials {
      * Second Degree Compounds
      */
     public static Material Glass;
+
     public static Material Borax;
     public static Material Olivine;
     public static Material Opal;
@@ -750,6 +755,7 @@ public class Materials {
      * Third Degree Materials
      */
     public static Material Electrotine;
+
     public static Material EnderEye;
     public static Material Diatomite;
     public static Material RedSteel;
@@ -769,6 +775,7 @@ public class Materials {
      * Fourth Degree Materials
      */
     public static Material RedAlloy;
+
     public static Material BlueAlloy;
     public static Material BasalticMineralSand;
     public static Material HSSE;

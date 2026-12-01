@@ -1,16 +1,10 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
-import gregtech.api.capability.impl.FluidTankList;
-import gregtech.api.util.GTLog;
-
-import net.minecraft.inventory.InventoryCrafting;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraftforge.fluids.FluidStack;
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferCodec.*;
 
 import appeng.api.networking.crafting.ICraftingPatternDetails;
-
+import gregtech.api.capability.impl.FluidTankList;
+import gregtech.api.util.GTLog;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -18,8 +12,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
-
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferCodec.*;
+import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraftforge.fluids.FluidStack;
 
 /** Sole physical owner. Decoding is all-or-nothing, and unknown data remains inactive and lossless. */
 public final class PatternBufferStorage {
@@ -43,14 +40,18 @@ public final class PatternBufferStorage {
 
     public PatternBufferStorage(Runnable changed, Predicate<ItemStack> patternValidator) {
         this.changed = changed;
-        this.patterns = new PatternBufferItems(MAX_PATTERNS, 1, false, () -> {
-            this.patternRevision++;
-            changed();
-        },
-                (slot, stack) -> !isQuarantined() && !ownsPattern(slot) &&
-                        (stack.isEmpty() || (patternValidator.test(stack) && !duplicatePattern(slot, stack))));
-        this.sharedItems = new PatternBufferItems(9, 64, false, this::changed,
-                (slot, stack) -> !isQuarantined());
+        this.patterns = new PatternBufferItems(
+                MAX_PATTERNS,
+                1,
+                false,
+                () -> {
+                    this.patternRevision++;
+                    changed();
+                },
+                (slot, stack) -> !isQuarantined()
+                        && !ownsPattern(slot)
+                        && (stack.isEmpty() || (patternValidator.test(stack) && !duplicatePattern(slot, stack))));
+        this.sharedItems = new PatternBufferItems(9, 64, false, this::changed, (slot, stack) -> !isQuarantined());
         for (int i = 0; i < sharedTanks.length; i++)
             this.sharedTanks[i] = new PatternBufferTank(64_000, false, this::changed, () -> !isQuarantined());
         this.sharedFluids = new FluidTankList(false, sharedTanks);
@@ -146,9 +147,10 @@ public final class PatternBufferStorage {
         } catch (RuntimeException ignored) {
             return false;
         }
-        if (!canAccept() || observedRevision != revision || !staging.unchanged(table) ||
-                !ItemStack.areItemStacksEqual(patternSnapshot, patterns.getStackInSlot(patternSlot)))
-            return false;
+        if (!canAccept()
+                || observedRevision != revision
+                || !staging.unchanged(table)
+                || !ItemStack.areItemStacksEqual(patternSnapshot, patterns.getStackInSlot(patternSlot))) return false;
         this.batches.add(batch);
         this.sequence++;
         // Legacy CPU relinquishes this table only on true; no externally rejecting handler is involved here.
@@ -216,10 +218,15 @@ public final class PatternBufferStorage {
             for (int i = 0; i < patterns.getSlots(); i++) patterns.restore(i, ItemStack.EMPTY);
             for (int i = 0; i < sharedItems.getSlots(); i++) sharedItems.restore(i, ItemStack.EMPTY);
             for (PatternBufferTank tank : sharedTanks) tank.restore(null);
-            require(fits(source, MAX_PORTABLE_BYTES - 4096) && source.hasKey("Version", 3) &&
-                    source.getInteger("Version") == 1 && source.hasUniqueId("Identity") &&
-                    source.hasUniqueId("Incarnation") && source.hasKey("Sequence", 4) &&
-                    source.getLong("Sequence") >= 0, "Unknown or invalid buffer schema");
+            require(
+                    fits(source, MAX_PORTABLE_BYTES - 4096)
+                            && source.hasKey("Version", 3)
+                            && source.getInteger("Version") == 1
+                            && source.hasUniqueId("Identity")
+                            && source.hasUniqueId("Incarnation")
+                            && source.hasKey("Sequence", 4)
+                            && source.getLong("Sequence") >= 0,
+                    "Unknown or invalid buffer schema");
             List<ItemStack> decodedPatterns = readItems(source, "Patterns", MAX_PATTERNS, 1, MAX_STACK_BYTES);
             List<ItemStack> decodedShared = readItems(source, "SharedItems", 9, 64, MAX_STACK_BYTES);
             require(decodedPatterns.size() == MAX_PATTERNS && decodedShared.size() == 9, "Invalid shared slot count");
@@ -233,16 +240,28 @@ public final class PatternBufferStorage {
             Set<Long> ids = new HashSet<>();
             for (int i = 0; i < rawBatches.tagCount(); i++) {
                 NBTTagCompound tag = rawBatches.getCompoundTagAt(i);
-                require(fits(tag, MAX_BATCH_BYTES) && tag.hasKey("Id", 4) && tag.hasKey("Pattern", 3) &&
-                        tag.hasKey("Refund", 1), "Invalid batch fields");
+                require(
+                        fits(tag, MAX_BATCH_BYTES)
+                                && tag.hasKey("Id", 4)
+                                && tag.hasKey("Pattern", 3)
+                                && tag.hasKey("Refund", 1),
+                        "Invalid batch fields");
                 long id = tag.getLong("Id");
                 int slot = tag.getInteger("Pattern");
-                require(id > 0 && id <= source.getLong("Sequence") && ids.add(id) &&
-                        slot >= 0 && slot < MAX_PATTERNS && !decodedPatterns.get(slot).isEmpty(),
+                require(
+                        id > 0
+                                && id <= source.getLong("Sequence")
+                                && ids.add(id)
+                                && slot >= 0
+                                && slot < MAX_PATTERNS
+                                && !decodedPatterns.get(slot).isEmpty(),
                         "Invalid batch owner");
-                PatternBufferBatch batch = new PatternBufferBatch(id, slot,
+                PatternBufferBatch batch = new PatternBufferBatch(
+                        id,
+                        slot,
                         readItems(tag, "Items", MAX_ENTRIES, Integer.MAX_VALUE, MAX_BATCH_BYTES),
-                        readFluids(tag, "Fluids", MAX_ENTRIES, Integer.MAX_VALUE, MAX_BATCH_BYTES), this::changed);
+                        readFluids(tag, "Fluids", MAX_ENTRIES, Integer.MAX_VALUE, MAX_BATCH_BYTES),
+                        this::changed);
                 batch.setRefundPending(tag.getBoolean("Refund"));
                 decodedBatches.add(batch);
             }
@@ -268,8 +287,8 @@ public final class PatternBufferStorage {
         }
     }
 
-    private static List<ItemStack> readItems(NBTTagCompound tag, String key, int limit, int amountLimit,
-                                             int byteLimit) {
+    private static List<ItemStack> readItems(
+            NBTTagCompound tag, String key, int limit, int amountLimit, int byteLimit) {
         NBTTagList list = list(tag, key, limit);
         List<ItemStack> items = new ArrayList<>();
         for (int i = 0; i < list.tagCount(); i++) {
@@ -282,8 +301,8 @@ public final class PatternBufferStorage {
         return items;
     }
 
-    private static List<FluidStack> readFluids(NBTTagCompound tag, String key, int limit, int amountLimit,
-                                               int byteLimit) {
+    private static List<FluidStack> readFluids(
+            NBTTagCompound tag, String key, int limit, int amountLimit, int byteLimit) {
         NBTTagList list = list(tag, key, limit);
         List<FluidStack> fluids = new ArrayList<>();
         for (int i = 0; i < list.tagCount(); i++) {

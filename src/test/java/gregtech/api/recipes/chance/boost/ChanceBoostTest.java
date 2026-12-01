@@ -1,15 +1,14 @@
 package gregtech.api.recipes.chance.boost;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 import gregtech.api.GTValues;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.chance.ChanceEntry;
 import gregtech.api.recipes.chance.output.BoostableChanceOutput;
-
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 
 public class ChanceBoostTest {
 
@@ -21,14 +20,14 @@ public class ChanceBoostTest {
     private static final int RESULT_TWO_BOOST = BASE_AMOUNT + (BOOST_AMOUNT * 2);
 
     @SuppressWarnings("DataFlowIssue")
-    private static final BoostableChanceEntry<Object> CHANCE_ENTRY = new BoostableChanceOutput<>(null, BASE_AMOUNT,
-            BOOST_AMOUNT) {
+    private static final BoostableChanceEntry<Object> CHANCE_ENTRY =
+            new BoostableChanceOutput<>(null, BASE_AMOUNT, BOOST_AMOUNT) {
 
-        @Override
-        public @NotNull ChanceEntry<Object> copy() {
-            return null;
-        }
-    };
+                @Override
+                public @NotNull ChanceEntry<Object> copy() {
+                    return null;
+                }
+            };
 
     private static final ChanceBoostFunction defaultChanceFunction = RecipeMap.DEFAULT_CHANCE_FUNCTION;
 

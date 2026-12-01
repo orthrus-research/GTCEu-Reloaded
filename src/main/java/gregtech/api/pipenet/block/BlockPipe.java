@@ -1,5 +1,11 @@
 package gregtech.api.pipenet.block;
 
+import static gregtech.api.metatileentity.MetaTileEntity.FULL_CUBE_COLLISION;
+
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.raytracer.IndexedCuboid6;
+import codechicken.lib.raytracer.RayTracer;
+import codechicken.lib.vec.Cuboid6;
 import gregtech.api.block.BuiltInRenderBlock;
 import gregtech.api.block.IEmissiveLayerBlock;
 import gregtech.api.config.GTConfig;
@@ -20,7 +26,10 @@ import gregtech.common.blocks.BlockFrame;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.items.MetaItems;
 import gregtech.integration.ctm.IFacadeWrapper;
-
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.ITileEntityProvider;
 import net.minecraft.block.SoundType;
@@ -49,25 +58,16 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.raytracer.IndexedCuboid6;
-import codechicken.lib.raytracer.RayTracer;
-import codechicken.lib.vec.Cuboid6;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Random;
-
-import static gregtech.api.metatileentity.MetaTileEntity.FULL_CUBE_COLLISION;
-
 @SuppressWarnings("deprecation")
-public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>, NodeDataType,
-        WorldPipeNetType extends WorldPipeNet<NodeDataType, ? extends PipeNet<NodeDataType>>> extends BuiltInRenderBlock
-                               implements ITileEntityProvider, IFacadeWrapper, IBlockAppearance, IEmissiveLayerBlock {
+public abstract class BlockPipe<
+                PipeType extends Enum<PipeType> & IPipeType<NodeDataType>,
+                NodeDataType,
+                WorldPipeNetType extends WorldPipeNet<NodeDataType, ? extends PipeNet<NodeDataType>>>
+        extends BuiltInRenderBlock
+        implements ITileEntityProvider, IFacadeWrapper, IBlockAppearance, IEmissiveLayerBlock {
 
     protected final ThreadLocal<IPipeTile<PipeType, NodeDataType>> tileEntities = new ThreadLocal<>();
 
@@ -85,8 +85,7 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
         float min = (1.0f - thickness) / 2.0f, max = min + thickness;
         float faceMin = 0f, faceMax = 1f;
 
-        if (side == null)
-            return new Cuboid6(min, min, min, max, max, max);
+        if (side == null) return new Cuboid6(min, min, min, max, max, max);
         Cuboid6 cuboid;
         switch (side) {
             case WEST:
@@ -137,7 +136,7 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
 
     @NotNull
     @Override
-    @SuppressWarnings({ "deprecation", "unchecked" })
+    @SuppressWarnings({"deprecation", "unchecked"})
     public ItemStack getItem(@NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state) {
         var te = world.getTileEntity(pos);
         if (!(te instanceof IPipeTile<?, ?> pipeTile)) return ItemStack.EMPTY;
@@ -171,8 +170,8 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public void updateTick(@NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state,
-                           @NotNull Random rand) {
+    public void updateTick(
+            @NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state, @NotNull Random rand) {
         IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(worldIn, pos);
         if (pipeTile != null) {
             int activeConnections = pipeTile.getConnections();
@@ -184,8 +183,12 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public void onBlockPlacedBy(@NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                @NotNull EntityLivingBase placer, @NotNull ItemStack stack) {
+    public void onBlockPlacedBy(
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            @NotNull EntityLivingBase placer,
+            @NotNull ItemStack stack) {
         IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(worldIn, pos);
         if (pipeTile != null) {
             setTileEntityData((TileEntityPipeBase<PipeType, NodeDataType>) pipeTile, stack);
@@ -195,8 +198,11 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
                 ItemStack offhand = placer.getHeldItemOffhand();
                 for (int i = 0; i < EnumDyeColor.values().length; i++) {
                     if (offhand.isItemEqual(MetaItems.SPRAY_CAN_DYES[i].getStackForm())) {
-                        MetaItems.SPRAY_CAN_DYES[i].getBehaviours().get(0).onItemUse((EntityPlayer) placer, worldIn,
-                                pos, EnumHand.OFF_HAND, EnumFacing.UP, 0, 0, 0);
+                        MetaItems.SPRAY_CAN_DYES[i]
+                                .getBehaviours()
+                                .get(0)
+                                .onItemUse(
+                                        (EntityPlayer) placer, worldIn, pos, EnumHand.OFF_HAND, EnumFacing.UP, 0, 0, 0);
                         break;
                     }
                 }
@@ -205,8 +211,12 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public void neighborChanged(@NotNull IBlockState state, @NotNull World worldIn, @NotNull BlockPos pos,
-                                @NotNull Block blockIn, @NotNull BlockPos fromPos) {
+    public void neighborChanged(
+            @NotNull IBlockState state,
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull Block blockIn,
+            @NotNull BlockPos fromPos) {
         if (worldIn.isRemote) return;
         IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(worldIn, pos);
         if (pipeTile != null) {
@@ -216,12 +226,10 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
             pipeTile.onNeighborChanged(facing);
             if (!GTConfig.get().gt6StylePipesCables()) {
                 boolean open = pipeTile.isConnected(facing);
-                boolean canConnect = pipeTile.getCoverableImplementation().getCoverAtSide(facing) != null ||
-                        canConnect(pipeTile, facing);
-                if (!open && canConnect && state.getBlock() != blockIn)
-                    pipeTile.setConnection(facing, true, false);
-                if (open && !canConnect)
-                    pipeTile.setConnection(facing, false, false);
+                boolean canConnect = pipeTile.getCoverableImplementation().getCoverAtSide(facing) != null
+                        || canConnect(pipeTile, facing);
+                if (!open && canConnect && state.getBlock() != blockIn) pipeTile.setConnection(facing, true, false);
+                if (open && !canConnect) pipeTile.setConnection(facing, false, false);
                 updateActiveNodeStatus(worldIn, pos, pipeTile);
             }
         }
@@ -239,9 +247,12 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public void observedNeighborChange(@NotNull IBlockState observerState, @NotNull World world,
-                                       @NotNull BlockPos observerPos, @NotNull Block changedBlock,
-                                       @NotNull BlockPos changedBlockPos) {
+    public void observedNeighborChange(
+            @NotNull IBlockState observerState,
+            @NotNull World world,
+            @NotNull BlockPos observerPos,
+            @NotNull Block changedBlock,
+            @NotNull BlockPos changedBlockPos) {
         PipeNet<NodeDataType> net = getWorldPipeNet(world).getNetFromPos(observerPos);
         if (net != null) {
             net.onNeighbourUpdate(changedBlockPos);
@@ -250,29 +261,32 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public boolean canConnectRedstone(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                      @Nullable EnumFacing side) {
+    public boolean canConnectRedstone(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos, @Nullable EnumFacing side) {
         IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(world, pos);
         return pipeTile != null && pipeTile.getCoverableImplementation().canConnectRedstone(side);
     }
 
     @Override
-    public boolean shouldCheckWeakPower(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                        @NotNull EnumFacing side) {
+    public boolean shouldCheckWeakPower(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos, @NotNull EnumFacing side) {
         // The check in World::getRedstonePower in the vanilla code base is reversed. Setting this to false will
         // actually cause getWeakPower to be called, rather than prevent it.
         return false;
     }
 
     @Override
-    public int getWeakPower(@NotNull IBlockState blockState, @NotNull IBlockAccess blockAccess, @NotNull BlockPos pos,
-                            @NotNull EnumFacing side) {
+    public int getWeakPower(
+            @NotNull IBlockState blockState,
+            @NotNull IBlockAccess blockAccess,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing side) {
         IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(blockAccess, pos);
         return pipeTile == null ? 0 : pipeTile.getCoverableImplementation().getOutputRedstoneSignal(side.getOpposite());
     }
 
-    public void updateActiveNodeStatus(@NotNull World worldIn, BlockPos pos,
-                                       IPipeTile<PipeType, NodeDataType> pipeTile) {
+    public void updateActiveNodeStatus(
+            @NotNull World worldIn, BlockPos pos, IPipeTile<PipeType, NodeDataType> pipeTile) {
         if (worldIn.isRemote) return;
 
         PipeNet<NodeDataType> pipeNet = getWorldPipeNet(worldIn).getNetFromPos(pos);
@@ -300,8 +314,12 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
 
     @NotNull
     @Override
-    public ItemStack getPickBlock(@NotNull IBlockState state, @NotNull RayTraceResult target, @NotNull World world,
-                                  @NotNull BlockPos pos, @NotNull EntityPlayer player) {
+    public ItemStack getPickBlock(
+            @NotNull IBlockState state,
+            @NotNull RayTraceResult target,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EntityPlayer player) {
         IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(world, pos);
         if (pipeTile == null) {
             return ItemStack.EMPTY;
@@ -317,9 +335,16 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public boolean onBlockActivated(@NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                    @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull EnumFacing facing,
-                                    float hitX, float hitY, float hitZ) {
+    public boolean onBlockActivated(
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            @NotNull EntityPlayer playerIn,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(worldIn, pos);
         CuboidRayTraceResult rayTraceResult = getServerCollisionRayTrace(playerIn, pos, worldIn);
 
@@ -329,21 +354,32 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
         return onPipeActivated(worldIn, state, pos, playerIn, hand, facing, rayTraceResult, pipeTile);
     }
 
-    public boolean onPipeActivated(World world, IBlockState state, BlockPos pos, EntityPlayer entityPlayer,
-                                   EnumHand hand, EnumFacing side, CuboidRayTraceResult hit,
-                                   IPipeTile<PipeType, NodeDataType> pipeTile) {
+    public boolean onPipeActivated(
+            World world,
+            IBlockState state,
+            BlockPos pos,
+            EntityPlayer entityPlayer,
+            EnumHand hand,
+            EnumFacing side,
+            CuboidRayTraceResult hit,
+            IPipeTile<PipeType, NodeDataType> pipeTile) {
         ItemStack itemStack = entityPlayer.getHeldItem(hand);
 
-        if (pipeTile.getFrameMaterial() == null &&
-                pipeTile instanceof TileEntityPipeBase &&
-                pipeTile.getPipeType().getThickness() < 1) {
+        if (pipeTile.getFrameMaterial() == null
+                && pipeTile instanceof TileEntityPipeBase
+                && pipeTile.getPipeType().getThickness() < 1) {
             BlockFrame frameBlock = BlockFrame.getFrameBlockFromItem(itemStack);
             if (frameBlock != null) {
                 ((TileEntityPipeBase<PipeType, NodeDataType>) pipeTile)
                         .setFrameMaterial(frameBlock.getGtMaterial(itemStack));
                 SoundType type = frameBlock.getSoundType(itemStack);
-                world.playSound(entityPlayer, pos, type.getPlaceSound(), SoundCategory.BLOCKS,
-                        (type.getVolume() + 1.0F) / 2.0F, type.getPitch() * 0.8F);
+                world.playSound(
+                        entityPlayer,
+                        pos,
+                        type.getPlaceSound(),
+                        SoundCategory.BLOCKS,
+                        (type.getVolume() + 1.0F) / 2.0F,
+                        type.getPitch() * 0.8F);
                 if (!entityPlayer.capabilities.isCreativeMode) {
                     itemStack.shrink(1);
                 }
@@ -357,8 +393,8 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
                 ItemBlockPipe<?, ?> itemBlockPipe = (ItemBlockPipe<?, ?>) itemStack.getItem();
                 if (itemBlockPipe.blockPipe.getItemPipeType(itemStack) == getItemPipeType(itemStack)) {
                     BlockFrame frameBlock = (BlockFrame) blockStateAtSide.getBlock();
-                    boolean wasPlaced = frameBlock.replaceWithFramedPipe(world, pos.offset(side), blockStateAtSide,
-                            entityPlayer, itemStack, side);
+                    boolean wasPlaced = frameBlock.replaceWithFramedPipe(
+                            world, pos.offset(side), blockStateAtSide, entityPlayer, itemStack, side);
                     if (wasPlaced) {
                         pipeTile.setConnection(side, true, false);
                     }
@@ -396,8 +432,8 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
             }
         }
 
-        if ((itemStack.isEmpty() && entityPlayer.isSneaking()) ||
-                itemStack.getItem().getToolClasses(itemStack).contains(ToolClasses.SCREWDRIVER)) {
+        if ((itemStack.isEmpty() && entityPlayer.isSneaking())
+                || itemStack.getItem().getToolClasses(itemStack).contains(ToolClasses.SCREWDRIVER)) {
             if (cover.onScrewdriverClick(entityPlayer, hand, hit) == EnumActionResult.SUCCESS) {
                 if (!itemStack.isEmpty()) {
                     ToolHelper.damageItem(itemStack, entityPlayer);
@@ -421,19 +457,34 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
             if (activateFrame(world, state, pos, entityPlayer, hand, hit, pipeTile)) {
                 return true;
             }
-            return entityPlayer.isSneaking() && entityPlayer.getHeldItemMainhand().isEmpty() &&
-                    cover.onScrewdriverClick(entityPlayer, hand, hit) != EnumActionResult.PASS;
+            return entityPlayer.isSneaking()
+                    && entityPlayer.getHeldItemMainhand().isEmpty()
+                    && cover.onScrewdriverClick(entityPlayer, hand, hit) != EnumActionResult.PASS;
         }
         return true;
     }
 
-    private boolean activateFrame(World world, IBlockState state, BlockPos pos, EntityPlayer entityPlayer,
-                                  EnumHand hand, CuboidRayTraceResult hit, IPipeTile<PipeType, NodeDataType> pipeTile) {
-        if (pipeTile.getFrameMaterial() != null &&
-                !(entityPlayer.getHeldItem(hand).getItem() instanceof ItemBlockPipe)) {
+    private boolean activateFrame(
+            World world,
+            IBlockState state,
+            BlockPos pos,
+            EntityPlayer entityPlayer,
+            EnumHand hand,
+            CuboidRayTraceResult hit,
+            IPipeTile<PipeType, NodeDataType> pipeTile) {
+        if (pipeTile.getFrameMaterial() != null
+                && !(entityPlayer.getHeldItem(hand).getItem() instanceof ItemBlockPipe)) {
             BlockFrame blockFrame = MetaBlocks.FRAMES.get(pipeTile.getFrameMaterial());
-            return blockFrame.onBlockActivated(world, pos, state, entityPlayer, hand, hit.sideHit, (float) hit.hitVec.x,
-                    (float) hit.hitVec.y, (float) hit.hitVec.z);
+            return blockFrame.onBlockActivated(
+                    world,
+                    pos,
+                    state,
+                    entityPlayer,
+                    hand,
+                    hit.sideHit,
+                    (float) hit.hitVec.x,
+                    (float) hit.hitVec.y,
+                    (float) hit.hitVec.z);
         }
         return false;
     }
@@ -442,9 +493,14 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
      * @return 1 if successfully used tool, 0 if failed to use tool,
      *         -1 if ItemStack failed the capability check (no action done, continue checks).
      */
-    public EnumActionResult onPipeToolUsed(World world, BlockPos pos, ItemStack stack, EnumFacing coverSide,
-                                           IPipeTile<PipeType, NodeDataType> pipeTile, EntityPlayer entityPlayer,
-                                           EnumHand hand) {
+    public EnumActionResult onPipeToolUsed(
+            World world,
+            BlockPos pos,
+            ItemStack stack,
+            EnumFacing coverSide,
+            IPipeTile<PipeType, NodeDataType> pipeTile,
+            EntityPlayer entityPlayer,
+            EnumHand hand) {
         if (isPipeTool(stack)) {
             if (!entityPlayer.world.isRemote) {
                 if (entityPlayer.isSneaking() && pipeTile.canHaveBlockedFaces()) {
@@ -479,7 +535,8 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
             return;
         }
         EnumFacing coverSide = CoverRayTracer.traceCoverSide(rayTraceResult);
-        Cover cover = coverSide == null ? null : pipeTile.getCoverableImplementation().getCoverAtSide(coverSide);
+        Cover cover =
+                coverSide == null ? null : pipeTile.getCoverableImplementation().getCoverAtSide(coverSide);
 
         if (cover != null) {
             cover.onLeftClick(playerIn, rayTraceResult);
@@ -498,16 +555,25 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
 
     @SuppressWarnings("unchecked")
     @Override
-    public void harvestBlock(@NotNull World worldIn, @NotNull EntityPlayer player, @NotNull BlockPos pos,
-                             @NotNull IBlockState state, @Nullable TileEntity te, @NotNull ItemStack stack) {
+    public void harvestBlock(
+            @NotNull World worldIn,
+            @NotNull EntityPlayer player,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            @Nullable TileEntity te,
+            @NotNull ItemStack stack) {
         tileEntities.set(te == null ? tileEntities.get() : (IPipeTile<PipeType, NodeDataType>) te);
         super.harvestBlock(worldIn, player, pos, state, te, stack);
         tileEntities.remove();
     }
 
     @Override
-    public void getDrops(@NotNull NonNullList<ItemStack> drops, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                         @NotNull IBlockState state, int fortune) {
+    public void getDrops(
+            @NotNull NonNullList<ItemStack> drops,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            int fortune) {
         // breakBlock parks the removed tile for harvestBlock; a break without a harvest (explosion, another
         // mod's breaker) leaves it behind, so use it only for this position and clear it once read
         IPipeTile<PipeType, NodeDataType> pipeTile = tileEntities.get();
@@ -522,9 +588,14 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public void addCollisionBoxToList(@NotNull IBlockState state, @NotNull World worldIn, @NotNull BlockPos pos,
-                                      @NotNull AxisAlignedBB entityBox, @NotNull List<AxisAlignedBB> collidingBoxes,
-                                      @Nullable Entity entityIn, boolean isActualState) {
+    public void addCollisionBoxToList(
+            @NotNull IBlockState state,
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull AxisAlignedBB entityBox,
+            @NotNull List<AxisAlignedBB> collidingBoxes,
+            @Nullable Entity entityIn,
+            boolean isActualState) {
         // This iterator causes some heap memory overhead
         IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(worldIn, pos);
         if (pipeTile != null && pipeTile.getFrameMaterial() != null) {
@@ -542,8 +613,12 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
 
     @Nullable
     @Override
-    public RayTraceResult collisionRayTrace(@NotNull IBlockState blockState, World worldIn, @NotNull BlockPos pos,
-                                            @NotNull Vec3d start, @NotNull Vec3d end) {
+    public RayTraceResult collisionRayTrace(
+            @NotNull IBlockState blockState,
+            World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull Vec3d start,
+            @NotNull Vec3d end) {
         if (worldIn.isRemote) {
             return getClientCollisionRayTrace(worldIn, pos, start, end);
         }
@@ -551,10 +626,10 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @SideOnly(Side.CLIENT)
-    public RayTraceResult getClientCollisionRayTrace(World worldIn, @NotNull BlockPos pos, @NotNull Vec3d start,
-                                                     @NotNull Vec3d end) {
-        return RayTracer.rayTraceCuboidsClosest(start, end, pos,
-                getCollisionBox(worldIn, pos, Minecraft.getMinecraft().player));
+    public RayTraceResult getClientCollisionRayTrace(
+            World worldIn, @NotNull BlockPos pos, @NotNull Vec3d start, @NotNull Vec3d end) {
+        return RayTracer.rayTraceCuboidsClosest(
+                start, end, pos, getCollisionBox(worldIn, pos, Minecraft.getMinecraft().player));
     }
 
     /**
@@ -563,14 +638,19 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
     @Nullable
     public CuboidRayTraceResult getServerCollisionRayTrace(EntityPlayer playerIn, BlockPos pos, World worldIn) {
         return RayTracer.rayTraceCuboidsClosest(
-                RayTracer.getStartVec(playerIn), RayTracer.getEndVec(playerIn),
-                pos, getCollisionBox(worldIn, pos, playerIn));
+                RayTracer.getStartVec(playerIn),
+                RayTracer.getEndVec(playerIn),
+                pos,
+                getCollisionBox(worldIn, pos, playerIn));
     }
 
     @NotNull
     @Override
-    public BlockFaceShape getBlockFaceShape(@NotNull IBlockAccess worldIn, @NotNull IBlockState state,
-                                            @NotNull BlockPos pos, @NotNull EnumFacing face) {
+    public BlockFaceShape getBlockFaceShape(
+            @NotNull IBlockAccess worldIn,
+            @NotNull IBlockState state,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing face) {
         IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(worldIn, pos);
         if (pipeTile != null && pipeTile.getCoverableImplementation().getCoverAtSide(face) != null) {
             return BlockFaceShape.SOLID;
@@ -579,12 +659,13 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     @Override
-    public boolean recolorBlock(@NotNull World world, @NotNull BlockPos pos, @NotNull EnumFacing side,
-                                @NotNull EnumDyeColor color) {
+    public boolean recolorBlock(
+            @NotNull World world, @NotNull BlockPos pos, @NotNull EnumFacing side, @NotNull EnumDyeColor color) {
         IPipeTile<PipeType, NodeDataType> tileEntityPipe = getPipeTileEntity(world, pos);
-        if (tileEntityPipe != null && tileEntityPipe.getPipeType() != null &&
-                tileEntityPipe.getPipeType().isPaintable() &&
-                tileEntityPipe.getPaintingColor() != color.colorValue) {
+        if (tileEntityPipe != null
+                && tileEntityPipe.getPipeType() != null
+                && tileEntityPipe.getPipeType().isPaintable()
+                && tileEntityPipe.getPaintingColor() != color.colorValue) {
             tileEntityPipe.setPaintingColor(color.colorValue);
             return true;
         }
@@ -605,16 +686,18 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
 
     @Nullable
     public IPipeTile<PipeType, NodeDataType> getPipeTileEntity(TileEntity tileEntityAtPos) {
-        if (tileEntityAtPos instanceof IPipeTile &&
-                isThisPipeBlock(((IPipeTile<PipeType, NodeDataType>) tileEntityAtPos).getPipeBlock())) {
+        if (tileEntityAtPos instanceof IPipeTile
+                && isThisPipeBlock(((IPipeTile<PipeType, NodeDataType>) tileEntityAtPos).getPipeBlock())) {
             return (IPipeTile<PipeType, NodeDataType>) tileEntityAtPos;
         }
         return null;
     }
 
     public boolean canConnect(IPipeTile<PipeType, NodeDataType> selfTile, EnumFacing facing) {
-        if (selfTile.getPipeWorld().getBlockState(selfTile.getPipePos().offset(facing)).getBlock() == Blocks.AIR)
-            return false;
+        if (selfTile.getPipeWorld()
+                        .getBlockState(selfTile.getPipePos().offset(facing))
+                        .getBlock()
+                == Blocks.AIR) return false;
         Cover cover = selfTile.getCoverableImplementation().getCoverAtSide(facing);
         if (cover != null && !cover.canPipePassThrough()) {
             return false;
@@ -622,18 +705,17 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
         TileEntity other = selfTile.getNeighbor(facing);
         if (other instanceof IPipeTile) {
             cover = ((IPipeTile<?, ?>) other).getCoverableImplementation().getCoverAtSide(facing.getOpposite());
-            if (cover != null && !cover.canPipePassThrough())
-                return false;
+            if (cover != null && !cover.canPipePassThrough()) return false;
             return canPipesConnect(selfTile, facing, (IPipeTile<PipeType, NodeDataType>) other);
         }
         return canPipeConnectToBlock(selfTile, facing, other);
     }
 
-    public abstract boolean canPipesConnect(IPipeTile<PipeType, NodeDataType> selfTile, EnumFacing side,
-                                            IPipeTile<PipeType, NodeDataType> sideTile);
+    public abstract boolean canPipesConnect(
+            IPipeTile<PipeType, NodeDataType> selfTile, EnumFacing side, IPipeTile<PipeType, NodeDataType> sideTile);
 
-    public abstract boolean canPipeConnectToBlock(IPipeTile<PipeType, NodeDataType> selfTile, EnumFacing side,
-                                                  @Nullable TileEntity tile);
+    public abstract boolean canPipeConnectToBlock(
+            IPipeTile<PipeType, NodeDataType> selfTile, EnumFacing side, @Nullable TileEntity tile);
 
     private List<IndexedCuboid6> getCollisionBox(IBlockAccess world, BlockPos pos, @Nullable Entity entityIn) {
         IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(world, pos);
@@ -675,14 +757,13 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
      * Append pipe-specific geometry used by native collision and ray tracing. Framed pipes use
      * their full-cube collision without invoking this hook. The list belongs to this query.
      */
-    protected void addPipeCollisionBoxes(IPipeTile<PipeType, NodeDataType> pipeTile,
-                                         List<IndexedCuboid6> boxes) {}
+    protected void addPipeCollisionBoxes(IPipeTile<PipeType, NodeDataType> pipeTile, List<IndexedCuboid6> boxes) {}
 
     public boolean hasPipeCollisionChangingItem(IBlockAccess world, BlockPos pos, Entity entity) {
         if (entity instanceof EntityPlayer) {
-            return hasPipeCollisionChangingItem(world, pos, ((EntityPlayer) entity).getHeldItem(EnumHand.MAIN_HAND)) ||
-                    hasPipeCollisionChangingItem(world, pos, ((EntityPlayer) entity).getHeldItem(EnumHand.OFF_HAND)) ||
-                    entity.isSneaking() && isHoldingPipe((EntityPlayer) entity);
+            return hasPipeCollisionChangingItem(world, pos, ((EntityPlayer) entity).getHeldItem(EnumHand.MAIN_HAND))
+                    || hasPipeCollisionChangingItem(world, pos, ((EntityPlayer) entity).getHeldItem(EnumHand.OFF_HAND))
+                    || entity.isSneaking() && isHoldingPipe((EntityPlayer) entity);
         }
         return false;
     }
@@ -719,8 +800,8 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
 
     @NotNull
     @Override
-    public IBlockState getFacade(@NotNull IBlockAccess world, @NotNull BlockPos pos, @Nullable EnumFacing side,
-                                 @NotNull BlockPos otherPos) {
+    public IBlockState getFacade(
+            @NotNull IBlockAccess world, @NotNull BlockPos pos, @Nullable EnumFacing side, @NotNull BlockPos otherPos) {
         return getFacade(world, pos, side);
     }
 

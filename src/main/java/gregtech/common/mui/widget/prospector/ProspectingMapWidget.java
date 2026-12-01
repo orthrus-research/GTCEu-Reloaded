@@ -1,5 +1,11 @@
 package gregtech.common.mui.widget.prospector;
 
+import com.cleanroommc.modularui.api.widget.Interactable;
+import com.cleanroommc.modularui.drawable.GuiDraw;
+import com.cleanroommc.modularui.screen.RichTooltip;
+import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
+import com.cleanroommc.modularui.theme.WidgetThemeEntry;
+import com.cleanroommc.modularui.widget.Widget;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.stack.MaterialStack;
 import gregtech.api.util.FileUtility;
@@ -9,7 +15,17 @@ import gregtech.api.worldgen.config.WorldGenRegistry;
 import gregtech.api.worldgen.filler.FillerEntry;
 import gregtech.core.network.packets.PacketProspecting;
 import gregtech.integration.xaero.ColorUtility;
-
+import java.awt.Color;
+import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.Set;
+import java.util.TreeSet;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -22,48 +38,29 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.common.Optional;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.cleanroommc.modularui.api.widget.Interactable;
-import com.cleanroommc.modularui.drawable.GuiDraw;
-import com.cleanroommc.modularui.screen.RichTooltip;
-import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
-import com.cleanroommc.modularui.theme.WidgetThemeEntry;
-import com.cleanroommc.modularui.widget.Widget;
 import org.jetbrains.annotations.NotNull;
-
-import java.awt.Color;
-import java.io.IOException;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Queue;
-import java.util.Set;
-import java.util.TreeSet;
 
 /** The prospector's map: one 16 pixel square per scanned chunk, with the player's position marked in red. */
 public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implements Interactable {
 
     private static final int PACKETS_PER_TICK = 10;
     private static final double[][] XAEROS_COLORS = {
-            ColorUtility.getLab(new Color(0, 0, 0)),
-            ColorUtility.getLab(new Color(0, 0, 128)),
-            ColorUtility.getLab(new Color(0, 128, 0)),
-            ColorUtility.getLab(new Color(0, 128, 128)),
-            ColorUtility.getLab(new Color(128, 0, 0)),
-            ColorUtility.getLab(new Color(128, 0, 128)),
-            ColorUtility.getLab(new Color(128, 128, 0)),
-            ColorUtility.getLab(new Color(192, 192, 192)),
-            ColorUtility.getLab(new Color(128, 128, 128)),
-            ColorUtility.getLab(new Color(0, 0, 255)),
-            ColorUtility.getLab(new Color(0, 255, 0)),
-            ColorUtility.getLab(new Color(0, 255, 255)),
-            ColorUtility.getLab(new Color(255, 0, 0)),
-            ColorUtility.getLab(new Color(255, 0, 255)),
-            ColorUtility.getLab(new Color(255, 255, 0)),
-            ColorUtility.getLab(new Color(255, 255, 255)),
+        ColorUtility.getLab(new Color(0, 0, 0)),
+        ColorUtility.getLab(new Color(0, 0, 128)),
+        ColorUtility.getLab(new Color(0, 128, 0)),
+        ColorUtility.getLab(new Color(0, 128, 128)),
+        ColorUtility.getLab(new Color(128, 0, 0)),
+        ColorUtility.getLab(new Color(128, 0, 128)),
+        ColorUtility.getLab(new Color(128, 128, 0)),
+        ColorUtility.getLab(new Color(192, 192, 192)),
+        ColorUtility.getLab(new Color(128, 128, 128)),
+        ColorUtility.getLab(new Color(0, 0, 255)),
+        ColorUtility.getLab(new Color(0, 255, 0)),
+        ColorUtility.getLab(new Color(0, 255, 255)),
+        ColorUtility.getLab(new Color(255, 0, 0)),
+        ColorUtility.getLab(new Color(255, 0, 255)),
+        ColorUtility.getLab(new Color(255, 255, 0)),
+        ColorUtility.getLab(new Color(255, 255, 255)),
     };
 
     private final int chunkRadius;
@@ -145,7 +142,7 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
         int cX = mouseX / 16;
         int cZ = mouseY / 16;
         if (cX >= side || cZ >= side) return null;
-        return new int[] { cX, cZ };
+        return new int[] {cX, cZ};
     }
 
     private void buildTooltip(RichTooltip tooltip) {
@@ -168,8 +165,8 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
                     if (data == null) continue;
                     for (Map.Entry<Byte, String> entry : data.entrySet()) {
                         String dict = entry.getValue();
-                        if (!ProspectingTexture.SELECTED_ALL.equals(texture.getSelected()) &&
-                                !texture.getSelected().equals(dict)) {
+                        if (!ProspectingTexture.SELECTED_ALL.equals(texture.getSelected())
+                                && !texture.getSelected().equals(dict)) {
                             continue;
                         }
                         String name = OreDictUnifier.get(dict).getDisplayName();
@@ -202,12 +199,17 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
         } else if (this.mode == ProspectorMode.FLUID) {
             tooltip.addLine(I18n.format("terminal.prospector.fluid"));
             Map<Byte, String> data = texture.map[cX][cZ];
-            if (data != null && !data.isEmpty() && (ProspectingTexture.SELECTED_ALL.equals(texture.getSelected()) ||
-                    texture.getSelected().equals(data.get((byte) 1)))) {
+            if (data != null
+                    && !data.isEmpty()
+                    && (ProspectingTexture.SELECTED_ALL.equals(texture.getSelected())
+                            || texture.getSelected().equals(data.get((byte) 1)))) {
                 FluidStack fluidStack = FluidRegistry.getFluidStack(data.get((byte) 1), 1);
                 if (fluidStack != null) {
-                    tooltip.addLine(I18n.format("terminal.prospector.fluid.info", fluidStack.getLocalizedName(),
-                            data.get((byte) 2), data.get((byte) 3)));
+                    tooltip.addLine(I18n.format(
+                            "terminal.prospector.fluid.info",
+                            fluidStack.getLocalizedName(),
+                            data.get((byte) 2),
+                            data.get((byte) 3)));
                     hoveredNames.add(fluidStack.getLocalizedName());
                     color = fluidStack.getFluid().getColor(fluidStack);
                 }
@@ -284,7 +286,8 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
 
     @Optional.Method(modid = Mods.Names.JOURNEY_MAP)
     private boolean addJourneymapWaypoint(BlockPos b) {
-        journeymap.client.model.Waypoint journeyMapWaypoint = new journeymap.client.model.Waypoint(createVeinName(),
+        journeymap.client.model.Waypoint journeyMapWaypoint = new journeymap.client.model.Waypoint(
+                createVeinName(),
                 b,
                 new Color(color),
                 journeymap.client.model.Waypoint.Type.Normal,
@@ -302,8 +305,9 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
         TreeSet<Integer> world = new TreeSet<>();
         world.add(Minecraft.getMinecraft().world.provider.getDimension());
 
-        com.mamiyaotaru.voxelmap.interfaces.IWaypointManager waypointManager = com.mamiyaotaru.voxelmap.interfaces.AbstractVoxelMap
-                .getInstance().getWaypointManager();
+        com.mamiyaotaru.voxelmap.interfaces.IWaypointManager waypointManager =
+                com.mamiyaotaru.voxelmap.interfaces.AbstractVoxelMap.getInstance()
+                        .getWaypointManager();
         com.mamiyaotaru.voxelmap.util.Waypoint voxelMapWaypoint = new com.mamiyaotaru.voxelmap.util.Waypoint(
                 createVeinName(),
                 b.getX(),
@@ -349,18 +353,22 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
         }
 
         xaero.common.XaeroMinimapSession minimapSession = xaero.common.XaeroMinimapSession.getCurrentSession();
-        xaero.common.minimap.waypoints.WaypointSet wps = minimapSession.getWaypointsManager().getWaypoints();
-        xaero.common.minimap.waypoints.WaypointWorld ww = minimapSession.getWaypointsManager().getCurrentWorld();
+        xaero.common.minimap.waypoints.WaypointSet wps =
+                minimapSession.getWaypointsManager().getWaypoints();
+        xaero.common.minimap.waypoints.WaypointWorld ww =
+                minimapSession.getWaypointsManager().getCurrentWorld();
         xaero.common.minimap.waypoints.Waypoint xaeroWaypoint = new xaero.common.minimap.waypoints.Waypoint(
                 b.getX(),
                 b.getY(),
                 b.getZ(),
-                createVeinName(), hoveredNames.get(0).substring(0, 1), bestColorIndex);
+                createVeinName(),
+                hoveredNames.get(0).substring(0, 1),
+                bestColorIndex);
 
         for (xaero.common.minimap.waypoints.Waypoint xwp : wps.getList()) {
-            if (xwp.getX() == xaeroWaypoint.getX() &&
-                    xwp.getY() == xaeroWaypoint.getY() &&
-                    xwp.getZ() == xaeroWaypoint.getZ()) {
+            if (xwp.getX() == xaeroWaypoint.getX()
+                    && xwp.getY() == xaeroWaypoint.getY()
+                    && xwp.getZ() == xaeroWaypoint.getZ()) {
                 return false;
             }
         }

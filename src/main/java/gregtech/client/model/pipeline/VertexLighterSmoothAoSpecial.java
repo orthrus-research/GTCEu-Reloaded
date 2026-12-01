@@ -1,7 +1,6 @@
 package gregtech.client.model.pipeline;
 
 import gregtech.api.util.Mods;
-
 import net.minecraft.client.renderer.color.BlockColors;
 import net.minecraft.util.math.MathHelper;
 

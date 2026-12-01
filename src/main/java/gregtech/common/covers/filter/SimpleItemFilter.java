@@ -1,18 +1,5 @@
 package gregtech.common.covers.filter;
 
-import gregtech.api.cover.CoverWithUI;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.TextFormattingUtil;
-import gregtech.common.covers.CoverItemVoidingAdvanced;
-import gregtech.common.covers.CoverRoboticArm;
-import gregtech.common.covers.TransferMode;
-import gregtech.common.covers.VoidingMode;
-import gregtech.common.covers.filter.readers.SimpleItemFilterReader;
-
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.items.IItemHandler;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.utils.Color;
@@ -25,6 +12,17 @@ import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.slot.PhantomItemSlot;
 import com.cleanroommc.modularui.widgets.slot.SlotGroup;
+import gregtech.api.cover.CoverWithUI;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.TextFormattingUtil;
+import gregtech.common.covers.CoverItemVoidingAdvanced;
+import gregtech.common.covers.CoverRoboticArm;
+import gregtech.common.covers.TransferMode;
+import gregtech.common.covers.VoidingMode;
+import gregtech.common.covers.filter.readers.SimpleItemFilterReader;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 
 public class SimpleItemFilter extends BaseFilter {
@@ -43,16 +41,16 @@ public class SimpleItemFilter extends BaseFilter {
 
     @Override
     public MatchResult matchItem(ItemStack itemStack) {
-        int matchedSlot = itemFilterMatch(filterReader, filterReader.isIgnoreDamage(), filterReader.isIgnoreNBT(),
-                itemStack);
-        return MatchResult.create(matchedSlot != -1 == !isBlacklistFilter(),
-                filterReader.getStackInSlot(matchedSlot), matchedSlot);
+        int matchedSlot =
+                itemFilterMatch(filterReader, filterReader.isIgnoreDamage(), filterReader.isIgnoreNBT(), itemStack);
+        return MatchResult.create(
+                matchedSlot != -1 == !isBlacklistFilter(), filterReader.getStackInSlot(matchedSlot), matchedSlot);
     }
 
     @Override
     public boolean testItem(ItemStack toTest) {
-        int matchedSlot = itemFilterMatch(filterReader, filterReader.isIgnoreDamage(), filterReader.isIgnoreNBT(),
-                toTest);
+        int matchedSlot =
+                itemFilterMatch(filterReader, filterReader.isIgnoreDamage(), filterReader.isIgnoreNBT(), toTest);
         return matchedSlot != -1;
     }
 
@@ -69,8 +67,8 @@ public class SimpleItemFilter extends BaseFilter {
 
     @Override
     public int getTransferLimit(ItemStack stack, int transferSize) {
-        int matchedSlot = itemFilterMatch(filterReader, filterReader.isIgnoreDamage(), filterReader.isIgnoreNBT(),
-                stack);
+        int matchedSlot =
+                itemFilterMatch(filterReader, filterReader.isIgnoreDamage(), filterReader.isIgnoreNBT(), stack);
         return getTransferLimit(matchedSlot, transferSize);
     }
 
@@ -95,38 +93,43 @@ public class SimpleItemFilter extends BaseFilter {
 
         syncManager.registerSlotGroup(filterInventory);
 
-        return Flow.row().coverChildren()
+        return Flow.row()
+                .coverChildren()
                 .child(SlotGroupWidget.builder()
-                        .matrix("XXX",
-                                "XXX",
-                                "XXX")
-                        .key('X', index -> new PhantomItemSlot()
-                                .slot(SyncHandlers.itemSlot(this.filterReader, index)
-                                        .ignoreMaxStackSize(true)
-                                        .slotGroup(filterInventory)
-                                        .changeListener((newItem, onlyAmountChanged, client, init) -> {
-                                            if (onlyAmountChanged && !init) {
-                                                markDirty();
+                        .matrix("XXX", "XXX", "XXX")
+                        .key(
+                                'X',
+                                index -> new PhantomItemSlot()
+                                        .slot(SyncHandlers.itemSlot(this.filterReader, index)
+                                                .ignoreMaxStackSize(true)
+                                                .slotGroup(filterInventory)
+                                                .changeListener((newItem, onlyAmountChanged, client, init) -> {
+                                                    if (onlyAmountChanged && !init) {
+                                                        markDirty();
+                                                    }
+                                                }))
+                                        .tooltipAutoUpdate(true)
+                                        .tooltipTextColor(Color.GREY.main)
+                                        .tooltipBuilder(tooltip -> {
+                                            if (dirtyNotifiable instanceof CoverRoboticArm coverArm
+                                                            && coverArm.getTransferMode() != TransferMode.TRANSFER_ANY
+                                                    || dirtyNotifiable instanceof CoverItemVoidingAdvanced coverItem
+                                                            && coverItem.getVoidingMode() != VoidingMode.VOID_ANY) {
+                                                int count = this.filterReader
+                                                        .getTagAt(index)
+                                                        .getInteger(SimpleItemFilterReader.COUNT);
+                                                if (count > 0) {
+                                                    tooltip.addLine(IKey.lang("cover.item_filter.config_amount"));
+                                                    tooltip.addLine(IKey.str(
+                                                            "Count: %s", TextFormattingUtil.formatNumbers(count)));
+                                                }
                                             }
                                         }))
-                                .tooltipAutoUpdate(true)
-                                .tooltipTextColor(Color.GREY.main)
-                                .tooltipBuilder(tooltip -> {
-                                    if (dirtyNotifiable instanceof CoverRoboticArm coverArm &&
-                                            coverArm.getTransferMode() != TransferMode.TRANSFER_ANY ||
-                                            dirtyNotifiable instanceof CoverItemVoidingAdvanced coverItem &&
-                                                    coverItem.getVoidingMode() != VoidingMode.VOID_ANY) {
-                                        int count = this.filterReader.getTagAt(index)
-                                                .getInteger(SimpleItemFilterReader.COUNT);
-                                        if (count > 0) {
-                                            tooltip.addLine(IKey.lang("cover.item_filter.config_amount"));
-                                            tooltip.addLine(
-                                                    IKey.str("Count: %s", TextFormattingUtil.formatNumbers(count)));
-                                        }
-                                    }
-                                }))
-                        .build().marginRight(4))
-                .child(Flow.column().width(18).coverChildren()
+                        .build()
+                        .marginRight(4))
+                .child(Flow.column()
+                        .width(18)
+                        .coverChildren()
                         .child(createBlacklistUI())
                         .child(new CycleButtonWidget()
                                 .value(ignoreDamage)
@@ -142,8 +145,8 @@ public class SimpleItemFilter extends BaseFilter {
                                 .addTooltip(1, IKey.lang("cover.item_filter.ignore_nbt.enabled"))));
     }
 
-    public static int itemFilterMatch(IItemHandler filterSlots, boolean ignoreDamage,
-                                      boolean ignoreNBTData, ItemStack itemStack) {
+    public static int itemFilterMatch(
+            IItemHandler filterSlots, boolean ignoreDamage, boolean ignoreNBTData, ItemStack itemStack) {
         for (int i = 0; i < filterSlots.getSlots(); i++) {
             ItemStack filterStack = filterSlots.getStackInSlot(i);
             if (!filterStack.isEmpty() && areItemsEqual(ignoreDamage, ignoreNBTData, filterStack, itemStack)) {
@@ -153,8 +156,8 @@ public class SimpleItemFilter extends BaseFilter {
         return -1;
     }
 
-    private static boolean areItemsEqual(boolean ignoreDamage, boolean ignoreNBTData,
-                                         ItemStack filterStack, ItemStack itemStack) {
+    private static boolean areItemsEqual(
+            boolean ignoreDamage, boolean ignoreNBTData, ItemStack filterStack, ItemStack itemStack) {
         if (ignoreDamage) {
             if (!filterStack.isItemEqualIgnoreDurability(itemStack)) {
                 return false;

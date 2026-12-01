@@ -1,7 +1,7 @@
 package gregtech.api.items.metaitem.stats;
 
 import gregtech.api.util.GTUtility;
-
+import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
@@ -28,11 +28,8 @@ import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fluids.capability.wrappers.BlockLiquidWrapper;
 import net.minecraftforge.fluids.capability.wrappers.BlockWrapper;
 import net.minecraftforge.fluids.capability.wrappers.FluidBlockWrapper;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class ItemFluidContainer implements IItemContainerItemProvider, IItemBehaviour {
 
@@ -113,11 +110,10 @@ public class ItemFluidContainer implements IItemContainerItemProvider, IItemBeha
         return pass(stack);
     }
 
-    private static boolean tryPlace(IFluidHandlerItem cellHandler, World world, BlockPos pos, EnumFacing side,
-                                    EntityPlayer player) {
+    private static boolean tryPlace(
+            IFluidHandlerItem cellHandler, World world, BlockPos pos, EnumFacing side, EntityPlayer player) {
         var cellFluid = cellHandler.drain(Fluid.BUCKET_VOLUME, false);
-        if (cellFluid == null || !cellFluid.getFluid().canBePlacedInWorld())
-            return false;
+        if (cellFluid == null || !cellFluid.getFluid().canBePlacedInWorld()) return false;
 
         IFluidHandler blockHandler = getOrCreate(cellFluid, world, pos, side);
 
@@ -150,8 +146,8 @@ public class ItemFluidContainer implements IItemContainerItemProvider, IItemBeha
         return true;
     }
 
-    private static boolean fillCell(ItemStack cellStack, World world, BlockPos pos, EnumFacing side,
-                                    EntityPlayer player) {
+    private static boolean fillCell(
+            ItemStack cellStack, World world, BlockPos pos, EnumFacing side, EntityPlayer player) {
         IFluidHandler blockHandler = FluidUtil.getFluidHandler(world, pos, side);
         if (blockHandler == null) return false;
 
@@ -172,14 +168,12 @@ public class ItemFluidContainer implements IItemContainerItemProvider, IItemBeha
     // copied and adapted from Item.java
     @Nullable
     private static RayTraceResult rayTrace(World worldIn, EntityPlayer player, boolean hitFluids) {
-        Vec3d lookPos = player.getPositionVector()
-                .add(0, player.getEyeHeight(), 0);
+        Vec3d lookPos = player.getPositionVector().add(0, player.getEyeHeight(), 0);
 
         Vec3d lookOffset = player.getLookVec()
                 .scale(player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue());
 
-        return worldIn.rayTraceBlocks(lookPos, lookPos.add(lookOffset),
-                hitFluids, !hitFluids, false);
+        return worldIn.rayTraceBlocks(lookPos, lookPos.add(lookOffset), hitFluids, !hitFluids, false);
     }
 
     @NotNull
@@ -200,8 +194,8 @@ public class ItemFluidContainer implements IItemContainerItemProvider, IItemBeha
         return createHandler(stack, world, pos);
     }
 
-    private static void addToPlayerInventory(ItemStack playerStack, ItemStack resultStack, EntityPlayer player,
-                                             EnumHand hand) {
+    private static void addToPlayerInventory(
+            ItemStack playerStack, ItemStack resultStack, EntityPlayer player, EnumHand hand) {
         if (playerStack.getCount() > resultStack.getCount()) {
             playerStack.shrink(resultStack.getCount());
             if (!player.inventory.addItemStackToInventory(resultStack) && !player.world.isRemote) {
@@ -225,7 +219,7 @@ public class ItemFluidContainer implements IItemContainerItemProvider, IItemBeha
         } else {
             soundEvent = fluid.getFluid().getEmptySound(fluid);
         }
-        player.world.playSound(null, player.posX, player.posY + 0.5, player.posZ,
-                soundEvent, SoundCategory.PLAYERS, 1.0F, 1.0F);
+        player.world.playSound(
+                null, player.posX, player.posY + 0.5, player.posZ, soundEvent, SoundCategory.PLAYERS, 1.0F, 1.0F);
     }
 }

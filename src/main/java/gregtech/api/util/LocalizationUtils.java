@@ -1,11 +1,5 @@
 package gregtech.api.util;
 
-import net.minecraftforge.fml.common.FMLCommonHandler;
-import net.minecraftforge.fml.relauncher.Side;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,6 +8,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Pattern;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.relauncher.Side;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("deprecation")
 public class LocalizationUtils {
@@ -64,7 +62,8 @@ public class LocalizationUtils {
             String line;
             while ((line = reader.readLine()) != null) {
                 int equals = line.indexOf('=');
-                if (equals > 0 && !line.startsWith("#")) keys.add(line.substring(0, equals).trim());
+                if (equals > 0 && !line.startsWith("#"))
+                    keys.add(line.substring(0, equals).trim());
             }
         } catch (IOException e) {
             GTLog.logger.warn("Could not read GregTech's translation keys", e);

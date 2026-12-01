@@ -1,5 +1,18 @@
 package gregtech.api.items.toolitem;
 
+import static gregtech.api.items.toolitem.ToolHelper.MATERIAL_KEY;
+
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.HandGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.SyncHandlers;
+import com.cleanroommc.modularui.widgets.layout.Grid;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import com.cleanroommc.modularui.widgets.slot.SlotGroup;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Multimap;
 import gregtech.api.GregTechAPI;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.items.IDyeableItem;
@@ -17,7 +30,15 @@ import gregtech.api.util.input.ModifierKeys;
 import gregtech.common.items.behaviors.ColorSprayBehaviour;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMaintenanceHatch;
 import gregtech.core.network.packets.PacketToolbeltSelectionChange;
-
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.util.ITooltipFlag;
@@ -48,46 +69,33 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.OreIngredient;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.factory.HandGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.SyncHandlers;
-import com.cleanroommc.modularui.widgets.layout.Grid;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import com.cleanroommc.modularui.widgets.slot.SlotGroup;
-import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Multimap;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Range;
 
-import java.lang.ref.WeakReference;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.function.IntSupplier;
-import java.util.function.Supplier;
-
-import static gregtech.api.items.toolitem.ToolHelper.MATERIAL_KEY;
-
 public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
 
     private static final ThreadLocal<Integer> lastSlot = ThreadLocal.withInitial(() -> -999);
     // weak: a strong thread-local would keep the last crafting player, and their world, alive after logout
-    private static final ThreadLocal<WeakReference<EntityPlayerMP>> lastPlayer = ThreadLocal
-            .withInitial(() -> new WeakReference<>(null));
+    private static final ThreadLocal<WeakReference<EntityPlayerMP>> lastPlayer =
+            ThreadLocal.withInitial(() -> new WeakReference<>(null));
 
     public ItemGTToolbelt(String domain, String id, Supplier<ItemStack> markerItem, IToolBehavior... behaviors) {
-        super(domain, id, -1,
-                new ToolDefinitionBuilder().behaviors(behaviors).cannotAttack().attackSpeed(-2.4F).build(),
-                null, false, new HashSet<>(), "toolbelt", new ArrayList<>(),
+        super(
+                domain,
+                id,
+                -1,
+                new ToolDefinitionBuilder()
+                        .behaviors(behaviors)
+                        .cannotAttack()
+                        .attackSpeed(-2.4F)
+                        .build(),
+                null,
+                false,
+                new HashSet<>(),
+                "toolbelt",
+                new ArrayList<>(),
                 markerItem);
     }
 
@@ -130,22 +138,21 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
         }
 
         return GTGuis.createPanel(usedStack.getTranslationKey(), 176, 120 + heightBonus + 12)
-                .child(IKey.str(usedStack.getDisplayName()).asWidget()
-                        .pos(5, 5)
-                        .height(12))
+                .child(IKey.str(usedStack.getDisplayName()).asWidget().pos(5, 5).height(12))
                 .child(new Grid()
                         .margin(0)
                         .leftRel(0.5f)
                         .top(7 + 12)
                         .coverChildren()
-                        .mapTo(group.getRowSize(), slots, (index, value) -> value
-                                .slot(SyncHandlers.itemSlot(handler, index)
-                                        .slotGroup(group)
-                                        .changeListener(
-                                                (newItem, onlyAmountChanged, client, init) -> handler
-                                                        .onContentsChanged(index)))
-                                .background(GTGuiTextures.SLOT, GTGuiTextures.TOOL_SLOT_OVERLAY)
-                                .name("slot_" + index))
+                        .mapTo(
+                                group.getRowSize(),
+                                slots,
+                                (index, value) -> value.slot(SyncHandlers.itemSlot(handler, index)
+                                                .slotGroup(group)
+                                                .changeListener((newItem, onlyAmountChanged, client, init) ->
+                                                        handler.onContentsChanged(index)))
+                                        .background(GTGuiTextures.SLOT, GTGuiTextures.TOOL_SLOT_OVERLAY)
+                                        .name("slot_" + index))
                         .name("toolbelt_inventory"))
                 .bindPlayerInventory();
     }
@@ -168,8 +175,8 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
     }
 
     @Override
-    public boolean hitEntity(@NotNull ItemStack stack, @NotNull EntityLivingBase target,
-                             @NotNull EntityLivingBase attacker) {
+    public boolean hitEntity(
+            @NotNull ItemStack stack, @NotNull EntityLivingBase target, @NotNull EntityLivingBase attacker) {
         ItemStack selected = getHandler(stack).getSelectedStack();
         if (!selected.isEmpty()) {
             return selected.getItem().hitEntity(selected, target, attacker);
@@ -177,8 +184,8 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
     }
 
     @Override
-    public boolean onBlockStartBreak(@NotNull ItemStack itemstack, @NotNull BlockPos pos,
-                                     @NotNull EntityPlayer player) {
+    public boolean onBlockStartBreak(
+            @NotNull ItemStack itemstack, @NotNull BlockPos pos, @NotNull EntityPlayer player) {
         ItemStack selected = getHandler(itemstack).getSelectedStack();
         if (!selected.isEmpty()) {
             return selected.getItem().onBlockStartBreak(selected, pos, player);
@@ -186,8 +193,12 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
     }
 
     @Override
-    public boolean onBlockDestroyed(@NotNull ItemStack stack, @NotNull World worldIn, @NotNull IBlockState state,
-                                    @NotNull BlockPos pos, @NotNull EntityLivingBase entityLiving) {
+    public boolean onBlockDestroyed(
+            @NotNull ItemStack stack,
+            @NotNull World worldIn,
+            @NotNull IBlockState state,
+            @NotNull BlockPos pos,
+            @NotNull EntityLivingBase entityLiving) {
         ItemStack selected = getHandler(stack).getSelectedStack();
         if (!selected.isEmpty()) {
             return selected.getItem().onBlockDestroyed(selected, worldIn, state, pos, entityLiving);
@@ -204,8 +215,8 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
 
     @NotNull
     @Override
-    public Multimap<String, AttributeModifier> getAttributeModifiers(@NotNull EntityEquipmentSlot slot,
-                                                                     @NotNull ItemStack stack) {
+    public Multimap<String, AttributeModifier> getAttributeModifiers(
+            @NotNull EntityEquipmentSlot slot, @NotNull ItemStack stack) {
         ItemStack selected = getHandler(stack).getSelectedStack();
         if (!selected.isEmpty()) {
             return selected.getItem().getAttributeModifiers(slot, selected);
@@ -213,8 +224,11 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
     }
 
     @Override
-    public int getHarvestLevel(@NotNull ItemStack stack, @NotNull String toolClass, @Nullable EntityPlayer player,
-                               @Nullable IBlockState blockState) {
+    public int getHarvestLevel(
+            @NotNull ItemStack stack,
+            @NotNull String toolClass,
+            @Nullable EntityPlayer player,
+            @Nullable IBlockState blockState) {
         ItemStack selected = getHandler(stack).getSelectedStack();
         if (!selected.isEmpty()) {
             return selected.getItem().getHarvestLevel(selected, toolClass, player, blockState);
@@ -228,8 +242,11 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
     }
 
     @Override
-    public boolean canDisableShield(@NotNull ItemStack stack, @NotNull ItemStack shield,
-                                    @NotNull EntityLivingBase entity, @NotNull EntityLivingBase attacker) {
+    public boolean canDisableShield(
+            @NotNull ItemStack stack,
+            @NotNull ItemStack shield,
+            @NotNull EntityLivingBase entity,
+            @NotNull EntityLivingBase attacker) {
         ItemStack selected = getHandler(stack).getSelectedStack();
         if (!selected.isEmpty()) {
             return selected.getItem().canDisableShield(selected, shield, entity, attacker);
@@ -237,8 +254,11 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
     }
 
     @Override
-    public boolean doesSneakBypassUse(@NotNull ItemStack stack, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                      @NotNull EntityPlayer player) {
+    public boolean doesSneakBypassUse(
+            @NotNull ItemStack stack,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityPlayer player) {
         ItemStack selected = getHandler(stack).getSelectedStack();
         if (!selected.isEmpty()) {
             return selected.getItem().doesSneakBypassUse(selected, world, pos, player);
@@ -254,8 +274,8 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
     }
 
     @Override
-    public boolean canDestroyBlockInCreative(@NotNull World world, @NotNull BlockPos pos, @NotNull ItemStack stack,
-                                             @NotNull EntityPlayer player) {
+    public boolean canDestroyBlockInCreative(
+            @NotNull World world, @NotNull BlockPos pos, @NotNull ItemStack stack, @NotNull EntityPlayer player) {
         ItemStack selected = getHandler(stack).getSelectedStack();
         if (!selected.isEmpty()) {
             return selected.getItem().canDestroyBlockInCreative(world, pos, selected, player);
@@ -263,8 +283,8 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
     }
 
     @Override
-    public boolean shouldCauseReequipAnimation(@NotNull ItemStack oldStack, @NotNull ItemStack newStack,
-                                               boolean slotChanged) {
+    public boolean shouldCauseReequipAnimation(
+            @NotNull ItemStack oldStack, @NotNull ItemStack newStack, boolean slotChanged) {
         return false;
     }
 
@@ -321,8 +341,11 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void addInformation(@NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flag) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World world,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flag) {
         ToolStackHandler handler = getHandler(stack);
         ItemStack selected = handler.getSelectedStack();
         if (!selected.isEmpty()) {
@@ -330,11 +353,11 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
         } else {
             if (stack.getItemDamage() > 0) {
                 int damageRemaining = this.getTotalMaxDurability(stack) - stack.getItemDamage() + 1;
-                tooltip.add(I18n.format("item.gt.tool.tooltip.general_uses",
-                        TextFormattingUtil.formatNumbers(damageRemaining)));
+                tooltip.add(I18n.format(
+                        "item.gt.tool.tooltip.general_uses", TextFormattingUtil.formatNumbers(damageRemaining)));
             }
-            tooltip.add(I18n.format("item.gt.tool.toolbelt.size",
-                    TextFormattingUtil.formatNumbers(handler.getSlots())));
+            tooltip.add(
+                    I18n.format("item.gt.tool.toolbelt.size", TextFormattingUtil.formatNumbers(handler.getSlots())));
             tooltip.add("");
             if (ModifierKeys.isShiftDown()) {
                 tooltip.add(I18n.format("item.gt.tool.toolbelt.tooltip"));
@@ -351,7 +374,8 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
                 String name = tool.isEmpty() ? "x" : tool.getDisplayName();
                 tooltip.add(I18n.format(
                         handler.selectedSlot == i ? "item.gt.tool.toolbelt.selected" : "item.gt.tool.toolbelt.tool",
-                        i + 1, name));
+                        i + 1,
+                        name));
             }
         } else tooltip.add(I18n.format("gregtech.tooltip.hold_ctrl"));
     }
@@ -405,13 +429,13 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
         int match = getHandler(stack).checkIngredientAgainstTools(ingredient);
         if (match != -1) {
             setSelectedTool(match, stack);
-            PacketToolbeltSelectionChange.toClient(match,
-                    lastSlot.get(), lastPlayer.get().get());
+            PacketToolbeltSelectionChange.toClient(
+                    match, lastSlot.get(), lastPlayer.get().get());
         }
     }
 
-    public boolean damageAgainstMaintenanceProblem(ItemStack stack, String toolClass,
-                                                   @Nullable EntityPlayer entityPlayer) {
+    public boolean damageAgainstMaintenanceProblem(
+            ItemStack stack, String toolClass, @Nullable EntityPlayer entityPlayer) {
         return getHandler(stack).checkMaintenanceAgainstTools(toolClass, true, entityPlayer);
     }
 
@@ -455,8 +479,7 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
     @ApiStatus.Internal
     public void setSelectedTool(int slot, ItemStack stack) {
         ToolStackHandler handler = getHandler(stack);
-        if (slot < 0 || slot >= handler.getSlots())
-            handler.selectedSlot = -1;
+        if (slot < 0 || slot >= handler.getSlots()) handler.selectedSlot = -1;
         else handler.selectedSlot = slot;
     }
 
@@ -466,26 +489,33 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
         getHandler(stack).disablePassthrough();
         String name;
         if (!tool.isEmpty()) {
-            name = LocalizationUtils.format(getTranslationKey() + ".select", getToolMaterial(stack).getLocalizedName(),
-                    tool.getDisplayName());
+            name = LocalizationUtils.format(
+                    getTranslationKey() + ".select", getToolMaterial(stack).getLocalizedName(), tool.getDisplayName());
         } else {
-            name = LocalizationUtils.format(getTranslationKey(), getToolMaterial(stack).getLocalizedName());
+            name = LocalizationUtils.format(
+                    getTranslationKey(), getToolMaterial(stack).getLocalizedName());
         }
         getHandler(stack).enablePassthrough();
         return name;
     }
 
     @Override
-    public @NotNull EnumActionResult onItemUseFirst(@NotNull EntityPlayer player, @NotNull World world,
-                                                    @NotNull BlockPos pos, @NotNull EnumFacing side, float hitX,
-                                                    float hitY, float hitZ, @NotNull EnumHand hand) {
+    public @NotNull EnumActionResult onItemUseFirst(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing side,
+            float hitX,
+            float hitY,
+            float hitZ,
+            @NotNull EnumHand hand) {
         EnumActionResult result = IDyeableItem.super.onItemUseFirst(player, world, pos, side, hitX, hitY, hitZ, hand);
         if (result == EnumActionResult.PASS) {
             ItemStack stack = player.getHeldItem(hand);
             ToolStackHandler handler = getHandler(stack);
-            if (handler.getSelectedStack().isEmpty() &&
-                    world.getTileEntity(pos) instanceof MetaTileEntityHolder holder &&
-                    holder.getMetaTileEntity() instanceof MetaTileEntityMaintenanceHatch maintenance) {
+            if (handler.getSelectedStack().isEmpty()
+                    && world.getTileEntity(pos) instanceof MetaTileEntityHolder holder
+                    && holder.getMetaTileEntity() instanceof MetaTileEntityMaintenanceHatch maintenance) {
                 maintenance.fixMaintenanceProblemsWithToolbelt(player, this, stack);
                 return EnumActionResult.SUCCESS;
             }
@@ -494,16 +524,22 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
     }
 
     @Override
-    public @NotNull EnumActionResult onItemUse(@NotNull EntityPlayer player, @NotNull World world,
-                                               @NotNull BlockPos pos, @NotNull EnumHand hand,
-                                               @NotNull EnumFacing facing, float hitX, float hitY, float hitZ) {
+    public @NotNull EnumActionResult onItemUse(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         ToolStackHandler handler = getHandler(player.getHeldItem(hand));
         ItemStack selected = handler.getSelectedStack();
         if (!selected.isEmpty()) {
             ColorSprayBehaviour spray = ColorSprayBehaviour.getBehavior(selected);
             if (spray != null) {
-                EnumActionResult result = spray.useFromToolbelt(player, world, pos, hand, facing, hitX, hitY, hitZ,
-                        selected);
+                EnumActionResult result =
+                        spray.useFromToolbelt(player, world, pos, hand, facing, hitX, hitY, hitZ, selected);
                 if (result != EnumActionResult.PASS) return result;
             }
         }
@@ -572,8 +608,7 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
 
         @Override
         public boolean hasCapability(@NotNull Capability<?> capability, EnumFacing facing) {
-            if (capability == GregtechCapabilities.CAPABILITY_TOOLBELT_HANDLER)
-                return true;
+            if (capability == GregtechCapabilities.CAPABILITY_TOOLBELT_HANDLER) return true;
             ItemStack selected = getHandler().getSelectedStack();
             if (!selected.isEmpty()) {
                 return selected.hasCapability(capability, facing);
@@ -754,8 +789,8 @@ public class ItemGTToolbelt extends ItemGTTool implements IDyeableItem {
             }
         }
 
-        public boolean checkMaintenanceAgainstTools(String toolClass, boolean doCraftingDamage,
-                                                    @Nullable EntityPlayer entityPlayer) {
+        public boolean checkMaintenanceAgainstTools(
+                String toolClass, boolean doCraftingDamage, @Nullable EntityPlayer entityPlayer) {
             for (int i = 0; i < this.getSlots(); i++) {
                 ItemStack stack = this.getStackInSlot(i);
                 if (ToolHelper.isTool(stack, toolClass)) {

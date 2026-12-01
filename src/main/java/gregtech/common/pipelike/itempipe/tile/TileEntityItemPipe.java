@@ -10,22 +10,19 @@ import gregtech.common.pipelike.itempipe.ItemPipeType;
 import gregtech.common.pipelike.itempipe.net.ItemNetHandler;
 import gregtech.common.pipelike.itempipe.net.ItemPipeNet;
 import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
-
-import net.minecraft.util.EnumFacing;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import org.jetbrains.annotations.Nullable;
-
 import java.lang.ref.WeakReference;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraft.util.EnumFacing;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
+import org.jetbrains.annotations.Nullable;
 
 public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType, ItemPipeProperties> {
 
@@ -95,11 +92,9 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
     public <T> T getCapabilityInternal(Capability<T> capability, @Nullable EnumFacing facing) {
         if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
 
-            if (world.isRemote)
-                return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(clientCapability);
+            if (world.isRemote) return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(clientCapability);
 
-            if (handlers.size() == 0)
-                initHandlers();
+            if (handlers.size() == 0) initHandlers();
             checkNetwork();
             return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(handlers.getOrDefault(facing, defaultHandler));
         }
@@ -119,11 +114,9 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
     }
 
     public ItemPipeNet getItemPipeNet() {
-        if (world == null || world.isRemote)
-            return null;
+        if (world == null || world.isRemote) return null;
         ItemPipeNet currentPipeNet = this.currentPipeNet.get();
-        if (currentPipeNet != null && currentPipeNet.isValid() &&
-                currentPipeNet.containsNode(getPipePos()))
+        if (currentPipeNet != null && currentPipeNet.isValid() && currentPipeNet.containsNode(getPipePos()))
             return currentPipeNet; // if current net is valid and does contain position, return it
         WorldItemPipeNet worldFluidPipeNet = (WorldItemPipeNet) getPipeBlock().getWorldPipeNet(getPipeWorld());
         currentPipeNet = worldFluidPipeNet.getNetFromPos(getPipePos());
@@ -151,8 +144,8 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
         this.transferred.clear();
         this.transferred.putAll(accounting.transferred);
         this.exactTransferBudgets.clear();
-        accounting.exactTransferBudgets
-                .forEach((rate, budget) -> this.exactTransferBudgets.put(rate, new ItemTransferBudget(budget)));
+        accounting.exactTransferBudgets.forEach(
+                (rate, budget) -> this.exactTransferBudgets.put(rate, new ItemTransferBudget(budget)));
         this.transferInProgress = itemPipe.transferInProgress;
         // take handlers from old pipe
         if (!itemPipe.handlers.isEmpty()) {
@@ -214,8 +207,8 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
         if (rate <= 0 || batch <= 0) return 0;
         updateTransferredState();
         long now = getWorldTime();
-        ItemTransferBudget budget = exactTransferBudgets.computeIfAbsent(rate,
-                ignored -> new ItemTransferBudget(rate, transferredItems, batch, now));
+        ItemTransferBudget budget = exactTransferBudgets.computeIfAbsent(
+                rate, ignored -> new ItemTransferBudget(rate, transferredItems, batch, now));
         return budget.available(batch, now);
     }
 

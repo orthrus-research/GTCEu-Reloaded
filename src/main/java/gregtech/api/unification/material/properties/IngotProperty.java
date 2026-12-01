@@ -1,7 +1,6 @@
 package gregtech.api.unification.material.properties;
 
 import gregtech.api.unification.material.Material;
-
 import org.jetbrains.annotations.Nullable;
 
 public class IngotProperty implements IMaterialProperty {
@@ -71,8 +70,7 @@ public class IngotProperty implements IMaterialProperty {
         properties.ensureSet(PropertyKey.DUST, true);
         if (properties.hasProperty(PropertyKey.GEM)) {
             throw new IllegalStateException(
-                    "Material " + properties.getMaterial() +
-                            " has both Ingot and Gem Property, which is not allowed!");
+                    "Material " + properties.getMaterial() + " has both Ingot and Gem Property, which is not allowed!");
         }
 
         if (smeltInto == null) smeltInto = properties.getMaterial();

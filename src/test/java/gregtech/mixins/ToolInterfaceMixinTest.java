@@ -1,5 +1,7 @@
 package gregtech.mixins;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.items.toolitem.IGTTool;
 import gregtech.mixins.ae2.AE2WrenchMixin;
@@ -10,15 +12,11 @@ import gregtech.mixins.enderio.EnderIOToolMixin;
 import gregtech.mixins.forestry.ForestryGrafterMixin;
 import gregtech.mixins.projectred.ProjectRedScrewdriverMixin;
 import gregtech.mixins.railcraft.RailcraftCrowbarMixin;
-
-import org.junit.jupiter.api.Test;
-
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /**
  * A tool interface mixin adds an interface and no methods, so the classes it targets must already implement every
@@ -57,8 +55,10 @@ class ToolInterfaceMixinTest {
     void thePublishedTypesNameNoOtherModsInterface() {
         for (Class<?> type : List.of(IGTTool.class, MetaItem.class)) {
             for (Class<?> supertype : type.getInterfaces()) {
-                assertTrue(supertype.getName().startsWith("gregtech.") ||
-                        supertype.getName().startsWith("com.cleanroommc.modularui."), supertype.getName());
+                assertTrue(
+                        supertype.getName().startsWith("gregtech.")
+                                || supertype.getName().startsWith("com.cleanroommc.modularui."),
+                        supertype.getName());
             }
         }
     }

@@ -1,33 +1,6 @@
 package gregtech.common.metatileentities.electric;
 
-import gregtech.api.GTValues;
-import gregtech.api.items.itemhandlers.GTItemStackHandler;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.TieredMetaTileEntity;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.GTTransferUtils;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
-import gregtech.common.covers.filter.ItemFilterContainer;
-
-import net.minecraft.client.resources.I18n;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.Constants;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import net.minecraftforge.items.IItemHandlerModifiable;
+import static gregtech.api.capability.GregtechDataCodes.IS_WORKING;
 
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -44,16 +17,40 @@ import com.cleanroommc.modularui.value.sync.SyncHandlers;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.layout.Grid;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import gregtech.api.GTValues;
+import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.TieredMetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.GTTransferUtils;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
+import gregtech.common.covers.filter.ItemFilterContainer;
+import java.util.List;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.World;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
-import static gregtech.api.capability.GregtechDataCodes.IS_WORKING;
-
 public class MetaTileEntityItemCollector extends TieredMetaTileEntity {
 
-    private static final int[] INVENTORY_SIZES = { 4, 9, 16, 25, 25 };
+    private static final int[] INVENTORY_SIZES = {4, 9, 16, 25, 25};
     private static final double MOTION_MULTIPLIER = 0.04;
     private static final int BASE_EU_CONSUMPTION = 6;
 
@@ -124,14 +121,17 @@ public class MetaTileEntityItemCollector extends TieredMetaTileEntity {
             return;
         }
 
-        boolean isWorkingNow = energyContainer.getEnergyStored() >= getEnergyConsumedPerTick() &&
-                isBlockRedstonePowered();
+        boolean isWorkingNow =
+                energyContainer.getEnergyStored() >= getEnergyConsumedPerTick() && isBlockRedstonePowered();
 
         if (isWorkingNow) {
             energyContainer.removeEnergy(getEnergyConsumedPerTick());
             BlockPos selfPos = getPos();
-            if (areaCenterPos == null || areaBoundingBox == null || areaCenterPos.getX() != selfPos.getX() ||
-                    areaCenterPos.getZ() != selfPos.getZ() || areaCenterPos.getY() != selfPos.getY() + 1) {
+            if (areaCenterPos == null
+                    || areaBoundingBox == null
+                    || areaCenterPos.getX() != selfPos.getX()
+                    || areaCenterPos.getZ() != selfPos.getZ()
+                    || areaCenterPos.getY() != selfPos.getY() + 1) {
                 this.areaCenterPos = selfPos.up();
                 this.areaBoundingBox = new AxisAlignedBB(areaCenterPos).grow(itemSuckingRange, 1.0, itemSuckingRange);
             }
@@ -183,7 +183,9 @@ public class MetaTileEntityItemCollector extends TieredMetaTileEntity {
     public void addInformation(ItemStack stack, @Nullable World player, List<String> tooltip, boolean advanced) {
         tooltip.add(I18n.format("gregtech.machine.item_collector.tooltip"));
         tooltip.add(I18n.format("gregtech.universal.tooltip.uses_per_tick", getEnergyConsumedPerTick()));
-        tooltip.add(I18n.format("gregtech.universal.tooltip.max_voltage_in", energyContainer.getInputVoltage(),
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.max_voltage_in",
+                energyContainer.getInputVoltage(),
                 GTValues.VNF[getTier()]));
         tooltip.add(
                 I18n.format("gregtech.universal.tooltip.energy_storage_capacity", energyContainer.getEnergyCapacity()));
@@ -199,8 +201,8 @@ public class MetaTileEntityItemCollector extends TieredMetaTileEntity {
 
     @Override
     protected IItemHandlerModifiable createExportItemHandler() {
-        return new GTItemStackHandler(this,
-                INVENTORY_SIZES[MathHelper.clamp(getTier(), 0, INVENTORY_SIZES.length - 1)]);
+        return new GTItemStackHandler(
+                this, INVENTORY_SIZES[MathHelper.clamp(getTier(), 0, INVENTORY_SIZES.length - 1)]);
     }
 
     @Override
@@ -225,8 +227,9 @@ public class MetaTileEntityItemCollector extends TieredMetaTileEntity {
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
         // a range saved outside this tier's bounds, or none, is brought within them as the screen keeps it
-        this.itemSuckingRange = data.hasKey("CollectRange", Constants.NBT.TAG_ANY_NUMERIC) ?
-                clampSuckingRange(data.getInteger("CollectRange")) : maxItemSuckingRange;
+        this.itemSuckingRange = data.hasKey("CollectRange", Constants.NBT.TAG_ANY_NUMERIC)
+                ? clampSuckingRange(data.getInteger("CollectRange"))
+                : maxItemSuckingRange;
         this.itemFilter.deserializeNBT(data.getCompoundTag("Filter"));
     }
 
@@ -253,43 +256,52 @@ public class MetaTileEntityItemCollector extends TieredMetaTileEntity {
     public ModularPanel buildUI(PosGuiData guiData, PanelSyncManager guiSyncManager, UISettings settings) {
         int rowSize = (int) Math.sqrt(exportItems.getSlots());
         // the client sends the new range; the server keeps it within what this tier collects
-        IntSyncValue range = new IntSyncValue(() -> itemSuckingRange,
-                value -> setItemSuckingRange(clampSuckingRange(value)));
+        IntSyncValue range =
+                new IntSyncValue(() -> itemSuckingRange, value -> setItemSuckingRange(clampSuckingRange(value)));
         guiSyncManager.syncValue("collect_range", range);
         guiSyncManager.registerSlotGroup("collector_inv", rowSize);
 
         return GTGuis.createPanel(this, 176, 45 + rowSize * 18 + 90)
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(10, 5))
                 .child(new ButtonWidget<>()
-                        .pos(10, 20).size(20)
+                        .pos(10, 20)
+                        .size(20)
                         .overlay(IKey.str("-1"))
                         .onMousePressed(mouseButton -> {
                             range.setIntValue(clampSuckingRange(range.getIntValue() - 1L), true, true);
                             return true;
                         }))
-                .child(IKey.lang("gregtech.machine.item_collector.gui.collect_range",
-                        () -> new Object[] { range.getIntValue() })
+                .child(IKey.lang("gregtech.machine.item_collector.gui.collect_range", () ->
+                                new Object[] {range.getIntValue()})
                         .color(Color.WHITE.main)
                         .alignment(Alignment.Center)
                         .asWidget()
-                        .pos(30, 20).size(116, 20)
+                        .pos(30, 20)
+                        .size(116, 20)
                         .background(GTGuiTextures.DISPLAY))
                 .child(new ButtonWidget<>()
-                        .pos(146, 20).size(20)
+                        .pos(146, 20)
+                        .size(20)
                         .overlay(IKey.str("+1"))
                         .onMousePressed(mouseButton -> {
                             range.setIntValue(clampSuckingRange(range.getIntValue() + 1L), true, true);
                             return true;
                         }))
                 .child(new Grid()
-                        .top(45).width(rowSize * 18).height(rowSize * 18)
+                        .top(45)
+                        .width(rowSize * 18)
+                        .height(rowSize * 18)
                         .minElementMargin(0, 0)
-                        .minColWidth(18).minRowHeight(18)
+                        .minColWidth(18)
+                        .minRowHeight(18)
                         .alignX(0.5f)
-                        .mapTo(rowSize, rowSize * rowSize, index -> new ItemSlot()
-                                .slot(SyncHandlers.itemSlot(exportItems, index)
-                                        .slotGroup("collector_inv")
-                                        .accessibility(false, true))))
+                        .mapTo(
+                                rowSize,
+                                rowSize * rowSize,
+                                index -> new ItemSlot()
+                                        .slot(SyncHandlers.itemSlot(exportItems, index)
+                                                .slotGroup("collector_inv")
+                                                .accessibility(false, true))))
                 .bindPlayerInventory();
     }
 }

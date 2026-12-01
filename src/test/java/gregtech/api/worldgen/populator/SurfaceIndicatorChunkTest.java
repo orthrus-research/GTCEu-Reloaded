@@ -1,11 +1,10 @@
 package gregtech.api.worldgen.populator;
 
-import net.minecraft.util.math.BlockPos;
-
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.Test;
 
 class SurfaceIndicatorChunkTest {
 

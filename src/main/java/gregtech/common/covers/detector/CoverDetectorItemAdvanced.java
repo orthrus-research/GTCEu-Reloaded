@@ -1,25 +1,5 @@
 package gregtech.common.covers.detector;
 
-import gregtech.api.cover.CoverDefinition;
-import gregtech.api.cover.CoverWithUI;
-import gregtech.api.cover.CoverableView;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.RedstoneUtil;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.common.covers.filter.ItemFilterContainer;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraftforge.common.util.Constants;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
-
 import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -33,6 +13,24 @@ import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverWithUI;
+import gregtech.api.cover.CoverableView;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.RedstoneUtil;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.covers.filter.ItemFilterContainer;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 
 public class CoverDetectorItemAdvanced extends CoverDetectorItem implements CoverWithUI {
@@ -46,15 +44,21 @@ public class CoverDetectorItemAdvanced extends CoverDetectorItem implements Cove
     private boolean isLatched = false;
     protected ItemFilterContainer itemFilter;
 
-    public CoverDetectorItemAdvanced(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                                     @NotNull EnumFacing attachedSide) {
+    public CoverDetectorItemAdvanced(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
         this.itemFilter = new ItemFilterContainer(this);
     }
 
     @Override
-    public void renderCover(@NotNull CCRenderState renderState, @NotNull Matrix4 translation,
-                            IVertexOperation[] pipeline, @NotNull Cuboid6 plateBox, @NotNull BlockRenderLayer layer) {
+    public void renderCover(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            IVertexOperation[] pipeline,
+            @NotNull Cuboid6 plateBox,
+            @NotNull BlockRenderLayer layer) {
         Textures.DETECTOR_ITEM_ADVANCED.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
     }
 
@@ -68,10 +72,10 @@ public class CoverDetectorItemAdvanced extends CoverDetectorItem implements Cove
                         .top(28)
                         .margin(5, 0)
                         .coverChildrenHeight()
-                        .child(createMinMaxRow("cover.advanced_item_detector.min",
-                                this::getMinValue, this::setMinValue))
-                        .child(createMinMaxRow("cover.advanced_item_detector.max",
-                                this::getMaxValue, this::setMaxValue))
+                        .child(createMinMaxRow(
+                                "cover.advanced_item_detector.min", this::getMinValue, this::setMinValue))
+                        .child(createMinMaxRow(
+                                "cover.advanced_item_detector.max", this::getMaxValue, this::setMaxValue))
                         .child(Flow.row()
                                 .name("config row")
                                 .coverChildrenHeight()
@@ -79,20 +83,28 @@ public class CoverDetectorItemAdvanced extends CoverDetectorItem implements Cove
                                 .child(new ToggleButton()
                                         .name("inverted button")
                                         .size(72, 18)
-                                        .overlay(true, IKey.lang("cover.advanced_energy_detector.inverted")
-                                                .style(IKey.WHITE))
-                                        .overlay(false, IKey.lang("cover.advanced_energy_detector.normal")
-                                                .style(IKey.WHITE))
+                                        .overlay(
+                                                true,
+                                                IKey.lang("cover.advanced_energy_detector.inverted")
+                                                        .style(IKey.WHITE))
+                                        .overlay(
+                                                false,
+                                                IKey.lang("cover.advanced_energy_detector.normal")
+                                                        .style(IKey.WHITE))
                                         .addTooltipLine(IKey.lang("cover.generic.advanced_detector.invert_tooltip"))
                                         .value(new BooleanSyncValue(this::isInverted, this::setInverted)))
                                 .child(new ToggleButton()
                                         .name("latch button")
                                         .size(72, 18)
                                         .right(0)
-                                        .overlay(true, IKey.lang("cover.generic.advanced_detector.latched")
-                                                .style(IKey.WHITE))
-                                        .overlay(false, IKey.lang("cover.generic.advanced_detector.continuous")
-                                                .style(IKey.WHITE))
+                                        .overlay(
+                                                true,
+                                                IKey.lang("cover.generic.advanced_detector.latched")
+                                                        .style(IKey.WHITE))
+                                        .overlay(
+                                                false,
+                                                IKey.lang("cover.generic.advanced_detector.continuous")
+                                                        .style(IKey.WHITE))
                                         .addTooltipLine(IKey.lang("cover.generic.advanced_detector.latch_tooltip"))
                                         .value(new BooleanSyncValue(this::isLatched, this::setLatched))))
                         .child(itemFilter.initUI(guiData, guiSyncManager)))
@@ -124,8 +136,8 @@ public class CoverDetectorItemAdvanced extends CoverDetectorItem implements Cove
     }
 
     @Override
-    public @NotNull EnumActionResult onScrewdriverClick(@NotNull EntityPlayer playerIn, @NotNull EnumHand hand,
-                                                        @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onScrewdriverClick(
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         if (!getWorld().isRemote) {
             openUI((EntityPlayerMP) playerIn);
         }
@@ -136,8 +148,8 @@ public class CoverDetectorItemAdvanced extends CoverDetectorItem implements Cove
     public void update() {
         if (getOffsetTimer() % 20 != 0) return;
 
-        IItemHandler itemHandler = getCoverableView().getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                null);
+        IItemHandler itemHandler =
+                getCoverableView().getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
         if (itemHandler == null) return;
 
         int storedItems = 0;
@@ -148,8 +160,8 @@ public class CoverDetectorItemAdvanced extends CoverDetectorItem implements Cove
         }
 
         if (isLatched) {
-            outputAmount = RedstoneUtil.computeLatchedRedstoneBetweenValues(storedItems, max, min, isInverted(),
-                    outputAmount);
+            outputAmount =
+                    RedstoneUtil.computeLatchedRedstoneBetweenValues(storedItems, max, min, isInverted(), outputAmount);
         } else {
             outputAmount = RedstoneUtil.computeRedstoneBetweenValues(storedItems, max, min, isInverted());
         }

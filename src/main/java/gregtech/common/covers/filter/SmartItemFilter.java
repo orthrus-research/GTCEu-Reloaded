@@ -1,18 +1,5 @@
 package gregtech.common.covers.filter;
 
-import gregtech.api.cover.CoverWithUI;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.recipes.Recipe;
-import gregtech.api.recipes.RecipeMap;
-import gregtech.api.recipes.RecipeMaps;
-import gregtech.api.recipes.ingredients.GTRecipeInput;
-import gregtech.api.unification.stack.ItemAndMetadata;
-import gregtech.common.covers.filter.readers.SmartItemFilterReader;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.IStringSerializable;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.utils.Color;
@@ -22,10 +9,20 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import gregtech.api.cover.CoverWithUI;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.recipes.Recipe;
+import gregtech.api.recipes.RecipeMap;
+import gregtech.api.recipes.RecipeMaps;
+import gregtech.api.recipes.ingredients.GTRecipeInput;
+import gregtech.api.unification.stack.ItemAndMetadata;
+import gregtech.common.covers.filter.readers.SmartItemFilterReader;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Collections;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.IStringSerializable;
+import org.jetbrains.annotations.NotNull;
 
 public class SmartItemFilter extends BaseFilter {
 
@@ -54,8 +51,8 @@ public class SmartItemFilter extends BaseFilter {
             ItemStack infinitelyBigStack = stack.copy();
             infinitelyBigStack.setCount(Integer.MAX_VALUE);
 
-            Recipe recipe = filterMode.recipeMap.findRecipe(Long.MAX_VALUE,
-                    Collections.singletonList(infinitelyBigStack), Collections.emptyList());
+            Recipe recipe = filterMode.recipeMap.findRecipe(
+                    Long.MAX_VALUE, Collections.singletonList(infinitelyBigStack), Collections.emptyList());
             if (recipe == null) {
                 filterMode.transferStackSizesCache.put(itemAndMetadata, 0);
                 cachedTransferRateValue = 0;
@@ -73,7 +70,9 @@ public class SmartItemFilter extends BaseFilter {
     public MatchResult matchItem(ItemStack itemStack) {
         var stack = itemStack.copy();
         stack.setCount(getTransferLimit(itemStack, Integer.MAX_VALUE));
-        return MatchResult.create(stack.getCount() > 0 != isBlacklistFilter(), stack,
+        return MatchResult.create(
+                stack.getCount() > 0 != isBlacklistFilter(),
+                stack,
                 this.getFilteringMode().ordinal());
     }
 
@@ -101,21 +100,26 @@ public class SmartItemFilter extends BaseFilter {
 
     @Override
     public @NotNull Widget<?> createWidgets(PanelSyncManager syncManager) {
-        var filterMode = new EnumSyncValue<>(SmartFilteringMode.class, filterReader::getFilteringMode,
-                filterReader::setFilteringMode);
+        var filterMode = new EnumSyncValue<>(
+                SmartFilteringMode.class, filterReader::getFilteringMode, filterReader::setFilteringMode);
         syncManager.syncValue("filter_mode", filterMode);
 
-        return Flow.row().coverChildren()
-                .child(Flow.column().coverChildren().marginRight(4)
+        return Flow.row()
+                .coverChildren()
+                .child(Flow.column()
+                        .coverChildren()
+                        .marginRight(4)
                         .child(createFilterModeButton(filterMode, SmartFilteringMode.ELECTROLYZER))
                         .child(createFilterModeButton(filterMode, SmartFilteringMode.CENTRIFUGE))
                         .child(createFilterModeButton(filterMode, SmartFilteringMode.SIFTER)))
                 .child(createBlacklistUI());
     }
 
-    private Widget<ToggleButton> createFilterModeButton(EnumSyncValue<SmartFilteringMode> value,
-                                                        SmartFilteringMode mode) {
-        return new ToggleButton().height(18).width(18 * 5)
+    private Widget<ToggleButton> createFilterModeButton(
+            EnumSyncValue<SmartFilteringMode> value, SmartFilteringMode mode) {
+        return new ToggleButton()
+                .height(18)
+                .width(18 * 5)
                 .value(boolValueOf(value, mode))
                 .background(GTGuiTextures.MC_BUTTON)
                 .selectedBackground(GTGuiTextures.MC_BUTTON_DISABLED)
@@ -156,7 +160,6 @@ public class SmartItemFilter extends BaseFilter {
     }
 
     public enum SmartFilteringMode implements IStringSerializable {
-
         ELECTROLYZER("cover.smart_item_filter.filtering_mode.electrolyzer", RecipeMaps.ELECTROLYZER_RECIPES),
         CENTRIFUGE("cover.smart_item_filter.filtering_mode.centrifuge", RecipeMaps.CENTRIFUGE_RECIPES),
         SIFTER("cover.smart_item_filter.filtering_mode.sifter", RecipeMaps.SIFTER_RECIPES);

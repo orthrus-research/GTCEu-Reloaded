@@ -1,5 +1,9 @@
 package gregtech.client.renderer.texture.custom;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.metatileentity.ITieredMetaTileEntity;
 import gregtech.api.util.TextFormattingUtil;
 import gregtech.client.renderer.texture.Textures;
@@ -9,7 +13,8 @@ import gregtech.client.utils.RenderUtil;
 import gregtech.common.ConfigHolder;
 import gregtech.common.metatileentities.storage.MetaTileEntityQuantumChest;
 import gregtech.common.metatileentities.storage.MetaTileEntityQuantumStorage;
-
+import java.util.EnumMap;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -31,15 +36,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.EnumMap;
-import java.util.List;
 
 public class QuantumStorageRenderer implements IconRegistrar {
 
@@ -65,21 +62,25 @@ public class QuantumStorageRenderer implements IconRegistrar {
 
     @Override
     public void registerIcons(@NotNull TextureMap textureMap) {
-        this.glassTexture = textureMap
-                .registerSprite(new ResourceLocation("gregtech:blocks/overlay/machine/overlay_screen_glass"));
+        this.glassTexture =
+                textureMap.registerSprite(new ResourceLocation("gregtech:blocks/overlay/machine/overlay_screen_glass"));
     }
 
-    public <T extends MetaTileEntityQuantumStorage<?> & ITieredMetaTileEntity> void renderMachine(CCRenderState renderState,
-                                                                                                  Matrix4 translation,
-                                                                                                  IVertexOperation[] pipeline,
-                                                                                                  T mte) {
+    public <T extends MetaTileEntityQuantumStorage<?> & ITieredMetaTileEntity> void renderMachine(
+            CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline, T mte) {
         EnumFacing frontFacing = mte.getFrontFacing();
         int tier = mte.getTier();
-        Textures.renderFace(renderState, translation, pipeline, frontFacing, glassBox, glassTexture,
+        Textures.renderFace(
+                renderState,
+                translation,
+                pipeline,
+                frontFacing,
+                glassBox,
+                glassTexture,
                 BlockRenderLayer.CUTOUT_MIPPED);
 
-        TextureAtlasSprite hullTexture = Textures.VOLTAGE_CASINGS[tier]
-                .getSpriteOnSide(RenderSide.bySide(EnumFacing.NORTH));
+        TextureAtlasSprite hullTexture =
+                Textures.VOLTAGE_CASINGS[tier].getSpriteOnSide(RenderSide.bySide(EnumFacing.NORTH));
 
         if (mte.isConnected()) {
             hullTexture = Textures.QUANTUM_CASING.getParticleSprite();
@@ -90,32 +91,73 @@ public class QuantumStorageRenderer implements IconRegistrar {
             if (facing == frontFacing) continue;
 
             // render when the box face matches facing
-            Textures.renderFace(renderState, translation, pipeline, facing, boxFacingMap.get(facing),
-                    hullTexture, BlockRenderLayer.CUTOUT_MIPPED);
+            Textures.renderFace(
+                    renderState,
+                    translation,
+                    pipeline,
+                    facing,
+                    boxFacingMap.get(facing),
+                    hullTexture,
+                    BlockRenderLayer.CUTOUT_MIPPED);
 
             // render when the box face is opposite of facing
-            Textures.renderFace(renderState, translation, pipeline, facing.getOpposite(), boxFacingMap.get(facing),
-                    hullTexture, BlockRenderLayer.CUTOUT_MIPPED);
+            Textures.renderFace(
+                    renderState,
+                    translation,
+                    pipeline,
+                    facing.getOpposite(),
+                    boxFacingMap.get(facing),
+                    hullTexture,
+                    BlockRenderLayer.CUTOUT_MIPPED);
         }
 
         // render the sides of the box that face the front face
         if (frontFacing.getAxis() == EnumFacing.Axis.Y) return;
-        Textures.renderFace(renderState, translation, pipeline, frontFacing, boxFacingMap.get(EnumFacing.DOWN),
-                hullTexture, BlockRenderLayer.CUTOUT_MIPPED);
-        Textures.renderFace(renderState, translation, pipeline, frontFacing, boxFacingMap.get(EnumFacing.UP),
-                hullTexture, BlockRenderLayer.CUTOUT_MIPPED);
+        Textures.renderFace(
+                renderState,
+                translation,
+                pipeline,
+                frontFacing,
+                boxFacingMap.get(EnumFacing.DOWN),
+                hullTexture,
+                BlockRenderLayer.CUTOUT_MIPPED);
+        Textures.renderFace(
+                renderState,
+                translation,
+                pipeline,
+                frontFacing,
+                boxFacingMap.get(EnumFacing.UP),
+                hullTexture,
+                BlockRenderLayer.CUTOUT_MIPPED);
 
         EnumFacing facing = frontFacing.rotateYCCW();
-        Textures.renderFace(renderState, translation, pipeline, frontFacing, boxFacingMap.get(facing),
-                hullTexture, BlockRenderLayer.CUTOUT_MIPPED);
-        Textures.renderFace(renderState, translation, pipeline, frontFacing, boxFacingMap.get(facing.getOpposite()),
-                hullTexture, BlockRenderLayer.CUTOUT_MIPPED);
+        Textures.renderFace(
+                renderState,
+                translation,
+                pipeline,
+                frontFacing,
+                boxFacingMap.get(facing),
+                hullTexture,
+                BlockRenderLayer.CUTOUT_MIPPED);
+        Textures.renderFace(
+                renderState,
+                translation,
+                pipeline,
+                frontFacing,
+                boxFacingMap.get(facing.getOpposite()),
+                hullTexture,
+                BlockRenderLayer.CUTOUT_MIPPED);
     }
 
-    public static void renderChestStack(double x, double y, double z, MetaTileEntityQuantumChest machine,
-                                        ItemStack stack, long count, float partialTicks) {
-        if (!ConfigHolder.client.enableFancyChestRender || stack.isEmpty() || count == 0)
-            return;
+    public static void renderChestStack(
+            double x,
+            double y,
+            double z,
+            MetaTileEntityQuantumChest machine,
+            ItemStack stack,
+            long count,
+            float partialTicks) {
+        if (!ConfigHolder.client.enableFancyChestRender || stack.isEmpty() || count == 0) return;
 
         float lastBrightnessX = OpenGlHelper.lastBrightnessX;
         float lastBrightnessY = OpenGlHelper.lastBrightnessY;
@@ -123,8 +165,13 @@ public class QuantumStorageRenderer implements IconRegistrar {
         setLightingCorrectly(world, machine.getPos());
         EnumFacing frontFacing = machine.getFrontFacing();
 
-        if (canRender(x, y, z, 8 *
-                MathHelper.clamp((double) Minecraft.getMinecraft().gameSettings.renderDistanceChunks / 8, 1.0, 2.5))) {
+        if (canRender(
+                x,
+                y,
+                z,
+                8
+                        * MathHelper.clamp(
+                                (double) Minecraft.getMinecraft().gameSettings.renderDistanceChunks / 8, 1.0, 2.5))) {
             RenderItem itemRenderer = Minecraft.getMinecraft().getRenderItem();
             float tick = world.getTotalWorldTime() + partialTicks;
             GlStateManager.pushMatrix();
@@ -141,8 +188,14 @@ public class QuantumStorageRenderer implements IconRegistrar {
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
     }
 
-    public static void renderTankFluid(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline,
-                                       FluidTank tank, IBlockAccess world, BlockPos pos, EnumFacing frontFacing) {
+    public static void renderTankFluid(
+            CCRenderState renderState,
+            Matrix4 translation,
+            IVertexOperation[] pipeline,
+            FluidTank tank,
+            IBlockAccess world,
+            BlockPos pos,
+            EnumFacing frontFacing) {
         FluidStack stack = tank.getFluid();
         if (stack == null || stack.amount == 0 || !ConfigHolder.client.enableFancyChestRender) {
             return;
@@ -157,8 +210,8 @@ public class QuantumStorageRenderer implements IconRegistrar {
             renderState.setBrightness(world, pos);
         }
 
-        Cuboid6 partialFluidBox = new Cuboid6(1.0625 / 16.0, 2.0625 / 16.0, 1.0625 / 16.0, 14.9375 / 16.0,
-                14.9375 / 16.0, 14.9375 / 16.0);
+        Cuboid6 partialFluidBox = new Cuboid6(
+                1.0625 / 16.0, 2.0625 / 16.0, 1.0625 / 16.0, 14.9375 / 16.0, 14.9375 / 16.0, 14.9375 / 16.0);
 
         double fillFraction = (double) stack.amount / tank.getCapacity();
         boolean gas = fluid.isGaseous(stack);
@@ -170,13 +223,24 @@ public class QuantumStorageRenderer implements IconRegistrar {
 
         renderState.setFluidColour(stack);
         ResourceLocation fluidStill = fluid.getStill(stack);
-        TextureAtlasSprite fluidStillSprite = Minecraft.getMinecraft().getTextureMapBlocks()
-                .getAtlasSprite(fluidStill.toString());
+        TextureAtlasSprite fluidStillSprite =
+                Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(fluidStill.toString());
 
-        Textures.renderFace(renderState, translation, pipeline, frontFacing, partialFluidBox, fluidStillSprite,
+        Textures.renderFace(
+                renderState,
+                translation,
+                pipeline,
+                frontFacing,
+                partialFluidBox,
+                fluidStillSprite,
                 BlockRenderLayer.CUTOUT_MIPPED);
 
-        Textures.renderFace(renderState, translation, pipeline, gas ? EnumFacing.DOWN : EnumFacing.UP, partialFluidBox,
+        Textures.renderFace(
+                renderState,
+                translation,
+                pipeline,
+                gas ? EnumFacing.DOWN : EnumFacing.UP,
+                partialFluidBox,
                 fluidStillSprite,
                 BlockRenderLayer.CUTOUT_MIPPED);
 
@@ -188,7 +252,7 @@ public class QuantumStorageRenderer implements IconRegistrar {
     /**
      * Takes in the difference in x, y, and z from the camera to the rendering TE and
      * calculates the squared distance and checks if it's within the range squared
-     * 
+     *
      * @param x     the difference in x from entity to this rendering TE
      * @param y     the difference in y from entity to this rendering TE
      * @param z     the difference in z from entity to this rendering TE
@@ -211,12 +275,13 @@ public class QuantumStorageRenderer implements IconRegistrar {
     }
 
     public static void renderAmountText(double x, double y, double z, long amount, EnumFacing frontFacing) {
-        if (!ConfigHolder.client.enableFancyChestRender || !canRender(x, y, z, 64))
-            return;
+        if (!ConfigHolder.client.enableFancyChestRender || !canRender(x, y, z, 64)) return;
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, z);
-        GlStateManager.translate(frontFacing.getXOffset() * -1 / 16f, frontFacing.getYOffset() * -1 / 16f,
+        GlStateManager.translate(
+                frontFacing.getXOffset() * -1 / 16f,
+                frontFacing.getYOffset() * -1 / 16f,
                 frontFacing.getZOffset() * -1 / 16f);
         RenderUtil.moveToFace(0, 0, 0, frontFacing);
         if (frontFacing.getAxis() == EnumFacing.Axis.Y) {
@@ -240,8 +305,12 @@ public class QuantumStorageRenderer implements IconRegistrar {
         int textHeight = font.FONT_HEIGHT * lines.size();
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
-            font.drawString(line, (64 - font.getStringWidth(line)) / 2f,
-                    24 + (28 - textHeight) / 2f + i * font.FONT_HEIGHT, 0xFFFFFF, false);
+            font.drawString(
+                    line,
+                    (64 - font.getStringWidth(line)) / 2f,
+                    24 + (28 - textHeight) / 2f + i * font.FONT_HEIGHT,
+                    0xFFFFFF,
+                    false);
         }
         GlStateManager.color(1, 1, 1, 1);
     }

@@ -1,11 +1,5 @@
 package gregtech.client.renderer;
 
-import gregtech.api.util.GTLog;
-import gregtech.common.ConfigHolder;
-
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import dev.orthlib.api.render.Admission;
 import dev.orthlib.api.render.BloomKind;
 import dev.orthlib.api.render.BloomKindDefinition;
@@ -13,12 +7,15 @@ import dev.orthlib.api.render.ContributionShape;
 import dev.orthlib.api.render.RenderKey;
 import dev.orthlib.client.render.EmissiveSource;
 import dev.orthlib.client.render.RenderInterface;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.util.GTLog;
+import gregtech.common.ConfigHolder;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * GTCEu's bloom kinds, defined in OrthLib's render interface from the shader settings. A renderer that provides the
@@ -39,6 +36,7 @@ public enum GTBloomKind {
 
     /** The range of a kind's radius multiplier, within OrthLib's bounds: above 0, at most 4. */
     static final float MIN_RADIUS = 1 / 64f;
+
     static final float MAX_RADIUS = 4;
     /** Strengths and brightnesses above this count as this: far past anything a glow shows. */
     static final float MAX_SETTING = 1024;
@@ -47,8 +45,10 @@ public enum GTBloomKind {
     // The live definition and its handle; the contributions made through it, to make them again with a new one.
     @Nullable
     private BloomKind kind;
+
     @Nullable
     private BloomKindDefinition definition;
+
     private final Set<EmissiveContribution> contributions = new LinkedHashSet<>();
 
     GTBloomKind(String key) {
@@ -100,9 +100,11 @@ public enum GTBloomKind {
         this.definition = settings();
         switch (RenderInterface.defineBloomKind(this.definition)) {
             case Admission.Admitted<BloomKind>(var handle) -> this.kind = handle;
-            case Admission.Exhausted<BloomKind>(var limit) -> GTLog.logger.warn(
-                    "OrthLib's render interface holds its limit of {} bloom kinds; {} draws without glow", limit,
-                    this.key.key());
+            case Admission.Exhausted<BloomKind>(var limit) ->
+                GTLog.logger.warn(
+                        "OrthLib's render interface holds its limit of {} bloom kinds; {} draws without glow",
+                        limit,
+                        this.key.key());
         }
         for (EmissiveContribution contribution : live) {
             contribution.attach(this.kind);
@@ -142,15 +144,30 @@ public enum GTBloomKind {
     BloomKindDefinition settings() {
         ConfigHolder.ClientOptions.ShaderOptions shader = ConfigHolder.client.shader;
         return switch (this) {
-            case EMISSIVE_TEXTURES -> definition(this.key, shader.strength, shader.baseBrightness,
-                    shader.lowBrightnessThreshold, shader.highBrightnessThreshold, shader.step);
-            case FUSION_REACTOR -> definition(this.key, shader.emissiveTexturesBloom ? shader.fusionBloom.strength : 0,
-                    shader.fusionBloom.baseBrightness, shader.fusionBloom.lowBrightnessThreshold,
-                    shader.fusionBloom.highBrightnessThreshold, 1);
-            case HEAT_EFFECT -> definition(this.key,
-                    shader.emissiveTexturesBloom ? shader.heatEffectBloom.strength : 0,
-                    shader.heatEffectBloom.baseBrightness, shader.heatEffectBloom.lowBrightnessThreshold,
-                    shader.heatEffectBloom.highBrightnessThreshold, 1);
+            case EMISSIVE_TEXTURES ->
+                definition(
+                        this.key,
+                        shader.strength,
+                        shader.baseBrightness,
+                        shader.lowBrightnessThreshold,
+                        shader.highBrightnessThreshold,
+                        shader.step);
+            case FUSION_REACTOR ->
+                definition(
+                        this.key,
+                        shader.emissiveTexturesBloom ? shader.fusionBloom.strength : 0,
+                        shader.fusionBloom.baseBrightness,
+                        shader.fusionBloom.lowBrightnessThreshold,
+                        shader.fusionBloom.highBrightnessThreshold,
+                        1);
+            case HEAT_EFFECT ->
+                definition(
+                        this.key,
+                        shader.emissiveTexturesBloom ? shader.heatEffectBloom.strength : 0,
+                        shader.heatEffectBloom.baseBrightness,
+                        shader.heatEffectBloom.lowBrightnessThreshold,
+                        shader.heatEffectBloom.highBrightnessThreshold,
+                        1);
         };
     }
 
@@ -162,16 +179,21 @@ public enum GTBloomKind {
      * {@value #MAX_SETTING} as {@value #MAX_SETTING}, a high limit below the low one counts as the low one, and the
      * radius lies in [{@value #MIN_RADIUS}, {@value #MAX_RADIUS}].
      */
-    static BloomKindDefinition definition(RenderKey key, double strength, double base, double low, double high,
-                                          double radius) {
+    static BloomKindDefinition definition(
+            RenderKey key, double strength, double base, double low, double high, double radius) {
         float strengthSetting = atLeastZero(strength);
         float baseSetting = atLeastZero(base);
         float lowSetting = atLeastZero(low);
         float highSetting = Math.max(lowSetting, atLeastZero(high));
         float scale = Math.max(1, highSetting);
         float radiusSetting = Double.isFinite(radius) ? (float) Math.clamp(radius, MIN_RADIUS, MAX_RADIUS) : 1;
-        return new BloomKindDefinition(key, strengthSetting * scale, baseSetting / scale, lowSetting / scale,
-                highSetting / scale, radiusSetting);
+        return new BloomKindDefinition(
+                key,
+                strengthSetting * scale,
+                baseSetting / scale,
+                lowSetting / scale,
+                highSetting / scale,
+                radiusSetting);
     }
 
     private static float atLeastZero(double value) {

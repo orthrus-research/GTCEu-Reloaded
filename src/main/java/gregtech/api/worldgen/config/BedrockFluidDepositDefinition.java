@@ -1,19 +1,16 @@
 package gregtech.api.worldgen.config;
 
+import com.google.gson.JsonObject;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.LocalizationUtils;
 import gregtech.api.worldgen.bedrockFluids.BedrockFluidVeinHandler;
-
+import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
-
-import com.google.gson.JsonObject;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.Function;
-import java.util.function.Predicate;
 
 public class BedrockFluidDepositDefinition implements IWorldgenDefinition {
 
@@ -30,9 +27,9 @@ public class BedrockFluidDepositDefinition implements IWorldgenDefinition {
     private Fluid storedFluid; // the fluid which the vein contains
 
     private Function<Biome, Integer> biomeWeightModifier = OreDepositDefinition.NO_BIOME_INFLUENCE; // weighting of
-                                                                                                    // biomes
+    // biomes
     private Predicate<WorldProvider> dimensionFilter = OreDepositDefinition.PREDICATE_SURFACE_WORLD; // filtering of
-                                                                                                     // dimensions
+    // dimensions
 
     public BedrockFluidDepositDefinition(String depositName) {
         this.depositName = depositName;
@@ -46,18 +43,26 @@ public class BedrockFluidDepositDefinition implements IWorldgenDefinition {
         this.yields[0] = configRoot.get("yield").getAsJsonObject().get("min").getAsInt();
         this.yields[1] = configRoot.get("yield").getAsJsonObject().get("max").getAsInt();
         // amount of fluid the vein gets depleted by
-        this.depletionAmount = configRoot.get("depletion").getAsJsonObject().get("amount").getAsInt();
+        this.depletionAmount =
+                configRoot.get("depletion").getAsJsonObject().get("amount").getAsInt();
         // the chance [0, 100] that the vein will deplete by depletionAmount
-        this.depletionChance = Math.max(0,
-                Math.min(100, configRoot.get("depletion").getAsJsonObject().get("chance").getAsInt()));
+        this.depletionChance = Math.max(
+                0,
+                Math.min(
+                        100,
+                        configRoot
+                                .get("depletion")
+                                .getAsJsonObject()
+                                .get("chance")
+                                .getAsInt()));
 
         // the fluid which the vein contains
         Fluid fluid = FluidRegistry.getFluid(configRoot.get("fluid").getAsString());
         if (fluid != null) {
             this.storedFluid = fluid;
         } else {
-            GTLog.logger.error("Bedrock Fluid Vein {} cannot have a null fluid!", this.depositName,
-                    new RuntimeException());
+            GTLog.logger.error(
+                    "Bedrock Fluid Vein {} cannot have a null fluid!", this.depositName, new RuntimeException());
             return false;
         }
         // vein name for JEI display
@@ -70,7 +75,11 @@ public class BedrockFluidDepositDefinition implements IWorldgenDefinition {
         }
         // yield after the vein is depleted
         if (configRoot.get("depletion").getAsJsonObject().has("depleted_yield")) {
-            this.depletedYield = configRoot.get("depletion").getAsJsonObject().get("depleted_yield").getAsInt();
+            this.depletedYield = configRoot
+                    .get("depletion")
+                    .getAsJsonObject()
+                    .get("depleted_yield")
+                    .getAsInt();
         }
         // additional weighting changes determined by biomes
         if (configRoot.has("biome_modifier")) {

@@ -1,5 +1,8 @@
 package gregtech.api.fluids;
 
+import static gregtech.api.fluids.FluidConstants.*;
+
+import com.google.common.base.Preconditions;
 import gregtech.api.fluids.attribute.AttributedFluid;
 import gregtech.api.fluids.attribute.FluidAttribute;
 import gregtech.api.fluids.store.FluidStorageKey;
@@ -12,23 +15,17 @@ import gregtech.api.util.FluidTooltipUtil;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.Mods;
-
+import io.github.drmanganese.topaddons.reference.Colors;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import net.minecraft.block.material.MaterialLiquid;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.BlockFluidBase;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
-
-import com.google.common.base.Preconditions;
-import io.github.drmanganese.topaddons.reference.Colors;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-
-import static gregtech.api.fluids.FluidConstants.*;
 
 public class FluidBuilder {
 
@@ -143,7 +140,7 @@ public class FluidBuilder {
 
     /**
      * Converts a density value in g/cm^3 to an MC fluid density by comparison to air's density.
-     * 
+     *
      * @param density the density to convert
      * @return the MC integer density
      */
@@ -187,7 +184,7 @@ public class FluidBuilder {
 
     /**
      * Converts viscosity in Poise to MC viscosity
-     * 
+     *
      * @param viscosity the viscosity to convert
      * @return the converted value
      */
@@ -208,7 +205,7 @@ public class FluidBuilder {
      * @param attributes the attributes to add
      * @return this
      */
-    public @NotNull FluidBuilder attributes(@NotNull FluidAttribute @NotNull... attributes) {
+    public @NotNull FluidBuilder attributes(@NotNull FluidAttribute @NotNull ... attributes) {
         Collections.addAll(this.attributes, attributes);
         return this;
     }
@@ -224,7 +221,7 @@ public class FluidBuilder {
 
     /**
      * Mark this fluid as having a custom still texture
-     * 
+     *
      * @return this
      */
     public @NotNull FluidBuilder customStill() {
@@ -235,7 +232,7 @@ public class FluidBuilder {
 
     /**
      * Mark this fluid as having a custom flowing texture
-     * 
+     *
      * @return this
      */
     public @NotNull FluidBuilder customFlow() {
@@ -317,9 +314,9 @@ public class FluidBuilder {
         if (fluid instanceof AttributedFluid attrFluid) {
             attributes.forEach(attrFluid::addAttribute);
         } else if (!attributes.isEmpty()) {
-            GTLog.logger
-                    .warn("Unable to set Fluid Attributes for Fluid {}, as it is owned by another mod! Skipping...",
-                            fluid.getName());
+            GTLog.logger.warn(
+                    "Unable to set Fluid Attributes for Fluid {}, as it is owned by another mod! Skipping...",
+                    fluid.getName());
         }
 
         determineTemperature(material);
@@ -358,8 +355,8 @@ public class FluidBuilder {
                     MaterialLiquid materialLiquid = new GTFluidMaterial(GTUtility.getMapColor(color), false);
                     block = new GTFluidBlock(fluid, materialLiquid, false, false, false);
                 } else {
-                    MaterialLiquid materialLiquid = new GTFluidMaterial(GTUtility.getMapColor(color),
-                            material.hasFlag(MaterialFlags.STICKY));
+                    MaterialLiquid materialLiquid =
+                            new GTFluidMaterial(GTUtility.getMapColor(color), material.hasFlag(MaterialFlags.STICKY));
                     block = new GTFluidBlock(fluid, materialLiquid, material);
                 }
                 block.setRegistryName(modid, "fluid." + name);
@@ -373,7 +370,8 @@ public class FluidBuilder {
                 fluidBlock.setTickRate(fluid.getViscosity() / 200);
             } else {
                 GTLog.logger.warn(
-                        "Unable to set custom Fluid Block stats for Fluid {}, Fluid Block owned by other mod with unknown type!",
+                        "Unable to set custom Fluid Block stats for Fluid {}, Fluid Block owned by other mod with"
+                                + " unknown type!",
                         fluid.getName());
             }
         }
@@ -435,11 +433,12 @@ public class FluidBuilder {
         if (effectiveState == null) effectiveState = FluidState.LIQUID;
         BlastProperty property = material.getProperty(PropertyKey.BLAST);
         if (property != null) {
-            return property.getBlastTemperature() + switch (effectiveState) {
-                case LIQUID -> LIQUID_TEMPERATURE_OFFSET;
-                case GAS -> GAS_TEMPERATURE_OFFSET;
-                case PLASMA -> BASE_PLASMA_TEMPERATURE;
-            };
+            return property.getBlastTemperature()
+                    + switch (effectiveState) {
+                        case LIQUID -> LIQUID_TEMPERATURE_OFFSET;
+                        case GAS -> GAS_TEMPERATURE_OFFSET;
+                        case PLASMA -> BASE_PLASMA_TEMPERATURE;
+                    };
         }
         return switch (effectiveState) {
             case LIQUID -> material.hasProperty(PropertyKey.DUST) ? SOLID_LIQUID_TEMPERATURE : ROOM_TEMPERATURE;

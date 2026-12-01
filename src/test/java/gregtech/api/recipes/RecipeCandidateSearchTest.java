@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.capability.impl.FluidTankList;
@@ -10,7 +12,11 @@ import gregtech.api.recipes.machines.RecipeMapFurnace;
 import gregtech.api.recipes.machines.RecipeMapScanner;
 import gregtech.api.recipes.ui.RecipeMapUI;
 import gregtech.api.recipes.ui.RecipeMapUIFunction;
-
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -18,17 +24,8 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.oredict.OreDictionary;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeCandidateSearchTest {
 
@@ -61,8 +58,8 @@ class RecipeCandidateSearchTest {
             assertEquals(8, input.getStackInSlot(0).getCount());
         }
         Map<Recipe, Integer> visits = new IdentityHashMap<>();
-        RecipeSearchResult rejected = map.findWithEligibility(Collections.singletonList(input.getStackInSlot(0)),
-                Collections.emptyList(), recipe -> true, recipe -> {
+        RecipeSearchResult rejected = map.findWithEligibility(
+                Collections.singletonList(input.getStackInSlot(0)), Collections.emptyList(), recipe -> true, recipe -> {
                     visits.merge(recipe, 1, Integer::sum);
                     return false;
                 });
@@ -82,8 +79,8 @@ class RecipeCandidateSearchTest {
         assertFalse(empty.hasInputMatch());
         assertNull(empty.getRecipeForCache());
         input.setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
-        RecipeSearchResult blocked = map.findRecipeWithEligibility(32, input, new FluidTankList(false),
-                recipe -> false);
+        RecipeSearchResult blocked =
+                map.findRecipeWithEligibility(32, input, new FluidTankList(false), recipe -> false);
         assertTrue(blocked.hasInputMatch());
         assertNull(blocked.getRecipe());
         assertSame(registered, blocked.getRecipeForCache());
@@ -96,8 +93,8 @@ class RecipeCandidateSearchTest {
         Recipe alternative = add(map, Items.GOLD_INGOT);
         map.returned = first;
         ItemStackHandler input = bothInputs();
-        RecipeSearchResult result = map.findRecipeWithEligibility(32, input, new FluidTankList(false),
-                recipe -> recipe == alternative);
+        RecipeSearchResult result =
+                map.findRecipeWithEligibility(32, input, new FluidTankList(false), recipe -> recipe == alternative);
         assertEquals(1, map.legacyCalls);
         assertNull(result.getRecipe());
         assertSame(first, result.getRecipeForCache());
@@ -119,10 +116,15 @@ class RecipeCandidateSearchTest {
             ItemStackHandler input = bothInputs();
             FluidTankList fluids = new FluidTankList(false);
             Recipe legacy = map.findRecipe(32, input, fluids);
-            assertSame(legacy, map.findRecipeWithEligibility(32, input, fluids, recipe -> true).getRecipe());
+            assertSame(
+                    legacy,
+                    map.findRecipeWithEligibility(32, input, fluids, recipe -> true)
+                            .getRecipe());
             Recipe alternative = legacy == iron ? gold : iron;
-            assertSame(alternative, map.findRecipeWithEligibility(32, input, fluids,
-                    recipe -> recipe != legacy).getRecipe());
+            assertSame(
+                    alternative,
+                    map.findRecipeWithEligibility(32, input, fluids, recipe -> recipe != legacy)
+                            .getRecipe());
         }
     }
 
@@ -133,7 +135,8 @@ class RecipeCandidateSearchTest {
         input.setStackInSlot(0, new ItemStack(Items.PORKCHOP, 2));
         RecipeSearchResult result = map.findRecipeWithEligibility(32, input, new FluidTankList(false), recipe -> true);
         assertNotNull(result.getRecipe());
-        assertEquals(Items.COOKED_PORKCHOP, result.getRecipe().getOutputs().get(0).getItem());
+        assertEquals(
+                Items.COOKED_PORKCHOP, result.getRecipe().getOutputs().get(0).getItem());
         assertEquals(2, input.getStackInSlot(0).getCount());
     }
 
@@ -144,19 +147,23 @@ class RecipeCandidateSearchTest {
         Recipe alternative = add(map, Items.GOLD_INGOT);
         map.returned = first;
         List<ItemStack> inputs = Arrays.asList(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.GOLD_INGOT));
-        RecipeSearchResult blocked = map.findRecipeWithEligibility(32, inputs, Collections.emptyList(),
-                recipe -> recipe == alternative);
+        RecipeSearchResult blocked =
+                map.findRecipeWithEligibility(32, inputs, Collections.emptyList(), recipe -> recipe == alternative);
         assertNull(blocked.getRecipe());
         assertSame(first, blocked.getRecipeForCache());
         assertEquals(1, map.legacyCalls);
         map.fallback = true;
-        assertSame(alternative, map.findRecipeWithEligibility(32, inputs, Collections.emptyList(),
-                recipe -> recipe == alternative).getRecipe());
+        assertSame(
+                alternative,
+                map.findRecipeWithEligibility(32, inputs, Collections.emptyList(), recipe -> recipe == alternative)
+                        .getRecipe());
         assertEquals(2, map.legacyCalls);
         RecipeMapFurnace furnace = new RecipeMapFurnace(name(), new SimpleRecipeBuilder(), UI);
-        Recipe generated = furnace
-                .findRecipeWithEligibility(32, Collections.singletonList(new ItemStack(Items.PORKCHOP)),
-                        Collections.emptyList(), recipe -> true)
+        Recipe generated = furnace.findRecipeWithEligibility(
+                        32,
+                        Collections.singletonList(new ItemStack(Items.PORKCHOP)),
+                        Collections.emptyList(),
+                        recipe -> true)
                 .getRecipe();
         assertNotNull(generated);
         assertEquals(Items.COOKED_PORKCHOP, generated.getOutputs().get(0).getItem());
@@ -167,8 +174,8 @@ class RecipeCandidateSearchTest {
         RecipeMap<SimpleRecipeBuilder> built = map();
         assertTrue(built.supportsRecipeRevisionTracking());
         assertTrue(built.supportsRecipeCandidateFallback());
-        RecipeMap<SimpleRecipeBuilder> subclass = new RecipeMap<SimpleRecipeBuilder>(name(), new SimpleRecipeBuilder(),
-                UI, 2, 1, 0, 0) {};
+        RecipeMap<SimpleRecipeBuilder> subclass =
+                new RecipeMap<SimpleRecipeBuilder>(name(), new SimpleRecipeBuilder(), UI, 2, 1, 0, 0) {};
         assertFalse(subclass.supportsRecipeRevisionTracking(), "A subclass may have replaced the lookup");
         assertFalse(subclass.supportsRecipeCandidateFallback());
         assertSame(subclass, subclass.allowRecipeRevisionTracking().allowRecipeCandidateFallback());
@@ -182,7 +189,10 @@ class RecipeCandidateSearchTest {
     }
 
     private static RecipeMap<SimpleRecipeBuilder> map() {
-        return new RecipeMapBuilder<>(name(), new SimpleRecipeBuilder()).itemInputs(2).itemOutputs(1).build();
+        return new RecipeMapBuilder<>(name(), new SimpleRecipeBuilder())
+                .itemInputs(2)
+                .itemOutputs(1)
+                .build();
     }
 
     private static String name() {
@@ -194,7 +204,11 @@ class RecipeCandidateSearchTest {
     }
 
     private static Recipe register(RecipeMap<SimpleRecipeBuilder> map, SimpleRecipeBuilder builder) {
-        Recipe recipe = builder.outputs(new ItemStack(Items.APPLE)).EUt(1).duration(100).build().getResult();
+        Recipe recipe = builder.outputs(new ItemStack(Items.APPLE))
+                .EUt(1)
+                .duration(100)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(recipe));
         return recipe;
     }

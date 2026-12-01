@@ -1,5 +1,11 @@
 package gregtech.api.unification.material.materials;
 
+import static gregtech.api.GTValues.*;
+import static gregtech.api.unification.material.Materials.*;
+import static gregtech.api.unification.material.info.MaterialFlags.*;
+import static gregtech.api.unification.material.info.MaterialIconSet.*;
+import static gregtech.api.util.GTUtility.gregtechId;
+
 import gregtech.api.GTValues;
 import gregtech.api.fluids.FluidBuilder;
 import gregtech.api.fluids.store.FluidStorageKeys;
@@ -9,17 +15,12 @@ import gregtech.api.unification.material.properties.BlastProperty.GasTier;
 import gregtech.api.unification.material.properties.MaterialToolProperty;
 import gregtech.api.unification.material.properties.PropertyKey;
 
-import static gregtech.api.GTValues.*;
-import static gregtech.api.unification.material.Materials.*;
-import static gregtech.api.unification.material.info.MaterialFlags.*;
-import static gregtech.api.unification.material.info.MaterialIconSet.*;
-import static gregtech.api.util.GTUtility.gregtechId;
-
 public class ElementMaterials {
 
     public static void register() {
         Actinium = Material.builder(1, gregtechId("actinium"))
-                .color(0xC3D1FF).iconSet(METALLIC)
+                .color(0xC3D1FF)
+                .iconSet(METALLIC)
                 .element(Elements.Ac)
                 .build();
 
@@ -28,11 +29,20 @@ public class ElementMaterials {
                 .liquid(new FluidBuilder().temperature(933))
                 .ore()
                 .color(0x80C8F0)
-                .flags(EXT2_METAL, GENERATE_GEAR, GENERATE_SMALL_GEAR, GENERATE_RING, GENERATE_FRAME, GENERATE_SPRING,
-                        GENERATE_SPRING_SMALL, GENERATE_FINE_WIRE, GENERATE_DOUBLE_PLATE)
+                .flags(
+                        EXT2_METAL,
+                        GENERATE_GEAR,
+                        GENERATE_SMALL_GEAR,
+                        GENERATE_RING,
+                        GENERATE_FRAME,
+                        GENERATE_SPRING,
+                        GENERATE_SPRING_SMALL,
+                        GENERATE_FINE_WIRE,
+                        GENERATE_DOUBLE_PLATE)
                 .element(Elements.Al)
                 .toolStats(MaterialToolProperty.Builder.of(6.0F, 7.5F, 768, 2)
-                        .enchantability(14).build())
+                        .enchantability(14)
+                        .build())
                 .rotorStats(10.0f, 2.0f, 128)
                 .cableProperties(V[EV], 1, 1)
                 .fluidPipeProperties(1166, 100, true)
@@ -43,7 +53,8 @@ public class ElementMaterials {
                 .ingot(3)
                 .liquid(new FluidBuilder().temperature(1449))
                 .plasma()
-                .color(0x287869).iconSet(METALLIC)
+                .color(0x287869)
+                .iconSet(METALLIC)
                 .flags(EXT_METAL, GENERATE_FOIL, GENERATE_FINE_WIRE, GENERATE_DOUBLE_PLATE)
                 .element(Elements.Am)
                 .itemPipeProperties(64, 64)
@@ -52,13 +63,15 @@ public class ElementMaterials {
         Antimony = Material.builder(4, gregtechId("antimony"))
                 .ingot()
                 .liquid(new FluidBuilder().temperature(904))
-                .color(0xDCDCF0).iconSet(SHINY)
+                .color(0xDCDCF0)
+                .iconSet(SHINY)
                 .flags(MORTAR_GRINDABLE)
                 .element(Elements.Sb)
                 .build();
 
         Argon = Material.builder(5, gregtechId("argon"))
-                .gas().plasma()
+                .gas()
+                .plasma()
                 .color(0x00FF00)
                 .element(Elements.Ar)
                 .build();
@@ -77,12 +90,14 @@ public class ElementMaterials {
 
         Barium = Material.builder(8, gregtechId("barium"))
                 .dust()
-                .color(0x83824C).iconSet(METALLIC)
+                .color(0x83824C)
+                .iconSet(METALLIC)
                 .element(Elements.Ba)
                 .build();
 
         Berkelium = Material.builder(9, gregtechId("berkelium"))
-                .color(0x645A88).iconSet(METALLIC)
+                .color(0x645A88)
+                .iconSet(METALLIC)
                 .element(Elements.Bk)
                 .build();
 
@@ -90,7 +105,8 @@ public class ElementMaterials {
                 .ingot()
                 .liquid(new FluidBuilder().temperature(1560))
                 .ore()
-                .color(0x64B464).iconSet(METALLIC)
+                .color(0x64B464)
+                .iconSet(METALLIC)
                 .flags(STD_METAL, GENERATE_DOUBLE_PLATE)
                 .element(Elements.Be)
                 .build();
@@ -98,12 +114,14 @@ public class ElementMaterials {
         Bismuth = Material.builder(11, gregtechId("bismuth"))
                 .ingot(1)
                 .liquid(new FluidBuilder().temperature(545))
-                .color(0x64A0A0).iconSet(METALLIC)
+                .color(0x64A0A0)
+                .iconSet(METALLIC)
                 .element(Elements.Bi)
                 .build();
 
         Bohrium = Material.builder(12, gregtechId("bohrium"))
-                .color(0xDC57FF).iconSet(SHINY)
+                .color(0xDC57FF)
+                .iconSet(SHINY)
                 .element(Elements.Bh)
                 .build();
 
@@ -114,24 +132,28 @@ public class ElementMaterials {
                 .build();
 
         Bromine = Material.builder(14, gregtechId("bromine"))
-                .color(0x500A0A).iconSet(SHINY)
+                .color(0x500A0A)
+                .iconSet(SHINY)
                 .element(Elements.Br)
                 .build();
 
         Caesium = Material.builder(15, gregtechId("caesium"))
                 .dust()
-                .color(0x80620B).iconSet(METALLIC)
+                .color(0x80620B)
+                .iconSet(METALLIC)
                 .element(Elements.Cs)
                 .build();
 
         Calcium = Material.builder(16, gregtechId("calcium"))
                 .dust()
-                .color(0xFFF5DE).iconSet(METALLIC)
+                .color(0xFFF5DE)
+                .iconSet(METALLIC)
                 .element(Elements.Ca)
                 .build();
 
         Californium = Material.builder(17, gregtechId("californium"))
-                .color(0xA85A12).iconSet(METALLIC)
+                .color(0xA85A12)
+                .iconSet(METALLIC)
                 .element(Elements.Cf)
                 .build();
 
@@ -144,14 +166,16 @@ public class ElementMaterials {
 
         Cadmium = Material.builder(19, gregtechId("cadmium"))
                 .dust()
-                .color(0x32323C).iconSet(SHINY)
+                .color(0x32323C)
+                .iconSet(SHINY)
                 .element(Elements.Cd)
                 .build();
 
         Cerium = Material.builder(20, gregtechId("cerium"))
                 .dust()
                 .liquid(new FluidBuilder().temperature(1068))
-                .color(0x87917D).iconSet(METALLIC)
+                .color(0x87917D)
+                .iconSet(METALLIC)
                 .element(Elements.Ce)
                 .build();
 
@@ -164,7 +188,8 @@ public class ElementMaterials {
         Chrome = Material.builder(22, gregtechId("chrome"))
                 .ingot(3)
                 .liquid(new FluidBuilder().temperature(2180))
-                .color(0xEAC4D8).iconSet(SHINY)
+                .color(0xEAC4D8)
+                .iconSet(SHINY)
                 .flags(EXT_METAL, GENERATE_ROTOR, GENERATE_DOUBLE_PLATE)
                 .element(Elements.Cr)
                 .rotorStats(12.0f, 3.0f, 512)
@@ -175,7 +200,8 @@ public class ElementMaterials {
         Cobalt = Material.builder(23, gregtechId("cobalt"))
                 .ingot()
                 .liquid(new FluidBuilder().temperature(1768))
-                .color(0x5050FA).iconSet(METALLIC)
+                .color(0x5050FA)
+                .iconSet(METALLIC)
                 .flags(EXT_METAL, GENERATE_DOUBLE_PLATE, GENERATE_FINE_WIRE)
                 .element(Elements.Co)
                 .cableProperties(V[LV], 2, 2)
@@ -191,8 +217,14 @@ public class ElementMaterials {
                 .ingot(1)
                 .liquid(new FluidBuilder().temperature(1358))
                 .ore()
-                .color(0xFF6400).iconSet(SHINY)
-                .flags(EXT_METAL, MORTAR_GRINDABLE, GENERATE_SPRING, GENERATE_SPRING_SMALL, GENERATE_FINE_WIRE,
+                .color(0xFF6400)
+                .iconSet(SHINY)
+                .flags(
+                        EXT_METAL,
+                        MORTAR_GRINDABLE,
+                        GENERATE_SPRING,
+                        GENERATE_SPRING_SMALL,
+                        GENERATE_FINE_WIRE,
                         GENERATE_DOUBLE_PLATE)
                 .element(Elements.Cu)
                 .cableProperties(V[MV], 1, 2)
@@ -200,12 +232,14 @@ public class ElementMaterials {
                 .build();
 
         Curium = Material.builder(26, gregtechId("curium"))
-                .color(0x7B544E).iconSet(METALLIC)
+                .color(0x7B544E)
+                .iconSet(METALLIC)
                 .element(Elements.Cm)
                 .build();
 
         Darmstadtium = Material.builder(27, gregtechId("darmstadtium"))
-                .ingot().fluid()
+                .ingot()
+                .fluid()
                 .color(0x578062)
                 .flags(EXT2_METAL, GENERATE_DOUBLE_PLATE, GENERATE_ROTOR, GENERATE_DENSE, GENERATE_SMALL_GEAR)
                 .element(Elements.Ds)
@@ -218,7 +252,8 @@ public class ElementMaterials {
                 .build();
 
         Dubnium = Material.builder(29, gregtechId("dubnium"))
-                .color(0xD3FDFF).iconSet(SHINY)
+                .color(0xD3FDFF)
+                .iconSet(SHINY)
                 .element(Elements.Db)
                 .build();
 
@@ -228,7 +263,8 @@ public class ElementMaterials {
                 .build();
 
         Einsteinium = Material.builder(31, gregtechId("einsteinium"))
-                .color(0xCE9F00).iconSet(METALLIC)
+                .color(0xCE9F00)
+                .iconSet(METALLIC)
                 .element(Elements.Es)
                 .build();
 
@@ -240,20 +276,25 @@ public class ElementMaterials {
         Europium = Material.builder(33, gregtechId("europium"))
                 .ingot()
                 .liquid(new FluidBuilder().temperature(1099))
-                .color(0x20FFFF).iconSet(METALLIC)
-                .flags(STD_METAL, GENERATE_LONG_ROD, GENERATE_FINE_WIRE, GENERATE_SPRING, GENERATE_FOIL, GENERATE_FRAME,
+                .color(0x20FFFF)
+                .iconSet(METALLIC)
+                .flags(
+                        STD_METAL,
+                        GENERATE_LONG_ROD,
+                        GENERATE_FINE_WIRE,
+                        GENERATE_SPRING,
+                        GENERATE_FOIL,
+                        GENERATE_FRAME,
                         GENERATE_DOUBLE_PLATE)
                 .element(Elements.Eu)
                 .cableProperties(GTValues.V[GTValues.UHV], 2, 32)
                 .fluidPipeProperties(7750, 300, true)
-                .blast(b -> b
-                        .temp(6000, GasTier.MID)
-                        .blastStats(VA[IV], 180)
-                        .vacuumStats(VA[HV]))
+                .blast(b -> b.temp(6000, GasTier.MID).blastStats(VA[IV], 180).vacuumStats(VA[HV]))
                 .build();
 
         Fermium = Material.builder(34, gregtechId("fermium"))
-                .color(0x984ACF).iconSet(METALLIC)
+                .color(0x984ACF)
+                .iconSet(METALLIC)
                 .element(Elements.Fm)
                 .build();
 
@@ -269,25 +310,29 @@ public class ElementMaterials {
                 .build();
 
         Francium = Material.builder(37, gregtechId("francium"))
-                .color(0xAAAAAA).iconSet(SHINY)
+                .color(0xAAAAAA)
+                .iconSet(SHINY)
                 .element(Elements.Fr)
                 .build();
 
         Gadolinium = Material.builder(38, gregtechId("gadolinium"))
-                .color(0xDDDDFF).iconSet(METALLIC)
+                .color(0xDDDDFF)
+                .iconSet(METALLIC)
                 .element(Elements.Gd)
                 .build();
 
         Gallium = Material.builder(39, gregtechId("gallium"))
                 .ingot()
                 .liquid(new FluidBuilder().temperature(303))
-                .color(0xDCDCFF).iconSet(SHINY)
+                .color(0xDCDCFF)
+                .iconSet(SHINY)
                 .flags(STD_METAL, GENERATE_FOIL)
                 .element(Elements.Ga)
                 .build();
 
         Germanium = Material.builder(40, gregtechId("germanium"))
-                .color(0x434343).iconSet(SHINY)
+                .color(0x434343)
+                .iconSet(SHINY)
                 .element(Elements.Ge)
                 .build();
 
@@ -295,9 +340,17 @@ public class ElementMaterials {
                 .ingot()
                 .liquid(new FluidBuilder().temperature(1337))
                 .ore()
-                .color(0xFFE650).iconSet(SHINY)
-                .flags(EXT2_METAL, GENERATE_RING, MORTAR_GRINDABLE, EXCLUDE_BLOCK_CRAFTING_BY_HAND_RECIPES,
-                        GENERATE_SPRING, GENERATE_SPRING_SMALL, GENERATE_FINE_WIRE, GENERATE_FOIL,
+                .color(0xFFE650)
+                .iconSet(SHINY)
+                .flags(
+                        EXT2_METAL,
+                        GENERATE_RING,
+                        MORTAR_GRINDABLE,
+                        EXCLUDE_BLOCK_CRAFTING_BY_HAND_RECIPES,
+                        GENERATE_SPRING,
+                        GENERATE_SPRING_SMALL,
+                        GENERATE_FINE_WIRE,
+                        GENERATE_FOIL,
                         GENERATE_DOUBLE_PLATE)
                 .element(Elements.Au)
                 .cableProperties(V[HV], 3, 2)
@@ -306,10 +359,10 @@ public class ElementMaterials {
 
         Hafnium = Material.builder(42, gregtechId("hafnium"))
                 .ingot()
-                .color(0x99999A).iconSet(SHINY)
+                .color(0x99999A)
+                .iconSet(SHINY)
                 .element(Elements.Hf)
-                .blast(b -> b.temp(2227, GasTier.HIGH)
-                        .blastStats(GTValues.VA[GTValues.EV], 2000))
+                .blast(b -> b.temp(2227, GasTier.HIGH).blastStats(GTValues.VA[GTValues.EV], 2000))
                 .build();
 
         Hassium = Material.builder(43, gregtechId("hassium"))
@@ -342,9 +395,7 @@ public class ElementMaterials {
         Helium.getProperty(PropertyKey.FLUID).setPrimaryKey(FluidStorageKeys.GAS);
 
         Helium3 = Material.builder(47, gregtechId("helium_3"))
-                .gas(new FluidBuilder()
-                        .customStill()
-                        .translation("gregtech.fluid.generic"))
+                .gas(new FluidBuilder().customStill().translation("gregtech.fluid.generic"))
                 .color(0xFCFCCC)
                 .element(Elements.He3)
                 .build();
@@ -352,27 +403,27 @@ public class ElementMaterials {
         Indium = Material.builder(48, gregtechId("indium"))
                 .ingot()
                 .liquid(new FluidBuilder().temperature(430))
-                .color(0x400080).iconSet(SHINY)
+                .color(0x400080)
+                .iconSet(SHINY)
                 .element(Elements.In)
                 .build();
 
         Iodine = Material.builder(49, gregtechId("iodine"))
-                .color(0x2C344F).iconSet(SHINY)
+                .color(0x2C344F)
+                .iconSet(SHINY)
                 .element(Elements.I)
                 .build();
 
         Iridium = Material.builder(50, gregtechId("iridium"))
                 .ingot(3)
                 .liquid(new FluidBuilder().temperature(2719))
-                .color(0xA1E4E4).iconSet(METALLIC)
+                .color(0xA1E4E4)
+                .iconSet(METALLIC)
                 .flags(EXT2_METAL, GENERATE_DOUBLE_PLATE, GENERATE_FINE_WIRE, GENERATE_GEAR, GENERATE_FRAME)
                 .element(Elements.Ir)
                 .rotorStats(7.0f, 3.0f, 2560)
                 .fluidPipeProperties(3398, 250, true, false, true, false)
-                .blast(b -> b
-                        .temp(4500, GasTier.HIGH)
-                        .blastStats(VA[IV], 1100)
-                        .vacuumStats(VA[EV], 250))
+                .blast(b -> b.temp(4500, GasTier.HIGH).blastStats(VA[IV], 1100).vacuumStats(VA[EV], 250))
                 .build();
 
         Iron = Material.builder(51, gregtechId("iron"))
@@ -380,20 +431,28 @@ public class ElementMaterials {
                 .liquid(new FluidBuilder().temperature(1811))
                 .plasma()
                 .ore()
-                .color(0xC8C8C8).iconSet(METALLIC)
-                .flags(EXT2_METAL, MORTAR_GRINDABLE, GENERATE_ROTOR, GENERATE_SMALL_GEAR, GENERATE_GEAR,
-                        GENERATE_SPRING_SMALL, GENERATE_SPRING, EXCLUDE_BLOCK_CRAFTING_BY_HAND_RECIPES,
+                .color(0xC8C8C8)
+                .iconSet(METALLIC)
+                .flags(
+                        EXT2_METAL,
+                        MORTAR_GRINDABLE,
+                        GENERATE_ROTOR,
+                        GENERATE_SMALL_GEAR,
+                        GENERATE_GEAR,
+                        GENERATE_SPRING_SMALL,
+                        GENERATE_SPRING,
+                        EXCLUDE_BLOCK_CRAFTING_BY_HAND_RECIPES,
                         BLAST_FURNACE_CALCITE_TRIPLE)
                 .element(Elements.Fe)
                 .toolStats(MaterialToolProperty.Builder.of(2.0F, 2.0F, 256, 2)
-                        .enchantability(14).build())
+                        .enchantability(14)
+                        .build())
                 .rotorStats(7.0f, 2.5f, 256)
                 .cableProperties(V[MV], 2, 3)
                 .build();
 
         Krypton = Material.builder(52, gregtechId("krypton"))
-                .gas(new FluidBuilder()
-                        .customStill())
+                .gas(new FluidBuilder().customStill())
                 .color(0x80FF80)
                 .element(Elements.Kr)
                 .build();
@@ -401,7 +460,8 @@ public class ElementMaterials {
         Lanthanum = Material.builder(53, gregtechId("lanthanum"))
                 .dust()
                 .liquid(new FluidBuilder().temperature(1193))
-                .color(0x5D7575).iconSet(METALLIC)
+                .color(0x5D7575)
+                .iconSet(METALLIC)
                 .element(Elements.La)
                 .build();
 
@@ -415,8 +475,14 @@ public class ElementMaterials {
                 .liquid(new FluidBuilder().temperature(600))
                 .ore()
                 .color(0x8C648C)
-                .flags(EXT2_METAL, MORTAR_GRINDABLE, GENERATE_ROTOR, GENERATE_SPRING, GENERATE_SPRING_SMALL,
-                        GENERATE_FINE_WIRE, GENERATE_DOUBLE_PLATE)
+                .flags(
+                        EXT2_METAL,
+                        MORTAR_GRINDABLE,
+                        GENERATE_ROTOR,
+                        GENERATE_SPRING,
+                        GENERATE_SPRING_SMALL,
+                        GENERATE_FINE_WIRE,
+                        GENERATE_DOUBLE_PLATE)
                 .element(Elements.Pb)
                 .cableProperties(V[ULV], 2, 2)
                 .fluidPipeProperties(1200, 32, true)
@@ -431,26 +497,30 @@ public class ElementMaterials {
                 .build();
 
         Livermorium = Material.builder(57, gregtechId("livermorium"))
-                .color(0xAAAAAA).iconSet(SHINY)
+                .color(0xAAAAAA)
+                .iconSet(SHINY)
                 .element(Elements.Lv)
                 .build();
 
         Lutetium = Material.builder(58, gregtechId("lutetium"))
                 .dust()
                 .liquid(new FluidBuilder().temperature(1925))
-                .color(0x00AAFF).iconSet(METALLIC)
+                .color(0x00AAFF)
+                .iconSet(METALLIC)
                 .element(Elements.Lu)
                 .build();
 
         Magnesium = Material.builder(59, gregtechId("magnesium"))
                 .dust()
                 .liquid(new FluidBuilder().temperature(923))
-                .color(0xFFC8C8).iconSet(METALLIC)
+                .color(0xFFC8C8)
+                .iconSet(METALLIC)
                 .element(Elements.Mg)
                 .build();
 
         Mendelevium = Material.builder(60, gregtechId("mendelevium"))
-                .color(0x1D4ACF).iconSet(METALLIC)
+                .color(0x1D4ACF)
+                .iconSet(METALLIC)
                 .element(Elements.Md)
                 .build();
 
@@ -464,13 +534,15 @@ public class ElementMaterials {
                 .build();
 
         Meitnerium = Material.builder(62, gregtechId("meitnerium"))
-                .color(0x2246BE).iconSet(SHINY)
+                .color(0x2246BE)
+                .iconSet(SHINY)
                 .element(Elements.Mt)
                 .build();
 
         Mercury = Material.builder(63, gregtechId("mercury"))
                 .fluid()
-                .color(0xE6DCDC).iconSet(DULL)
+                .color(0xE6DCDC)
+                .iconSet(DULL)
                 .element(Elements.Hg)
                 .build();
 
@@ -478,20 +550,25 @@ public class ElementMaterials {
                 .ingot()
                 .liquid(new FluidBuilder().temperature(2896))
                 .ore()
-                .color(0xB4B4DC).iconSet(SHINY)
+                .color(0xB4B4DC)
+                .iconSet(SHINY)
                 .element(Elements.Mo)
                 .flags(GENERATE_FOIL, GENERATE_BOLT_SCREW)
                 .rotorStats(7.0f, 2.0f, 512)
                 .build();
 
         Moscovium = Material.builder(65, gregtechId("moscovium"))
-                .color(0x7854AD).iconSet(SHINY)
+                .color(0x7854AD)
+                .iconSet(SHINY)
                 .element(Elements.Mc)
                 .build();
 
         Neodymium = Material.builder(66, gregtechId("neodymium"))
-                .ingot().fluid().ore()
-                .color(0x646464).iconSet(METALLIC)
+                .ingot()
+                .fluid()
+                .ore()
+                .color(0x646464)
+                .iconSet(METALLIC)
                 .flags(STD_METAL, GENERATE_ROD, GENERATE_BOLT_SCREW)
                 .element(Elements.Nd)
                 .rotorStats(7.0f, 2.0f, 512)
@@ -505,7 +582,8 @@ public class ElementMaterials {
                 .build();
 
         Neptunium = Material.builder(68, gregtechId("neptunium"))
-                .color(0x284D7B).iconSet(METALLIC)
+                .color(0x284D7B)
+                .iconSet(METALLIC)
                 .element(Elements.Np)
                 .build();
 
@@ -514,7 +592,8 @@ public class ElementMaterials {
                 .liquid(new FluidBuilder().temperature(1728))
                 .plasma()
                 .ore()
-                .color(0xC8C8FA).iconSet(METALLIC)
+                .color(0xC8C8FA)
+                .iconSet(METALLIC)
                 .flags(STD_METAL, MORTAR_GRINDABLE, GENERATE_DOUBLE_PLATE)
                 .element(Elements.Ni)
                 .cableProperties(GTValues.V[GTValues.LV], 3, 3)
@@ -522,21 +601,23 @@ public class ElementMaterials {
                 .build();
 
         Nihonium = Material.builder(70, gregtechId("nihonium"))
-                .color(0x08269E).iconSet(SHINY)
+                .color(0x08269E)
+                .iconSet(SHINY)
                 .element(Elements.Nh)
                 .build();
 
         Niobium = Material.builder(71, gregtechId("niobium"))
-                .ingot().fluid()
-                .color(0xBEB4C8).iconSet(METALLIC)
+                .ingot()
+                .fluid()
+                .color(0xBEB4C8)
+                .iconSet(METALLIC)
                 .element(Elements.Nb)
-                .blast(b -> b
-                        .temp(2750, GasTier.MID)
-                        .blastStats(VA[HV], 900))
+                .blast(b -> b.temp(2750, GasTier.MID).blastStats(VA[HV], 900))
                 .build();
 
         Nitrogen = Material.builder(72, gregtechId("nitrogen"))
-                .gas().plasma()
+                .gas()
+                .plasma()
                 .color(0x00BFC1)
                 .element(Elements.N)
                 .build();
@@ -547,23 +628,22 @@ public class ElementMaterials {
                 .build();
 
         Oganesson = Material.builder(74, gregtechId("oganesson"))
-                .color(0x142D64).iconSet(METALLIC)
+                .color(0x142D64)
+                .iconSet(METALLIC)
                 .element(Elements.Og)
                 .build();
 
         Osmium = Material.builder(75, gregtechId("osmium"))
                 .ingot(4)
                 .liquid(new FluidBuilder().temperature(3306))
-                .color(0x3232FF).iconSet(METALLIC)
+                .color(0x3232FF)
+                .iconSet(METALLIC)
                 .flags(EXT2_METAL, GENERATE_FOIL, GENERATE_DOUBLE_PLATE)
                 .element(Elements.Os)
                 .rotorStats(16.0f, 4.0f, 1280)
                 .cableProperties(V[LuV], 4, 2)
                 .itemPipeProperties(256, 8.0f)
-                .blast(b -> b
-                        .temp(4500, GasTier.HIGH)
-                        .blastStats(VA[LuV], 1000)
-                        .vacuumStats(VA[EV], 300))
+                .blast(b -> b.temp(4500, GasTier.HIGH).blastStats(VA[LuV], 1000).vacuumStats(VA[EV], 300))
                 .build();
 
         Oxygen = Material.builder(76, gregtechId("oxygen"))
@@ -580,14 +660,14 @@ public class ElementMaterials {
         Oxygen.getProperty(PropertyKey.FLUID).setPrimaryKey(FluidStorageKeys.GAS);
 
         Palladium = Material.builder(77, gregtechId("palladium"))
-                .ingot().fluid().ore()
-                .color(0x808080).iconSet(SHINY)
+                .ingot()
+                .fluid()
+                .ore()
+                .color(0x808080)
+                .iconSet(SHINY)
                 .flags(EXT_METAL, GENERATE_FOIL, GENERATE_FINE_WIRE)
                 .element(Elements.Pd)
-                .blast(b -> b
-                        .temp(1828, GasTier.LOW)
-                        .blastStats(VA[HV], 900)
-                        .vacuumStats(VA[HV], 150))
+                .blast(b -> b.temp(1828, GasTier.LOW).blastStats(VA[HV], 900).vacuumStats(VA[HV], 150))
                 .build();
 
         Phosphorus = Material.builder(78, gregtechId("phosphorus"))
@@ -605,7 +685,8 @@ public class ElementMaterials {
                 .ingot()
                 .liquid(new FluidBuilder().temperature(2041))
                 .ore()
-                .color(0xFFFFC8).iconSet(SHINY)
+                .color(0xFFFFC8)
+                .iconSet(SHINY)
                 .flags(EXT2_METAL, GENERATE_FOIL, GENERATE_FINE_WIRE, GENERATE_RING, GENERATE_DOUBLE_PLATE)
                 .element(Elements.Pt)
                 .cableProperties(V[IV], 2, 1)
@@ -615,14 +696,16 @@ public class ElementMaterials {
         Plutonium239 = Material.builder(81, gregtechId("plutonium_239"))
                 .ingot(3)
                 .liquid(new FluidBuilder().temperature(913))
-                .color(0xF03232).iconSet(METALLIC)
+                .color(0xF03232)
+                .iconSet(METALLIC)
                 .element(Elements.Pu239)
                 .build();
 
         Plutonium241 = Material.builder(82, gregtechId("plutonium_241"))
                 .ingot(3)
                 .liquid(new FluidBuilder().temperature(913))
-                .color(0xFA4646).iconSet(SHINY)
+                .color(0xFA4646)
+                .iconSet(SHINY)
                 .flags(GENERATE_DOUBLE_PLATE)
                 .element(Elements.Pu241)
                 .build();
@@ -630,12 +713,14 @@ public class ElementMaterials {
         Potassium = Material.builder(83, gregtechId("potassium"))
                 .dust(1)
                 .liquid(new FluidBuilder().temperature(337))
-                .color(0xBEDCFF).iconSet(METALLIC)
+                .color(0xBEDCFF)
+                .iconSet(METALLIC)
                 .element(Elements.K)
                 .build();
 
         Praseodymium = Material.builder(84, gregtechId("praseodymium"))
-                .color(0xCECECE).iconSet(METALLIC)
+                .color(0xCECECE)
+                .iconSet(METALLIC)
                 .element(Elements.Pr)
                 .build();
 
@@ -645,7 +730,8 @@ public class ElementMaterials {
                 .build();
 
         Protactinium = Material.builder(86, gregtechId("protactinium"))
-                .color(0xA78B6D).iconSet(METALLIC)
+                .color(0xA78B6D)
+                .iconSet(METALLIC)
                 .element(Elements.Pa)
                 .build();
 
@@ -656,62 +742,63 @@ public class ElementMaterials {
                 .build();
 
         Radium = Material.builder(88, gregtechId("radium"))
-                .color(0xFFFFCD).iconSet(SHINY)
+                .color(0xFFFFCD)
+                .iconSet(SHINY)
                 .element(Elements.Ra)
                 .build();
 
         Rhenium = Material.builder(89, gregtechId("rhenium"))
-                .color(0xB6BAC3).iconSet(SHINY)
+                .color(0xB6BAC3)
+                .iconSet(SHINY)
                 .element(Elements.Re)
                 .build();
 
         Rhodium = Material.builder(90, gregtechId("rhodium"))
-                .ingot().fluid()
-                .color(0xDC0C58).iconSet(BRIGHT)
+                .ingot()
+                .fluid()
+                .color(0xDC0C58)
+                .iconSet(BRIGHT)
                 .flags(EXT2_METAL, GENERATE_GEAR, GENERATE_FINE_WIRE)
                 .element(Elements.Rh)
-                .blast(b -> b
-                        .temp(2237, GasTier.MID)
-                        .blastStats(VA[EV], 1200)
-                        .vacuumStats(VA[HV]))
+                .blast(b -> b.temp(2237, GasTier.MID).blastStats(VA[EV], 1200).vacuumStats(VA[HV]))
                 .build();
 
         Roentgenium = Material.builder(91, gregtechId("roentgenium"))
-                .color(0xE3FDEC).iconSet(SHINY)
+                .color(0xE3FDEC)
+                .iconSet(SHINY)
                 .element(Elements.Rg)
                 .build();
 
         Rubidium = Material.builder(92, gregtechId("rubidium"))
-                .color(0xF01E1E).iconSet(SHINY)
+                .color(0xF01E1E)
+                .iconSet(SHINY)
                 .element(Elements.Rb)
                 .build();
 
         Ruthenium = Material.builder(93, gregtechId("ruthenium"))
-                .ingot().fluid()
-                .color(0x50ACCD).iconSet(SHINY)
+                .ingot()
+                .fluid()
+                .color(0x50ACCD)
+                .iconSet(SHINY)
                 .flags(GENERATE_FOIL, GENERATE_GEAR)
                 .element(Elements.Ru)
-                .blast(b -> b
-                        .temp(2607, GasTier.MID)
-                        .blastStats(VA[EV], 900)
-                        .vacuumStats(VA[HV], 200))
+                .blast(b -> b.temp(2607, GasTier.MID).blastStats(VA[EV], 900).vacuumStats(VA[HV], 200))
                 .build();
 
         Rutherfordium = Material.builder(94, gregtechId("rutherfordium"))
-                .color(0xFFF6A1).iconSet(SHINY)
+                .color(0xFFF6A1)
+                .iconSet(SHINY)
                 .element(Elements.Rf)
                 .build();
 
         Samarium = Material.builder(95, gregtechId("samarium"))
                 .ingot()
                 .liquid(new FluidBuilder().temperature(1345))
-                .color(0xFFFFCC).iconSet(METALLIC)
+                .color(0xFFFFCC)
+                .iconSet(METALLIC)
                 .flags(GENERATE_LONG_ROD)
                 .element(Elements.Sm)
-                .blast(b -> b
-                        .temp(5400, GasTier.HIGH)
-                        .blastStats(VA[EV], 1500)
-                        .vacuumStats(VA[HV], 200))
+                .blast(b -> b.temp(5400, GasTier.HIGH).blastStats(VA[EV], 1500).vacuumStats(VA[HV], 200))
                 .build();
 
         Scandium = Material.builder(96, gregtechId("scandium"))
@@ -720,18 +807,22 @@ public class ElementMaterials {
                 .build();
 
         Seaborgium = Material.builder(97, gregtechId("seaborgium"))
-                .color(0x19C5FF).iconSet(SHINY)
+                .color(0x19C5FF)
+                .iconSet(SHINY)
                 .element(Elements.Sg)
                 .build();
 
         Selenium = Material.builder(98, gregtechId("selenium"))
-                .color(0xB6BA6B).iconSet(SHINY)
+                .color(0xB6BA6B)
+                .iconSet(SHINY)
                 .element(Elements.Se)
                 .build();
 
         Silicon = Material.builder(99, gregtechId("silicon"))
-                .ingot().fluid()
-                .color(0x3C3C50).iconSet(METALLIC)
+                .ingot()
+                .fluid()
+                .color(0x3C3C50)
+                .iconSet(METALLIC)
                 .flags(GENERATE_FOIL)
                 .element(Elements.Si)
                 .blast(2273) // no gas tier for silicon
@@ -741,7 +832,8 @@ public class ElementMaterials {
                 .ingot()
                 .liquid(new FluidBuilder().temperature(1235))
                 .ore()
-                .color(0xDCDCFF).iconSet(SHINY)
+                .color(0xDCDCFF)
+                .iconSet(SHINY)
                 .flags(EXT2_METAL, GENERATE_DOUBLE_PLATE, MORTAR_GRINDABLE, GENERATE_FINE_WIRE, GENERATE_RING)
                 .element(Elements.Ag)
                 .cableProperties(V[HV], 1, 1)
@@ -749,17 +841,20 @@ public class ElementMaterials {
 
         Sodium = Material.builder(101, gregtechId("sodium"))
                 .dust()
-                .color(0x000096).iconSet(METALLIC)
+                .color(0x000096)
+                .iconSet(METALLIC)
                 .element(Elements.Na)
                 .build();
 
         Strontium = Material.builder(102, gregtechId("strontium"))
-                .color(0xC8C8C8).iconSet(METALLIC)
+                .color(0xC8C8C8)
+                .iconSet(METALLIC)
                 .element(Elements.Sr)
                 .build();
 
         Sulfur = Material.builder(103, gregtechId("sulfur"))
-                .dust().ore()
+                .dust()
+                .ore()
                 .color(0xC8C800)
                 .flags(FLAMMABLE)
                 .element(Elements.S)
@@ -768,13 +863,15 @@ public class ElementMaterials {
         Tantalum = Material.builder(104, gregtechId("tantalum"))
                 .ingot()
                 .liquid(new FluidBuilder().temperature(3290))
-                .color(0x69B7FF).iconSet(METALLIC)
+                .color(0x69B7FF)
+                .iconSet(METALLIC)
                 .flags(STD_METAL, GENERATE_FOIL, GENERATE_FINE_WIRE)
                 .element(Elements.Ta)
                 .build();
 
         Technetium = Material.builder(105, gregtechId("technetium"))
-                .color(0x545455).iconSet(SHINY)
+                .color(0x545455)
+                .iconSet(SHINY)
                 .element(Elements.Tc)
                 .build();
 
@@ -784,7 +881,8 @@ public class ElementMaterials {
                 .build();
 
         Tennessine = Material.builder(107, gregtechId("tennessine"))
-                .color(0x977FD6).iconSet(SHINY)
+                .color(0x977FD6)
+                .iconSet(SHINY)
                 .element(Elements.Ts)
                 .build();
 
@@ -797,13 +895,15 @@ public class ElementMaterials {
                 .ingot()
                 .liquid(new FluidBuilder().temperature(2023))
                 .ore()
-                .color(0x001E00).iconSet(SHINY)
+                .color(0x001E00)
+                .iconSet(SHINY)
                 .flags(STD_METAL, GENERATE_ROD)
                 .element(Elements.Th)
                 .build();
 
         Thallium = Material.builder(110, gregtechId("thallium"))
-                .color(0xC1C1DE).iconSet(SHINY)
+                .color(0xC1C1DE)
+                .iconSet(SHINY)
                 .element(Elements.Tl)
                 .build();
 
@@ -818,28 +918,39 @@ public class ElementMaterials {
                 .plasma()
                 .ore()
                 .color(0xDCDCDC)
-                .flags(EXT2_METAL, MORTAR_GRINDABLE, GENERATE_ROTOR, GENERATE_SPRING, GENERATE_SPRING_SMALL,
-                        GENERATE_FINE_WIRE, GENERATE_DOUBLE_PLATE)
+                .flags(
+                        EXT2_METAL,
+                        MORTAR_GRINDABLE,
+                        GENERATE_ROTOR,
+                        GENERATE_SPRING,
+                        GENERATE_SPRING_SMALL,
+                        GENERATE_FINE_WIRE,
+                        GENERATE_DOUBLE_PLATE)
                 .element(Elements.Sn)
                 .cableProperties(V[LV], 1, 1)
                 .itemPipeProperties(4096, 0.5f)
                 .build();
 
         Titanium = Material.builder(113, gregtechId("titanium")) // todo Ore? Look at EBF recipe here if we do Ti
-                                                                 // ores
-                .ingot(3).fluid()
-                .color(0xDCA0F0).iconSet(METALLIC)
-                .flags(EXT2_METAL, GENERATE_DOUBLE_PLATE, GENERATE_ROTOR, GENERATE_SMALL_GEAR, GENERATE_GEAR,
+                // ores
+                .ingot(3)
+                .fluid()
+                .color(0xDCA0F0)
+                .iconSet(METALLIC)
+                .flags(
+                        EXT2_METAL,
+                        GENERATE_DOUBLE_PLATE,
+                        GENERATE_ROTOR,
+                        GENERATE_SMALL_GEAR,
+                        GENERATE_GEAR,
                         GENERATE_FRAME)
                 .element(Elements.Ti)
                 .toolStats(MaterialToolProperty.Builder.of(8.0F, 6.0F, 1536, 3)
-                        .enchantability(14).build())
+                        .enchantability(14)
+                        .build())
                 .rotorStats(7.0f, 3.0f, 1600)
                 .fluidPipeProperties(2426, 150, true, true, false, false)
-                .blast(b -> b
-                        .temp(1941, GasTier.MID)
-                        .blastStats(VA[HV], 1500)
-                        .vacuumStats(VA[HV]))
+                .blast(b -> b.temp(1941, GasTier.MID).blastStats(VA[HV], 1500).vacuumStats(VA[HV]))
                 .build();
 
         Tritium = Material.builder(114, gregtechId("tritium"))
@@ -852,36 +963,43 @@ public class ElementMaterials {
         Tungsten = Material.builder(115, gregtechId("tungsten"))
                 .ingot(3)
                 .liquid(new FluidBuilder().temperature(3695))
-                .color(0x323232).iconSet(METALLIC)
-                .flags(EXT2_METAL, GENERATE_SPRING, GENERATE_SPRING_SMALL, GENERATE_FOIL, GENERATE_GEAR,
+                .color(0x323232)
+                .iconSet(METALLIC)
+                .flags(
+                        EXT2_METAL,
+                        GENERATE_SPRING,
+                        GENERATE_SPRING_SMALL,
+                        GENERATE_FOIL,
+                        GENERATE_GEAR,
                         GENERATE_DOUBLE_PLATE)
                 .element(Elements.W)
                 .rotorStats(7.0f, 3.0f, 2560)
                 .cableProperties(V[IV], 2, 2)
                 .fluidPipeProperties(4618, 50, true, true, false, true)
-                .blast(b -> b
-                        .temp(3600, GasTier.MID)
-                        .blastStats(VA[EV], 1800)
-                        .vacuumStats(VA[HV], 300))
+                .blast(b -> b.temp(3600, GasTier.MID).blastStats(VA[EV], 1800).vacuumStats(VA[HV], 300))
                 .build();
 
         Uranium = Material.builder(116, gregtechId("uranium"))
                 .dust(3)
                 .liquid(new FluidBuilder().temperature(1405))
-                .color(0x32F032).iconSet(METALLIC)
+                .color(0x32F032)
+                .iconSet(METALLIC)
                 .element(Elements.U)
                 .build();
 
         Uranium235 = Material.builder(117, gregtechId("uranium_235"))
                 .dust(3)
                 .liquid(new FluidBuilder().temperature(1405))
-                .color(0x46FA46).iconSet(SHINY)
+                .color(0x46FA46)
+                .iconSet(SHINY)
                 .element(Elements.U235)
                 .build();
 
         Vanadium = Material.builder(118, gregtechId("vanadium"))
-                .ingot().fluid()
-                .color(0x323232).iconSet(METALLIC)
+                .ingot()
+                .fluid()
+                .color(0x323232)
+                .iconSet(METALLIC)
                 .element(Elements.V)
                 .blast(2183, GasTier.MID)
                 .build();
@@ -893,13 +1011,16 @@ public class ElementMaterials {
                 .build();
 
         Ytterbium = Material.builder(120, gregtechId("ytterbium"))
-                .color(0xA7A7A7).iconSet(METALLIC)
+                .color(0xA7A7A7)
+                .iconSet(METALLIC)
                 .element(Elements.Yb)
                 .build();
 
         Yttrium = Material.builder(121, gregtechId("yttrium"))
-                .ingot().fluid()
-                .color(0x76524C).iconSet(METALLIC)
+                .ingot()
+                .fluid()
+                .color(0x76524C)
+                .iconSet(METALLIC)
                 .element(Elements.Y)
                 .blast(1799)
                 .build();
@@ -907,70 +1028,84 @@ public class ElementMaterials {
         Zinc = Material.builder(122, gregtechId("zinc"))
                 .ingot(1)
                 .liquid(new FluidBuilder().temperature(693))
-                .color(0xEBEBFA).iconSet(METALLIC)
+                .color(0xEBEBFA)
+                .iconSet(METALLIC)
                 .flags(STD_METAL, MORTAR_GRINDABLE, GENERATE_FOIL, GENERATE_RING, GENERATE_FINE_WIRE)
                 .element(Elements.Zn)
                 .build();
 
         Zirconium = Material.builder(123, gregtechId("zirconium"))
                 .ingot()
-                .color(0xC8FFFF).iconSet(METALLIC)
+                .color(0xC8FFFF)
+                .iconSet(METALLIC)
                 .element(Elements.Zr)
-                .blast(b -> b.temp(2125, GasTier.MID)
-                        .blastStats(GTValues.VA[GTValues.EV], 1200))
+                .blast(b -> b.temp(2125, GasTier.MID).blastStats(GTValues.VA[GTValues.EV], 1200))
                 .build();
 
         Naquadah = Material.builder(124, gregtechId("naquadah"))
                 .ingot(4)
                 .liquid(new FluidBuilder().customStill())
                 .ore()
-                .color(0x323232).iconSet(METALLIC)
-                .flags(EXT_METAL, GENERATE_FOIL, GENERATE_SPRING, GENERATE_FINE_WIRE, GENERATE_BOLT_SCREW,
+                .color(0x323232)
+                .iconSet(METALLIC)
+                .flags(
+                        EXT_METAL,
+                        GENERATE_FOIL,
+                        GENERATE_SPRING,
+                        GENERATE_FINE_WIRE,
+                        GENERATE_BOLT_SCREW,
                         GENERATE_DOUBLE_PLATE)
                 .element(Elements.Nq)
                 .rotorStats(6.0f, 4.0f, 1280)
                 .cableProperties(V[ZPM], 2, 2)
                 .fluidPipeProperties(3776, 200, true, false, true, true)
-                .blast(b -> b
-                        .temp(5000, GasTier.HIGH)
-                        .blastStats(VA[IV], 600)
-                        .vacuumStats(VA[EV], 150))
+                .blast(b -> b.temp(5000, GasTier.HIGH).blastStats(VA[IV], 600).vacuumStats(VA[EV], 150))
                 .build();
 
         NaquadahEnriched = Material.builder(125, gregtechId("naquadah_enriched"))
                 .ingot(4)
                 .liquid(new FluidBuilder().customStill())
-                .color(0x3C3C3C).iconSet(METALLIC)
+                .color(0x3C3C3C)
+                .iconSet(METALLIC)
                 .flags(EXT_METAL, GENERATE_FOIL)
                 .element(Elements.Nq1)
-                .blast(b -> b
-                        .temp(7000, GasTier.HIGH)
-                        .blastStats(VA[IV], 1000)
-                        .vacuumStats(VA[EV], 150))
+                .blast(b -> b.temp(7000, GasTier.HIGH).blastStats(VA[IV], 1000).vacuumStats(VA[EV], 150))
                 .build();
 
         Naquadria = Material.builder(126, gregtechId("naquadria"))
                 .ingot(3)
                 .liquid(new FluidBuilder().customStill())
-                .color(0x1E1E1E).iconSet(SHINY)
-                .flags(EXT_METAL, GENERATE_DOUBLE_PLATE, GENERATE_FOIL, GENERATE_GEAR, GENERATE_FINE_WIRE,
+                .color(0x1E1E1E)
+                .iconSet(SHINY)
+                .flags(
+                        EXT_METAL,
+                        GENERATE_DOUBLE_PLATE,
+                        GENERATE_FOIL,
+                        GENERATE_GEAR,
+                        GENERATE_FINE_WIRE,
                         GENERATE_BOLT_SCREW)
                 .element(Elements.Nq2)
-                .blast(b -> b
-                        .temp(9000, GasTier.HIGH)
-                        .blastStats(VA[ZPM], 1200)
-                        .vacuumStats(VA[LuV], 200))
+                .blast(b -> b.temp(9000, GasTier.HIGH).blastStats(VA[ZPM], 1200).vacuumStats(VA[LuV], 200))
                 .build();
 
         Neutronium = Material.builder(127, gregtechId("neutronium"))
                 .ingot(6)
                 .liquid(new FluidBuilder().temperature(100_000))
                 .color(0xFAFAFA)
-                .flags(EXT_METAL, GENERATE_BOLT_SCREW, GENERATE_FRAME, GENERATE_GEAR, GENERATE_LONG_ROD,
+                .flags(
+                        EXT_METAL,
+                        GENERATE_BOLT_SCREW,
+                        GENERATE_FRAME,
+                        GENERATE_GEAR,
+                        GENERATE_LONG_ROD,
                         GENERATE_DOUBLE_PLATE)
                 .element(Elements.Nt)
                 .toolStats(MaterialToolProperty.Builder.of(180.0F, 100.0F, 65535, 6)
-                        .attackSpeed(0.5F).enchantability(33).magnetic().unbreakable().build())
+                        .attackSpeed(0.5F)
+                        .enchantability(33)
+                        .magnetic()
+                        .unbreakable()
+                        .build())
                 .rotorStats(24.0f, 12.0f, 655360)
                 .fluidPipeProperties(100_000, 5000, true, true, true, true)
                 .build();
@@ -978,9 +1113,17 @@ public class ElementMaterials {
         Tritanium = Material.builder(128, gregtechId("tritanium"))
                 .ingot(6)
                 .liquid(new FluidBuilder().temperature(25_000))
-                .color(0x600000).iconSet(METALLIC)
-                .flags(EXT2_METAL, GENERATE_FRAME, GENERATE_RING, GENERATE_SMALL_GEAR, GENERATE_ROUND, GENERATE_FOIL,
-                        GENERATE_FINE_WIRE, GENERATE_GEAR)
+                .color(0x600000)
+                .iconSet(METALLIC)
+                .flags(
+                        EXT2_METAL,
+                        GENERATE_FRAME,
+                        GENERATE_RING,
+                        GENERATE_SMALL_GEAR,
+                        GENERATE_ROUND,
+                        GENERATE_FOIL,
+                        GENERATE_FINE_WIRE,
+                        GENERATE_GEAR)
                 .element(Elements.Tr)
                 .cableProperties(V[UV], 1, 8)
                 .rotorStats(20.0f, 6.0f, 10240)
@@ -989,34 +1132,39 @@ public class ElementMaterials {
         Duranium = Material.builder(129, gregtechId("duranium"))
                 .ingot(5)
                 .liquid(new FluidBuilder().temperature(7500))
-                .color(0x4BAFAF).iconSet(BRIGHT)
+                .color(0x4BAFAF)
+                .iconSet(BRIGHT)
                 .flags(EXT_METAL, GENERATE_FOIL, GENERATE_GEAR, GENERATE_DOUBLE_PLATE)
                 .element(Elements.Dr)
                 .toolStats(MaterialToolProperty.Builder.of(14.0F, 12.0F, 8192, 5)
-                        .attackSpeed(0.3F).enchantability(33).magnetic().build())
+                        .attackSpeed(0.3F)
+                        .enchantability(33)
+                        .magnetic()
+                        .build())
                 .fluidPipeProperties(9625, 500, true, true, true, true)
                 .build();
 
         Trinium = Material.builder(130, gregtechId("trinium"))
-                .ingot(7).fluid()
-                .color(0x9973BD).iconSet(SHINY)
+                .ingot(7)
+                .fluid()
+                .color(0x9973BD)
+                .iconSet(SHINY)
                 .flags(GENERATE_FOIL, GENERATE_BOLT_SCREW, GENERATE_GEAR)
                 .element(Elements.Ke)
                 .cableProperties(V[ZPM], 6, 4)
-                .blast(b -> b
-                        .temp(7200, GasTier.HIGH)
-                        .blastStats(VA[LuV], 1500)
-                        .vacuumStats(VA[IV], 300))
+                .blast(b -> b.temp(7200, GasTier.HIGH).blastStats(VA[LuV], 1500).vacuumStats(VA[IV], 300))
                 .build();
 
         Uranium238 = Material.builder(131, gregtechId("uranium_238"))
                 .dust(3)
-                .color(0x46FA46).iconSet(ROUGH)
+                .color(0x46FA46)
+                .iconSet(ROUGH)
                 .element(Elements.U238)
                 .build();
 
         Plutonium = Material.builder(132, gregtechId("plutonium"))
-                .color(0xF03232).iconSet(ROUGH)
+                .color(0xF03232)
+                .iconSet(ROUGH)
                 .element(Elements.Pu)
                 .build();
     }

@@ -1,25 +1,22 @@
 package gregtech.api.pattern;
 
+import static gregtech.api.util.RelativeDirection.*;
+
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.util.BlockInfo;
 import gregtech.api.util.RelativeDirection;
-
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.BlockPos;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
-
-import static gregtech.api.util.RelativeDirection.*;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import org.jetbrains.annotations.NotNull;
 
 public class MultiblockShapeInfo {
 
@@ -58,8 +55,8 @@ public class MultiblockShapeInfo {
          * pattern is based upon: of its characters, strings and rows.
          */
         @Deprecated
-        public Builder(@NotNull RelativeDirection one, @NotNull RelativeDirection two,
-                       @NotNull RelativeDirection three) {
+        public Builder(
+                @NotNull RelativeDirection one, @NotNull RelativeDirection two, @NotNull RelativeDirection three) {
             this.structureDir[0] = Objects.requireNonNull(one);
             this.structureDir[1] = Objects.requireNonNull(two);
             this.structureDir[2] = Objects.requireNonNull(three);
@@ -109,8 +106,9 @@ public class MultiblockShapeInfo {
                 return where(symbol, (IBlockState) part);
             } else if (part instanceof MetaTileEntity) {
                 return where(symbol, (MetaTileEntity) part, frontSideIfTE);
-            } else throw new IllegalArgumentException(
-                    "Supplier must supply either a MetaTileEntity or an IBlockState! Actual: " + part.getClass());
+            } else
+                throw new IllegalArgumentException(
+                        "Supplier must supply either a MetaTileEntity or an IBlockState! Actual: " + part.getClass());
         }
 
         @NotNull
@@ -119,9 +117,11 @@ public class MultiblockShapeInfo {
             final int maxY = shape.get(0).length;
             final int maxX = shape.get(0)[0].length();
 
-            BlockPos end = RelativeDirection.setActualRelativeOffset(maxX, maxY, maxZ, EnumFacing.SOUTH, EnumFacing.UP,
-                    true, structureDir);
-            BlockPos addition = new BlockPos(end.getX() < 0 ? -end.getX() - 1 : 0, end.getY() < 0 ? -end.getY() - 1 : 0,
+            BlockPos end = RelativeDirection.setActualRelativeOffset(
+                    maxX, maxY, maxZ, EnumFacing.SOUTH, EnumFacing.UP, true, structureDir);
+            BlockPos addition = new BlockPos(
+                    end.getX() < 0 ? -end.getX() - 1 : 0,
+                    end.getY() < 0 ? -end.getY() - 1 : 0,
                     end.getZ() < 0 ? -end.getZ() - 1 : 0);
             BlockPos bound = new BlockPos(Math.abs(end.getX()), Math.abs(end.getY()), Math.abs(end.getZ()));
             BlockInfo[][][] blockInfos = new BlockInfo[bound.getX()][bound.getY()][bound.getZ()];
@@ -142,8 +142,9 @@ public class MultiblockShapeInfo {
                         } else if (tileEntity != null) {
                             info = new BlockInfo(info.getBlockState(), tileEntity);
                         }
-                        BlockPos pos = RelativeDirection.setActualRelativeOffset(x, y, z, EnumFacing.SOUTH,
-                                EnumFacing.UP, true, structureDir).add(addition);
+                        BlockPos pos = RelativeDirection.setActualRelativeOffset(
+                                        x, y, z, EnumFacing.SOUTH, EnumFacing.UP, true, structureDir)
+                                .add(addition);
                         blockInfos[pos.getX()][pos.getY()][pos.getZ()] = info;
                     }
                 }

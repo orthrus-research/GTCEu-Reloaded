@@ -12,14 +12,12 @@ import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraftforge.common.capabilities.Capability;
-
 import java.util.List;
 import java.util.Objects;
 import java.util.function.IntFunction;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.common.capabilities.Capability;
 
 /**
  * Whether a formed multiblock needs maintenance; while the player sneaks, each problem with the tool that fixes it.
@@ -28,12 +26,12 @@ public class MaintenanceProbeInfo extends CapabilityProbeInfoProducer<IMaintenan
 
     /** Each problem's description, by the bit that is clear while the problem is present. */
     private static final String[] PROBLEM_KEYS = {
-            "gregtech.top.maintenance.wrench",
-            "gregtech.top.maintenance.screwdriver",
-            "gregtech.top.maintenance.soft_mallet",
-            "gregtech.top.maintenance.hard_hammer",
-            "gregtech.top.maintenance.wire_cutter",
-            "gregtech.top.maintenance.crowbar"
+        "gregtech.top.maintenance.wrench",
+        "gregtech.top.maintenance.screwdriver",
+        "gregtech.top.maintenance.soft_mallet",
+        "gregtech.top.maintenance.hard_hammer",
+        "gregtech.top.maintenance.wire_cutter",
+        "gregtech.top.maintenance.crowbar"
     };
 
     @Override
@@ -48,12 +46,20 @@ public class MaintenanceProbeInfo extends CapabilityProbeInfoProducer<IMaintenan
                 .getCapability(GregtechCapabilities.CAPABILITY_MULTIBLOCK_CONTROLLER, null);
         if (controller == null || !controller.isStructureFormed()) return;
 
-        addLines(capability.hasMaintenanceProblems(), capability.getMaintenanceProblems(), context.sneaking(),
-                problem -> ToolIcons.ICONS[problem], lines);
+        addLines(
+                capability.hasMaintenanceProblems(),
+                capability.getMaintenanceProblems(),
+                context.sneaking(),
+                problem -> ToolIcons.ICONS[problem],
+                lines);
     }
 
-    static void addLines(boolean hasProblems, int problems, boolean sneaking, IntFunction<ItemStack> toolIcons,
-                         List<ProbeLine> lines) {
+    static void addLines(
+            boolean hasProblems,
+            int problems,
+            boolean sneaking,
+            IntFunction<ItemStack> toolIcons,
+            List<ProbeLine> lines) {
         if (!hasProblems) {
             lines.add(ProbeLine.text(ProbeText.builder()
                     .style(ProbeStyle.OK)
@@ -82,12 +88,12 @@ public class MaintenanceProbeInfo extends CapabilityProbeInfoProducer<IMaintenan
     private static final class ToolIcons {
 
         private static final ItemStack[] ICONS = {
-                ToolItems.WRENCH.get(Materials.Neutronium),
-                ToolItems.SCREWDRIVER.get(Materials.Neutronium),
-                ToolItems.SOFT_MALLET.get(Materials.Neutronium),
-                ToolItems.HARD_HAMMER.get(Materials.Neutronium),
-                ToolItems.WIRE_CUTTER.get(Materials.Neutronium),
-                ToolItems.CROWBAR.get(Materials.Neutronium)
+            ToolItems.WRENCH.get(Materials.Neutronium),
+            ToolItems.SCREWDRIVER.get(Materials.Neutronium),
+            ToolItems.SOFT_MALLET.get(Materials.Neutronium),
+            ToolItems.HARD_HAMMER.get(Materials.Neutronium),
+            ToolItems.WIRE_CUTTER.get(Materials.Neutronium),
+            ToolItems.CROWBAR.get(Materials.Neutronium)
         };
     }
 }

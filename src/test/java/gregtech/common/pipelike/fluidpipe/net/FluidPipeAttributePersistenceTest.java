@@ -1,23 +1,20 @@
 package gregtech.common.pipelike.fluidpipe.net;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.fluids.attribute.FluidAttribute;
 import gregtech.api.fluids.attribute.FluidAttributes;
 import gregtech.api.unification.material.properties.FluidPipeProperties;
 import gregtech.common.pipelike.fluidpipe.FluidPipeType;
-
+import java.util.Set;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class FluidPipeAttributePersistenceTest {
 
@@ -33,7 +30,8 @@ class FluidPipeAttributePersistenceTest {
     @EnumSource(FluidPipeType.class)
     void namedAllowAndDenyDecisionsSurviveSave(FluidPipeType type) {
         var material = new FluidPipeProperties(3500, 100, true, true, true, true)
-                .setCanContain(BASE, true).setCanContain(DENIED, false);
+                .setCanContain(BASE, true)
+                .setCanContain(DENIED, false);
         var original = type.modifyProperties(material);
         assertTrue(original.canContain(BASE), "Pipe size conversion must retain custom attributes");
         assertEquals(100 * type.capacityMultiplier, original.getThroughput());
@@ -62,11 +60,15 @@ class FluidPipeAttributePersistenceTest {
         var net = graph.getNetFromPos(first);
         assertSame(net, graph.getNetFromPos(second));
         var source = net.serializeNBT();
-        source.getCompoundTag("Nodes").getTagList("WireProperties", 10).getCompoundTagAt(0).removeTag("attributes");
+        source.getCompoundTag("Nodes")
+                .getTagList("WireProperties", 10)
+                .getCompoundTagAt(0)
+                .removeTag("attributes");
         net.deserializeNBT(source);
         assertSame(net.getNodeAt(first).data, net.getNodeAt(second).data);
         var current = new FluidPipeProperties(1000, 100, true, false, true, false)
-                .setCanContain(BASE, true).setCanContain(DENIED, false);
+                .setCanContain(BASE, true)
+                .setCanContain(DENIED, false);
         assertTrue(net.synchronizeNodeAttributes(first, current));
         var updated = net.getNodeAt(first);
         assertEquals(current, updated.data);

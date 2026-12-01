@@ -1,5 +1,28 @@
 package gregtech.common.metatileentities.multi.electric.centralmonitor;
 
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import com.cleanroommc.modularui.api.IPanelHandler;
+import com.cleanroommc.modularui.api.drawable.IDrawable;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.IWidget;
+import com.cleanroommc.modularui.api.widget.Interactable;
+import com.cleanroommc.modularui.drawable.DynamicDrawable;
+import com.cleanroommc.modularui.drawable.ItemDrawable;
+import com.cleanroommc.modularui.drawable.Rectangle;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.value.sync.EnumSyncValue;
+import com.cleanroommc.modularui.value.sync.FloatSyncValue;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.SyncHandlers;
+import com.cleanroommc.modularui.widgets.ButtonWidget;
+import com.cleanroommc.modularui.widgets.ListWidget;
+import com.cleanroommc.modularui.widgets.SlotGroupWidget;
+import com.cleanroommc.modularui.widgets.layout.Flow;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverHolder;
@@ -26,7 +49,12 @@ import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMulti
 import gregtech.common.mui.widget.ARGBColorWidget;
 import gregtech.common.mui.widget.monitor.MonitorScreenGridWidget;
 import gregtech.common.mui.widget.monitor.MonitorScreenPreviewWidget;
-
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -53,40 +81,9 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import com.cleanroommc.modularui.api.IPanelHandler;
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.api.widget.IWidget;
-import com.cleanroommc.modularui.api.widget.Interactable;
-import com.cleanroommc.modularui.drawable.DynamicDrawable;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
-import com.cleanroommc.modularui.drawable.Rectangle;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.value.sync.EnumSyncValue;
-import com.cleanroommc.modularui.value.sync.FloatSyncValue;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.SyncHandlers;
-import com.cleanroommc.modularui.widgets.ButtonWidget;
-import com.cleanroommc.modularui.widgets.ListWidget;
-import com.cleanroommc.modularui.widgets.SlotGroupWidget;
-import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
 
 public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
 
@@ -117,8 +114,8 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
         CoverDigitalInterface last_cover = this.getCoverFromPosSide(coverPos);
         CoverDigitalInterface now_cover = this.getCoverFromPosSide(cover);
         if (this.mode == mode) {
-            if (Objects.equals(cover, coverPos) && last_cover == null && cover == null ||
-                    last_cover != null && last_cover == now_cover) {
+            if (Objects.equals(cover, coverPos) && last_cover == null && cover == null
+                    || last_cover != null && last_cover == now_cover) {
                 return;
             }
         }
@@ -184,8 +181,9 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
             return true;
         }
         MultiblockControllerBase controller = getController();
-        if (!(controller instanceof MetaTileEntityCentralMonitor centralMonitor) ||
-                !centralMonitor.getAllCovers().contains(cover) || getCoverFromPosSide(cover) == null) {
+        if (!(controller instanceof MetaTileEntityCentralMonitor centralMonitor)
+                || !centralMonitor.getAllCovers().contains(cover)
+                || getCoverFromPosSide(cover) == null) {
             return false;
         }
         setMode(cover);
@@ -214,7 +212,8 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     }
 
     public IGregTechTileEntity getHolderFromPos(BlockPos pos) {
-        TileEntity te = this.getWorld() == null || pos == null ? null : this.getWorld().getTileEntity(pos);
+        TileEntity te =
+                this.getWorld() == null || pos == null ? null : this.getWorld().getTileEntity(pos);
         if (te instanceof IGregTechTileEntity && ((IGregTechTileEntity) te).isValid()) {
             return (IGregTechTileEntity) te;
         }
@@ -278,21 +277,33 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
             switch (controller.getFrontFacing().getAxis()) {
                 case Y -> {
                     if (spin.getAxis() == EnumFacing.Axis.X)
-                        return Math.abs(this.getController().getPos().getZ() - this.getPos().getZ()) - 1;
+                        return Math.abs(this.getController().getPos().getZ()
+                                        - this.getPos().getZ())
+                                - 1;
                     else
-                        return Math.abs(this.getController().getPos().getX() - this.getPos().getX()) - 1;
+                        return Math.abs(this.getController().getPos().getX()
+                                        - this.getPos().getX())
+                                - 1;
                 }
                 case X -> {
                     if (spin.getAxis() == EnumFacing.Axis.Z)
-                        return Math.abs(this.getController().getPos().getZ() - this.getPos().getZ()) - 1;
+                        return Math.abs(this.getController().getPos().getZ()
+                                        - this.getPos().getZ())
+                                - 1;
                     else
-                        return Math.abs(this.getController().getPos().getY() - this.getPos().getY()) - 1;
+                        return Math.abs(this.getController().getPos().getY()
+                                        - this.getPos().getY())
+                                - 1;
                 }
                 default -> {
                     if (spin.getAxis() == EnumFacing.Axis.Z)
-                        return Math.abs(this.getController().getPos().getX() - this.getPos().getX()) - 1;
+                        return Math.abs(this.getController().getPos().getX()
+                                        - this.getPos().getX())
+                                - 1;
                     else
-                        return Math.abs(this.getController().getPos().getY() - this.getPos().getY()) - 1;
+                        return Math.abs(this.getController().getPos().getY()
+                                        - this.getPos().getY())
+                                - 1;
                 }
             }
         }
@@ -308,31 +319,45 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
             switch (facing.getAxis()) {
                 case Y -> {
                     if (spin.getAxis() == EnumFacing.Axis.X)
-                        return height -
-                                (Math.abs(controller.getPos().getX() - spin.getXOffset() - this.getPos().getX())) - 1;
+                        return height
+                                - (Math.abs(controller.getPos().getX()
+                                        - spin.getXOffset()
+                                        - this.getPos().getX()))
+                                - 1;
                     else
-                        return height -
-                                (Math.abs(controller.getPos().getZ() - spin.getZOffset() - this.getPos().getZ())) - 1;
+                        return height
+                                - (Math.abs(controller.getPos().getZ()
+                                        - spin.getZOffset()
+                                        - this.getPos().getZ()))
+                                - 1;
                 }
                 case X -> {
                     if (spin.getAxis() == EnumFacing.Axis.Z)
-                        return height -
-                                (Math.abs(controller.getPos().getY() + spin.getZOffset() - this.getPos().getY())) - 1;
+                        return height
+                                - (Math.abs(controller.getPos().getY()
+                                        + spin.getZOffset()
+                                        - this.getPos().getY()))
+                                - 1;
                     else
-                        return height - (Math.abs(
-                                controller.getPos().getZ() + spin.getXOffset() * facing.rotateY().getZOffset() -
-                                        this.getPos().getZ())) -
-                                1;
+                        return height
+                                - (Math.abs(controller.getPos().getZ()
+                                        + spin.getXOffset() * facing.rotateY().getZOffset()
+                                        - this.getPos().getZ()))
+                                - 1;
                 }
                 default -> {
                     if (spin.getAxis() == EnumFacing.Axis.Z)
-                        return height -
-                                (Math.abs(controller.getPos().getY() + spin.getZOffset() - this.getPos().getY())) - 1;
+                        return height
+                                - (Math.abs(controller.getPos().getY()
+                                        + spin.getZOffset()
+                                        - this.getPos().getY()))
+                                - 1;
                     else
-                        return height - (Math.abs(
-                                controller.getPos().getX() + spin.getXOffset() * facing.rotateY().getXOffset() -
-                                        this.getPos().getX())) -
-                                1;
+                        return height
+                                - (Math.abs(controller.getPos().getX()
+                                        + spin.getXOffset() * facing.rotateY().getXOffset()
+                                        - this.getPos().getX()))
+                                - 1;
                 }
             }
         }
@@ -396,8 +421,9 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
 
         if (coverTMP != null) {
             boolean flag = true;
-            if (checkLookingAt(rayTraceResult) != null && plugin == null &&
-                    this.mode != CoverDigitalInterface.MODE.PROXY) {
+            if (checkLookingAt(rayTraceResult) != null
+                    && plugin == null
+                    && this.mode != CoverDigitalInterface.MODE.PROXY) {
                 if (coverTMP.renderSneakingLookAt(rayTraceResult.getBlockPos(), side, slot, partialTicks)) {
                     flag = false;
                 }
@@ -410,12 +436,17 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
                 if (te != null) {
                     ItemStack itemStack;
                     if (te instanceof IGregTechTileEntity) {
-                        itemStack = ((IGregTechTileEntity) te).getMetaTileEntity().getStackForm();
+                        itemStack =
+                                ((IGregTechTileEntity) te).getMetaTileEntity().getStackForm();
                     } else {
                         BlockPos pos = te.getPos();
-                        itemStack = te.getBlockType().getPickBlock(te.getWorld().getBlockState(pos),
-                                new RayTraceResult(new Vec3d(0.5, 0.5, 0.5), coverTMP.getCoveredFacing(), pos),
-                                te.getWorld(), pos, Minecraft.getMinecraft().player);
+                        itemStack = te.getBlockType()
+                                .getPickBlock(
+                                        te.getWorld().getBlockState(pos),
+                                        new RayTraceResult(new Vec3d(0.5, 0.5, 0.5), coverTMP.getCoveredFacing(), pos),
+                                        te.getWorld(),
+                                        pos,
+                                        Minecraft.getMinecraft().player);
                     }
                     String name = itemStack.getDisplayName();
                     // render machine
@@ -423,7 +454,6 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
                     // render name
                     RenderUtil.renderText(0, -3.5f / 16, 0, 1.0f / 200, 0XFFFFFFFF, name, true);
                 }
-
             }
             // render frame
             RenderUtil.renderRect(-7f / 16, -7f / 16, 14f / 16, 0.01f, 0.003f, frameColor);
@@ -581,8 +611,8 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
 
     @Override
     public <T> T getCapability(Capability<T> capability, EnumFacing side) {
-        if (capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY ||
-                capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
+        if (capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY
+                || capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
             Cover cover = getCoverFromPosSide(this.coverPos);
             if (cover != null) {
                 return cover.getCoverableView().getCapability(capability, cover.getAttachedSide());
@@ -611,20 +641,23 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     public ModularPanel buildUI(PosGuiData guiData, PanelSyncManager syncManager, UISettings settings) {
         settings.canInteractWith(player -> isValid() && canOpenUI());
 
-        EnumSyncValue<CoverDigitalInterface.MODE> modeValue = new EnumSyncValue<>(CoverDigitalInterface.MODE.class,
-                () -> this.mode, this::setMode);
-        FloatSyncValue scaleValue = new FloatSyncValue(() -> this.scale,
-                value -> setConfig(this.slot, value, this.frameColor));
-        IntSyncValue slotValue = new IntSyncValue(() -> this.slot,
-                value -> setConfig(value, this.scale, this.frameColor));
-        IntSyncValue colorValue = new IntSyncValue(() -> this.frameColor,
-                value -> setConfig(this.slot, this.scale, value));
+        EnumSyncValue<CoverDigitalInterface.MODE> modeValue =
+                new EnumSyncValue<>(CoverDigitalInterface.MODE.class, () -> this.mode, this::setMode);
+        FloatSyncValue scaleValue =
+                new FloatSyncValue(() -> this.scale, value -> setConfig(this.slot, value, this.frameColor));
+        IntSyncValue slotValue =
+                new IntSyncValue(() -> this.slot, value -> setConfig(value, this.scale, this.frameColor));
+        IntSyncValue colorValue =
+                new IntSyncValue(() -> this.frameColor, value -> setConfig(this.slot, this.scale, value));
         syncManager.syncValue("mode", modeValue);
         syncManager.syncValue("scale", scaleValue);
         syncManager.syncValue("slot", slotValue);
         syncManager.syncValue("frame_color", colorValue);
         syncManager.registerSyncedAction(SELECT_COVER, false, true, buf -> selectCover(readFacingPos(buf)));
-        syncManager.registerSyncedAction(OPEN_SCREEN, false, true,
+        syncManager.registerSyncedAction(
+                OPEN_SCREEN,
+                false,
+                true,
                 buf -> openScreen(syncManager.getPlayer(), buf.readVarInt(), buf.readVarInt()));
         syncManager.addCloseListener(player -> {
             if (this.plugin != null && !player.world.isRemote) {
@@ -632,20 +665,25 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
             }
         });
 
-        IPanelHandler pluginConfig = syncManager.panel("plugin_config", (manager, handler) -> {
-            MonitorPluginBaseBehavior shown = this.plugin;
-            int width = shown == null ? 0 : shown.getConfigWidth();
-            int height = shown == null ? 0 : shown.getConfigHeight();
-            GTGuis.PopupPanel panel = GTGuis.createPopupPanel("plugin_config", Math.max(width, 60),
-                    Math.max(height, 30), true);
-            if (shown != null) shown.buildConfigUI(panel, manager);
-            return panel;
-        }, true);
-        IPanelHandler screenGrid = syncManager.panel("screen_grid",
-                (manager, handler) -> createScreenGrid(syncManager), true);
+        IPanelHandler pluginConfig = syncManager.panel(
+                "plugin_config",
+                (manager, handler) -> {
+                    MonitorPluginBaseBehavior shown = this.plugin;
+                    int width = shown == null ? 0 : shown.getConfigWidth();
+                    int height = shown == null ? 0 : shown.getConfigHeight();
+                    GTGuis.PopupPanel panel =
+                            GTGuis.createPopupPanel("plugin_config", Math.max(width, 60), Math.max(height, 30), true);
+                    if (shown != null) shown.buildConfigUI(panel, manager);
+                    return panel;
+                },
+                true);
+        IPanelHandler screenGrid =
+                syncManager.panel("screen_grid", (manager, handler) -> createScreenGrid(syncManager), true);
 
         ModularPanel panel = GTGuis.createPanel(this, WIDTH, HEIGHT)
-                .child(IKey.lang("gregtech.machine.monitor_screen.name").asWidget().pos(15, 13))
+                .child(IKey.lang("gregtech.machine.monitor_screen.name")
+                        .asWidget()
+                        .pos(15, 13))
                 .child(new ButtonWidget<>()
                         .pos(15, 25)
                         .size(40, 20)
@@ -689,7 +727,7 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
                 .child(SlotGroupWidget.playerInventory(false).pos(15, 170))
                 .child(new MonitorScreenPreviewWidget(this, 150).pos(WIDTH, 0));
 
-        int[] modeX = { WIDTH - 135, WIDTH - 115, WIDTH - 95, WIDTH - 75, WIDTH - 35 };
+        int[] modeX = {WIDTH - 135, WIDTH - 115, WIDTH - 95, WIDTH - 75, WIDTH - 35};
         for (CoverDigitalInterface.MODE mode : CoverDigitalInterface.MODE.VALUES) {
             panel.child(new ButtonWidget<>()
                     .pos(modeX[mode.ordinal()], 25)
@@ -713,14 +751,10 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     }
 
     private static ButtonWidget<?> stepButton(String label, int x, int y, Runnable onPress) {
-        return new ButtonWidget<>()
-                .pos(x, y)
-                .size(20)
-                .overlay(IKey.str(label))
-                .onMousePressed(mouseButton -> {
-                    onPress.run();
-                    return true;
-                });
+        return new ButtonWidget<>().pos(x, y).size(20).overlay(IKey.str(label)).onMousePressed(mouseButton -> {
+            onPress.run();
+            return true;
+        });
     }
 
     private static IWidget display(IKey text, int x, int y) {
@@ -741,7 +775,8 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
         } else {
             loadPlugin(behavior);
         }
-        writeCustomData(GregtechDataCodes.UPDATE_PLUGIN_ITEM,
+        writeCustomData(
+                GregtechDataCodes.UPDATE_PLUGIN_ITEM,
                 packetBuffer -> packetBuffer.writeItemStack(inventory.getStackInSlot(0)));
     }
 
@@ -763,8 +798,9 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
                 pos = pos.offset(cover.getAttachedSide());
                 TileEntity tileEntity = cover.getWorld().getTileEntity(pos);
                 if (tileEntity == null) continue;
-                itemStack = tileEntity.getBlockType().getItem(cover.getWorld(), pos,
-                        cover.getWorld().getBlockState(pos));
+                itemStack = tileEntity
+                        .getBlockType()
+                        .getItem(cover.getWorld(), pos, cover.getWorld().getBlockState(pos));
             }
             rows.add(coverRow(syncManager, new FacingPos(cover.getPos(), cover.getAttachedSide()), itemStack, pos));
         }
@@ -779,7 +815,9 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
                 .background(new DynamicDrawable(() -> selection.equals(this.coverPos) ? SELECTED : IDrawable.EMPTY))
                 .child(new ButtonWidget<>()
                         .size(18)
-                        .background(GTGuiTextures.SLOT, new ItemDrawable(icon).asIcon().size(16))
+                        .background(
+                                GTGuiTextures.SLOT,
+                                new ItemDrawable(icon).asIcon().size(16))
                         .disableHoverBackground()
                         .onMousePressed(mouseButton -> {
                             highlightCover(shownPos, icon, posText);
@@ -820,20 +858,24 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
 
     /** The grid of this monitor's screens; a click opens that screen's settings. */
     private ModularPanel createScreenGrid(PanelSyncManager mainSyncManager) {
-        MetaTileEntityCentralMonitor controller = getController() instanceof MetaTileEntityCentralMonitor monitor ?
-                monitor : null;
+        MetaTileEntityCentralMonitor controller =
+                getController() instanceof MetaTileEntityCentralMonitor monitor ? monitor : null;
         int width = controller == null ? 0 : controller.width;
         int height = controller == null ? 0 : controller.height;
-        GTGuis.PopupPanel panel = GTGuis.createPopupPanel("screen_grid", Math.max(28 * width, 60),
-                Math.max(28 * height, 40), true);
+        GTGuis.PopupPanel panel =
+                GTGuis.createPopupPanel("screen_grid", Math.max(28 * width, 60), Math.max(28 * height, 40), true);
         int cell = MonitorScreenGridWidget.SIZE;
         for (int i = 0; i < width; i++) {
             for (int j = 0; j < height; j++) {
-                panel.child(new MonitorScreenGridWidget(controller, i, j,
-                        (column, row) -> mainSyncManager.callSyncedAction(OPEN_SCREEN, buf -> {
-                            buf.writeVarInt(column);
-                            buf.writeVarInt(row);
-                        })).pos(4 * width + i * cell, 4 * height + j * cell));
+                panel.child(new MonitorScreenGridWidget(
+                                controller,
+                                i,
+                                j,
+                                (column, row) -> mainSyncManager.callSyncedAction(OPEN_SCREEN, buf -> {
+                                    buf.writeVarInt(column);
+                                    buf.writeVarInt(row);
+                                }))
+                        .pos(4 * width + i * cell, 4 * height + j * cell));
             }
         }
         return panel;
@@ -857,8 +899,8 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
 
     // adaptive click, supports scaling. x and y is the pos of the origin screen (scale = 1). this func must be called
     // when screen is active.
-    public boolean onClickLogic(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, boolean isRight, double x,
-                                double y) {
+    public boolean onClickLogic(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, boolean isRight, double x, double y) {
         if (this.plugin != null) {
             boolean flag = this.plugin.onClickLogic(playerIn, hand, facing, isRight, x, y);
             if (flag) return true;
@@ -882,8 +924,17 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
                         if (te != null) {
                             BlockPos pos = te.getPos();
                             IBlockState state = te.getWorld().getBlockState(pos);
-                            state.getBlock().onBlockActivated(cover.getWorld(), pos, state, playerIn, hand,
-                                    cover.getCoveredFacing(), 0.5f, 0.5f, 0.5f);
+                            state.getBlock()
+                                    .onBlockActivated(
+                                            cover.getWorld(),
+                                            pos,
+                                            state,
+                                            playerIn,
+                                            hand,
+                                            cover.getCoveredFacing(),
+                                            0.5f,
+                                            0.5f,
+                                            0.5f);
                         }
                         return true;
                     } else {
@@ -901,12 +952,12 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     }
 
     private static double[] handleRayTraceResult(RayTraceResult rayTraceResult) {
-        double dX = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.X ?
-                rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ() :
-                rayTraceResult.hitVec.x - rayTraceResult.getBlockPos().getX();
-        double dY = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.Y ?
-                rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ() :
-                rayTraceResult.hitVec.y - rayTraceResult.getBlockPos().getY();
+        double dX = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.X
+                ? rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ()
+                : rayTraceResult.hitVec.x - rayTraceResult.getBlockPos().getX();
+        double dY = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.Y
+                ? rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ()
+                : rayTraceResult.hitVec.y - rayTraceResult.getBlockPos().getY();
         dX = 1 - dX;
         dY = 1 - dY;
         if (rayTraceResult.sideHit.getYOffset() < 0) {
@@ -918,14 +969,19 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
             dX = 1 - dX;
             dY = 1 - dY;
         }
-        return new double[] { dX, dY };
+        return new double[] {dX, dY};
     }
 
-    private boolean handleHitResultWithScale(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, boolean isRight,
-                                             CuboidRayTraceResult rayTraceResult) {
+    private boolean handleHitResultWithScale(
+            EntityPlayer playerIn,
+            EnumHand hand,
+            EnumFacing facing,
+            boolean isRight,
+            CuboidRayTraceResult rayTraceResult) {
         boolean flag = false;
-        if (rayTraceResult != null && rayTraceResult.typeOfHit == RayTraceResult.Type.BLOCK &&
-                this.getController() != null) {
+        if (rayTraceResult != null
+                && rayTraceResult.typeOfHit == RayTraceResult.Type.BLOCK
+                && this.getController() != null) {
             double[] pos = handleRayTraceResult(rayTraceResult);
             MetaTileEntityMonitorScreen[][] screens = ((MetaTileEntityCentralMonitor) this.getController()).screens;
             int mX = this.getX(), mY = this.getY();
@@ -951,25 +1007,30 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     public double[] checkLookingAt(RayTraceResult rayTraceResult) {
         if (this.getWorld() != null) {
             MultiblockControllerBase controller = this.getController();
-            if (rayTraceResult != null && rayTraceResult.typeOfHit == RayTraceResult.Type.BLOCK && controller != null &&
-                    rayTraceResult.sideHit == controller.getFrontFacing()) {
+            if (rayTraceResult != null
+                    && rayTraceResult.typeOfHit == RayTraceResult.Type.BLOCK
+                    && controller != null
+                    && rayTraceResult.sideHit == controller.getFrontFacing()) {
                 int i, j;
                 TileEntity tileEntity = this.getWorld().getTileEntity(rayTraceResult.getBlockPos());
-                if (tileEntity instanceof IGregTechTileEntity &&
-                        ((IGregTechTileEntity) tileEntity).getMetaTileEntity() instanceof MetaTileEntityMonitorScreen) {
-                    MetaTileEntityMonitorScreen screenHit = (MetaTileEntityMonitorScreen) ((IGregTechTileEntity) tileEntity)
-                            .getMetaTileEntity();
+                if (tileEntity instanceof IGregTechTileEntity
+                        && ((IGregTechTileEntity) tileEntity).getMetaTileEntity()
+                                instanceof MetaTileEntityMonitorScreen) {
+                    MetaTileEntityMonitorScreen screenHit =
+                            (MetaTileEntityMonitorScreen) ((IGregTechTileEntity) tileEntity).getMetaTileEntity();
                     if (controller == screenHit.getController()) {
                         i = ((MetaTileEntityMonitorScreen) ((IGregTechTileEntity) tileEntity).getMetaTileEntity())
-                                .getX() - this.getX();
+                                        .getX()
+                                - this.getX();
                         j = ((MetaTileEntityMonitorScreen) ((IGregTechTileEntity) tileEntity).getMetaTileEntity())
-                                .getY() - this.getY();
+                                        .getY()
+                                - this.getY();
                         double[] pos = handleRayTraceResult(rayTraceResult);
                         if ((i >= 0 && j >= 0)) {
                             pos[0] = (pos[0] + i) / this.scale;
                             pos[1] = (pos[1] + j) / this.scale;
                             if (pos[0] >= 0 && pos[0] <= 1 && pos[1] >= 0 && pos[1] <= 1)
-                                return new double[] { pos[0], pos[1] };
+                                return new double[] {pos[0], pos[1]};
                         }
                     }
                 }
@@ -979,20 +1040,21 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     }
 
     @Override
-    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                CuboidRayTraceResult hitResult) {
-        if (!(!playerIn.isSneaking() && ToolHelper.isTool(playerIn.getHeldItem(hand), ToolClasses.SCREWDRIVER)) &&
-                !MetaTileEntities.MONITOR_SCREEN.getStackForm().isItemEqual(playerIn.getHeldItem(hand))) {
-            if (playerIn.world.getTotalWorldTime() - lastClickTime < 2 &&
-                    playerIn.getPersistentID().equals(lastClickUUID)) {
+    public boolean onRightClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+        if (!(!playerIn.isSneaking() && ToolHelper.isTool(playerIn.getHeldItem(hand), ToolClasses.SCREWDRIVER))
+                && !MetaTileEntities.MONITOR_SCREEN.getStackForm().isItemEqual(playerIn.getHeldItem(hand))) {
+            if (playerIn.world.getTotalWorldTime() - lastClickTime < 2
+                    && playerIn.getPersistentID().equals(lastClickUUID)) {
                 return true;
             }
             lastClickTime = playerIn.world.getTotalWorldTime();
             lastClickUUID = playerIn.getPersistentID();
 
             MultiblockControllerBase controller = this.getController();
-            if (controller instanceof MetaTileEntityCentralMonitor &&
-                    controller.isActive() && controller.getFrontFacing() == facing) {
+            if (controller instanceof MetaTileEntityCentralMonitor
+                    && controller.isActive()
+                    && controller.getFrontFacing() == facing) {
                 return handleHitResultWithScale(playerIn, hand, facing, true, hitResult);
             }
         }
@@ -1000,8 +1062,8 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     }
 
     @Override
-    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                      CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         if (!playerIn.isSneaking() && this.getWorld() != null && !this.getWorld().isRemote) {
             if (canOpenUI()) MetaTileEntityGuiFactory.open(playerIn, this);
             return true;
@@ -1012,8 +1074,8 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
 
     @Override
     public void onLeftClick(EntityPlayer playerIn, EnumFacing facing, CuboidRayTraceResult hitResult) {
-        if (playerIn.world.getTotalWorldTime() - lastClickTime < 2 &&
-                playerIn.getPersistentID().equals(lastClickUUID)) {
+        if (playerIn.world.getTotalWorldTime() - lastClickTime < 2
+                && playerIn.getPersistentID().equals(lastClickUUID)) {
             return;
         }
         lastClickTime = playerIn.world.getTotalWorldTime();

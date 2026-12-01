@@ -1,36 +1,34 @@
 package gregtech.api.mui;
 
+import com.cleanroommc.modularui.utils.serialization.*;
 import gregtech.api.recipes.chance.output.impl.ChancedFluidOutput;
 import gregtech.api.recipes.chance.output.impl.ChancedItemOutput;
 import gregtech.api.util.NetworkUtil;
-
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.fluids.Fluid;
-
-import com.cleanroommc.modularui.utils.serialization.*;
-import org.jetbrains.annotations.NotNull;
-
 import java.io.IOException;
 import java.util.Objects;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.fluids.Fluid;
+import org.jetbrains.annotations.NotNull;
 
 public class GTByteBufAdapters {
 
-    public static final IByteBufAdapter<ChancedItemOutput> CHANCED_ITEM_OUTPUT = makeAdapter(
-            ChancedItemOutput::fromBuffer, ChancedItemOutput::toBuffer);
+    public static final IByteBufAdapter<ChancedItemOutput> CHANCED_ITEM_OUTPUT =
+            makeAdapter(ChancedItemOutput::fromBuffer, ChancedItemOutput::toBuffer);
 
-    public static final IByteBufAdapter<ChancedFluidOutput> CHANCED_FLUID_OUTPUT = makeAdapter(
-            ChancedFluidOutput::fromBuffer, ChancedFluidOutput::toBuffer);
+    public static final IByteBufAdapter<ChancedFluidOutput> CHANCED_FLUID_OUTPUT =
+            makeAdapter(ChancedFluidOutput::fromBuffer, ChancedFluidOutput::toBuffer);
 
     public static final IByteBufAdapter<Fluid> FLUID = makeAdapter(NetworkUtil::readFluid, NetworkUtil::writeFluid);
 
-    public static <T> IByteBufAdapter<T> makeAdapter(@NotNull IByteBufDeserializer<T> deserializer,
-                                                     @NotNull IByteBufSerializer<T> serializer) {
+    public static <T> IByteBufAdapter<T> makeAdapter(
+            @NotNull IByteBufDeserializer<T> deserializer, @NotNull IByteBufSerializer<T> serializer) {
         return makeAdapter(deserializer, serializer, IEquals.defaultTester());
     }
 
-    public static <T> IByteBufAdapter<T> makeAdapter(@NotNull IByteBufDeserializer<T> deserializer,
-                                                     @NotNull IByteBufSerializer<T> serializer,
-                                                     @NotNull IEquals<T> equals) {
+    public static <T> IByteBufAdapter<T> makeAdapter(
+            @NotNull IByteBufDeserializer<T> deserializer,
+            @NotNull IByteBufSerializer<T> serializer,
+            @NotNull IEquals<T> equals) {
         final IEquals<T> tester = Objects.requireNonNull(equals);
         return new IByteBufAdapter<>() {
 

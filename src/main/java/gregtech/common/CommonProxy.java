@@ -1,5 +1,7 @@
 package gregtech.common;
 
+import static gregtech.common.blocks.MetaBlocks.*;
+
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.VariantItemBlock;
@@ -51,7 +53,10 @@ import gregtech.loaders.MaterialInfoLoader;
 import gregtech.loaders.OreDictionaryLoader;
 import gregtech.loaders.recipe.CraftingComponent;
 import gregtech.loaders.recipe.GTRecipeManager;
-
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
@@ -72,13 +77,6 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.registries.IForgeRegistry;
 
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import static gregtech.common.blocks.MetaBlocks.*;
-
 @Mod.EventBusSubscriber(modid = GTValues.MODID)
 public class CommonProxy {
 
@@ -86,8 +84,7 @@ public class CommonProxy {
     public static void registerBlocks(RegistryEvent.Register<Block> event) {
         GTLog.logger.info("Registering Blocks...");
         IForgeRegistry<Block> registry = event.getRegistry();
-        var oreNames = OreBlockRegistryPlan.prepareRegistries(
-                GregTechAPI.materialManager.getRegistries());
+        var oreNames = OreBlockRegistryPlan.prepareRegistries(GregTechAPI.materialManager.getRegistries());
         if (oreNames.value().isEmpty()) {
             throw new IllegalStateException(oreNames.diagnostics().stream()
                     .map(DefinitionDiagnostic::format)
@@ -243,12 +240,14 @@ public class CommonProxy {
         return Arrays.copyOf(result, count);
     }
 
-    private static void createOreBlock(Material material, StoneType[] stoneTypes, int index,
-                                       OreBlockRegistryPlan names) {
+    private static void createOreBlock(
+            Material material, StoneType[] stoneTypes, int index, OreBlockRegistryPlan names) {
         BlockOre block = new BlockOre(material, stoneTypes);
         block.setRegistryName(names.blockName(material.getResourceLocation(), index));
         for (StoneType stoneType : stoneTypes) {
-            GregTechAPI.oreBlockTable.computeIfAbsent(material, m -> new HashMap<>()).put(stoneType, block);
+            GregTechAPI.oreBlockTable
+                    .computeIfAbsent(material, m -> new HashMap<>())
+                    .put(stoneType, block);
         }
         ORES.add(block);
     }
@@ -420,8 +419,7 @@ public class CommonProxy {
 
         // On initial load we need to postpone cache flushing until FMLPostInitializationEvent
         // to account for post-init recipe registration
-        if (Loader.instance().hasReachedState(LoaderState.AVAILABLE))
-            GTRecipeInputCache.disableCache();
+        if (Loader.instance().hasReachedState(LoaderState.AVAILABLE)) GTRecipeInputCache.disableCache();
     }
 
     @SubscribeEvent

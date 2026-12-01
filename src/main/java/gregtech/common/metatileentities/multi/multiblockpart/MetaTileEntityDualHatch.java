@@ -1,5 +1,21 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.network.NetworkUtils;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.SyncHandlers;
+import com.cleanroommc.modularui.widgets.SlotGroupWidget;
+import com.cleanroommc.modularui.widgets.ToggleButton;
+import com.cleanroommc.modularui.widgets.layout.Flow;
+import com.cleanroommc.modularui.widgets.layout.Grid;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.GTValues;
 import gregtech.api.capability.*;
 import gregtech.api.capability.impl.*;
@@ -17,7 +33,8 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.covers.filter.FluidFilterContainer;
 import gregtech.common.covers.filter.ItemFilterContainer;
 import gregtech.common.mui.widget.GTFluidSlot;
-
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -29,32 +46,12 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.network.NetworkUtils;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.SyncHandlers;
-import com.cleanroommc.modularui.widgets.SlotGroupWidget;
-import com.cleanroommc.modularui.widgets.ToggleButton;
-import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.cleanroommc.modularui.widgets.layout.Grid;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Arrays;
-import java.util.List;
-
 /** Physical item/fluid storage with one recipe identity; the ghost circuit is never an automation slot. */
 public class MetaTileEntityDualHatch extends MetaTileEntityMultiblockPart
-                                     implements IMultiblockAbilityPart<Object>, IControllable, IGhostSlotConfigurable {
+        implements IMultiblockAbilityPart<Object>, IControllable, IGhostSlotConfigurable {
 
     private final boolean isExportHatch;
     private final int rows;
@@ -62,12 +59,16 @@ public class MetaTileEntityDualHatch extends MetaTileEntityMultiblockPart
     private final IItemHandlerModifiable physicalItems;
     private final FluidTankList physicalFluids;
     private final DualHandler recipeHandler;
+
     @Nullable
     private final GhostCircuitItemStackHandler circuitInventory;
+
     @Nullable
     private final ItemFilterContainer itemFilter;
+
     @Nullable
     private final FluidFilterContainer fluidFilter;
+
     private boolean workingEnabled = true;
 
     public MetaTileEntityDualHatch(ResourceLocation id, int tier, boolean isExportHatch) {
@@ -79,9 +80,9 @@ public class MetaTileEntityDualHatch extends MetaTileEntityMultiblockPart
         this.tankCapacity = Math.multiplyExact(16_000, 1 << (tier - GTValues.LuV));
         this.itemFilter = isExportHatch ? new ItemFilterContainer(this::onFilterChanged) : null;
         this.fluidFilter = isExportHatch ? new FluidFilterContainer(this::onFilterChanged) : null;
-        this.physicalItems = isExportHatch ?
-                new FilteredNotifiableItemStackHandler(this, Math.multiplyExact(rows, rows), this, itemFilter::test) :
-                new NotifiableItemStackHandler(this, Math.multiplyExact(rows, rows), this, false);
+        this.physicalItems = isExportHatch
+                ? new FilteredNotifiableItemStackHandler(this, Math.multiplyExact(rows, rows), this, itemFilter::test)
+                : new NotifiableItemStackHandler(this, Math.multiplyExact(rows, rows), this, false);
         FluidTank[] tanks = new FluidTank[rows];
         IFilter<FluidStack> predicate = new IFilter<>() {
 
@@ -92,20 +93,26 @@ public class MetaTileEntityDualHatch extends MetaTileEntityMultiblockPart
 
             @Override
             public int getPriority() {
-                return fluidFilter != null && fluidFilter.isBlacklistFilter() ?
-                        IFilter.blacklistLikePriority() : IFilter.whitelistLikePriority();
+                return fluidFilter != null && fluidFilter.isBlacklistFilter()
+                        ? IFilter.blacklistLikePriority()
+                        : IFilter.whitelistLikePriority();
             }
         };
         for (int i = 0; i < rows; i++) {
-            tanks[i] = isExportHatch ? new FilteredNotifiableFluidTank(tankCapacity, this,
-                    () -> fluidFilter.hasFilter() ? predicate : null) :
-                    new NotifiableFluidTank(tankCapacity, this, false);
+            tanks[i] = isExportHatch
+                    ? new FilteredNotifiableFluidTank(
+                            tankCapacity, this, () -> fluidFilter.hasFilter() ? predicate : null)
+                    : new NotifiableFluidTank(tankCapacity, this, false);
         }
         this.physicalFluids = new FluidTankList(false, tanks);
         this.circuitInventory = isExportHatch ? null : new GhostCircuitItemStackHandler(this);
         if (circuitInventory != null) circuitInventory.addNotifiableMetaTileEntity(this);
-        this.recipeHandler = new DualHandler(circuitInventory == null ? physicalItems :
-                new ItemHandlerList(Arrays.asList(physicalItems, circuitInventory)), physicalFluids, isExportHatch);
+        this.recipeHandler = new DualHandler(
+                circuitInventory == null
+                        ? physicalItems
+                        : new ItemHandlerList(Arrays.asList(physicalItems, circuitInventory)),
+                physicalFluids,
+                isExportHatch);
         initializeInventory();
     }
 
@@ -156,8 +163,9 @@ public class MetaTileEntityDualHatch extends MetaTileEntityMultiblockPart
 
     @Override
     public @NotNull List<MultiblockAbility<?>> getAbilities() {
-        return isExportHatch ? Arrays.asList(MultiblockAbility.EXPORT_ITEMS, MultiblockAbility.EXPORT_FLUIDS) :
-                Arrays.asList(MultiblockAbility.IMPORT_ITEMS, MultiblockAbility.IMPORT_FLUIDS);
+        return isExportHatch
+                ? Arrays.asList(MultiblockAbility.EXPORT_ITEMS, MultiblockAbility.EXPORT_FLUIDS)
+                : Arrays.asList(MultiblockAbility.IMPORT_ITEMS, MultiblockAbility.IMPORT_FLUIDS);
     }
 
     @Override
@@ -337,23 +345,43 @@ public class MetaTileEntityDualHatch extends MetaTileEntityMultiblockPart
         ModularPanel panel = GTGuis.createPanel(this, width, height)
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .child(SlotGroupWidget.playerInventory(false).left(7).bottom(7))
-                .child(new Grid().pos(left, 18).coverChildren().minElementMargin(0, 0).minColWidth(18).minRowHeight(18)
-                        .mapTo(rows, physicalItems.getSlots(), index -> new ItemSlot()
-                                .slot(SyncHandlers.itemSlot(physicalItems, index).slotGroup("dual_items")
-                                        .changeListener((stack, amountOnly, client, init) -> {
-                                            if (amountOnly)
-                                                ((GTItemStackHandler) physicalItems).onContentsChanged(index);
-                                        }).accessibility(!isExportHatch, true))))
-                .child(new Grid().pos(left + rows * 18 + 4, 18).coverChildren().minElementMargin(0, 0)
-                        .mapTo(1, rows, index -> new GTFluidSlot()
-                                .syncHandler(GTFluidSlot.sync(physicalFluids.getTankAt(index))
-                                        .accessibility(true, !isExportHatch))))
-                .child(new ToggleButton().pos(width - 25, height - 43).value(working)
+                .child(new Grid()
+                        .pos(left, 18)
+                        .coverChildren()
+                        .minElementMargin(0, 0)
+                        .minColWidth(18)
+                        .minRowHeight(18)
+                        .mapTo(
+                                rows,
+                                physicalItems.getSlots(),
+                                index -> new ItemSlot()
+                                        .slot(SyncHandlers.itemSlot(physicalItems, index)
+                                                .slotGroup("dual_items")
+                                                .changeListener((stack, amountOnly, client, init) -> {
+                                                    if (amountOnly)
+                                                        ((GTItemStackHandler) physicalItems).onContentsChanged(index);
+                                                })
+                                                .accessibility(!isExportHatch, true))))
+                .child(new Grid()
+                        .pos(left + rows * 18 + 4, 18)
+                        .coverChildren()
+                        .minElementMargin(0, 0)
+                        .mapTo(
+                                1,
+                                rows,
+                                index -> new GTFluidSlot()
+                                        .syncHandler(GTFluidSlot.sync(physicalFluids.getTankAt(index))
+                                                .accessibility(true, !isExportHatch))))
+                .child(new ToggleButton()
+                        .pos(width - 25, height - 43)
+                        .value(working)
                         .overlay(GTGuiTextures.BUTTON_ITEM_OUTPUT)
                         .tooltip(t -> t.addLine(IKey.lang("gregtech.machine.dual_hatch.auto_transfer"))))
                 .child(GTGuiTextures.getLogo(getUITheme()).asWidget().size(17).pos(width - 25, height - 24));
         if (circuitInventory != null) {
-            panel.child(new GhostCircuitSlotWidget().pos(width - 25, height - 63).slot(circuitInventory, 0)
+            panel.child(new GhostCircuitSlotWidget()
+                    .pos(width - 25, height - 63)
+                    .slot(circuitInventory, 0)
                     .background(GTGuiTextures.SLOT, GTGuiTextures.INT_CIRCUIT_OVERLAY));
         }
         if (itemFilter != null || fluidFilter != null) {
@@ -367,8 +395,10 @@ public class MetaTileEntityDualHatch extends MetaTileEntityMultiblockPart
 
     @Override
     public void addInformation(ItemStack stack, @Nullable World world, List<String> tooltip, boolean advanced) {
-        tooltip.add(I18n.format(isExportHatch ? "gregtech.machine.dual_hatch.export.tooltip" :
-                "gregtech.machine.dual_hatch.import.tooltip"));
+        tooltip.add(I18n.format(
+                isExportHatch
+                        ? "gregtech.machine.dual_hatch.export.tooltip"
+                        : "gregtech.machine.dual_hatch.import.tooltip"));
         tooltip.add(I18n.format("gregtech.universal.tooltip.item_storage_capacity", physicalItems.getSlots()));
         tooltip.add(I18n.format("gregtech.universal.tooltip.fluid_storage_capacity_mult", rows, tankCapacity));
         if (isExportHatch) tooltip.add(I18n.format("gregtech.machine.output_filter.tooltip"));

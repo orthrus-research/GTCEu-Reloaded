@@ -13,7 +13,10 @@ import gregtech.api.unification.material.Materials;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.GradientUtil;
 import gregtech.api.util.input.KeyBind;
-
+import java.awt.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.Entity;
@@ -34,15 +37,9 @@ import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.awt.*;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
 
 public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDProvider {
 
@@ -63,10 +60,9 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
 
     @Override
     public void onArmorTick(World world, EntityPlayer player, @NotNull ItemStack stack) {
-        IFluidHandlerItem internalTank = stack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY,
-                null);
-        if (internalTank == null)
-            return;
+        IFluidHandlerItem internalTank =
+                stack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+        if (internalTank == null) return;
 
         NBTTagCompound data = GTUtility.getOrCreateNbtCompound(stack);
         byte toggleTimer = 0;
@@ -82,15 +78,13 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
             if (!world.isRemote) {
                 if (hover)
                     player.sendStatusMessage(new TextComponentTranslation("metaarmor.jetpack.hover.enable"), true);
-                else
-                    player.sendStatusMessage(new TextComponentTranslation("metaarmor.jetpack.hover.disable"), true);
+                else player.sendStatusMessage(new TextComponentTranslation("metaarmor.jetpack.hover.disable"), true);
             }
         }
 
         performFlying(player, hover, false, stack);
 
-        if (toggleTimer > 0)
-            toggleTimer--;
+        if (toggleTimer > 0) toggleTimer--;
 
         data.setBoolean("hover", hover);
         data.setByte("toggleTimer", toggleTimer);
@@ -121,15 +115,16 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
             if (prop[0] != null) {
                 if (prop[0].getContents() != null) {
                     if (prop[0].getContents().amount == 0) return;
-                    String formated = String.format("%.1f",
-                            (prop[0].getContents().amount * 100.0F / prop[0].getCapacity()));
+                    String formated =
+                            String.format("%.1f", (prop[0].getContents().amount * 100.0F / prop[0].getCapacity()));
                     this.HUD.newString(I18n.format("metaarmor.hud.fuel_lvl", formated + "%"));
                     NBTTagCompound data = item.getTagCompound();
 
                     if (data != null) {
                         if (data.hasKey("hover")) {
-                            String status = (data.getBoolean("hover") ? I18n.format("metaarmor.hud.status.enabled") :
-                                    I18n.format("metaarmor.hud.status.disabled"));
+                            String status = (data.getBoolean("hover")
+                                    ? I18n.format("metaarmor.hud.status.enabled")
+                                    : I18n.format("metaarmor.hud.status.disabled"));
                             String result = I18n.format("metaarmor.hud.hover_mode", status);
                             this.HUD.newString(result);
                         }
@@ -154,12 +149,10 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
         }
 
         IFluidHandlerItem fluidHandlerItem = getIFluidHandlerItem(stack);
-        if (fluidHandlerItem == null)
-            return false;
+        if (fluidHandlerItem == null) return false;
 
         FluidStack fluidStack = fluidHandlerItem.drain(fuel, false);
-        if (fluidStack == null)
-            return false;
+        if (fluidStack == null) return false;
 
         return fluidStack.amount >= fuel.amount;
     }
@@ -203,11 +196,12 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
         FluidStack fluidStack = internalTank.drain(1, false);
         if (fluidStack == null || fluidStack.amount <= 0) return null;
         Recipe cached = cachedRecipe;
-        if (cached != null && fluidStack.isFluidEqual(cached.getFluidInputs().get(0).getInputFluidStack())) {
+        if (cached != null
+                && fluidStack.isFluidEqual(cached.getFluidInputs().get(0).getInputFluidStack())) {
             return cached;
         }
-        Recipe recipe = RecipeMaps.COMBUSTION_GENERATOR_FUELS.find(Collections.emptyList(),
-                Collections.singletonList(fluidStack), (Objects::nonNull));
+        Recipe recipe = RecipeMaps.COMBUSTION_GENERATOR_FUELS.find(
+                Collections.emptyList(), Collections.singletonList(fluidStack), (Objects::nonNull));
         if (recipe != null) cachedRecipe = recipe;
         return recipe;
     }
@@ -227,10 +221,14 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
     public ActionResult<ItemStack> onRightClick(World world, EntityPlayer player, EnumHand hand) {
         if (player.getHeldItem(hand).getItem() instanceof ArmorMetaItem) {
             ItemStack armor = player.getHeldItem(hand);
-            if (armor.getItem() instanceof ArmorMetaItem && player.inventory.armorInventory
-                    .get(getEquipmentSlot(player.getHeldItem(hand)).getIndex()).isEmpty() && !player.isSneaking()) {
-                player.inventory.armorInventory.set(getEquipmentSlot(player.getHeldItem(hand)).getIndex(),
-                        armor.copy());
+            if (armor.getItem() instanceof ArmorMetaItem
+                    && player.inventory
+                            .armorInventory
+                            .get(getEquipmentSlot(player.getHeldItem(hand)).getIndex())
+                            .isEmpty()
+                    && !player.isSneaking()) {
+                player.inventory.armorInventory.set(
+                        getEquipmentSlot(player.getHeldItem(hand)).getIndex(), armor.copy());
                 player.setHeldItem(hand, ItemStack.EMPTY);
                 player.playSound(SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
                 return ActionResult.newResult(EnumActionResult.SUCCESS, armor);
@@ -241,9 +239,12 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
     }
 
     @Override
-    public ISpecialArmor.ArmorProperties getProperties(EntityLivingBase player, @NotNull ItemStack armor,
-                                                       @NotNull DamageSource source, double damage,
-                                                       EntityEquipmentSlot equipmentSlot) {
+    public ISpecialArmor.ArmorProperties getProperties(
+            EntityLivingBase player,
+            @NotNull ItemStack armor,
+            @NotNull DamageSource source,
+            double damage,
+            EntityEquipmentSlot equipmentSlot) {
         int damageLimit = (int) Math.min(Integer.MAX_VALUE, getBurnTimer(armor) * 1.0 / 32 * 25.0);
         if (source.isUnblockable()) return new ISpecialArmor.ArmorProperties(0, 0.0, 0);
         return new ISpecialArmor.ArmorProperties(0, 0, damageLimit);
@@ -260,8 +261,9 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
 
             @Override
             public boolean test(@NotNull FluidStack fluidStack) {
-                return RecipeMaps.COMBUSTION_GENERATOR_FUELS.find(Collections.emptyList(),
-                        Collections.singletonList(fluidStack), (Objects::nonNull)) != null;
+                return RecipeMaps.COMBUSTION_GENERATOR_FUELS.find(
+                                Collections.emptyList(), Collections.singletonList(fluidStack), (Objects::nonNull))
+                        != null;
             }
 
             @Override
@@ -280,8 +282,8 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
 
         @Override
         public double getDurabilityForDisplay(@NotNull ItemStack itemStack) {
-            IFluidHandlerItem fluidHandlerItem = itemStack
-                    .getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+            IFluidHandlerItem fluidHandlerItem =
+                    itemStack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
             if (fluidHandlerItem == null) return 0;
             IFluidTankProperties fluidTankProperties = fluidHandlerItem.getTankProperties()[0];
             FluidStack fluidStack = fluidTankProperties.getContents();
@@ -296,8 +298,7 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
 
         @Override
         public ICapabilityProvider createProvider(ItemStack itemStack) {
-            return new GTFluidHandlerItemStack(itemStack, maxCapacity)
-                    .setFilter(JETPACK_FUEL_FILTER);
+            return new GTFluidHandlerItemStack(itemStack, maxCapacity).setFilter(JETPACK_FUEL_FILTER);
         }
 
         @Override
@@ -306,8 +307,7 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
             NBTTagCompound data = GTUtility.getOrCreateNbtCompound(itemStack);
             String status = I18n.format("metaarmor.hud.status.disabled");
             if (data.hasKey("hover")) {
-                if (data.getBoolean("hover"))
-                    status = I18n.format("metaarmor.hud.status.enabled");
+                if (data.getBoolean("hover")) status = I18n.format("metaarmor.hud.status.enabled");
             }
             lines.add(I18n.format("metaarmor.hud.hover_mode", status));
         }
@@ -325,8 +325,8 @@ public class PowerlessJetpack implements ISpecialArmorLogic, IJetpack, IItemHUDP
         @Override
         public void getSubItems(ItemStack itemStack, CreativeTabs creativeTab, NonNullList<ItemStack> subItems) {
             ItemStack copy = itemStack.copy();
-            IFluidHandlerItem fluidHandlerItem = copy
-                    .getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+            IFluidHandlerItem fluidHandlerItem =
+                    copy.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
             if (fluidHandlerItem != null) {
                 fluidHandlerItem.fill(Materials.Diesel.getFluid(tankCapacity), true);
                 subItems.add(copy);

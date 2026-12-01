@@ -5,13 +5,11 @@ import gregtech.api.metatileentity.multiblock.RecipeMapSteamMultiblockController
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.logic.RecipeFailureReason;
-
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,8 +19,11 @@ public class SteamMultiblockRecipeLogic extends AbstractRecipeLogic {
     private IFluidTank steamFluidTankCombined;
     private final SteamAccounting steam;
 
-    public SteamMultiblockRecipeLogic(RecipeMapSteamMultiblockController tileEntity, RecipeMap<?> recipeMap,
-                                      IMultipleTankHandler steamFluidTank, double conversionRate) {
+    public SteamMultiblockRecipeLogic(
+            RecipeMapSteamMultiblockController tileEntity,
+            RecipeMap<?> recipeMap,
+            IMultipleTankHandler steamFluidTank,
+            double conversionRate) {
         super(tileEntity, recipeMap);
         this.steamFluidTank = steamFluidTank;
         this.steam = new SteamAccounting(conversionRate);
@@ -75,8 +76,7 @@ public class SteamMultiblockRecipeLogic extends AbstractRecipeLogic {
 
     private void combineSteamTanks() {
         steamFluidTank = getSteamFluidTank();
-        if (steamFluidTank == null)
-            steamFluidTankCombined = new FluidTank(0);
+        if (steamFluidTank == null) steamFluidTankCombined = new FluidTank(0);
         else {
             int capacity = steamFluidTank.getTanks() * 64000;
             steamFluidTankCombined = new FluidTank(capacity);
@@ -135,8 +135,8 @@ public class SteamMultiblockRecipeLogic extends AbstractRecipeLogic {
     }
 
     @Override
-    protected @Nullable Recipe setupAndConsumeRecipeInputs(@NotNull Recipe recipe,
-                                                           @NotNull IItemHandlerModifiable importInventory) {
+    protected @Nullable Recipe setupAndConsumeRecipeInputs(
+            @NotNull Recipe recipe, @NotNull IItemHandlerModifiable importInventory) {
         RecipeMapSteamMultiblockController controller = (RecipeMapSteamMultiblockController) metaTileEntity;
         if (controller.checkRecipe(recipe, false)) {
             recipe = super.setupAndConsumeRecipeInputs(recipe, importInventory);

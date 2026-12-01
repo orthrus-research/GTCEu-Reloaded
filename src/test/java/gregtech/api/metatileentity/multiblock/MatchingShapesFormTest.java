@@ -1,5 +1,7 @@
 package gregtech.api.metatileentity.multiblock;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.GameStateExtension;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
@@ -10,15 +12,6 @@ import gregtech.api.pattern.PatternError;
 import gregtech.api.pattern.TraceabilityPredicate;
 import gregtech.api.util.BlockInfo;
 import gregtech.client.utils.TrackedDummyWorld;
-
-import net.minecraft.init.Blocks;
-import net.minecraft.util.math.BlockPos;
-
-import org.junit.jupiter.api.Named;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -26,8 +19,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Blocks;
+import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Builds each example a registered multiblock controller shows in JEI and the in-world preview, its matching shapes,
@@ -66,8 +63,10 @@ class MatchingShapesFormTest {
         }
         String known = KNOWN_UNFORMED.get(sample.metaTileEntityId.toString());
         if (known != null) {
-            assertFalse(failures.isEmpty(), () -> sample.metaTileEntityId + " forms every example now (" + known +
-                    "): remove it from KNOWN_UNFORMED");
+            assertFalse(
+                    failures.isEmpty(),
+                    () -> sample.metaTileEntityId + " forms every example now (" + known
+                            + "): remove it from KNOWN_UNFORMED");
             return;
         }
         assertTrue(failures.isEmpty(), () -> sample.metaTileEntityId + " " + String.join("; ", failures));
@@ -85,8 +84,8 @@ class MatchingShapesFormTest {
                     BlockInfo info = infos[x][y][z];
                     if (info == null) continue;
                     blocks.put(new BlockPos(x, y, z), info);
-                    if (info.getTileEntity() instanceof MetaTileEntityHolder holder &&
-                            holder.getMetaTileEntity() instanceof MultiblockControllerBase placed) {
+                    if (info.getTileEntity() instanceof MetaTileEntityHolder holder
+                            && holder.getMetaTileEntity() instanceof MultiblockControllerBase placed) {
                         if (controller != null) return "it holds more than one controller";
                         controller = placed;
                     }
@@ -99,14 +98,19 @@ class MatchingShapesFormTest {
         controller.reinitializeStructurePattern();
         if (controller.structurePattern == null) return "its controller has no pattern";
         controller.structurePattern.clearCache();
-        boolean formed = controller.structurePattern.checkPatternFastAt(world, controller.getPos(),
-                controller.getFrontFacing().getOpposite(), controller.getUpwardsFacing(),
-                controller.allowsFlip()) != null;
+        boolean formed = controller.structurePattern.checkPatternFastAt(
+                        world,
+                        controller.getPos(),
+                        controller.getFrontFacing().getOpposite(),
+                        controller.getUpwardsFacing(),
+                        controller.allowsFlip())
+                != null;
         if (formed) {
             // every block the example shows must be one the pattern took part of the structure
             for (Map.Entry<BlockPos, BlockInfo> block : blocks.entrySet()) {
-                if (block.getValue().getBlockState().getBlock() != Blocks.AIR &&
-                        !controller.structurePattern.cache.containsKey(block.getKey().toLong())) {
+                if (block.getValue().getBlockState().getBlock() != Blocks.AIR
+                        && !controller.structurePattern.cache.containsKey(
+                                block.getKey().toLong())) {
                     return "the pattern does not take the block at " + block.getKey() + " into the structure";
                 }
             }
@@ -114,15 +118,18 @@ class MatchingShapesFormTest {
         }
         PatternError error = controller.structurePattern.getError();
         if (error == null) return "the pattern does not match";
-        return describe(error) + " at " + error.getPos() + " (controller at " + controller.getPos() + " facing " +
-                controller.getFrontFacing() + ')';
+        return describe(error) + " at " + error.getPos() + " (controller at " + controller.getPos() + " facing "
+                + controller.getFrontFacing() + ')';
     }
 
     private static String describe(PatternError error) {
-        String expected = error.getCandidates().stream().flatMap(List::stream).limit(4)
-                .map(stack -> stack.getTranslationKey()).collect(Collectors.joining(", "));
+        String expected = error.getCandidates().stream()
+                .flatMap(List::stream)
+                .limit(4)
+                .map(stack -> stack.getTranslationKey())
+                .collect(Collectors.joining(", "));
         if (error instanceof TraceabilityPredicate.SinglePredicateError limit) {
-            String[] kinds = { "at most %d", "at least %d", "at most %d per layer", "at least %d per layer" };
+            String[] kinds = {"at most %d", "at least %d", "at most %d per layer", "at least %d per layer"};
             int count = switch (limit.type) {
                 case 0 -> limit.predicate.maxGlobalCount;
                 case 1 -> limit.predicate.minGlobalCount;

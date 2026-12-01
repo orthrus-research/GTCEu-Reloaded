@@ -1,27 +1,24 @@
 package gregtech.api.metatileentity;
 
 import gregtech.api.metatileentity.interfaces.INeighborCache;
-
+import java.lang.ref.WeakReference;
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.lang.ref.WeakReference;
-import java.util.Arrays;
-import java.util.List;
 
 public abstract class NeighborCacheTileEntityBase extends SyncedTileEntityBase implements INeighborCache {
 
     private static final WeakReference<TileEntity> NULL = new WeakReference<>(null);
     private static final WeakReference<TileEntity> INVALID = new WeakReference<>(null);
 
-    private final List<WeakReference<TileEntity>> neighbors = Arrays.asList(
-            INVALID, INVALID, INVALID, INVALID, INVALID, INVALID);
+    private final List<WeakReference<TileEntity>> neighbors =
+            Arrays.asList(INVALID, INVALID, INVALID, INVALID, INVALID, INVALID);
     private boolean neighborsInvalidated = false;
 
     public NeighborCacheTileEntityBase() {

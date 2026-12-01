@@ -1,7 +1,6 @@
 package gregtech.client.shader;
 
 import gregtech.client.utils.RenderUtil;
-
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;

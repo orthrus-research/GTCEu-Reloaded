@@ -1,12 +1,10 @@
 package gregtech.api.worldgen;
 
-import gregtech.api.worldgen.generator.GTWorldGenCapability;
-
-import net.minecraft.nbt.NBTTagCompound;
-
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import gregtech.api.worldgen.generator.GTWorldGenCapability;
+import net.minecraft.nbt.NBTTagCompound;
+import org.junit.jupiter.api.Test;
 
 public class WorldGenCapabilityNBTTest {
 

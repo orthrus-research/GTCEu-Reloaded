@@ -1,16 +1,14 @@
 package gregtech.api.metatileentity.multiblock;
 
 import gregtech.api.util.GTLog;
-
 import it.unimi.dsi.fastutil.objects.AbstractObjectList;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Stores a list of {@link MultiblockAbility} instances.
@@ -86,7 +84,7 @@ public class AbilityInstances extends AbstractObjectList<Object> {
      * Adds an instance of a MultiblockAbility to this list. If the object
      * passed in is a list of instances that match the key, they will all be added.
      * if the object is not what the key expects, an exception will be thrown.
-     * 
+     *
      * @param o element whose class matches the type from the key
      * @return true if the list was modified
      */
@@ -96,8 +94,7 @@ public class AbilityInstances extends AbstractObjectList<Object> {
         // if what's added isn't what the key expects,
         // and it's an iterable, try to add all of its elements instead
         if (!canAdd(o) && o instanceof Iterable<?> iterable) {
-            for (var e : iterable)
-                add(size(), e);
+            for (var e : iterable) add(size(), e);
         } else {
             // otherwise add as normal
             add(s, o);
@@ -120,7 +117,7 @@ public class AbilityInstances extends AbstractObjectList<Object> {
 
     /**
      * Replaces the element at the index. Will throw an exception if the element is not what the key expects.
-     * 
+     *
      * @param index   index of the element to replace
      * @param element element to be stored at the specified position
      * @return the element previously stored at the index
@@ -132,8 +129,11 @@ public class AbilityInstances extends AbstractObjectList<Object> {
         int existing = instances.indexOf(element);
         if (existing != -1) {
             recordOwner(instances.get(existing));
-            GTLog.logger.warn("attempted to set \"{}\" at index {} when we already have it at {}",
-                    element.getClass().getSimpleName(), index, existing);
+            GTLog.logger.warn(
+                    "attempted to set \"{}\" at index {} when we already have it at {}",
+                    element.getClass().getSimpleName(),
+                    index,
+                    existing);
             return null;
         }
         recordOwner(element);

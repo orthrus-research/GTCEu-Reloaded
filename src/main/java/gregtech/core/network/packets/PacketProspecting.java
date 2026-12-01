@@ -1,15 +1,12 @@
 package gregtech.core.network.packets;
 
 import gregtech.common.mui.widget.prospector.ProspectorMode;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-
 import io.netty.buffer.Unpooled;
-
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
 
 public class PacketProspecting {
 
@@ -26,8 +23,8 @@ public class PacketProspecting {
     @SuppressWarnings("unused")
     public PacketProspecting() {}
 
-    public PacketProspecting(int chunkX, int chunkZ, int playerChunkX, int playerChunkZ, int posX, int posZ,
-                             ProspectorMode mode) {
+    public PacketProspecting(
+            int chunkX, int chunkZ, int playerChunkX, int playerChunkZ, int posX, int posZ, ProspectorMode mode) {
         this.chunkX = chunkX;
         this.chunkZ = chunkZ;
         this.playerChunkX = playerChunkX;
@@ -47,13 +44,17 @@ public class PacketProspecting {
     }
 
     public static PacketProspecting readPacketData(PacketBuffer buffer) {
-        PacketProspecting packet = new PacketProspecting(buffer.readInt(), buffer.readInt(), buffer.readInt(),
-                buffer.readInt(), buffer.readInt(), buffer.readInt(), ProspectorMode.VALUES[buffer.readInt()]);
+        PacketProspecting packet = new PacketProspecting(
+                buffer.readInt(),
+                buffer.readInt(),
+                buffer.readInt(),
+                buffer.readInt(),
+                buffer.readInt(),
+                buffer.readInt(),
+                ProspectorMode.VALUES[buffer.readInt()]);
         int aSize = 0;
-        if (packet.mode == ProspectorMode.ORE)
-            aSize = 16;
-        else if (packet.mode == ProspectorMode.FLUID)
-            aSize = 1;
+        if (packet.mode == ProspectorMode.ORE) aSize = 16;
+        else if (packet.mode == ProspectorMode.FLUID) aSize = 1;
         int checkOut = 0;
         for (int i = 0; i < aSize; i++)
             for (int j = 0; j < aSize; j++) {
@@ -64,8 +65,7 @@ public class PacketProspecting {
                     byte y = buffer.readByte();
                     String name = buffer.readString(1000);
                     packet.map[i][j].put(y, name);
-                    if (packet.mode == ProspectorMode.ORE || y == 1)
-                        packet.ores.add(name);
+                    if (packet.mode == ProspectorMode.ORE || y == 1) packet.ores.add(name);
                     checkOut++;
                 }
             }
@@ -78,8 +78,8 @@ public class PacketProspecting {
 
     public static PacketProspecting readPacketData(NBTTagCompound nbt) {
         if (nbt.hasKey("buffer")) {
-            return PacketProspecting
-                    .readPacketData(new PacketBuffer(Unpooled.wrappedBuffer(nbt.getByteArray("buffer"))));
+            return PacketProspecting.readPacketData(
+                    new PacketBuffer(Unpooled.wrappedBuffer(nbt.getByteArray("buffer"))));
         }
         return null;
     }
@@ -102,15 +102,12 @@ public class PacketProspecting {
         buffer.writeInt(posZ);
         buffer.writeInt(mode.ordinal());
         int aSize = 0;
-        if (this.mode == ProspectorMode.ORE)
-            aSize = 16;
-        else if (this.mode == ProspectorMode.FLUID)
-            aSize = 1;
+        if (this.mode == ProspectorMode.ORE) aSize = 16;
+        else if (this.mode == ProspectorMode.FLUID) aSize = 1;
         int checkOut = 0;
         for (int i = 0; i < aSize; i++)
             for (int j = 0; j < aSize; j++) {
-                if (map[i][j] == null)
-                    buffer.writeByte(0);
+                if (map[i][j] == null) buffer.writeByte(0);
                 else {
                     buffer.writeByte(map[i][j].keySet().size());
                     for (byte key : map[i][j].keySet()) {
@@ -125,13 +122,11 @@ public class PacketProspecting {
 
     public void addBlock(int x, int y, int z, String orePrefix) {
         if (this.mode == ProspectorMode.ORE) {
-            if (map[x][z] == null)
-                map[x][z] = new HashMap<>();
+            if (map[x][z] == null) map[x][z] = new HashMap<>();
             map[x][z].put((byte) y, orePrefix);
             ores.add(orePrefix);
         } else if (this.mode == ProspectorMode.FLUID) {
-            if (map[x][z] == null)
-                map[x][z] = new HashMap<>();
+            if (map[x][z] == null) map[x][z] = new HashMap<>();
             map[x][z].put((byte) y, orePrefix);
             if (y == 1) {
                 ores.add(orePrefix);

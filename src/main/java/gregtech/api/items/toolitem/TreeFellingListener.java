@@ -1,19 +1,16 @@
 package gregtech.api.items.toolitem;
 
 import gregtech.api.util.TaskScheduler;
-
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import java.util.*;
+import java.util.stream.Collectors;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.*;
-import java.util.stream.Collectors;
 
 public final class TreeFellingListener {
 
@@ -23,8 +20,8 @@ public final class TreeFellingListener {
     private final World world;
     private final Block log;
 
-    private TreeFellingListener(EntityPlayerMP player, ItemStack tool, Deque<BlockPos> orderedBlocks, World world,
-                                Block log) {
+    private TreeFellingListener(
+            EntityPlayerMP player, ItemStack tool, Deque<BlockPos> orderedBlocks, World world, Block log) {
         this.player = player;
         this.tool = tool;
         this.orderedBlocks = orderedBlocks;
@@ -32,8 +29,8 @@ public final class TreeFellingListener {
         this.log = log;
     }
 
-    public static void start(@NotNull IBlockState state, ItemStack tool, BlockPos start,
-                             @NotNull EntityPlayerMP player) {
+    public static void start(
+            @NotNull IBlockState state, ItemStack tool, BlockPos start, @NotNull EntityPlayerMP player) {
         World world = player.world;
         Block block = state.getBlock();
         BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
@@ -83,8 +80,11 @@ public final class TreeFellingListener {
      */
     private boolean tick() {
         // stop when the player has left the tree's world, died or logged out
-        if (orderedBlocks.isEmpty() || tool.isEmpty() || player.world != world || player.isDead ||
-                player.hasDisconnected()) {
+        if (orderedBlocks.isEmpty()
+                || tool.isEmpty()
+                || player.world != world
+                || player.isDead
+                || player.hasDisconnected()) {
             return false;
         }
         // skip positions whose log is gone or was replaced since the tree was scanned

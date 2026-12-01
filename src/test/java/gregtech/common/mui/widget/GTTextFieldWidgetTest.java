@@ -1,13 +1,12 @@
 package gregtech.common.mui.widget;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class GTTextFieldWidgetTest {
 
@@ -25,7 +24,7 @@ class GTTextFieldWidgetTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "(", "TRUE", "\"text\"", "1 / 0" })
+    @ValueSource(strings = {"(", "TRUE", "\"text\"", "1 / 0"})
     void invalidAndNonNumericExpressionsKeepTheConfiguredFallback(String expression) {
         assertEquals(42, new GTTextFieldWidget().setDefaultNumber(42).parse(expression));
     }

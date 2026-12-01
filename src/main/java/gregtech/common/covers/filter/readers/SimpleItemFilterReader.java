@@ -1,13 +1,11 @@
 package gregtech.common.covers.filter.readers;
 
 import gregtech.api.util.GTUtility;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemHandlerHelper;
-
 import org.jetbrains.annotations.NotNull;
 
 public class SimpleItemFilterReader extends BaseFilterReader implements IItemHandlerModifiable {
@@ -28,13 +26,10 @@ public class SimpleItemFilterReader extends BaseFilterReader implements IItemHan
     }
 
     public void setIgnoreDamage(boolean ignoreDamage) {
-        if (!getStackTag().getBoolean(RESPECT_DAMAGE) == ignoreDamage)
-            return;
+        if (!getStackTag().getBoolean(RESPECT_DAMAGE) == ignoreDamage) return;
 
-        if (ignoreDamage)
-            getStackTag().removeTag(RESPECT_DAMAGE);
-        else
-            getStackTag().setBoolean(RESPECT_DAMAGE, true);
+        if (ignoreDamage) getStackTag().removeTag(RESPECT_DAMAGE);
+        else getStackTag().setBoolean(RESPECT_DAMAGE, true);
         markDirty();
     }
 
@@ -44,13 +39,10 @@ public class SimpleItemFilterReader extends BaseFilterReader implements IItemHan
     }
 
     public void setIgnoreNBT(boolean ignoreNBT) {
-        if (!getStackTag().getBoolean(RESPECT_NBT) == ignoreNBT)
-            return;
+        if (!getStackTag().getBoolean(RESPECT_NBT) == ignoreNBT) return;
 
-        if (ignoreNBT)
-            getStackTag().removeTag(RESPECT_NBT);
-        else
-            getStackTag().setBoolean(RESPECT_NBT, true);
+        if (ignoreNBT) getStackTag().removeTag(RESPECT_NBT);
+        else getStackTag().setBoolean(RESPECT_NBT, true);
         markDirty();
     }
 
@@ -107,8 +99,7 @@ public class SimpleItemFilterReader extends BaseFilterReader implements IItemHan
         int limit = getStackLimit(slot, stack);
 
         if (!existing.isEmpty()) {
-            if (!ItemHandlerHelper.canItemStacksStack(stack, existing))
-                return stack;
+            if (!ItemHandlerHelper.canItemStacksStack(stack, existing)) return stack;
 
             limit -= existing.getCount();
         }
@@ -173,10 +164,8 @@ public class SimpleItemFilterReader extends BaseFilterReader implements IItemHan
         super.deserializeNBT(nbt);
 
         // the keys say that the filter respects damage and NBT, as serializeNBT writes them
-        if (nbt.hasKey(RESPECT_DAMAGE))
-            this.setIgnoreDamage(!nbt.getBoolean(RESPECT_DAMAGE));
+        if (nbt.hasKey(RESPECT_DAMAGE)) this.setIgnoreDamage(!nbt.getBoolean(RESPECT_DAMAGE));
 
-        if (nbt.hasKey(RESPECT_NBT))
-            this.setIgnoreNBT(!nbt.getBoolean(RESPECT_NBT));
+        if (nbt.hasKey(RESPECT_NBT)) this.setIgnoreNBT(!nbt.getBoolean(RESPECT_NBT));
     }
 }

@@ -2,16 +2,13 @@ package gregtech.api.pipenet;
 
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.util.GTLog;
-
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import java.util.*;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.*;
 
 /**
  * This is a helper class to get information about a pipe net
@@ -58,8 +55,8 @@ public abstract class PipeNetWalker<T extends IPipeTile<?, ?>> {
      * @param walkedBlocks distance from source in blocks
      * @return new sub walker
      */
-    protected abstract PipeNetWalker<T> createSubWalker(World world, EnumFacing facingToNextPos, BlockPos nextPos,
-                                                        int walkedBlocks);
+    protected abstract PipeNetWalker<T> createSubWalker(
+            World world, EnumFacing facingToNextPos, BlockPos nextPos, int walkedBlocks);
 
     /**
      * You can increase walking stats here. for example
@@ -76,8 +73,8 @@ public abstract class PipeNetWalker<T extends IPipeTile<?, ?>> {
      * @param faceToNeighbour face to neighbour
      * @param neighbourTile   neighbour tile
      */
-    protected abstract void checkNeighbour(T pipeTile, BlockPos pipePos, EnumFacing faceToNeighbour,
-                                           @Nullable TileEntity neighbourTile);
+    protected abstract void checkNeighbour(
+            T pipeTile, BlockPos pipePos, EnumFacing faceToNeighbour, @Nullable TileEntity neighbourTile);
 
     /**
      * If the pipe is valid to perform a walk on
@@ -127,11 +124,11 @@ public abstract class PipeNetWalker<T extends IPipeTile<?, ?>> {
         walked = new ObjectOpenHashSet<>();
         int i = 0;
         running = true;
-        while (running && !walk() && i++ < maxWalks);
+        while (running && !walk() && i++ < maxWalks)
+            ;
         running = false;
         walked = null;
-        if (i >= maxWalks)
-            GTLog.logger.fatal("The walker reached the maximum amount of walks {}", i);
+        if (i >= maxWalks) GTLog.logger.fatal("The walker reached the maximum amount of walks {}", i);
         invalid = true;
     }
 
@@ -142,8 +139,7 @@ public abstract class PipeNetWalker<T extends IPipeTile<?, ?>> {
                 return true;
             }
 
-            if (nextPipeFacings.isEmpty())
-                return true;
+            if (nextPipeFacings.isEmpty()) return true;
             if (nextPipeFacings.size() == 1) {
                 currentPos.setPos(nextPipes.get(0).getPipePos());
                 currentPipe = nextPipes.get(0);
@@ -197,15 +193,14 @@ public abstract class PipeNetWalker<T extends IPipeTile<?, ?>> {
         // check for surrounding pipes and item handlers
         for (EnumFacing accessSide : getSurroundingPipeSides()) {
             // skip sides reported as blocked by pipe network
-            if (accessSide == from || !pipeTile.isConnected(accessSide))
-                continue;
+            if (accessSide == from || !pipeTile.isConnected(accessSide)) continue;
 
             TileEntity tile = pipeTile.getNeighbor(accessSide);
             if (tile != null && getBasePipeClass().isAssignableFrom(tile.getClass())) {
                 T otherPipe = (T) tile;
-                if (!otherPipe.isConnected(accessSide.getOpposite()) ||
-                        otherPipe.isFaceBlocked(accessSide.getOpposite()) || isWalked(otherPipe))
-                    continue;
+                if (!otherPipe.isConnected(accessSide.getOpposite())
+                        || otherPipe.isFaceBlocked(accessSide.getOpposite())
+                        || isWalked(otherPipe)) continue;
                 if (isValidPipe(pipeTile, otherPipe, currentPos, accessSide)) {
                     nextPipeFacings.add(accessSide);
                     nextPipes.add(otherPipe);

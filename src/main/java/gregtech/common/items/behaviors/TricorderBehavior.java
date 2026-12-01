@@ -22,7 +22,11 @@ import gregtech.api.worldgen.bedrockFluids.BedrockFluidVeinHandler;
 import gregtech.common.ConfigHolder;
 import gregtech.common.pipelike.fluidpipe.tile.TileEntityFluidPipe;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
@@ -44,14 +48,7 @@ import net.minecraftforge.common.property.IUnlistedProperty;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidTank;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
 
 public class TricorderBehavior implements IItemBehaviour {
 
@@ -63,8 +60,15 @@ public class TricorderBehavior implements IItemBehaviour {
     }
 
     @Override
-    public EnumActionResult onItemUseFirst(EntityPlayer player, World world, BlockPos pos, EnumFacing side, float hitX,
-                                           float hitY, float hitZ, EnumHand hand) {
+    public EnumActionResult onItemUseFirst(
+            EntityPlayer player,
+            World world,
+            BlockPos pos,
+            EnumFacing side,
+            float hitX,
+            float hitY,
+            float hitZ,
+            EnumHand hand) {
         if (!world.isRemote && !world.isAirBlock(pos)) {
 
             List<ITextComponent> info = getScannerInfo(player, world, pos);
@@ -98,7 +102,8 @@ public class TricorderBehavior implements IItemBehaviour {
 
         // coordinates of the block
 
-        list.add(new TextComponentTranslation("behavior.tricorder.position",
+        list.add(new TextComponentTranslation(
+                "behavior.tricorder.position",
                 new TextComponentTranslation(TextFormattingUtil.formatNumbers(pos.getX()))
                         .setStyle(new Style().setColor(TextFormatting.AQUA)),
                 new TextComponentTranslation(TextFormattingUtil.formatNumbers(pos.getY()))
@@ -109,27 +114,33 @@ public class TricorderBehavior implements IItemBehaviour {
                         .setStyle(new Style().setColor(TextFormatting.AQUA))));
 
         // hardness and blast resistance
-        list.add(new TextComponentTranslation("behavior.tricorder.block_hardness",
+        list.add(new TextComponentTranslation(
+                "behavior.tricorder.block_hardness",
                 new TextComponentTranslation(
-                        TextFormattingUtil.formatNumbers(block.getBlockHardness(state, world, pos)))
+                                TextFormattingUtil.formatNumbers(block.getBlockHardness(state, world, pos)))
                         .setStyle(new Style().setColor(TextFormatting.YELLOW)),
                 new TextComponentTranslation(TextFormattingUtil.formatNumbers(block.getExplosionResistance(player)))
                         .setStyle(new Style().setColor(TextFormatting.YELLOW))));
 
         if (debugLevel > 2) {
-            for (Map.Entry<IProperty<?>, Comparable<?>> prop : state.getProperties().entrySet()) {
-                list.add(new TextComponentTranslation("behavior.tricorder.state",
+            for (Map.Entry<IProperty<?>, Comparable<?>> prop :
+                    state.getProperties().entrySet()) {
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.state",
                         new TextComponentTranslation(prop.getKey().getName()),
                         new TextComponentTranslation(prop.getValue().toString())
                                 .setStyle(new Style().setColor(TextFormatting.AQUA))));
             }
             if (state instanceof IExtendedBlockState) {
                 IExtendedBlockState extState = (IExtendedBlockState) state;
-                for (Map.Entry<IUnlistedProperty<?>, Optional<?>> prop : extState.getUnlistedProperties().entrySet()) {
+                for (Map.Entry<IUnlistedProperty<?>, Optional<?>> prop :
+                        extState.getUnlistedProperties().entrySet()) {
                     if (prop.getValue().isPresent()) {
-                        list.add(new TextComponentTranslation("behavior.tricorder.state",
+                        list.add(new TextComponentTranslation(
+                                "behavior.tricorder.state",
                                 new TextComponentTranslation(prop.getKey().getName()),
-                                new TextComponentTranslation(prop.getValue().get().toString())
+                                new TextComponentTranslation(
+                                                prop.getValue().get().toString())
                                         .setStyle(new Style().setColor(TextFormatting.AQUA))));
                     }
                 }
@@ -139,15 +150,14 @@ public class TricorderBehavior implements IItemBehaviour {
         MetaTileEntity metaTileEntity;
         if (tileEntity instanceof IGregTechTileEntity) {
             metaTileEntity = ((IGregTechTileEntity) tileEntity).getMetaTileEntity();
-            if (metaTileEntity == null)
-                return list;
+            if (metaTileEntity == null) return list;
 
             // name of the machine
-            list.add(new TextComponentTranslation("behavior.tricorder.block_name",
+            list.add(new TextComponentTranslation(
+                    "behavior.tricorder.block_name",
                     new TextComponentTranslation(metaTileEntity.getMetaFullName())
                             .setStyle(new Style().setColor(TextFormatting.BLUE)),
-                    new TextComponentTranslation(TextFormattingUtil
-                            .formatNumbers(
+                    new TextComponentTranslation(TextFormattingUtil.formatNumbers(
                                     metaTileEntity.getRegistry().getIdByObjectName(metaTileEntity.metaTileEntityId)))
                             .setStyle(new Style().setColor(TextFormatting.BLUE))));
 
@@ -155,7 +165,8 @@ public class TricorderBehavior implements IItemBehaviour {
             if (owner != null) {
                 EntityPlayer ownerEntity = metaTileEntity.getWorld().getPlayerEntityByUUID(owner);
                 if (ownerEntity != null) {
-                    list.add(new TextComponentTranslation("behavior.tricorder.mte_owner",
+                    list.add(new TextComponentTranslation(
+                            "behavior.tricorder.mte_owner",
                             new TextComponentTranslation(ownerEntity.getName())
                                     .setStyle(new Style().setColor(TextFormatting.AQUA))));
                 } else {
@@ -177,11 +188,12 @@ public class TricorderBehavior implements IItemBehaviour {
                 energyCost += 500;
                 for (int i = 0; i < tanks.getFluidTanks().size(); i++) {
                     IFluidTank tank = tanks.getTankAt(i);
-                    if (tank.getFluid() == null)
-                        continue;
+                    if (tank.getFluid() == null) continue;
 
                     allTanksEmpty = false;
-                    list.add(new TextComponentTranslation("behavior.tricorder.tank", i,
+                    list.add(new TextComponentTranslation(
+                            "behavior.tricorder.tank",
+                            i,
                             new TextComponentTranslation(TextFormattingUtil.formatNumbers(tank.getFluid().amount))
                                     .setStyle(new Style().setColor(TextFormatting.GREEN)),
                             new TextComponentTranslation(TextFormattingUtil.formatNumbers(tank.getCapacity()))
@@ -196,11 +208,12 @@ public class TricorderBehavior implements IItemBehaviour {
                 energyCost += 500;
                 for (int i = 0; i < tanks.getFluidTanks().size(); i++) {
                     IFluidTank tank = tanks.getTankAt(i);
-                    if (tank.getFluid() == null)
-                        continue;
+                    if (tank.getFluid() == null) continue;
 
                     allTanksEmpty = false;
-                    list.add(new TextComponentTranslation("behavior.tricorder.tank", tankIndex + i,
+                    list.add(new TextComponentTranslation(
+                            "behavior.tricorder.tank",
+                            tankIndex + i,
                             new TextComponentTranslation(TextFormattingUtil.formatNumbers(tank.getFluid().amount))
                                     .setStyle(new Style().setColor(TextFormatting.GREEN)),
                             new TextComponentTranslation(TextFormattingUtil.formatNumbers(tank.getCapacity()))
@@ -232,7 +245,8 @@ public class TricorderBehavior implements IItemBehaviour {
                 // }
                 energyCost += 400;
                 if (workable.getMaxProgress() > 0) {
-                    list.add(new TextComponentTranslation("behavior.tricorder.machine_progress",
+                    list.add(new TextComponentTranslation(
+                            "behavior.tricorder.machine_progress",
                             new TextComponentTranslation(TextFormattingUtil.formatNumbers(workable.getProgress()))
                                     .setStyle(new Style().setColor(TextFormatting.GREEN)),
                             new TextComponentTranslation(TextFormattingUtil.formatNumbers(workable.getMaxProgress()))
@@ -241,32 +255,35 @@ public class TricorderBehavior implements IItemBehaviour {
             }
 
             // energy container
-            IEnergyContainer container = metaTileEntity.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                    null);
+            IEnergyContainer container =
+                    metaTileEntity.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, null);
             if (container != null && container.getEnergyCapacity() > 0) {
                 list.add(new TextComponentTranslation("behavior.tricorder.divider"));
                 if (container.getInputVoltage() > 0) {
-                    list.add(new TextComponentTranslation("behavior.tricorder.energy_container_in",
+                    list.add(new TextComponentTranslation(
+                            "behavior.tricorder.energy_container_in",
                             new TextComponentTranslation(TextFormattingUtil.formatNumbers(container.getInputVoltage()))
                                     .setStyle(new Style().setColor(TextFormatting.RED)),
                             new TextComponentTranslation(
-                                    GTValues.VN[GTUtility.getTierByVoltage(container.getInputVoltage())])
+                                            GTValues.VN[GTUtility.getTierByVoltage(container.getInputVoltage())])
                                     .setStyle(new Style().setColor(TextFormatting.RED)),
                             new TextComponentTranslation(TextFormattingUtil.formatNumbers(container.getInputAmperage()))
                                     .setStyle(new Style().setColor(TextFormatting.RED))));
                 }
                 if (container.getOutputVoltage() > 0) {
-                    list.add(new TextComponentTranslation("behavior.tricorder.energy_container_out",
+                    list.add(new TextComponentTranslation(
+                            "behavior.tricorder.energy_container_out",
                             new TextComponentTranslation(TextFormattingUtil.formatNumbers(container.getOutputVoltage()))
                                     .setStyle(new Style().setColor(TextFormatting.RED)),
                             new TextComponentTranslation(
-                                    GTValues.VN[GTUtility.getTierByVoltage(container.getOutputVoltage())])
+                                            GTValues.VN[GTUtility.getTierByVoltage(container.getOutputVoltage())])
                                     .setStyle(new Style().setColor(TextFormatting.RED)),
                             new TextComponentTranslation(
-                                    TextFormattingUtil.formatNumbers(container.getOutputAmperage()))
+                                            TextFormattingUtil.formatNumbers(container.getOutputAmperage()))
                                     .setStyle(new Style().setColor(TextFormatting.RED))));
                 }
-                list.add(new TextComponentTranslation("behavior.tricorder.energy_container_storage",
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.energy_container_storage",
                         new TextComponentTranslation(TextFormattingUtil.formatNumbers(container.getEnergyStored()))
                                 .setStyle(new Style().setColor(TextFormatting.GREEN)),
                         new TextComponentTranslation(TextFormattingUtil.formatNumbers(container.getEnergyCapacity()))
@@ -275,10 +292,8 @@ public class TricorderBehavior implements IItemBehaviour {
 
             // machine-specific info
             IDataInfoProvider provider = null;
-            if (tileEntity instanceof IDataInfoProvider)
-                provider = (IDataInfoProvider) tileEntity;
-            else if (metaTileEntity instanceof IDataInfoProvider)
-                provider = (IDataInfoProvider) metaTileEntity;
+            if (tileEntity instanceof IDataInfoProvider) provider = (IDataInfoProvider) tileEntity;
+            else if (metaTileEntity instanceof IDataInfoProvider) provider = (IDataInfoProvider) metaTileEntity;
 
             if (provider != null) {
                 list.add(new TextComponentTranslation("behavior.tricorder.divider"));
@@ -291,21 +306,27 @@ public class TricorderBehavior implements IItemBehaviour {
                 list.add(new TextComponentTranslation("behavior.tricorder.divider"));
                 long eut = quantumController.getEnergyUsage(); // eu per 10 ticks
                 int tier = GTUtility.getTierByVoltage(eut / 10);
-                list.add(new TextComponentTranslation("behavior.tricorder.quantum_controller.usage",
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.quantum_controller.usage",
                         TextFormatting.RED + String.format("%.1f", eut / 10d) + TextFormatting.RESET,
                         GTValues.VNF[tier]));
                 var handler = quantumController.getHandler();
-                list.add(new TextComponentTranslation("behavior.tricorder.quantum_controller.connected_items",
-                        TextFormatting.RED.toString() + handler.getItemDelegate().getSlots()));
-                list.add(new TextComponentTranslation("behavior.tricorder.quantum_controller.connected_fluids",
-                        TextFormatting.RED.toString() + handler.getFluidDelegate().getTanks()));
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.quantum_controller.connected_items",
+                        TextFormatting.RED.toString()
+                                + handler.getItemDelegate().getSlots()));
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.quantum_controller.connected_fluids",
+                        TextFormatting.RED.toString()
+                                + handler.getFluidDelegate().getTanks()));
             } else if (metaTileEntity instanceof IQuantumStorage<?> storage) {
                 var qcontrollor = storage.getQuantumController();
                 if (qcontrollor != null) {
                     long eut = qcontrollor.getTypeEnergy(storage);
 
                     list.add(new TextComponentTranslation("behavior.tricorder.divider"));
-                    list.add(new TextComponentTranslation("behavior.tricorder.quantum_storage.usage",
+                    list.add(new TextComponentTranslation(
+                            "behavior.tricorder.quantum_storage.usage",
                             TextFormatting.RED + String.format("%.1f", eut / 10d)));
                 }
             }
@@ -315,12 +336,13 @@ public class TricorderBehavior implements IItemBehaviour {
             IPipeTile<?, ?> pipeTile = (IPipeTile<?, ?>) tileEntity;
 
             if (pipeTile.getPipeBlock().getRegistryName() != null) {
-                list.add(new TextComponentTranslation("behavior.tricorder.block_name",
-                        new TextComponentTranslation(
-                                LocalizationUtils.format(pipeTile.getPipeBlock().getTranslationKey()))
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.block_name",
+                        new TextComponentTranslation(LocalizationUtils.format(
+                                        pipeTile.getPipeBlock().getTranslationKey()))
                                 .setStyle(new Style().setColor(TextFormatting.BLUE)),
-                        new TextComponentTranslation(
-                                TextFormattingUtil.formatNumbers(block.getMetaFromState(world.getBlockState(pos))))
+                        new TextComponentTranslation(TextFormattingUtil.formatNumbers(
+                                        block.getMetaFromState(world.getBlockState(pos))))
                                 .setStyle(new Style().setColor(TextFormatting.BLUE))));
             }
 
@@ -344,11 +366,12 @@ public class TricorderBehavior implements IItemBehaviour {
 
             list.addAll(provider.getDataInfo());
         } else {
-            list.add(new TextComponentTranslation("behavior.tricorder.block_name",
+            list.add(new TextComponentTranslation(
+                    "behavior.tricorder.block_name",
                     new TextComponentTranslation(LocalizationUtils.format(block.getLocalizedName()))
                             .setStyle(new Style().setColor(TextFormatting.BLUE)),
                     new TextComponentTranslation(
-                            TextFormattingUtil.formatNumbers(block.getMetaFromState(world.getBlockState(pos))))
+                                    TextFormattingUtil.formatNumbers(block.getMetaFromState(world.getBlockState(pos))))
                             .setStyle(new Style().setColor(TextFormatting.BLUE))));
         }
 
@@ -356,24 +379,26 @@ public class TricorderBehavior implements IItemBehaviour {
 
         // bedrock fluids
         list.add(new TextComponentTranslation("behavior.tricorder.divider"));
-        Fluid fluid = BedrockFluidVeinHandler.getFluidInChunk(world, pos.getX() >> 4, pos.getZ() >> 4);// -# to only
-                                                                                                       // read
+        Fluid fluid = BedrockFluidVeinHandler.getFluidInChunk(world, pos.getX() >> 4, pos.getZ() >> 4); // -# to only
+        // read
         if (fluid != null) {
-            FluidStack stack = new FluidStack(fluid,
-                    BedrockFluidVeinHandler.getOperationsRemaining(world, pos.getX() >> 4, pos.getZ() >> 4));
+            FluidStack stack = new FluidStack(
+                    fluid, BedrockFluidVeinHandler.getOperationsRemaining(world, pos.getX() >> 4, pos.getZ() >> 4));
             double fluidPercent = stack.amount * 100.0 / BedrockFluidVeinHandler.MAXIMUM_VEIN_OPERATIONS;
 
             if (player.isCreative()) {
-                list.add(new TextComponentTranslation("behavior.tricorder.bedrock_fluid.amount",
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.bedrock_fluid.amount",
                         new TextComponentTranslation(fluid.getLocalizedName(stack))
                                 .setStyle(new Style().setColor(TextFormatting.GOLD)),
                         new TextComponentTranslation(String.valueOf(
-                                BedrockFluidVeinHandler.getFluidYield(world, pos.getX() >> 4, pos.getZ() >> 4)))
+                                        BedrockFluidVeinHandler.getFluidYield(world, pos.getX() >> 4, pos.getZ() >> 4)))
                                 .setStyle(new Style().setColor(TextFormatting.GOLD)),
                         new TextComponentTranslation(String.valueOf(fluidPercent))
                                 .setStyle(new Style().setColor(TextFormatting.YELLOW))));
             } else {
-                list.add(new TextComponentTranslation("behavior.tricorder.bedrock_fluid.amount_unknown",
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.bedrock_fluid.amount_unknown",
                         new TextComponentTranslation(String.valueOf(fluidPercent))
                                 .setStyle(new Style().setColor(TextFormatting.YELLOW))));
             }
@@ -399,12 +424,10 @@ public class TricorderBehavior implements IItemBehaviour {
     }
 
     private boolean drainEnergy(@NotNull ItemStack stack, long amount, boolean simulate) {
-        if (debugLevel > 2)
-            return true;
+        if (debugLevel > 2) return true;
 
         IElectricItem electricItem = stack.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
-        if (electricItem == null)
-            return false;
+        if (electricItem == null) return false;
 
         return electricItem.discharge(amount, Integer.MAX_VALUE, true, false, simulate) >= amount;
     }

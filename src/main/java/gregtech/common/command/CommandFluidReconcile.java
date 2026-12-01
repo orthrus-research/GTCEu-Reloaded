@@ -2,7 +2,9 @@ package gregtech.common.command;
 
 import gregtech.api.util.GTLog;
 import gregtech.common.pipelike.fluidpipe.tile.TileEntityFluidPipeTickable;
-
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
@@ -14,13 +16,8 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * {@code /gt fluid-reconcile <x> <y> <z> [dim] inspect | clear acknowledge}. Without a dimension the sender's world
@@ -50,8 +47,8 @@ public class CommandFluidReconcile extends CommandBase {
     }
 
     @Override
-    public void execute(@NotNull MinecraftServer server, @NotNull ICommandSender sender,
-                        @NotNull String[] args) throws CommandException {
+    public void execute(@NotNull MinecraftServer server, @NotNull ICommandSender sender, @NotNull String[] args)
+            throws CommandException {
         if (args.length < 4 || args.length > 6) throw new CommandException(getUsage(sender));
         int action = isAction(args[3]) ? 3 : 4;
         int actionWords = args.length - action;
@@ -84,16 +81,23 @@ public class CommandFluidReconcile extends CommandBase {
             sender.sendMessage(new TextComponentString(record.toString()));
             return;
         }
-        GTLog.logger.warn("{} acknowledged uncertain fluid transfer at dimension {} position {}: {}",
-                sender.getName(), world.provider.getDimension(), pos, record);
+        GTLog.logger.warn(
+                "{} acknowledged uncertain fluid transfer at dimension {} position {}: {}",
+                sender.getName(),
+                world.provider.getDimension(),
+                pos,
+                record);
         pipe.acknowledgeUncertainFluidTransfer();
         sender.sendMessage(new TextComponentTranslation("gregtech.command.fluid_reconcile.cleared"));
     }
 
     @NotNull
     @Override
-    public List<String> getTabCompletions(@NotNull MinecraftServer server, @NotNull ICommandSender sender,
-                                          @NotNull String[] args, @Nullable BlockPos targetPos) {
+    public List<String> getTabCompletions(
+            @NotNull MinecraftServer server,
+            @NotNull ICommandSender sender,
+            @NotNull String[] args,
+            @Nullable BlockPos targetPos) {
         if (args.length <= 3) return getTabCompletionCoordinate(args, 0, targetPos);
         if (args.length == 4) {
             List<String> options = new ArrayList<>();

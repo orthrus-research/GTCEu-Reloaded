@@ -1,5 +1,7 @@
 package gregtech.api.util;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.GameStateExtension;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.machines.BlockMachine;
@@ -11,7 +13,6 @@ import gregtech.common.ConfigHolder;
 import gregtech.common.metatileentities.storage.MetaTileEntityCreativeTank;
 import gregtech.common.metatileentities.storage.MetaTileEntityDrum;
 import gregtech.common.metatileentities.storage.MetaTileEntityQuantumTank;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -22,12 +23,9 @@ import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(GameStateExtension.class)
 class TankItemFluidPreviewTest {
@@ -79,13 +77,13 @@ class TankItemFluidPreviewTest {
 
     @Test
     void subclassesInheritTheBadgeUnlessTheyOptOut() {
-        for (int metadata : new int[] { 3, 4 }) {
-            FluidStack preview = TankItemFluidPreview.getFluid(filled(metadata, new FluidStack(FluidRegistry.WATER,
-                    1000)), true, true);
+        for (int metadata : new int[] {3, 4}) {
+            FluidStack preview = TankItemFluidPreview.getFluid(
+                    filled(metadata, new FluidStack(FluidRegistry.WATER, 1000)), true, true);
             assertNotNull(preview);
             assertEquals(1000, preview.amount);
         }
-        for (int metadata : new int[] { 2, 5 }) {
+        for (int metadata : new int[] {2, 5}) {
             ItemStack excluded = filled(metadata, new FluidStack(FluidRegistry.WATER, 1000));
             item.queries = 0;
             assertNull(TankItemFluidPreview.getFluid(excluded, true, true));
@@ -97,14 +95,15 @@ class TankItemFluidPreviewTest {
 
     @Test
     void emptyNonpositiveAndInvalidFluidDataHaveNoBadge() {
-        for (int metadata : new int[] { 0, 1 }) {
+        for (int metadata : new int[] {0, 1}) {
             assertNull(TankItemFluidPreview.getFluid(new ItemStack(item, 1, metadata), true, true));
-            assertNull(TankItemFluidPreview.getFluid(filled(metadata, new FluidStack(FluidRegistry.WATER, 0)), true,
-                    true));
-            assertNull(TankItemFluidPreview.getFluid(filled(metadata, new FluidStack(FluidRegistry.WATER, -1)), true,
-                    true));
+            assertNull(TankItemFluidPreview.getFluid(
+                    filled(metadata, new FluidStack(FluidRegistry.WATER, 0)), true, true));
+            assertNull(TankItemFluidPreview.getFluid(
+                    filled(metadata, new FluidStack(FluidRegistry.WATER, -1)), true, true));
             ItemStack invalid = filled(metadata, new FluidStack(FluidRegistry.WATER, 1000));
-            invalid.getTagCompound().getCompoundTag(FluidHandlerItemStack.FLUID_NBT_KEY)
+            invalid.getTagCompound()
+                    .getCompoundTag(FluidHandlerItemStack.FLUID_NBT_KEY)
                     .setString("FluidName", "q7_unknown_fluid");
             assertNull(TankItemFluidPreview.getFluid(invalid, true, true));
         }

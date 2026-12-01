@@ -1,19 +1,17 @@
 package gregtech.api.pipenet.tickable;
 
 import gregtech.api.GTValues;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Stream;
 import net.minecraft.world.World;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent.WorldTickEvent;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.function.Function;
-import java.util.stream.Stream;
 
 @EventBusSubscriber(modid = GTValues.MODID)
 public class TickableWorldPipeNetEventHandler {
@@ -34,24 +32,21 @@ public class TickableWorldPipeNetEventHandler {
     @SubscribeEvent
     public static void onWorldTick(WorldTickEvent event) {
         World world = event.world;
-        if (world.isRemote || event.phase != TickEvent.Phase.END)
-            return;
+        if (world.isRemote || event.phase != TickEvent.Phase.END) return;
         getPipeNetsForWorld(world).forEach(TickableWorldPipeNet::update);
     }
 
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
         World world = event.getWorld();
-        if (world.isRemote)
-            return;
+        if (world.isRemote) return;
         getPipeNetsForWorld(world).forEach(it -> it.onChunkLoaded(event.getChunk()));
     }
 
     @SubscribeEvent
     public static void onChunkUnload(ChunkEvent.Unload event) {
         World world = event.getWorld();
-        if (world.isRemote)
-            return;
+        if (world.isRemote) return;
         getPipeNetsForWorld(world).forEach(it -> it.onChunkUnloaded(event.getChunk()));
     }
 }

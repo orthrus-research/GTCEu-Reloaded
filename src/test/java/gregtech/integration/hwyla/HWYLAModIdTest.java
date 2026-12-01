@@ -1,13 +1,11 @@
 package gregtech.integration.hwyla;
 
-import gregtech.api.util.Mods;
-
-import net.minecraftforge.fml.common.Mod;
-
-import mcp.mobius.waila.Waila;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import gregtech.api.util.Mods;
+import mcp.mobius.waila.Waila;
+import net.minecraftforge.fml.common.Mod;
+import org.junit.jupiter.api.Test;
 
 class HWYLAModIdTest {
 

@@ -1,9 +1,9 @@
 package gregtech.api.unification.material.materials;
 
+import static gregtech.api.unification.material.Materials.*;
+
 import gregtech.api.unification.material.properties.OreProperty;
 import gregtech.api.unification.material.properties.PropertyKey;
-
-import static gregtech.api.unification.material.Materials.*;
 
 public class MaterialFlagAddition {
 

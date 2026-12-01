@@ -1,5 +1,7 @@
 package gregtech.datafix;
 
+import static org.junit.jupiter.api.Assertions.fail;
+
 import gregtech.BootstrapExtension;
 import gregtech.api.GregTechAPI;
 import gregtech.api.items.materialitem.MetaPrefixItem;
@@ -8,13 +10,6 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.registry.MaterialRegistry;
-
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -27,8 +22,10 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.fail;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * Pins the numeric identities saved worlds store: material ids, meta item damage values and machine ids, each
@@ -46,14 +43,19 @@ class SavedContentIdentityTest {
     @Test
     void materialIdsAreUnchanged() throws IOException {
         Map<String, String> found = new LinkedHashMap<>();
-        for (MaterialRegistry registry : sorted(GregTechAPI.materialManager.getRegistries(),
-                Comparator.comparing(MaterialRegistry::getModid))) {
+        for (MaterialRegistry registry :
+                sorted(GregTechAPI.materialManager.getRegistries(), Comparator.comparing(MaterialRegistry::getModid))) {
             for (Material material : sorted(registry, Comparator.comparingInt(Material::getId))) {
-                found.put(registry.getModid() + ' ' + material.getId(), material.getResourceLocation().toString());
+                found.put(
+                        registry.getModid() + ' ' + material.getId(),
+                        material.getResourceLocation().toString());
             }
         }
-        check("material_ids.list", "Material ids, as <registry> <id> <material>.",
-                "a material's id is the metadata of its blocks, items and pipes", found);
+        check(
+                "material_ids.list",
+                "Material ids, as <registry> <id> <material>.",
+                "a material's id is the metadata of its blocks, items and pipes",
+                found);
     }
 
     @Test
@@ -63,35 +65,45 @@ class SavedContentIdentityTest {
         for (MetaItem<?> item : MetaItem.getMetaItems()) {
             ResourceLocation name = item.getRegistryName();
             // prefix items take their damage values from material ids, which the material listing pins
-            if (name != null && !(item instanceof MetaPrefixItem) &&
-                    ForgeRegistries.ITEMS.getValue(name) == item) {
+            if (name != null && !(item instanceof MetaPrefixItem) && ForgeRegistries.ITEMS.getValue(name) == item) {
                 items.add(item);
             }
         }
         items.sort(Comparator.comparing(item -> item.getRegistryName().toString()));
         for (MetaItem<?> item : items) {
-            for (MetaItem<?>.MetaValueItem value : sorted(item.getAllItems(),
+            for (MetaItem<?>.MetaValueItem value : sorted(
+                    item.getAllItems(),
                     Comparator.comparingInt(value -> value.getStackForm().getItemDamage()))) {
-                found.put(item.getRegistryName().toString() + ' ' + value.getStackForm().getItemDamage(),
+                found.put(
+                        item.getRegistryName().toString()
+                                + ' '
+                                + value.getStackForm().getItemDamage(),
                         value.unlocalizedName);
             }
         }
-        check("meta_item_ids.list", "Meta item damage values, as <item> <damage> <value name>.",
-                "an item stack saves its damage value", found);
+        check(
+                "meta_item_ids.list",
+                "Meta item damage values, as <item> <damage> <value name>.",
+                "an item stack saves its damage value",
+                found);
     }
 
     @Test
     void machineIdsAreUnchanged() throws IOException {
         Map<String, String> found = new LinkedHashMap<>();
-        for (MTERegistry registry : sorted(GregTechAPI.mteManager.getRegistries(),
-                Comparator.comparing(MTERegistry::getModid))) {
+        for (MTERegistry registry :
+                sorted(GregTechAPI.mteManager.getRegistries(), Comparator.comparing(MTERegistry::getModid))) {
             for (MetaTileEntity machine : sorted(registry, Comparator.comparingInt(registry::getIDForObject))) {
-                found.put(registry.getModid() + ' ' + registry.getIDForObject(machine),
+                found.put(
+                        registry.getModid() + ' ' + registry.getIDForObject(machine),
                         machine.metaTileEntityId.toString());
             }
         }
-        check("machine_ids.list", "Machine ids, as <registry> <id> <machine>.",
-                "a placed machine and its item save the machine's id", found);
+        check(
+                "machine_ids.list",
+                "Machine ids, as <registry> <id> <machine>.",
+                "a placed machine and its item save the machine's id",
+                found);
     }
 
     private static <T> List<T> sorted(Iterable<T> values, Comparator<? super T> order) {
@@ -105,8 +117,7 @@ class SavedContentIdentityTest {
      * Compares the identities found with the listing exactly; on a difference, writes the found listing under
      * {@code build/golden} and fails naming every changed, missing and new identity.
      */
-    private static void check(String file, String format, String why, Map<String, String> found)
-                                                                                                 throws IOException {
+    private static void check(String file, String format, String why, Map<String, String> found) throws IOException {
         Map<String, String> expected = read(file);
         if (expected.equals(found)) return;
 
@@ -123,13 +134,21 @@ class SavedContentIdentityTest {
         Path written = write(file, format, found);
 
         StringBuilder message = new StringBuilder()
-                .append(file).append(" no longer matches the registered content (").append(why).append(").\n")
+                .append(file)
+                .append(" no longer matches the registered content (")
+                .append(why)
+                .append(").\n")
                 .append("Changing or removing an id breaks every saved world that holds it: keep the id, or add a ")
                 .append("versioned datafix (see gregtech.datafix) and then update the listing. A new id only ")
                 .append("needs adding to the listing.\n")
-                .append("The ids found now are in ").append(written.toAbsolutePath()).append('\n');
-        changes.stream().limit(40).forEach(change -> message.append("  ").append(change).append('\n'));
-        if (changes.size() > 40) message.append("  ... and ").append(changes.size() - 40).append(" more\n");
+                .append("The ids found now are in ")
+                .append(written.toAbsolutePath())
+                .append('\n');
+        changes.stream()
+                .limit(40)
+                .forEach(change -> message.append("  ").append(change).append('\n'));
+        if (changes.size() > 40)
+            message.append("  ... and ").append(changes.size() - 40).append(" more\n");
         fail(message.toString());
     }
 

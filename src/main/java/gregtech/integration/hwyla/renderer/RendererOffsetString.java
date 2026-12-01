@@ -1,12 +1,11 @@
 package gregtech.integration.hwyla.renderer;
 
+import java.awt.*;
 import mcp.mobius.waila.api.IWailaCommonAccessor;
 import mcp.mobius.waila.api.IWailaTooltipRenderer;
 import mcp.mobius.waila.config.OverlayConfig;
 import mcp.mobius.waila.overlay.DisplayUtil;
 import org.jetbrains.annotations.NotNull;
-
-import java.awt.*;
 
 /** Adapted from Jade 1.12.2, a HWYLA addon mod. */
 public class RendererOffsetString implements IWailaTooltipRenderer {

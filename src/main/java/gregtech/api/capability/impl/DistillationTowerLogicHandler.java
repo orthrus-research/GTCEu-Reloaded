@@ -8,19 +8,16 @@ import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.pattern.BlockPattern;
 import gregtech.api.util.GTLog;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockPart;
-
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.FluidTankProperties;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Allows hatchscan behavior to be used on fluid outputs. Not a child of {@link AbstractRecipeLogic}
@@ -40,14 +37,16 @@ public class DistillationTowerLogicHandler {
 
     /**
      * Applies fluids to outputs on a sorted one fluid -> one hatch basis
-     * 
+     *
      * @param fluids the fluids to output. Will be automatically trimmed if there are not enough output hatches.
      * @param doFill whether the application should be simulated or not.
      * @return whether the fluids were successfully applied to the outputs or not.
      */
     public boolean applyFluidToOutputs(List<FluidStack> fluids, boolean doFill) {
         boolean valid = true;
-        for (int i = 0; i < Math.min(fluids.size(), this.getOrderedFluidOutputs().size()); i++) {
+        for (int i = 0;
+                i < Math.min(fluids.size(), this.getOrderedFluidOutputs().size());
+                i++) {
             IFluidHandler handler = this.getOrderedFluidOutputs().get(i);
             int accepted = handler.fill(fluids.get(i), doFill);
             if (accepted != fluids.get(i).amount) valid = false;
@@ -75,9 +74,9 @@ public class DistillationTowerLogicHandler {
     public void determineOrderedFluidOutputs() {
         // noinspection SimplifyStreamApiCallChains
         List<MetaTileEntityMultiblockPart> fluidExportParts = tower.getMultiblockParts().stream()
-                .filter(iMultiblockPart -> iMultiblockPart instanceof IMultiblockAbilityPart<?> abilityPart &&
-                        abilityPart.getAbilities().contains(MultiblockAbility.EXPORT_FLUIDS) &&
-                        abilityPart instanceof MetaTileEntityMultiblockPart)
+                .filter(iMultiblockPart -> iMultiblockPart instanceof IMultiblockAbilityPart<?> abilityPart
+                        && abilityPart.getAbilities().contains(MultiblockAbility.EXPORT_FLUIDS)
+                        && abilityPart instanceof MetaTileEntityMultiblockPart)
                 .map(iMultiblockPart -> (MetaTileEntityMultiblockPart) iMultiblockPart)
                 .collect(Collectors.toList());
         // the fluidExportParts should come sorted in smallest Y first, largest Y last.
@@ -95,8 +94,7 @@ public class DistillationTowerLogicHandler {
             if (part.getPos().getY() == y) {
                 AbilityInstances hatchTanks = new AbilityInstances(MultiblockAbility.EXPORT_FLUIDS);
                 // noinspection unchecked
-                ((IMultiblockAbilityPart<IFluidTank>) part)
-                        .registerAbilities(hatchTanks);
+                ((IMultiblockAbilityPart<IFluidTank>) part).registerAbilities(hatchTanks);
                 orderedHandlerList.add(new FluidTankList(false, hatchTanks.cast()));
                 tankList.addAll(hatchTanks.cast());
                 exportIndex++;
@@ -153,10 +151,10 @@ public class DistillationTowerLogicHandler {
 
         protected static final FakeTank INSTANCE = new FakeTank();
         public static final FluidTankInfo FAKE_TANK_INFO = new FluidTankInfo(null, Integer.MAX_VALUE);
-        public static final IFluidTankProperties FAKE_TANK_PROPERTIES = new FluidTankProperties(null, Integer.MAX_VALUE,
-                true, false);
-        public static final IFluidTankProperties[] FAKE_TANK_PROPERTIES_ARRAY = new IFluidTankProperties[] {
-                FAKE_TANK_PROPERTIES };
+        public static final IFluidTankProperties FAKE_TANK_PROPERTIES =
+                new FluidTankProperties(null, Integer.MAX_VALUE, true, false);
+        public static final IFluidTankProperties[] FAKE_TANK_PROPERTIES_ARRAY =
+                new IFluidTankProperties[] {FAKE_TANK_PROPERTIES};
 
         @Override
         public IFluidTankProperties[] getTankProperties() {

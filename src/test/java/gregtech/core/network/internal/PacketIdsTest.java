@@ -1,5 +1,9 @@
 package gregtech.core.network.internal;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 import gregtech.BootstrapExtension;
 import gregtech.api.network.IPacket;
 import gregtech.core.CoreModule;
@@ -14,15 +18,9 @@ import gregtech.core.network.packets.PacketPluginSynced;
 import gregtech.core.network.packets.PacketRecoverMTE;
 import gregtech.core.network.packets.PacketReloadShaders;
 import gregtech.core.network.packets.PacketToolbeltSelectionChange;
-
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * GTCEu's packets keep the ids clients and servers know them by: the old GUI's three packets are gone, and their ids
@@ -32,10 +30,18 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class PacketIdsTest {
 
     /** The packets by id from 4 on, as registered before the old GUI's packets were removed. */
-    private static final List<Class<? extends IPacket>> PACKETS = List.of(PacketBlockParticle.class,
-            PacketClipboard.class, PacketClipboardUIWidgetUpdate.class, PacketPluginSynced.class,
-            PacketRecoverMTE.class, PacketKeysPressed.class, PacketFluidVeinList.class, PacketNotifyCapeChange.class,
-            PacketReloadShaders.class, PacketClipboardNBTUpdate.class, PacketToolbeltSelectionChange.Server.class,
+    private static final List<Class<? extends IPacket>> PACKETS = List.of(
+            PacketBlockParticle.class,
+            PacketClipboard.class,
+            PacketClipboardUIWidgetUpdate.class,
+            PacketPluginSynced.class,
+            PacketRecoverMTE.class,
+            PacketKeysPressed.class,
+            PacketFluidVeinList.class,
+            PacketNotifyCapeChange.class,
+            PacketReloadShaders.class,
+            PacketClipboardNBTUpdate.class,
+            PacketToolbeltSelectionChange.Server.class,
             PacketToolbeltSelectionChange.Client.class);
 
     @Test

@@ -1,8 +1,7 @@
 package gregtech.api.recipes.definition;
 
-import net.minecraft.nbt.NBTTagCompound;
-
 import java.util.Objects;
+import net.minecraft.nbt.NBTTagCompound;
 
 final class ContainsNbt implements NbtPolicy {
 

@@ -1,11 +1,9 @@
 package gregtech.common.entities;
 
 import gregtech.common.blocks.MetaBlocks;
-
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 
 public class PowderbarrelEntity extends EntityGTExplosive {

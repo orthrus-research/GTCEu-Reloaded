@@ -1,5 +1,8 @@
 package gregtech.api.recipes;
 
+import static gregtech.api.GTValues.M;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.definition.SourceOrigin;
 import gregtech.api.recipes.definition.ItemValue;
@@ -13,26 +16,20 @@ import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.ItemAndMetadata;
 import gregtech.api.unification.stack.MaterialStack;
 import gregtech.api.unification.stack.RecyclingData;
-
+import java.util.List;
+import java.util.Map;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.oredict.OreDictionary;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.Map;
-
-import static gregtech.api.GTValues.M;
-import static org.junit.jupiter.api.Assertions.*;
-
 class RecyclingCompositionRetentionTest {
 
-    private static final SourceOrigin ORIGIN = new SourceOrigin("java", "composition-retention", 0, 0,
-            "late-input", "postInit");
+    private static final SourceOrigin ORIGIN =
+            new SourceOrigin("java", "composition-retention", 0, 0, "late-input", "postInit");
     private RecyclingUnificationFixture unification;
     private final RecyclingManager manager = new RecyclingManager();
     private final RecyclingOwner owner = new RecyclingOwner();
@@ -109,8 +106,8 @@ class RecyclingCompositionRetentionTest {
         assertEquals(2 * M, quantity(Materials.Copper));
         assertTrue(manager.ownership().generatedRecovery(owner, "content").stream()
                 .anyMatch(entry -> entry.recipe().getOutputs().stream()
-                        .anyMatch(stack -> stack.isItemEqual(OreDictUnifier.get(OrePrefix.dust, Materials.Copper)) &&
-                                stack.getCount() == 2)));
+                        .anyMatch(stack -> stack.isItemEqual(OreDictUnifier.get(OrePrefix.dust, Materials.Copper))
+                                && stack.getCount() == 2)));
     }
 
     @Test
@@ -142,7 +139,9 @@ class RecyclingCompositionRetentionTest {
     void deletingAndRecreatingContributionDoesNotReuseRemovedComposition() {
         var raw = OreDictUnifier.get(OrePrefix.ingot, Materials.Iron);
         declare(raw);
-        manager.ownership().prepareRecovery(owner, "content", List.of(), List.of(), List.of(), false).publish();
+        manager.ownership()
+                .prepareRecovery(owner, "content", List.of(), List.of(), List.of(), false)
+                .publish();
         helperEdit().publish();
         assertNull(manager.getRecyclingData(output));
         assertTrue(manager.ownership().generatedRecovery(owner, "content").isEmpty());
@@ -152,11 +151,16 @@ class RecyclingCompositionRetentionTest {
     }
 
     private RecyclingOwnershipRegistry.Change declare(ItemStack input) {
-        var contribution = new RecyclingContribution(ORIGIN, new ItemAndMetadata(output), 1,
-                Map.of(new ItemAndMetadata(input), 1L));
-        var change = manager.ownership().prepareRecovery(owner, "content", List.of(contribution),
-                List.of(new RecyclingRecoveryDefinition(ORIGIN, ItemValue.of(output), true, null)),
-                List.of(), false);
+        var contribution = new RecyclingContribution(
+                ORIGIN, new ItemAndMetadata(output), 1, Map.of(new ItemAndMetadata(input), 1L));
+        var change = manager.ownership()
+                .prepareRecovery(
+                        owner,
+                        "content",
+                        List.of(contribution),
+                        List.of(new RecyclingRecoveryDefinition(ORIGIN, ItemValue.of(output), true, null)),
+                        List.of(),
+                        false);
         change.publish();
         return change;
     }
@@ -167,7 +171,9 @@ class RecyclingCompositionRetentionTest {
 
     private long quantity(Material material) {
         return manager.getRecyclingData(output).getMaterials().stream()
-                .filter(stack -> stack.material == material).mapToLong(stack -> stack.amount).sum();
+                .filter(stack -> stack.material == material)
+                .mapToLong(stack -> stack.amount)
+                .sum();
     }
 
     private static void registerIron(ItemStack input) {

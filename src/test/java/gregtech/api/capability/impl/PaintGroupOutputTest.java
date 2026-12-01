@@ -1,22 +1,20 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.capability.impl.PaintGroupSelectionTest.*;
+import static gregtech.common.covers.filter.CompositeFilterTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.logic.RecipeFailureReason;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.api.capability.impl.PaintGroupSelectionTest.*;
-import static gregtech.common.covers.filter.CompositeFilterTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class PaintGroupOutputTest {
 
@@ -42,7 +40,8 @@ class PaintGroupOutputTest {
         controller.getRecipeMapWorkable().trySearchNewRecipe();
         assertEquals(0, controller.getRecipeMapWorkable().getProgress());
         assertEquals(1, source.getImportItems().getStackInSlot(0).getCount());
-        assertEquals(RecipeFailureReason.ITEM_OUTPUT_FULL,
+        assertEquals(
+                RecipeFailureReason.ITEM_OUTPUT_FULL,
                 controller.getRecipeMapWorkable().getRecipeFailure().getReason());
         assertTrue(blue.getExportItems().getStackInSlot(0).isEmpty());
     }
@@ -65,8 +64,8 @@ class PaintGroupOutputTest {
         source.setPaintingColor(-1);
         controller.setPaintGroupingEnabled(true);
         controller.setPaintGroupingEnabled(false);
-        assertEquals(RED, logic.getActiveOutputColor(),
-                "Edits made during the completed-output wait cannot retarget it");
+        assertEquals(
+                RED, logic.getActiveOutputColor(), "Edits made during the completed-output wait cannot retarget it");
         long energy = controller.getEnergyContainer().getEnergyStored();
         for (int i = 0; i < 30; i++) logic.updateWorkable();
         assertEquals(energy, controller.getEnergyContainer().getEnergyStored());
@@ -128,7 +127,7 @@ class PaintGroupOutputTest {
         target.setPaintingColor(BLUE);
         original.getRecipeMapWorkable().tryCompleteRecipe();
         NBTTagCompound saved = original.getRecipeMapWorkable().serializeNBT();
-        for (boolean malformed : new boolean[] { false, true }) {
+        for (boolean malformed : new boolean[] {false, true}) {
             NBTTagCompound tag = saved.copy();
             if (malformed) tag.setString("OutputRoute", "invalid");
             else tag.removeTag("OutputRoute");
@@ -138,9 +137,11 @@ class PaintGroupOutputTest {
             loaded.getRecipeMapWorkable().deserializeNBT(tag);
             loaded.getRecipeMapWorkable().updateWorkable();
             assertEquals(malformed, loaded.getRecipeMapWorkable().isAwaitingOutputs());
-            assertEquals(malformed ? 0 : 1, blue.getExportItems().getStackInSlot(0).getCount());
+            assertEquals(
+                    malformed ? 0 : 1, blue.getExportItems().getStackInSlot(0).getCount());
             if (malformed) {
-                assertEquals(RecipeFailureReason.OUTPUT_GROUP_UNAVAILABLE,
+                assertEquals(
+                        RecipeFailureReason.OUTPUT_GROUP_UNAVAILABLE,
                         loaded.getRecipeMapWorkable().getRecipeFailure().getReason());
                 assertEquals(1, loaded.getRecipeMapWorkable().itemOutputs.get(0).getCount());
             }
@@ -160,7 +161,8 @@ class PaintGroupOutputTest {
         controller.voidItems = true;
         logic.tryCompleteRecipe();
         assertTrue(logic.isAwaitingOutputs());
-        assertEquals(RecipeFailureReason.FLUID_OUTPUT_FULL, logic.getRecipeFailure().getReason());
+        assertEquals(
+                RecipeFailureReason.FLUID_OUTPUT_FULL, logic.getRecipeFailure().getReason());
         controller.voidFluids = true;
         logic.tryCompleteRecipe();
         assertFalse(logic.isAwaitingOutputs());
@@ -194,7 +196,9 @@ class PaintGroupOutputTest {
         assertTrue(logic.isRecipeConditionPaused());
         assertEquals(1, logic.getProgress());
         assertEquals(energy, controller.getEnergyContainer().getEnergyStored());
-        assertEquals(RED, logic.getActiveOutputColor(),
+        assertEquals(
+                RED,
+                logic.getActiveOutputColor(),
                 "Input paint and mode edits during a condition hold affect only later starts");
         NBTTagCompound saved = logic.serializeNBT();
         PaintGroupTestPart replacement = output(BLUE);
@@ -219,14 +223,18 @@ class PaintGroupOutputTest {
 
     @Test
     void routeCodecIsTypedBoundedAndRoundtripsEveryValidMode() {
-        for (RecipeOutputRoute route : new RecipeOutputRoute[] { RecipeOutputRoute.LEGACY,
-                RecipeOutputRoute.painted(-1), RecipeOutputRoute.painted(0), RecipeOutputRoute.painted(0xFFFFFF) }) {
+        for (RecipeOutputRoute route : new RecipeOutputRoute[] {
+            RecipeOutputRoute.LEGACY,
+            RecipeOutputRoute.painted(-1),
+            RecipeOutputRoute.painted(0),
+            RecipeOutputRoute.painted(0xFFFFFF)
+        }) {
             RecipeOutputRoute copy = RecipeOutputRoute.deserialize(route.serialize());
             assertTrue(copy.valid);
             assertEquals(route.color, copy.color);
             assertEquals(route.painted, copy.painted);
         }
-        for (String key : new String[] { "Version", "Painted", "Color" }) {
+        for (String key : new String[] {"Version", "Painted", "Color"}) {
             NBTTagCompound malformed = RecipeOutputRoute.painted(RED).serialize();
             malformed.setString(key, "1");
             assertFalse(RecipeOutputRoute.deserialize(malformed).valid);

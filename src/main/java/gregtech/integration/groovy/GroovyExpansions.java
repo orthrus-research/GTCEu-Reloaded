@@ -1,5 +1,10 @@
 package gregtech.integration.groovy;
 
+import com.cleanroommc.groovyscript.GroovyScript;
+import com.cleanroommc.groovyscript.api.GroovyLog;
+import com.cleanroommc.groovyscript.api.IIngredient;
+import com.cleanroommc.groovyscript.helper.ingredient.OreDictIngredient;
+import com.cleanroommc.groovyscript.sandbox.expand.ExpansionHelper;
 import gregtech.api.fluids.FluidBuilder;
 import gregtech.api.fluids.attribute.FluidAttributes;
 import gregtech.api.recipes.RecipeBuilder;
@@ -13,26 +18,18 @@ import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.event.MaterialEvent;
 import gregtech.api.unification.material.properties.ExtraToolProperty;
 import gregtech.api.unification.material.properties.MaterialToolProperty;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fluids.FluidStack;
-
-import com.cleanroommc.groovyscript.GroovyScript;
-import com.cleanroommc.groovyscript.api.GroovyLog;
-import com.cleanroommc.groovyscript.api.IIngredient;
-import com.cleanroommc.groovyscript.helper.ingredient.OreDictIngredient;
-import com.cleanroommc.groovyscript.sandbox.expand.ExpansionHelper;
-
 import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fluids.FluidStack;
 
 public class GroovyExpansions {
 
-    public static <R extends RecipeBuilder<R>> RecipeBuilder<R> property(RecipeBuilder<R> builder, String key,
-                                                                         Object value) {
+    public static <R extends RecipeBuilder<R>> RecipeBuilder<R> property(
+            RecipeBuilder<R> builder, String key, Object value) {
         if (!builder.applyNamedProperty(key, value)) {
             GroovyLog.get().error("Failed to add property '{}' with '{}' to recipe", key, value);
         }
@@ -111,8 +108,8 @@ public class GroovyExpansions {
         return materialBuilder(event, id, new ResourceLocation(domain, path));
     }
 
-    public static MaterialToolProperty.Builder toolBuilder(MaterialEvent event, float harvestSpeed, float attackDamage,
-                                                           int durability, int harvestLevel) {
+    public static MaterialToolProperty.Builder toolBuilder(
+            MaterialEvent event, float harvestSpeed, float attackDamage, int durability, int harvestLevel) {
         return MaterialToolProperty.Builder.of(harvestSpeed, attackDamage, durability, harvestLevel);
     }
 
@@ -124,9 +121,8 @@ public class GroovyExpansions {
         return ExtraToolProperty.Builder.of();
     }
 
-    public static ExtraToolProperty.Builder overrideToolBuilder(MaterialEvent event, float harvestSpeed,
-                                                                float attackDamage,
-                                                                int durability, int harvestLevel) {
+    public static ExtraToolProperty.Builder overrideToolBuilder(
+            MaterialEvent event, float harvestSpeed, float attackDamage, int durability, int harvestLevel) {
         return ExtraToolProperty.Builder.of(harvestSpeed, attackDamage, durability, harvestLevel);
     }
 
@@ -134,13 +130,20 @@ public class GroovyExpansions {
         return new FluidBuilder();
     }
 
-    public static Element addElement(MaterialEvent event, long protons, long neutrons, long halfLifeSeconds,
-                                     String decayTo, String name, String symbol, boolean isIsotope) {
+    public static Element addElement(
+            MaterialEvent event,
+            long protons,
+            long neutrons,
+            long halfLifeSeconds,
+            String decayTo,
+            String name,
+            String symbol,
+            boolean isIsotope) {
         return Elements.add(protons, neutrons, halfLifeSeconds, decayTo, name, symbol, isIsotope);
     }
 
-    public static Element addElement(MaterialEvent event, long protons, long neutrons, String name, String symbol,
-                                     boolean isIsotope) {
+    public static Element addElement(
+            MaterialEvent event, long protons, long neutrons, String name, String symbol, boolean isIsotope) {
         return Elements.add(protons, neutrons, name, symbol, isIsotope);
     }
 

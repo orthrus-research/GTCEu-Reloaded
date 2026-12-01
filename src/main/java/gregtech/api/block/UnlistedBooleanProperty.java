@@ -1,7 +1,6 @@
 package gregtech.api.block;
 
 import net.minecraftforge.common.property.IUnlistedProperty;
-
 import org.jetbrains.annotations.NotNull;
 
 public class UnlistedBooleanProperty implements IUnlistedProperty<Boolean> {

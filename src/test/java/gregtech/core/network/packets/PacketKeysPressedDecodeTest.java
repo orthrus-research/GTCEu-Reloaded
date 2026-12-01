@@ -1,16 +1,13 @@
 package gregtech.core.network.packets;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import gregtech.Bootstrap;
-
-import net.minecraft.network.PacketBuffer;
-
 import io.netty.buffer.Unpooled;
+import java.lang.reflect.Field;
+import net.minecraft.network.PacketBuffer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Field;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class PacketKeysPressedDecodeTest {
 

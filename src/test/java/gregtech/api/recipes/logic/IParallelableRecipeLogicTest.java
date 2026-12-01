@@ -1,5 +1,11 @@
 package gregtech.api.recipes.logic;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.GameStateExtension;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.capability.impl.FluidTankList;
@@ -22,27 +28,18 @@ import gregtech.common.metatileentities.multi.electric.MetaTileEntityElectricBla
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityFluidHatch;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityItemBus;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockPart;
-
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(GameStateExtension.class)
 public class IParallelableRecipeLogicTest {
@@ -62,38 +59,42 @@ public class IParallelableRecipeLogicTest {
     private static MetaTileEntityElectricBlastFurnace initEBF() {
         World world = DummyWorld.INSTANCE;
 
-        mbt = new MetaTileEntityElectricBlastFurnace(
-                // super function calls the world, which equal null in test
-                GTUtility.gregtechId("electric_blast_furnace")) {
+        mbt =
+                new MetaTileEntityElectricBlastFurnace(
+                        // super function calls the world, which equal null in test
+                        GTUtility.gregtechId("electric_blast_furnace")) {
 
-            @Override
-            public boolean canBeDistinct() {
-                return false;
-            }
+                    @Override
+                    public boolean canBeDistinct() {
+                        return false;
+                    }
 
-            @Override
-            public void reinitializeStructurePattern() {}
+                    @Override
+                    public void reinitializeStructurePattern() {}
 
-            // function checks for the temperature of the recipe against the coils
-            @Override
-            public boolean checkRecipe(@NotNull Recipe recipe, boolean consumeIfSuccess) {
-                return true;
-            }
+                    // function checks for the temperature of the recipe against the coils
+                    @Override
+                    public boolean checkRecipe(@NotNull Recipe recipe, boolean consumeIfSuccess) {
+                        return true;
+                    }
 
-            // ignore maintenance problems
-            @Override
-            public boolean hasMaintenanceMechanics() {
-                return false;
-            }
-        };
+                    // ignore maintenance problems
+                    @Override
+                    public boolean hasMaintenanceMechanics() {
+                        return false;
+                    }
+                };
 
         try {
-            Field field = MetaTileEntityElectricBlastFurnace.class.getSuperclass()
-                    .getDeclaredField("recipeMapWorkable");
+            Field field =
+                    MetaTileEntityElectricBlastFurnace.class.getSuperclass().getDeclaredField("recipeMapWorkable");
             field.setAccessible(true);
 
             Object recipeMapWorkableField = field.get(mbt);
-            Method setParallelLimitMethod = recipeMapWorkableField.getClass().getSuperclass().getSuperclass()
+            Method setParallelLimitMethod = recipeMapWorkableField
+                    .getClass()
+                    .getSuperclass()
+                    .getSuperclass()
                     .getDeclaredMethod("setParallelLimit", int.class);
             setParallelLimitMethod.setAccessible(true);
 
@@ -205,8 +206,8 @@ public class IParallelableRecipeLogicTest {
         int parallelLimit = 4;
 
         // Create a recipe Map to be used for testing
-        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>("parallel_test_blast_furnace",
-                new BlastRecipeBuilder())
+        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "parallel_test_blast_furnace", new BlastRecipeBuilder())
                 .itemInputs(3)
                 .itemOutputs(2)
                 .fluidInputs(1)
@@ -218,17 +219,25 @@ public class IParallelableRecipeLogicTest {
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
                 .blastFurnaceTemp(1000)
-                .EUt(30).duration(100)
-                .build().getResult();
+                .EUt(30)
+                .duration(100)
+                .build()
+                .getResult();
 
         IParallelableRecipeLogic logic = new ParallelableTestLogic(EBF, map, ParallelLogicType.MULTIPLY);
 
         // Initially populate the input bus
         importItemBus.getImportItems().insertItem(0, new ItemStack(Blocks.COBBLESTONE, 16), false);
 
-        RecipeBuilder<?> parallelRecipe = logic.findMultipliedParallelRecipe(map, recipe,
-                importItemBus.getImportItems(), importFluidBus.getImportFluids(),
-                exportItemBus.getExportItems(), exportFluidBus.getExportFluids(), parallelLimit, Integer.MAX_VALUE,
+        RecipeBuilder<?> parallelRecipe = logic.findMultipliedParallelRecipe(
+                map,
+                recipe,
+                importItemBus.getImportItems(),
+                importFluidBus.getImportFluids(),
+                exportItemBus.getExportItems(),
+                exportFluidBus.getExportFluids(),
+                parallelLimit,
+                Integer.MAX_VALUE,
                 EBF);
 
         // Check if the correct number of parallels were done
@@ -243,7 +252,8 @@ public class IParallelableRecipeLogicTest {
         // Check the recipe outputs
         assertFalse(parallelRecipe.getOutputs().isEmpty());
 
-        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 4), parallelRecipe.getOutputs().get(0)));
+        assertTrue(hashStrategy.equals(
+                new ItemStack(Blocks.STONE, 4), parallelRecipe.getOutputs().get(0)));
 
         // Check the recipe inputs
         assertEquals(4, parallelRecipe.getInputs().get(0).getAmount());
@@ -257,8 +267,8 @@ public class IParallelableRecipeLogicTest {
         int parallelLimit = 4;
 
         // Create a recipe Map to be used for testing
-        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>("parallel_test_blast_furnace",
-                new BlastRecipeBuilder())
+        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "parallel_test_blast_furnace", new BlastRecipeBuilder())
                 .itemInputs(3)
                 .itemOutputs(2)
                 .fluidInputs(1)
@@ -270,17 +280,25 @@ public class IParallelableRecipeLogicTest {
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
                 .blastFurnaceTemp(1000)
-                .EUt(30).duration(100)
-                .build().getResult();
+                .EUt(30)
+                .duration(100)
+                .build()
+                .getResult();
 
         IParallelableRecipeLogic logic = new ParallelableTestLogic(EBF, map, ParallelLogicType.MULTIPLY);
 
         // Initially populate the input bus
         importItemBus.getImportItems().insertItem(0, new ItemStack(Blocks.COBBLESTONE, 2), false);
 
-        RecipeBuilder<?> parallelRecipe = logic.findMultipliedParallelRecipe(map, recipe,
-                importItemBus.getImportItems(), importFluidBus.getImportFluids(),
-                exportItemBus.getExportItems(), exportFluidBus.getExportFluids(), parallelLimit, Integer.MAX_VALUE,
+        RecipeBuilder<?> parallelRecipe = logic.findMultipliedParallelRecipe(
+                map,
+                recipe,
+                importItemBus.getImportItems(),
+                importFluidBus.getImportFluids(),
+                exportItemBus.getExportItems(),
+                exportFluidBus.getExportFluids(),
+                parallelLimit,
+                Integer.MAX_VALUE,
                 EBF);
 
         // Check if the correct number of parallels were done
@@ -295,7 +313,8 @@ public class IParallelableRecipeLogicTest {
         // Check the recipe outputs
         assertFalse(parallelRecipe.getOutputs().isEmpty());
 
-        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 2), parallelRecipe.getOutputs().get(0)));
+        assertTrue(hashStrategy.equals(
+                new ItemStack(Blocks.STONE, 2), parallelRecipe.getOutputs().get(0)));
 
         // Check the recipe inputs
         assertEquals(2, parallelRecipe.getInputs().get(0).getAmount());
@@ -308,8 +327,8 @@ public class IParallelableRecipeLogicTest {
         int parallelLimit = 4;
 
         // Create a recipe Map to be used for testing
-        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>("parallel_test_blast_furnace",
-                new BlastRecipeBuilder())
+        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "parallel_test_blast_furnace", new BlastRecipeBuilder())
                 .itemInputs(3)
                 .itemOutputs(2)
                 .fluidInputs(1)
@@ -321,8 +340,10 @@ public class IParallelableRecipeLogicTest {
                 .blastFurnaceTemp(1000)
                 .fluidInputs(Materials.Toluene.getFluid(1000), Materials.RawGasoline.getFluid(10000))
                 .fluidOutputs(Materials.Gasoline.getFluid(11000))
-                .EUt(480).duration(10)
-                .build().getResult();
+                .EUt(480)
+                .duration(10)
+                .build()
+                .getResult();
 
         IParallelableRecipeLogic logic = new ParallelableTestLogic(EBF, map, ParallelLogicType.MULTIPLY);
 
@@ -330,12 +351,20 @@ public class IParallelableRecipeLogicTest {
         importFluidBus.getImportFluids().fill(Materials.Toluene.getFluid(4000), true);
         secondImportFluidBus.getImportFluids().fill(Materials.RawGasoline.getFluid(50000), true);
 
-        IMultipleTankHandler tankHandler = new FluidTankList(false, importFluidBus.getImportFluids().getTankAt(0),
+        IMultipleTankHandler tankHandler = new FluidTankList(
+                false,
+                importFluidBus.getImportFluids().getTankAt(0),
                 secondImportFluidBus.getImportFluids().getTankAt(0));
 
-        RecipeBuilder<?> parallelRecipe = logic.findMultipliedParallelRecipe(map, recipe,
-                importItemBus.getImportItems(), tankHandler,
-                exportItemBus.getExportItems(), exportFluidBus.getExportFluids(), parallelLimit, Integer.MAX_VALUE,
+        RecipeBuilder<?> parallelRecipe = logic.findMultipliedParallelRecipe(
+                map,
+                recipe,
+                importItemBus.getImportItems(),
+                tankHandler,
+                exportItemBus.getExportItems(),
+                exportFluidBus.getExportFluids(),
+                parallelLimit,
+                Integer.MAX_VALUE,
                 EBF);
 
         // Check if the correct number of parallels were done
@@ -350,7 +379,8 @@ public class IParallelableRecipeLogicTest {
         // Check the recipe outputs
         assertFalse(parallelRecipe.getFluidOutputs().isEmpty());
 
-        assertTrue(Materials.Gasoline.getFluid(44000).equals(parallelRecipe.getFluidOutputs().get(0)));
+        assertTrue(Materials.Gasoline.getFluid(44000)
+                .equals(parallelRecipe.getFluidOutputs().get(0)));
     }
 
     @Test
@@ -360,8 +390,8 @@ public class IParallelableRecipeLogicTest {
         int parallelLimit = 4;
 
         // Create a recipe Map to be used for testing
-        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>("parallel_test_blast_furnace",
-                new BlastRecipeBuilder())
+        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "parallel_test_blast_furnace", new BlastRecipeBuilder())
                 .itemInputs(3)
                 .itemOutputs(2)
                 .fluidInputs(1)
@@ -373,8 +403,10 @@ public class IParallelableRecipeLogicTest {
                 .blastFurnaceTemp(1000)
                 .fluidInputs(Materials.Toluene.getFluid(1000), Materials.RawGasoline.getFluid(10000))
                 .fluidOutputs(Materials.Gasoline.getFluid(11000))
-                .EUt(480).duration(10)
-                .build().getResult();
+                .EUt(480)
+                .duration(10)
+                .build()
+                .getResult();
 
         IParallelableRecipeLogic logic = new ParallelableTestLogic(EBF, map, ParallelLogicType.MULTIPLY);
 
@@ -382,12 +414,20 @@ public class IParallelableRecipeLogicTest {
         importFluidBus.getImportFluids().fill(Materials.Toluene.getFluid(2000), true);
         secondImportFluidBus.getImportFluids().fill(Materials.RawGasoline.getFluid(50000), true);
 
-        IMultipleTankHandler tankHandler = new FluidTankList(false, importFluidBus.getImportFluids().getTankAt(0),
+        IMultipleTankHandler tankHandler = new FluidTankList(
+                false,
+                importFluidBus.getImportFluids().getTankAt(0),
                 secondImportFluidBus.getImportFluids().getTankAt(0));
 
-        RecipeBuilder<?> parallelRecipe = logic.findMultipliedParallelRecipe(map, recipe,
-                importItemBus.getImportItems(), tankHandler,
-                exportItemBus.getExportItems(), exportFluidBus.getExportFluids(), parallelLimit, Integer.MAX_VALUE,
+        RecipeBuilder<?> parallelRecipe = logic.findMultipliedParallelRecipe(
+                map,
+                recipe,
+                importItemBus.getImportItems(),
+                tankHandler,
+                exportItemBus.getExportItems(),
+                exportFluidBus.getExportFluids(),
+                parallelLimit,
+                Integer.MAX_VALUE,
                 EBF);
 
         // Check if the correct number of parallels were done
@@ -402,7 +442,8 @@ public class IParallelableRecipeLogicTest {
         // Check the recipe outputs
         assertFalse(parallelRecipe.getFluidOutputs().isEmpty());
 
-        assertTrue(Materials.Gasoline.getFluid(22000).equals(parallelRecipe.getFluidOutputs().get(0)));
+        assertTrue(Materials.Gasoline.getFluid(22000)
+                .equals(parallelRecipe.getFluidOutputs().get(0)));
     }
 
     @Test
@@ -424,7 +465,8 @@ public class IParallelableRecipeLogicTest {
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
                 .blastFurnaceTemp(1000)
-                .EUt(30).duration(100)
+                .EUt(30)
+                .duration(100)
                 .buildAndRegister();
 
         IParallelableRecipeLogic logic = new ParallelableTestLogic(EBF, map, ParallelLogicType.APPEND_ITEMS);
@@ -432,8 +474,8 @@ public class IParallelableRecipeLogicTest {
         // Initially populate the input bus
         importItemBus.getImportItems().insertItem(0, new ItemStack(Blocks.COBBLESTONE, 16), false);
 
-        RecipeBuilder<?> parallelRecipe = logic.findAppendedParallelItemRecipe(map, importItemBus.getImportItems(),
-                exportItemBus.getExportItems(), parallelLimit, 120, EBF);
+        RecipeBuilder<?> parallelRecipe = logic.findAppendedParallelItemRecipe(
+                map, importItemBus.getImportItems(), exportItemBus.getExportItems(), parallelLimit, 120, EBF);
 
         // Check if the correct number of parallels were done
         assertEquals(4, parallelRecipe.getParallel());
@@ -447,7 +489,8 @@ public class IParallelableRecipeLogicTest {
         // Check the recipe outputs
         assertFalse(parallelRecipe.getOutputs().isEmpty());
 
-        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 4), parallelRecipe.getOutputs().get(0)));
+        assertTrue(hashStrategy.equals(
+                new ItemStack(Blocks.STONE, 4), parallelRecipe.getOutputs().get(0)));
     }
 
     @Test
@@ -469,7 +512,8 @@ public class IParallelableRecipeLogicTest {
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
                 .blastFurnaceTemp(1000)
-                .EUt(30).duration(100)
+                .EUt(30)
+                .duration(100)
                 .buildAndRegister();
 
         IParallelableRecipeLogic logic = new ParallelableTestLogic(EBF, map, ParallelLogicType.APPEND_ITEMS);
@@ -477,8 +521,8 @@ public class IParallelableRecipeLogicTest {
         // Initially populate the input bus
         importItemBus.getImportItems().insertItem(0, new ItemStack(Blocks.COBBLESTONE, 2), false);
 
-        RecipeBuilder<?> parallelRecipe = logic.findAppendedParallelItemRecipe(map, importItemBus.getImportItems(),
-                exportItemBus.getExportItems(), parallelLimit, 120, EBF);
+        RecipeBuilder<?> parallelRecipe = logic.findAppendedParallelItemRecipe(
+                map, importItemBus.getImportItems(), exportItemBus.getExportItems(), parallelLimit, 120, EBF);
 
         // Check if the correct number of parallels were done
         assertEquals(2, parallelRecipe.getParallel());
@@ -492,7 +536,8 @@ public class IParallelableRecipeLogicTest {
         // Check the recipe outputs
         assertFalse(parallelRecipe.getOutputs().isEmpty());
 
-        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 2), parallelRecipe.getOutputs().get(0)));
+        assertTrue(hashStrategy.equals(
+                new ItemStack(Blocks.STONE, 2), parallelRecipe.getOutputs().get(0)));
     }
 
     // An end-to-end test for finding parallel recipes
@@ -532,8 +577,8 @@ public class IParallelableRecipeLogicTest {
         };
 
         // Create a recipe Map to be used for testing
-        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>("parallel_test_blast_furnace",
-                new BlastRecipeBuilder())
+        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "parallel_test_blast_furnace", new BlastRecipeBuilder())
                 .itemInputs(3)
                 .itemOutputs(2)
                 .fluidInputs(1)
@@ -545,17 +590,24 @@ public class IParallelableRecipeLogicTest {
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
                 .blastFurnaceTemp(1000)
-                .EUt(30).duration(100)
-                .build().getResult();
+                .EUt(30)
+                .duration(100)
+                .build()
+                .getResult();
 
         IParallelableRecipeLogic logic = new ParallelableTestLogic(EBF, map, ParallelLogicType.MULTIPLY);
 
         // Initially populate the input bus
         importItemBus.getImportItems().insertItem(0, new ItemStack(Blocks.COBBLESTONE, 16), false);
 
-        Recipe outputRecipe = logic.findParallelRecipe(recipe, importItemBus.getImportItems(),
-                importFluidBus.getImportFluids(), exportItemBus.getExportItems(),
-                exportFluidBus.getExportFluids(), 128, parallelLimit);
+        Recipe outputRecipe = logic.findParallelRecipe(
+                recipe,
+                importItemBus.getImportItems(),
+                importFluidBus.getImportFluids(),
+                exportItemBus.getExportItems(),
+                exportFluidBus.getExportFluids(),
+                128,
+                parallelLimit);
 
         // Check that the EUt of the recipe was multiplied correctly
         assertEquals(120L, outputRecipe.getEUt());
@@ -566,7 +618,8 @@ public class IParallelableRecipeLogicTest {
         // Check the recipe outputs
         assertFalse(outputRecipe.getOutputs().isEmpty());
 
-        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 4), outputRecipe.getOutputs().get(0)));
+        assertTrue(hashStrategy.equals(
+                new ItemStack(Blocks.STONE, 4), outputRecipe.getOutputs().get(0)));
     }
 
     // An end-to-end test for finding parallel recipes
@@ -606,8 +659,8 @@ public class IParallelableRecipeLogicTest {
         };
 
         // Create a recipe Map to be used for testing
-        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>("parallel_test_blast_furnace",
-                new BlastRecipeBuilder())
+        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "parallel_test_blast_furnace", new BlastRecipeBuilder())
                 .itemInputs(3)
                 .itemOutputs(2)
                 .fluidInputs(1)
@@ -619,17 +672,24 @@ public class IParallelableRecipeLogicTest {
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
                 .blastFurnaceTemp(1000)
-                .EUt(30).duration(100)
-                .build().getResult();
+                .EUt(30)
+                .duration(100)
+                .build()
+                .getResult();
 
         IParallelableRecipeLogic logic = new ParallelableTestLogic(EBF, map, ParallelLogicType.MULTIPLY);
 
         // Don't populate the input bus, so the recipe will fail
         // importItemBus.getImportItems().insertItem(0, new ItemStack(Blocks.COBBLESTONE, 16), false);
 
-        Recipe outputRecipe = logic.findParallelRecipe(recipe, importItemBus.getImportItems(),
-                importFluidBus.getImportFluids(), exportItemBus.getExportItems(),
-                exportFluidBus.getExportFluids(), 32, parallelLimit);
+        Recipe outputRecipe = logic.findParallelRecipe(
+                recipe,
+                importItemBus.getImportItems(),
+                importFluidBus.getImportFluids(),
+                exportItemBus.getExportItems(),
+                exportFluidBus.getExportFluids(),
+                32,
+                parallelLimit);
 
         assertNull(outputRecipe);
     }
@@ -671,8 +731,8 @@ public class IParallelableRecipeLogicTest {
         };
 
         // Create a recipe Map to be used for testing
-        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>("parallel_test_blast_furnace",
-                new BlastRecipeBuilder())
+        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "parallel_test_blast_furnace", new BlastRecipeBuilder())
                 .itemInputs(3)
                 .itemOutputs(2)
                 .fluidInputs(1)
@@ -684,8 +744,10 @@ public class IParallelableRecipeLogicTest {
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
                 .blastFurnaceTemp(1000)
-                .EUt(30).duration(100)
-                .build().getResult();
+                .EUt(30)
+                .duration(100)
+                .build()
+                .getResult();
 
         IParallelableRecipeLogic logic = new ParallelableTestLogic(EBF, map, ParallelLogicType.MULTIPLY, true);
 
@@ -695,9 +757,14 @@ public class IParallelableRecipeLogicTest {
         exportItemBus.getExportItems().insertItem(2, new ItemStack(Blocks.BONE_BLOCK, 16), false);
         exportItemBus.getExportItems().insertItem(3, new ItemStack(Blocks.BONE_BLOCK, 16), false);
 
-        Recipe outputRecipe = logic.findParallelRecipe(recipe, importItemBus.getImportItems(),
-                importFluidBus.getImportFluids(), exportItemBus.getExportItems(),
-                exportFluidBus.getExportFluids(), Integer.MAX_VALUE, parallelLimit);
+        Recipe outputRecipe = logic.findParallelRecipe(
+                recipe,
+                importItemBus.getImportItems(),
+                importFluidBus.getImportFluids(),
+                exportItemBus.getExportItems(),
+                exportFluidBus.getExportFluids(),
+                Integer.MAX_VALUE,
+                parallelLimit);
 
         assertNull(outputRecipe);
     }
@@ -709,9 +776,13 @@ public class IParallelableRecipeLogicTest {
         int parallelLimit = 4;
 
         // Create a recipe Map to be used for testing
-        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>("parallel_test_blast_furnace",
-                new BlastRecipeBuilder())
-                .itemInputs(3).itemOutputs(2).fluidInputs(1).fluidOutputs(1).build();
+        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "parallel_test_blast_furnace", new BlastRecipeBuilder())
+                .itemInputs(3)
+                .itemOutputs(2)
+                .fluidInputs(1)
+                .fluidOutputs(1)
+                .build();
 
         // Create a simple recipe to be used for testing
         // Use an output item with small max stack size
@@ -719,8 +790,10 @@ public class IParallelableRecipeLogicTest {
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Items.ELYTRA))
                 .blastFurnaceTemp(1000)
-                .EUt(30).duration(100)
-                .build().getResult();
+                .EUt(30)
+                .duration(100)
+                .build()
+                .getResult();
 
         IParallelableRecipeLogic logic = new ParallelableTestLogic(EBF, map, ParallelLogicType.MULTIPLY);
 
@@ -732,9 +805,15 @@ public class IParallelableRecipeLogicTest {
         exportItemBus.getExportItems().insertItem(1, new ItemStack(Blocks.BONE_BLOCK, 16), false);
         exportItemBus.getExportItems().insertItem(2, new ItemStack(Blocks.BONE_BLOCK, 16), false);
 
-        RecipeBuilder<?> parallelRecipe = logic.findMultipliedParallelRecipe(map, recipe,
-                importItemBus.getImportItems(), importFluidBus.getImportFluids(),
-                exportItemBus.getExportItems(), exportFluidBus.getExportFluids(), parallelLimit, Integer.MAX_VALUE,
+        RecipeBuilder<?> parallelRecipe = logic.findMultipliedParallelRecipe(
+                map,
+                recipe,
+                importItemBus.getImportItems(),
+                importFluidBus.getImportFluids(),
+                exportItemBus.getExportItems(),
+                exportFluidBus.getExportFluids(),
+                parallelLimit,
+                Integer.MAX_VALUE,
                 EBF);
 
         assertNotNull(parallelRecipe);
@@ -777,8 +856,8 @@ public class IParallelableRecipeLogicTest {
         };
 
         // Create a recipe Map to be used for testing
-        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>("parallel_test_blast_furnace",
-                new BlastRecipeBuilder())
+        RecipeMap<BlastRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "parallel_test_blast_furnace", new BlastRecipeBuilder())
                 .itemInputs(3)
                 .itemOutputs(2)
                 .fluidInputs(1)
@@ -790,17 +869,24 @@ public class IParallelableRecipeLogicTest {
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
                 .blastFurnaceTemp(1000)
-                .EUt(30).duration(100)
-                .build().getResult();
+                .EUt(30)
+                .duration(100)
+                .build()
+                .getResult();
 
         IParallelableRecipeLogic logic = new ParallelableTestLogic(EBF, map, ParallelLogicType.MULTIPLY, true);
 
         // Initially populate the input bus
         importItemBus.getImportItems().insertItem(0, new ItemStack(Blocks.COBBLESTONE, 16), false);
 
-        Recipe outputRecipe = logic.findParallelRecipe(recipe, importItemBus.getImportItems(),
-                importFluidBus.getImportFluids(), exportItemBus.getExportItems(),
-                exportFluidBus.getExportFluids(), 128, parallelLimit);
+        Recipe outputRecipe = logic.findParallelRecipe(
+                recipe,
+                importItemBus.getImportItems(),
+                importFluidBus.getImportFluids(),
+                exportItemBus.getExportItems(),
+                exportFluidBus.getExportFluids(),
+                128,
+                parallelLimit);
 
         // Check that the EUt of the recipe was not modified
         assertEquals(1L, outputRecipe.getEUt());
@@ -811,7 +897,8 @@ public class IParallelableRecipeLogicTest {
         // Check the recipe outputs
         assertFalse(outputRecipe.getOutputs().isEmpty());
 
-        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 4), outputRecipe.getOutputs().get(0)));
+        assertTrue(hashStrategy.equals(
+                new ItemStack(Blocks.STONE, 4), outputRecipe.getOutputs().get(0)));
     }
 
     private static class ParallelableTestLogic implements IParallelableRecipeLogic {
@@ -821,13 +908,16 @@ public class IParallelableRecipeLogicTest {
         private final ParallelLogicType logicType;
         private final boolean enableBonusOverride;
 
-        public ParallelableTestLogic(MetaTileEntity metaTileEntity, RecipeMap<?> recipeMap,
-                                     ParallelLogicType logicType) {
+        public ParallelableTestLogic(
+                MetaTileEntity metaTileEntity, RecipeMap<?> recipeMap, ParallelLogicType logicType) {
             this(metaTileEntity, recipeMap, logicType, false);
         }
 
-        public ParallelableTestLogic(@NotNull MetaTileEntity metaTileEntity, @NotNull RecipeMap<?> recipeMap,
-                                     @NotNull ParallelLogicType logicType, boolean enableBonusOverride) {
+        public ParallelableTestLogic(
+                @NotNull MetaTileEntity metaTileEntity,
+                @NotNull RecipeMap<?> recipeMap,
+                @NotNull ParallelLogicType logicType,
+                boolean enableBonusOverride) {
             this.metaTileEntity = metaTileEntity;
             this.recipeMap = recipeMap;
             this.logicType = logicType;

@@ -1,5 +1,9 @@
 package gregtech.loaders.recipe.handlers;
 
+import static gregtech.api.GTValues.LV;
+import static gregtech.api.GTValues.VA;
+import static gregtech.api.unification.material.info.MaterialFlags.HIGH_SIFTER_OUTPUT;
+
 import gregtech.api.GTValues;
 import gregtech.api.recipes.ModHandler;
 import gregtech.api.recipes.RecipeBuilder;
@@ -15,16 +19,9 @@ import gregtech.api.unification.stack.MaterialStack;
 import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.api.util.GTUtility;
 import gregtech.common.ConfigHolder;
-
-import net.minecraft.item.ItemStack;
-
-import org.apache.commons.lang3.tuple.Pair;
-
 import java.util.List;
-
-import static gregtech.api.GTValues.LV;
-import static gregtech.api.GTValues.VA;
-import static gregtech.api.unification.material.info.MaterialFlags.HIGH_SIFTER_OUTPUT;
+import net.minecraft.item.ItemStack;
+import org.apache.commons.lang3.tuple.Pair;
 
 public class OreRecipeHandler {
     // Make sure to update OreByProduct jei page with any byproduct changes made here!
@@ -78,8 +75,8 @@ public class OreRecipeHandler {
         if (byproductStack.isEmpty()) byproductStack = OreDictUnifier.get(OrePrefix.dust, byproductMaterial);
         ItemStack crushedStack = OreDictUnifier.get(OrePrefix.crushed, material);
         ItemStack ingotStack;
-        Material smeltingMaterial = property.getDirectSmeltResult() == null ? material :
-                property.getDirectSmeltResult();
+        Material smeltingMaterial =
+                property.getDirectSmeltResult() == null ? material : property.getDirectSmeltResult();
         double amountOfCrushedOre = property.getOreMultiplier();
         if (smeltingMaterial.hasProperty(PropertyKey.INGOT)) {
             ingotStack = OreDictUnifier.get(OrePrefix.ingot, smeltingMaterial);
@@ -92,18 +89,23 @@ public class OreRecipeHandler {
         crushedStack.setCount(crushedStack.getCount() * property.getOreMultiplier());
 
         if (!crushedStack.isEmpty()) {
-            RecipeBuilder<?> builder = RecipeMaps.FORGE_HAMMER_RECIPES.recipeBuilder()
+            RecipeBuilder<?> builder = RecipeMaps.FORGE_HAMMER_RECIPES
+                    .recipeBuilder()
                     .input(orePrefix, material)
-                    .duration(10).EUt(16);
-            if (material.hasProperty(PropertyKey.GEM) && !OreDictUnifier.get(OrePrefix.gem, material).isEmpty()) {
-                builder.outputs(GTUtility.copy((int) Math.ceil(amountOfCrushedOre) * oreTypeMultiplier,
+                    .duration(10)
+                    .EUt(16);
+            if (material.hasProperty(PropertyKey.GEM)
+                    && !OreDictUnifier.get(OrePrefix.gem, material).isEmpty()) {
+                builder.outputs(GTUtility.copy(
+                        (int) Math.ceil(amountOfCrushedOre) * oreTypeMultiplier,
                         OreDictUnifier.get(OrePrefix.gem, material, crushedStack.getCount())));
             } else {
                 builder.outputs(GTUtility.copy((int) Math.ceil(amountOfCrushedOre) * oreTypeMultiplier, crushedStack));
             }
             builder.buildAndRegister();
 
-            builder = RecipeMaps.MACERATOR_RECIPES.recipeBuilder()
+            builder = RecipeMaps.MACERATOR_RECIPES
+                    .recipeBuilder()
                     .input(orePrefix, material)
                     .outputs(GTUtility.copy((int) Math.round(amountOfCrushedOre) * 2 * oreTypeMultiplier, crushedStack))
                     .chancedOutput(byproductStack, 1400, 850)
@@ -137,35 +139,43 @@ public class OreRecipeHandler {
                     OreDictUnifier.get(OrePrefix.dust, material));
         }
 
-        RecipeMaps.FORGE_HAMMER_RECIPES.recipeBuilder()
+        RecipeMaps.FORGE_HAMMER_RECIPES
+                .recipeBuilder()
                 .input(crushedPrefix, material)
                 .outputs(impureDustStack)
-                .duration(10).EUt(16)
+                .duration(10)
+                .EUt(16)
                 .buildAndRegister();
 
-        RecipeMaps.MACERATOR_RECIPES.recipeBuilder()
+        RecipeMaps.MACERATOR_RECIPES
+                .recipeBuilder()
                 .input(crushedPrefix, material)
                 .outputs(impureDustStack)
                 .duration(400)
-                .chancedOutput(OreDictUnifier.get(OrePrefix.dust, byproductMaterial, property.getByProductMultiplier()),
-                        1400, 850)
+                .chancedOutput(
+                        OreDictUnifier.get(OrePrefix.dust, byproductMaterial, property.getByProductMultiplier()),
+                        1400,
+                        850)
                 .buildAndRegister();
 
         ItemStack crushedPurifiedOre = GTUtility.copyFirst(
-                OreDictUnifier.get(OrePrefix.crushedPurified, material),
-                OreDictUnifier.get(OrePrefix.dust, material));
+                OreDictUnifier.get(OrePrefix.crushedPurified, material), OreDictUnifier.get(OrePrefix.dust, material));
         ItemStack crushedCentrifugedOre = GTUtility.copyFirst(
                 OreDictUnifier.get(OrePrefix.crushedCentrifuged, material),
                 OreDictUnifier.get(OrePrefix.dust, material));
 
-        RecipeMaps.ORE_WASHER_RECIPES.recipeBuilder()
+        RecipeMaps.ORE_WASHER_RECIPES
+                .recipeBuilder()
                 .input(crushedPrefix, material)
                 .circuitMeta(2)
                 .fluidInputs(Materials.Water.getFluid(100))
                 .outputs(crushedPurifiedOre)
-                .duration(8).EUt(4).buildAndRegister();
+                .duration(8)
+                .EUt(4)
+                .buildAndRegister();
 
-        RecipeMaps.ORE_WASHER_RECIPES.recipeBuilder()
+        RecipeMaps.ORE_WASHER_RECIPES
+                .recipeBuilder()
                 .input(crushedPrefix, material)
                 .fluidInputs(Materials.Water.getFluid(1000))
                 .circuitMeta(1)
@@ -174,7 +184,8 @@ public class OreRecipeHandler {
                 .output(OrePrefix.dust, Materials.Stone)
                 .buildAndRegister();
 
-        RecipeMaps.ORE_WASHER_RECIPES.recipeBuilder()
+        RecipeMaps.ORE_WASHER_RECIPES
+                .recipeBuilder()
                 .input(crushedPrefix, material)
                 .fluidInputs(Materials.DistilledWater.getFluid(100))
                 .outputs(crushedPurifiedOre)
@@ -183,32 +194,42 @@ public class OreRecipeHandler {
                 .duration(200)
                 .buildAndRegister();
 
-        RecipeMaps.THERMAL_CENTRIFUGE_RECIPES.recipeBuilder()
+        RecipeMaps.THERMAL_CENTRIFUGE_RECIPES
+                .recipeBuilder()
                 .input(crushedPrefix, material)
                 .outputs(crushedCentrifugedOre)
-                .chancedOutput(OrePrefix.dust, property.getOreByProduct(1, material), property.getByProductMultiplier(),
-                        3333, 0)
+                .chancedOutput(
+                        OrePrefix.dust,
+                        property.getOreByProduct(1, material),
+                        property.getByProductMultiplier(),
+                        3333,
+                        0)
                 .output(OrePrefix.dust, Materials.Stone)
                 .buildAndRegister();
 
         if (property.getWashedIn().getKey() != null) {
             Material washingByproduct = property.getOreByProduct(3, material);
             Pair<Material, Integer> washedInTuple = property.getWashedIn();
-            RecipeMaps.CHEMICAL_BATH_RECIPES.recipeBuilder()
+            RecipeMaps.CHEMICAL_BATH_RECIPES
+                    .recipeBuilder()
                     .input(crushedPrefix, material)
                     .fluidInputs(washedInTuple.getKey().getFluid(washedInTuple.getValue()))
                     .outputs(crushedPurifiedOre)
                     .chancedOutput(
                             OreDictUnifier.get(OrePrefix.dust, washingByproduct, property.getByProductMultiplier()),
-                            7000, 580)
+                            7000,
+                            580)
                     .chancedOutput(OreDictUnifier.get(OrePrefix.dust, Materials.Stone), 4000, 650)
-                    .duration(200).EUt(VA[LV])
+                    .duration(200)
+                    .EUt(VA[LV])
                     .buildAndRegister();
         }
 
         ModHandler.addShapelessRecipe(
                 ModHandler.materialRecipeName(material, String.format("crushed_ore_to_dust_%s", material)),
-                impureDustStack, 'h', new UnificationEntry(crushedPrefix, material));
+                impureDustStack,
+                'h',
+                new UnificationEntry(crushedPrefix, material));
 
         processMetalSmelting(crushedPrefix, material, property);
     }
@@ -217,13 +238,16 @@ public class OreRecipeHandler {
         ItemStack dustStack = OreDictUnifier.get(OrePrefix.dust, material);
         ItemStack byproductStack = OreDictUnifier.get(OrePrefix.dust, property.getOreByProduct(2, material), 1);
 
-        RecipeMaps.FORGE_HAMMER_RECIPES.recipeBuilder()
+        RecipeMaps.FORGE_HAMMER_RECIPES
+                .recipeBuilder()
                 .input(centrifugedPrefix, material)
                 .outputs(dustStack)
-                .duration(10).EUt(16)
+                .duration(10)
+                .EUt(16)
                 .buildAndRegister();
 
-        RecipeMaps.MACERATOR_RECIPES.recipeBuilder()
+        RecipeMaps.MACERATOR_RECIPES
+                .recipeBuilder()
                 .input(centrifugedPrefix, material)
                 .outputs(dustStack)
                 .chancedOutput(byproductStack, 1400, 850)
@@ -233,7 +257,8 @@ public class OreRecipeHandler {
         ModHandler.addShapelessRecipe(
                 ModHandler.materialRecipeName(material, String.format("centrifuged_ore_to_dust_%s", material)),
                 dustStack,
-                'h', new UnificationEntry(centrifugedPrefix, material));
+                'h',
+                new UnificationEntry(centrifugedPrefix, material));
 
         processMetalSmelting(centrifugedPrefix, material, property);
     }
@@ -244,14 +269,16 @@ public class OreRecipeHandler {
         Material byproductMaterial = property.getOreByProduct(1, material);
         ItemStack byproductStack = OreDictUnifier.get(OrePrefix.dust, byproductMaterial);
 
-        RecipeMaps.FORGE_HAMMER_RECIPES.recipeBuilder()
+        RecipeMaps.FORGE_HAMMER_RECIPES
+                .recipeBuilder()
                 .input(purifiedPrefix, material)
                 .outputs(dustStack)
                 .duration(10)
                 .EUt(16)
                 .buildAndRegister();
 
-        RecipeMaps.MACERATOR_RECIPES.recipeBuilder()
+        RecipeMaps.MACERATOR_RECIPES
+                .recipeBuilder()
                 .input(purifiedPrefix, material)
                 .outputs(dustStack)
                 .chancedOutput(byproductStack, 1400, 850)
@@ -259,11 +286,14 @@ public class OreRecipeHandler {
                 .buildAndRegister();
 
         ModHandler.addShapelessRecipe(
-                ModHandler.materialRecipeName(material, String.format("purified_ore_to_dust_%s", material)), dustStack,
-                'h', new UnificationEntry(purifiedPrefix, material));
+                ModHandler.materialRecipeName(material, String.format("purified_ore_to_dust_%s", material)),
+                dustStack,
+                'h',
+                new UnificationEntry(purifiedPrefix, material));
 
         if (!crushedCentrifugedStack.isEmpty()) {
-            RecipeMaps.THERMAL_CENTRIFUGE_RECIPES.recipeBuilder()
+            RecipeMaps.THERMAL_CENTRIFUGE_RECIPES
+                    .recipeBuilder()
                     .input(purifiedPrefix, material)
                     .outputs(crushedCentrifugedStack)
                     .chancedOutput(OrePrefix.dust, byproductMaterial, 3333, 0)
@@ -278,33 +308,33 @@ public class OreRecipeHandler {
             ItemStack chippedStack = OreDictUnifier.get(OrePrefix.gemChipped, material);
 
             if (material.hasFlag(HIGH_SIFTER_OUTPUT)) {
-                RecipeBuilder<SimpleRecipeBuilder> builder = RecipeMaps.SIFTER_RECIPES.recipeBuilder()
+                RecipeBuilder<SimpleRecipeBuilder> builder = RecipeMaps.SIFTER_RECIPES
+                        .recipeBuilder()
                         .input(purifiedPrefix, material)
                         .chancedOutput(exquisiteStack, 500, 150)
                         .chancedOutput(flawlessStack, 1500, 200)
                         .chancedOutput(gemStack, 5000, 1000)
                         .chancedOutput(dustStack, 2500, 500)
-                        .duration(400).EUt(16);
+                        .duration(400)
+                        .EUt(16);
 
-                if (!flawedStack.isEmpty())
-                    builder.chancedOutput(flawedStack, 2000, 500);
-                if (!chippedStack.isEmpty())
-                    builder.chancedOutput(chippedStack, 3000, 350);
+                if (!flawedStack.isEmpty()) builder.chancedOutput(flawedStack, 2000, 500);
+                if (!chippedStack.isEmpty()) builder.chancedOutput(chippedStack, 3000, 350);
 
                 builder.buildAndRegister();
             } else {
-                RecipeBuilder<SimpleRecipeBuilder> builder = RecipeMaps.SIFTER_RECIPES.recipeBuilder()
+                RecipeBuilder<SimpleRecipeBuilder> builder = RecipeMaps.SIFTER_RECIPES
+                        .recipeBuilder()
                         .input(purifiedPrefix, material)
                         .chancedOutput(exquisiteStack, 300, 100)
                         .chancedOutput(flawlessStack, 1000, 150)
                         .chancedOutput(gemStack, 3500, 500)
                         .chancedOutput(dustStack, 5000, 750)
-                        .duration(400).EUt(16);
+                        .duration(400)
+                        .EUt(16);
 
-                if (!flawedStack.isEmpty())
-                    builder.chancedOutput(flawedStack, 2500, 300);
-                if (!chippedStack.isEmpty())
-                    builder.chancedOutput(chippedStack, 3500, 400);
+                if (!flawedStack.isEmpty()) builder.chancedOutput(flawedStack, 2500, 300);
+                if (!chippedStack.isEmpty()) builder.chancedOutput(chippedStack, 3500, 400);
 
                 builder.buildAndRegister();
             }
@@ -316,10 +346,12 @@ public class OreRecipeHandler {
         ItemStack dustStack = OreDictUnifier.get(OrePrefix.dust, material);
         Material byproduct = property.getOreByProduct(0, material);
 
-        RecipeBuilder<?> builder = RecipeMaps.CENTRIFUGE_RECIPES.recipeBuilder()
+        RecipeBuilder<?> builder = RecipeMaps.CENTRIFUGE_RECIPES
+                .recipeBuilder()
                 .input(dustPrefix, material)
                 .outputs(dustStack)
-                .duration((int) (material.getMass() * 4)).EUt(24);
+                .duration((int) (material.getMass() * 4))
+                .EUt(24);
 
         if (byproduct.hasProperty(PropertyKey.DUST)) {
             builder.chancedOutput(OrePrefix.dust, byproduct, 1111, 0);
@@ -329,12 +361,15 @@ public class OreRecipeHandler {
 
         builder.buildAndRegister();
 
-        RecipeMaps.ORE_WASHER_RECIPES.recipeBuilder()
+        RecipeMaps.ORE_WASHER_RECIPES
+                .recipeBuilder()
                 .input(dustPrefix, material)
                 .circuitMeta(2)
                 .fluidInputs(Materials.Water.getFluid(100))
                 .outputs(dustStack)
-                .duration(8).EUt(4).buildAndRegister();
+                .duration(8)
+                .EUt(4)
+                .buildAndRegister();
 
         // dust gains same amount of material as normal dust
         processMetalSmelting(dustPrefix, material, property);
@@ -346,20 +381,28 @@ public class OreRecipeHandler {
 
         if (property.getSeparatedInto() != null && !property.getSeparatedInto().isEmpty()) {
             List<Material> separatedMaterial = property.getSeparatedInto();
-            OrePrefix prefix = (separatedMaterial.get(separatedMaterial.size() - 1).getBlastTemperature() == 0 &&
-                    separatedMaterial.get(separatedMaterial.size() - 1).hasProperty(PropertyKey.INGOT)) ?
-                            OrePrefix.nugget : OrePrefix.dust;
+            OrePrefix prefix =
+                    (separatedMaterial.get(separatedMaterial.size() - 1).getBlastTemperature() == 0
+                                    && separatedMaterial
+                                            .get(separatedMaterial.size() - 1)
+                                            .hasProperty(PropertyKey.INGOT))
+                            ? OrePrefix.nugget
+                            : OrePrefix.dust;
 
-            ItemStack separatedStack2 = OreDictUnifier.get(prefix, separatedMaterial.get(separatedMaterial.size() - 1),
-                    prefix == OrePrefix.nugget ? 2 : 1);
+            ItemStack separatedStack2 = OreDictUnifier.get(
+                    prefix, separatedMaterial.get(separatedMaterial.size() - 1), prefix == OrePrefix.nugget ? 2 : 1);
 
-            RecipeMaps.ELECTROMAGNETIC_SEPARATOR_RECIPES.recipeBuilder()
+            RecipeMaps.ELECTROMAGNETIC_SEPARATOR_RECIPES
+                    .recipeBuilder()
                     .input(purePrefix, material)
                     .outputs(dustStack)
                     .chancedOutput(OrePrefix.dust, separatedMaterial.get(0), 1000, 250)
-                    .chancedOutput(separatedStack2, prefix == OrePrefix.dust ? 500 : 2000,
+                    .chancedOutput(
+                            separatedStack2,
+                            prefix == OrePrefix.dust ? 500 : 2000,
                             prefix == OrePrefix.dust ? 150 : 600)
-                    .duration(200).EUt(24)
+                    .duration(200)
+                    .EUt(24)
                     .buildAndRegister();
         }
 
@@ -370,7 +413,8 @@ public class OreRecipeHandler {
                     OreDictUnifier.get(OrePrefix.cleanGravel, material));
         }
 
-        RecipeMaps.CENTRIFUGE_RECIPES.recipeBuilder()
+        RecipeMaps.CENTRIFUGE_RECIPES
+                .recipeBuilder()
                 .input(purePrefix, material)
                 .outputs(dustStack)
                 .chancedOutput(OrePrefix.dust, byproductMaterial, 1111, 0)
@@ -378,12 +422,15 @@ public class OreRecipeHandler {
                 .EUt(5)
                 .buildAndRegister();
 
-        RecipeMaps.ORE_WASHER_RECIPES.recipeBuilder()
+        RecipeMaps.ORE_WASHER_RECIPES
+                .recipeBuilder()
                 .input(purePrefix, material)
                 .circuitMeta(2)
                 .fluidInputs(Materials.Water.getFluid(100))
                 .outputs(dustStack)
-                .duration(8).EUt(4).buildAndRegister();
+                .duration(8)
+                .EUt(4)
+                .buildAndRegister();
 
         processMetalSmelting(purePrefix, material, property);
     }

@@ -2,7 +2,6 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.util.GTUtility;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityDualHatch;
-
 import net.minecraft.util.EnumFacing;
 
 class DualHatchTestPart extends MetaTileEntityDualHatch {

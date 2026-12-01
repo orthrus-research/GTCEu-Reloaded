@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.recipes.logic.OverclockingLogic.subTickParallelOC;
+
 import gregtech.api.GTValues;
 import gregtech.api.capability.DualHandler;
 import gregtech.api.capability.IEnergyContainer;
@@ -19,20 +21,15 @@ import gregtech.api.recipes.logic.RecipeFailure;
 import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.api.recipes.properties.RecipePropertyStorage;
 import gregtech.api.util.GTUtility;
-
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.Tuple;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-import static gregtech.api.recipes.logic.OverclockingLogic.subTickParallelOC;
 
 public class MultiblockRecipeLogic extends AbstractRecipeLogic {
 
@@ -59,8 +56,9 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
 
     @Override
     protected boolean canProgressRecipe() {
-        return super.canProgressRecipe() && (!((IMultiblockController) metaTileEntity).isStructureObstructed() ||
-                recordRecipeFailure(RecipeFailureReason.MUFFLER_OBSTRUCTED));
+        return super.canProgressRecipe()
+                && (!((IMultiblockController) metaTileEntity).isStructureObstructed()
+                        || recordRecipeFailure(RecipeFailureReason.MUFFLER_OBSTRUCTED));
     }
 
     /**
@@ -94,8 +92,8 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
 
     private boolean usesInputViews() {
         RecipeMapMultiblockController controller = (RecipeMapMultiblockController) metaTileEntity;
-        return controller.canUseRecipeInputViews() &&
-                (controller.isPaintGroupingEnabled() || inputViews().hasProviders());
+        return controller.canUseRecipeInputViews()
+                && (controller.isPaintGroupingEnabled() || inputViews().hasProviders());
     }
 
     @Override
@@ -143,7 +141,7 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
     /**
      * Overload of {@link #getInputTank()} to gather extra fluid tanks
      * that could exist in a distinct item handler (such as a {@link DualHandler})
-     * 
+     *
      * @param items Handler to gather fluid tanks from
      * @return a new FluidTankList with extra fluid tanks on top of the existing fluid tanks
      */
@@ -169,10 +167,13 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
         if (controller instanceof RecipeMapMultiblockController) {
             RecipeMapMultiblockController distinctController = (RecipeMapMultiblockController) controller;
 
-            if (distinctController.canBeDistinct() && distinctController.isDistinct() &&
-                    getInputInventory().getSlots() > 0) {
-                return DistinctBusInvalidation.canSearch(invalidatedInputList,
-                        metaTileEntity.getNotifiedItemInputList(), metaTileEntity.getNotifiedFluidInputList(),
+            if (distinctController.canBeDistinct()
+                    && distinctController.isDistinct()
+                    && getInputInventory().getSlots() > 0) {
+                return DistinctBusInvalidation.canSearch(
+                        invalidatedInputList,
+                        metaTileEntity.getNotifiedItemInputList(),
+                        metaTileEntity.getNotifiedFluidInputList(),
                         this::getInputBuses);
             }
         }
@@ -184,8 +185,9 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
         // do not run recipes when there are more than 5 maintenance problems
         // Maintenance can apply to all multiblocks, so cast to a base multiblock class
         MultiblockWithDisplayBase controller = (MultiblockWithDisplayBase) metaTileEntity;
-        if (GTConfig.get().enableMaintenance() && controller.hasMaintenanceMechanics() &&
-                controller.getNumMaintenanceProblems() > 5) {
+        if (GTConfig.get().enableMaintenance()
+                && controller.hasMaintenanceMechanics()
+                && controller.getNumMaintenanceProblems() > 5) {
             setRecipeFailure(RecipeFailureReason.MAINTENANCE);
             return;
         }
@@ -199,8 +201,9 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
         if (controller instanceof RecipeMapMultiblockController) {
             RecipeMapMultiblockController distinctController = (RecipeMapMultiblockController) controller;
 
-            if (distinctController.canBeDistinct() && distinctController.isDistinct() &&
-                    getInputInventory().getSlots() > 0) {
+            if (distinctController.canBeDistinct()
+                    && distinctController.isDistinct()
+                    && getInputInventory().getSlots() > 0) {
                 trySearchNewRecipeDistinct();
                 return;
             }
@@ -233,8 +236,9 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
             for (RecipeInputView view : candidates) {
                 if (!inputViews().isRecipeInputViewValid(view)) continue;
                 viewSelection.select(view, inputViews().getRecipeInputRevision());
-                RecipeOutputRoute route = ((RecipeMapMultiblockController) metaTileEntity).isPaintGroupingEnabled() ?
-                        RecipeOutputRoute.painted(inputViews().getPaintColor(view)) : RecipeOutputRoute.LEGACY;
+                RecipeOutputRoute route = ((RecipeMapMultiblockController) metaTileEntity).isPaintGroupingEnabled()
+                        ? RecipeOutputRoute.painted(inputViews().getPaintColor(view))
+                        : RecipeOutputRoute.LEGACY;
                 viewSelection.selectRoute(route);
                 if (!route.valid) continue;
                 DistinctCandidate candidate = attemptInputView(view);
@@ -256,8 +260,8 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
     private DistinctCandidate attemptInputView(RecipeInputView view) {
         DistinctCandidate attempt = new DistinctCandidate();
         attempt.aborted = !withRecipeModifiers(view.getItems(), view.getFluids(), () -> {
-            Recipe recipe = viewSelection.isPrevious(view.getSelectionKey()) && checkPreviousRecipe() ?
-                    previousRecipe : null;
+            Recipe recipe =
+                    viewSelection.isPrevious(view.getSelectionKey()) && checkPreviousRecipe() ? previousRecipe : null;
             if (recipe == null || !isRecipeCandidateEligible(recipe)) {
                 Recipe candidate = findRecipe(getMaxVoltage(), view.getItems(), view.getFluids());
                 // Preserve a blocked cached match for diagnostics if no alternative is available.
@@ -348,8 +352,8 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
         RecipeFailure blockedFailure = RecipeFailure.NONE;
         int modifierSearchedBus = -1;
 
-        if (lastRecipeIndex < importInventory.size() &&
-                checkPreviousRecipeDistinct(importInventory.get(lastRecipeIndex))) {
+        if (lastRecipeIndex < importInventory.size()
+                && checkPreviousRecipeDistinct(importInventory.get(lastRecipeIndex))) {
             currentDistinctInputBus = importInventory.get(lastRecipeIndex);
             DistinctCandidate candidate = attemptDistinctCandidate(previousRecipe, lastRecipeIndex, maxVoltage);
             if (candidate.selected || candidate.aborted) return;
@@ -437,8 +441,9 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
         }
         MultiblockWithDisplayBase controller = (MultiblockWithDisplayBase) metaTileEntity;
         RecipeMapMultiblockController distinctController = (RecipeMapMultiblockController) controller;
-        if (distinctController.canBeDistinct() && distinctController.isDistinct() &&
-                getInputInventory().getSlots() > 0) {
+        if (distinctController.canBeDistinct()
+                && distinctController.isDistinct()
+                && getInputInventory().getSlots() > 0) {
             invalidatedInputList.add(currentDistinctInputBus);
         } else {
             super.invalidateInputs();
@@ -446,8 +451,9 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
     }
 
     protected boolean checkPreviousRecipeDistinct(IItemHandlerModifiable previousBus) {
-        return canReusePreviousRecipe() && previousRecipe.getEUt() <= getMaxVoltage() &&
-                previousRecipe.matches(false, previousBus, getInputTank(previousBus));
+        return canReusePreviousRecipe()
+                && previousRecipe.getEUt() <= getMaxVoltage()
+                && previousRecipe.matches(false, previousBus, getInputTank(previousBus));
     }
 
     protected boolean prepareRecipeDistinct(Recipe recipe) {
@@ -456,10 +462,14 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
         return withRecipeModifiers(items, fluids, () -> prepareRecipeDistinctInternal(recipe, items, fluids));
     }
 
-    private boolean prepareRecipeDistinctInternal(Recipe recipe, IItemHandlerModifiable items,
-                                                  IMultipleTankHandler fluids) {
-        recipe = hasRecipeModifierAttempt() ? adjustRecipeForModifiers(recipe) :
-                Recipe.trimRecipeOutputs(recipe, getRecipeMap(), metaTileEntity.getItemOutputLimit(),
+    private boolean prepareRecipeDistinctInternal(
+            Recipe recipe, IItemHandlerModifiable items, IMultipleTankHandler fluids) {
+        recipe = hasRecipeModifierAttempt()
+                ? adjustRecipeForModifiers(recipe)
+                : Recipe.trimRecipeOutputs(
+                        recipe,
+                        getRecipeMap(),
+                        metaTileEntity.getItemOutputLimit(),
                         metaTileEntity.getFluidOutputLimit());
         if (recipe == null || !checkModifiedRecipeInputs(recipe, items, fluids)) return false;
 
@@ -506,10 +516,13 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
     }
 
     @Override
-    protected void runOverclockingLogic(@NotNull OCParams ocParams, @NotNull OCResult ocResult,
-                                        @NotNull RecipePropertyStorage propertyStorage, long maxVoltage) {
-        subTickParallelOC(ocParams, ocResult, maxVoltage, getOverclockingDurationFactor(),
-                getOverclockingVoltageFactor());
+    protected void runOverclockingLogic(
+            @NotNull OCParams ocParams,
+            @NotNull OCResult ocResult,
+            @NotNull RecipePropertyStorage propertyStorage,
+            long maxVoltage) {
+        subTickParallelOC(
+                ocParams, ocResult, maxVoltage, getOverclockingDurationFactor(), getOverclockingVoltageFactor());
     }
 
     @Override
@@ -556,12 +569,18 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
 
     @NotNull
     protected Tuple<Integer, Double> getMaintenanceValues() {
-        MultiblockWithDisplayBase displayBase = this.metaTileEntity instanceof MultiblockWithDisplayBase ?
-                (MultiblockWithDisplayBase) metaTileEntity : null;
-        int numMaintenanceProblems = displayBase == null || !displayBase.hasMaintenanceMechanics() ||
-                !GTConfig.get().enableMaintenance() ? 0 : displayBase.getNumMaintenanceProblems();
+        MultiblockWithDisplayBase displayBase = this.metaTileEntity instanceof MultiblockWithDisplayBase
+                ? (MultiblockWithDisplayBase) metaTileEntity
+                : null;
+        int numMaintenanceProblems = displayBase == null
+                        || !displayBase.hasMaintenanceMechanics()
+                        || !GTConfig.get().enableMaintenance()
+                ? 0
+                : displayBase.getNumMaintenanceProblems();
         double durationMultiplier = 1.0D;
-        if (displayBase != null && displayBase.hasMaintenanceMechanics() && GTConfig.get().enableMaintenance()) {
+        if (displayBase != null
+                && displayBase.hasMaintenanceMechanics()
+                && GTConfig.get().enableMaintenance()) {
             durationMultiplier = displayBase.getMaintenanceDurationMultiplier();
         }
         return new Tuple<>(numMaintenanceProblems, durationMultiplier);
@@ -569,8 +588,9 @@ public class MultiblockRecipeLogic extends AbstractRecipeLogic {
 
     @Override
     public boolean isRecipeEligible(@NotNull Recipe recipe) {
-        return !supportsRecipeCandidateEligibility() || (super.isRecipeEligible(recipe) &&
-                ((RecipeMapMultiblockController) metaTileEntity).isRecipeEligible(recipe));
+        return !supportsRecipeCandidateEligibility()
+                || (super.isRecipeEligible(recipe)
+                        && ((RecipeMapMultiblockController) metaTileEntity).isRecipeEligible(recipe));
     }
 
     @Override

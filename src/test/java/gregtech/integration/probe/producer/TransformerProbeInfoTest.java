@@ -1,18 +1,15 @@
 package gregtech.integration.probe.producer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import gregtech.api.GTValues;
 import gregtech.integration.probe.PlainProbeRenderer;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeText;
-
-import net.minecraft.util.EnumFacing;
-
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import net.minecraft.util.EnumFacing;
+import org.junit.jupiter.api.Test;
 
 public class TransformerProbeInfoTest {
 
@@ -30,17 +27,19 @@ public class TransformerProbeInfoTest {
 
     @Test
     public void theInputSideShowsTheInput() {
-        assertEquals(List.of(
-                "<info>&a[gregtech.top.transform_down] &r" + MV + "&a (1A) -> " + LV + "&a (4A)",
-                "<info>&6[gregtech.top.transform_input] &r" + MV + "&a (1A)"),
+        assertEquals(
+                List.of(
+                        "<info>&a[gregtech.top.transform_down] &r" + MV + "&a (1A) -> " + LV + "&a (4A)",
+                        "<info>&6[gregtech.top.transform_input] &r" + MV + "&a (1A)"),
                 PlainProbeRenderer.render(stepDown(), EnumFacing.NORTH));
     }
 
     @Test
     public void otherSidesShowTheOutput() {
-        assertEquals(List.of(
-                "<info>&a[gregtech.top.transform_down] &r" + MV + "&a (1A) -> " + LV + "&a (4A)",
-                "<info>&9[gregtech.top.transform_output] &r" + LV + "&a (4A)"),
+        assertEquals(
+                List.of(
+                        "<info>&a[gregtech.top.transform_down] &r" + MV + "&a (1A) -> " + LV + "&a (4A)",
+                        "<info>&9[gregtech.top.transform_output] &r" + LV + "&a (4A)"),
                 PlainProbeRenderer.render(stepDown(), EnumFacing.SOUTH));
     }
 

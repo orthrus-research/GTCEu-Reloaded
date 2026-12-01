@@ -14,23 +14,22 @@ import gregtech.common.blocks.BlockCompressed;
 import gregtech.common.blocks.BlockFrame;
 import gregtech.integration.groovy.GrSRecipeHelper;
 import gregtech.modules.GregTechModules;
-
+import java.util.Objects;
 import net.minecraft.block.Block;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Objects;
 
 /**
  * Contains utilities for recipe compatibility with scripting mods
  */
 public final class RecipeCompatUtil {
 
-    private RecipeCompatUtil() {/**/}
+    private RecipeCompatUtil() {
+        /**/
+    }
 
     /**
      * @param recipe the recipe to retrieve from
@@ -54,7 +53,9 @@ public final class RecipeCompatUtil {
         if (item.getItem() instanceof MetaItem) {
             MetaItem<?>.MetaValueItem metaValueItem = ((MetaItem<?>) item.getItem()).getItem(item);
             if (metaValueItem != null) {
-                String nameSpace = Objects.requireNonNull(metaValueItem.getMetaItem().getRegistryName()).getNamespace();
+                String nameSpace = Objects.requireNonNull(
+                                metaValueItem.getMetaItem().getRegistryName())
+                        .getNamespace();
                 String name = metaValueItem.unlocalizedName;
                 return nameSpace.equals(GTValues.MODID) ? name : (nameSpace + ":" + name);
             }
@@ -64,8 +65,9 @@ public final class RecipeCompatUtil {
             if (item.getItem() instanceof MachineItemBlock) {
                 MetaTileEntity mte = GTUtility.getMetaTileEntity(item);
                 if (mte != null) {
-                    return (mte.metaTileEntityId.getNamespace().equals(GTValues.MODID) ?
-                            mte.metaTileEntityId.getPath() : mte.metaTileEntityId.toString());
+                    return (mte.metaTileEntityId.getNamespace().equals(GTValues.MODID)
+                            ? mte.metaTileEntityId.getPath()
+                            : mte.metaTileEntityId.toString());
                 }
             }
             if (block instanceof BlockCompressed blockCompressed) {
@@ -117,7 +119,6 @@ public final class RecipeCompatUtil {
     }
 
     public enum TweakerType {
-
         GROOVYSCRIPT("GroovyScript"),
         NONE("");
 

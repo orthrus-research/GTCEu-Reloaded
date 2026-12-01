@@ -1,15 +1,13 @@
 package gregtech.api.pattern;
 
+import java.util.Map;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.BlockPos.MutableBlockPos;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Map;
 
 public class BlockWorldState {
 
@@ -24,10 +22,13 @@ public class BlockWorldState {
     protected TraceabilityPredicate predicate;
     protected PatternError error;
 
-    public void update(World worldIn, BlockPos posIn, PatternMatchContext matchContext,
-                       Map<TraceabilityPredicate.SimplePredicate, Integer> globalCount,
-                       Map<TraceabilityPredicate.SimplePredicate, Integer> layerCount,
-                       TraceabilityPredicate predicate) {
+    public void update(
+            World worldIn,
+            BlockPos posIn,
+            PatternMatchContext matchContext,
+            Map<TraceabilityPredicate.SimplePredicate, Integer> globalCount,
+            Map<TraceabilityPredicate.SimplePredicate, Integer> layerCount,
+            TraceabilityPredicate predicate) {
         this.world = worldIn;
         this.pos = posIn;
         this.state = null;

@@ -4,13 +4,11 @@ import gregtech.api.capability.IPropertyFluidFilter;
 import gregtech.api.fluids.FluidState;
 import gregtech.api.fluids.attribute.FluidAttribute;
 import gregtech.api.fluids.attribute.FluidAttributes;
-
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
+import java.util.Collection;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
-
-import java.util.Collection;
 
 public class PropertyFluidFilter implements IPropertyFluidFilter<PropertyFluidFilter> {
 
@@ -21,11 +19,8 @@ public class PropertyFluidFilter implements IPropertyFluidFilter<PropertyFluidFi
     private final boolean cryoProof;
     private final boolean plasmaProof;
 
-    public PropertyFluidFilter(int maxFluidTemperature,
-                               boolean gasProof,
-                               boolean acidProof,
-                               boolean cryoProof,
-                               boolean plasmaProof) {
+    public PropertyFluidFilter(
+            int maxFluidTemperature, boolean gasProof, boolean acidProof, boolean cryoProof, boolean plasmaProof) {
         this.maxFluidTemperature = maxFluidTemperature;
         this.gasProof = gasProof;
         if (acidProof) setCanContain(FluidAttributes.ACID, true);
@@ -80,12 +75,11 @@ public class PropertyFluidFilter implements IPropertyFluidFilter<PropertyFluidFi
 
     @Override
     public String toString() {
-        return "SimplePropertyFluidFilter{" +
-                "maxFluidTemperature=" + maxFluidTemperature +
-                ", gasProof=" + gasProof +
-                ", cryoProof=" + cryoProof +
-                ", plasmaProof=" + plasmaProof +
-                ", containmentPredicate=" + containmentPredicate +
-                '}';
+        return "SimplePropertyFluidFilter{" + "maxFluidTemperature="
+                + maxFluidTemperature + ", gasProof="
+                + gasProof + ", cryoProof="
+                + cryoProof + ", plasmaProof="
+                + plasmaProof + ", containmentPredicate="
+                + containmentPredicate + '}';
     }
 }

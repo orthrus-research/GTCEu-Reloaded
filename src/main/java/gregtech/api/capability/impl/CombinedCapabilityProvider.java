@@ -1,13 +1,11 @@
 package gregtech.api.capability.impl;
 
+import java.util.List;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class CombinedCapabilityProvider implements ICapabilityProvider {
 

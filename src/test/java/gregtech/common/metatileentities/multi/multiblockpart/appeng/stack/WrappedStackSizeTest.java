@@ -1,16 +1,14 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.stack;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import gregtech.Bootstrap;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class WrappedStackSizeTest {
 

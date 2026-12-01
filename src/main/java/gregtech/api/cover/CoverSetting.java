@@ -1,14 +1,12 @@
 package gregtech.api.cover;
 
-import net.minecraft.nbt.NBTTagCompound;
-
 import com.cleanroommc.modularui.value.sync.ValueSyncHandler;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import net.minecraft.nbt.NBTTagCompound;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * One configurable setting of a cover, declared once: its name, the key it is saved under, the key the configuration
@@ -34,10 +32,15 @@ public final class CoverSetting<C extends Cover, T> {
     private final @Nullable BiConsumer<C, T> loader;
     private final @Nullable String cardKey;
 
-    private CoverSetting(@NotNull String name, @NotNull CoverSettingType<C, T> type,
-                         @NotNull Function<C, T> defaultValue, @NotNull Function<C, T> getter,
-                         @NotNull BiConsumer<C, T> setter, @Nullable String nbtKey,
-                         @Nullable BiConsumer<C, T> loader, @Nullable String cardKey) {
+    private CoverSetting(
+            @NotNull String name,
+            @NotNull CoverSettingType<C, T> type,
+            @NotNull Function<C, T> defaultValue,
+            @NotNull Function<C, T> getter,
+            @NotNull BiConsumer<C, T> setter,
+            @Nullable String nbtKey,
+            @Nullable BiConsumer<C, T> loader,
+            @Nullable String cardKey) {
         this.name = name;
         this.type = type;
         this.defaultValue = defaultValue;
@@ -58,11 +61,12 @@ public final class CoverSetting<C extends Cover, T> {
      * @param getter       reads the cover's current value
      * @param setter       changes it, as the cover's screen does
      */
-    public static <C extends Cover, T> @NotNull CoverSetting<C, T> of(@NotNull String name,
-                                                                      @NotNull CoverSettingType<C, T> type,
-                                                                      @NotNull Function<C, T> defaultValue,
-                                                                      @NotNull Function<C, T> getter,
-                                                                      @NotNull BiConsumer<C, T> setter) {
+    public static <C extends Cover, T> @NotNull CoverSetting<C, T> of(
+            @NotNull String name,
+            @NotNull CoverSettingType<C, T> type,
+            @NotNull Function<C, T> defaultValue,
+            @NotNull Function<C, T> getter,
+            @NotNull BiConsumer<C, T> setter) {
         return new CoverSetting<>(name, type, defaultValue, getter, setter, null, null, null);
     }
 
@@ -72,8 +76,15 @@ public final class CoverSetting<C extends Cover, T> {
      * @return this setting, saved under {@code key}
      */
     public @NotNull CoverSetting<C, T> saved(@NotNull String key, @NotNull BiConsumer<C, T> loader) {
-        return new CoverSetting<>(name, type, defaultValue, getter, setter, Objects.requireNonNull(key),
-                Objects.requireNonNull(loader), cardKey);
+        return new CoverSetting<>(
+                name,
+                type,
+                defaultValue,
+                getter,
+                setter,
+                Objects.requireNonNull(key),
+                Objects.requireNonNull(loader),
+                cardKey);
     }
 
     /**
@@ -81,8 +92,8 @@ public final class CoverSetting<C extends Cover, T> {
      * @return this setting, copied by the card under {@code key}
      */
     public @NotNull CoverSetting<C, T> card(@NotNull String key) {
-        return new CoverSetting<>(name, type, defaultValue, getter, setter, nbtKey, loader,
-                Objects.requireNonNull(key));
+        return new CoverSetting<>(
+                name, type, defaultValue, getter, setter, nbtKey, loader, Objects.requireNonNull(key));
     }
 
     public @NotNull String getName() {

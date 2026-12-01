@@ -1,16 +1,15 @@
 package gregtech.common.metatileentities.multi.electric;
 
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import dev.orthlib.api.render.Blend;
 import dev.orthlib.api.render.ContributionShape;
 import dev.orthlib.api.render.Primitive;
 import dev.orthlib.api.render.VertexLayout;
 import dev.orthlib.client.render.EmissiveSource;
 import dev.orthlib.client.render.FrameView;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -20,8 +19,8 @@ import org.jetbrains.annotations.Nullable;
 @SideOnly(Side.CLIENT)
 final class FusionRingSource implements EmissiveSource {
 
-    static final ContributionShape SHAPE = new ContributionShape(VertexLayout.POSITION_COLOR, Primitive.QUADS,
-            Blend.OPAQUE);
+    static final ContributionShape SHAPE =
+            new ContributionShape(VertexLayout.POSITION_COLOR, Primitive.QUADS, Blend.OPAQUE);
 
     private final MetaTileEntityFusionReactor reactor;
 

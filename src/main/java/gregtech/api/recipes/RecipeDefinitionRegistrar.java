@@ -13,10 +13,6 @@ import gregtech.api.recipes.definition.RecoveryDefinition;
 import gregtech.api.recipes.definition.RecyclingRecipeDefinition;
 import gregtech.api.recipes.definition.RegistrationReceipt;
 import gregtech.api.util.GTLog;
-
-import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.util.ResourceLocation;
-
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -28,6 +24,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.util.ResourceLocation;
 
 /**
  * Owns replaceable groups of typed recipes. Call on the creating registration thread while machine ticks and other
@@ -43,12 +41,14 @@ public final class RecipeDefinitionRegistrar {
     private final Map<String, List<OwnedRecipeDefinition>> recyclingBaselines = new LinkedHashMap<>();
     private final Set<String> recoveryGroups = new LinkedHashSet<>();
     private final Map<String, CraftingGroupDefinition> craftingGroups = new LinkedHashMap<>();
-    private final Map<String, Map<ResourceLocation, PreparedCraftingDefinition>> preparedCrafting = new LinkedHashMap<>();
+    private final Map<String, Map<ResourceLocation, PreparedCraftingDefinition>> preparedCrafting =
+            new LinkedHashMap<>();
     private final RecipeRecyclingOwnership recycling = new RecipeRecyclingOwnership();
     private final RecipeFurnaceOwnership furnace = new RecipeFurnaceOwnership();
     private final RecipeCraftingOwnership crafting = new RecipeCraftingOwnership();
     /** Test seam: sees each publication stage and may throw to simulate a failing participant. */
     private Consumer<String> publicationProbe = stage -> {};
+
     private long generation;
 
     /** Default native authoring is confined to the creating thread. */
@@ -74,8 +74,11 @@ public final class RecipeDefinitionRegistrar {
         List<OwnedRecipeDefinition> prepared = new ArrayList<>();
         Set<String> names = new HashSet<>();
         for (RecipeDefinition definition : declarations) {
-            if (definition.origin().declaration().isBlank() || !names.add(definition.origin().declaration())) {
-                diagnostics.add(error("recipe.declaration.identity", definition.origin(),
+            if (definition.origin().declaration().isBlank()
+                    || !names.add(definition.origin().declaration())) {
+                diagnostics.add(error(
+                        "recipe.declaration.identity",
+                        definition.origin(),
                         "Declaration identities must be nonempty and unique within a group"));
             }
             var result = RecipeDefinitionCompiler.prepare(definition);
@@ -105,8 +108,8 @@ public final class RecipeDefinitionRegistrar {
         return DefinitionResult.success(List.copyOf(conflicts));
     }
 
-    public DefinitionResult<RegistrationReceipt> replaceRecycling(String group,
-                                                                  List<RecyclingRecipeDefinition> declarations) {
+    public DefinitionResult<RegistrationReceipt> replaceRecycling(
+            String group, List<RecyclingRecipeDefinition> declarations) {
         return replaceRecycling(group, declarations, List.of());
     }
 
@@ -115,9 +118,8 @@ public final class RecipeDefinitionRegistrar {
      * leaves them registered. Empty replacements keep the baseline disabled; clear restores its original identities.
      * This owns generated recipes only, not their crafting producers or composition metadata.
      */
-    public DefinitionResult<RegistrationReceipt> replaceRecycling(String group,
-                                                                  List<RecyclingRecipeDefinition> declarations,
-                                                                  List<NativeRecipeRegistration> baselines) {
+    public DefinitionResult<RegistrationReceipt> replaceRecycling(
+            String group, List<RecyclingRecipeDefinition> declarations, List<NativeRecipeRegistration> baselines) {
         requireOwner();
         Objects.requireNonNull(group, "group");
         if (group.isBlank()) throw new IllegalArgumentException("A group needs a stable name");
@@ -125,8 +127,11 @@ public final class RecipeDefinitionRegistrar {
         List<OwnedRecipeDefinition> prepared = new ArrayList<>();
         Set<String> names = new HashSet<>();
         for (var definition : List.copyOf(declarations)) {
-            if (definition.origin().declaration().isBlank() || !names.add(definition.origin().declaration())) {
-                diagnostics.add(error("recipe.declaration.identity", definition.origin(),
+            if (definition.origin().declaration().isBlank()
+                    || !names.add(definition.origin().declaration())) {
+                diagnostics.add(error(
+                        "recipe.declaration.identity",
+                        definition.origin(),
                         "Declaration identities must be nonempty and unique within a group"));
             }
             var result = RecyclingRecipeCompiler.prepare(definition);
@@ -138,19 +143,24 @@ public final class RecipeDefinitionRegistrar {
         SourceOrigin source = origin(group, prepared);
         baselines = List.copyOf(baselines);
         if (!baselines.isEmpty() && groups.containsKey(group)) {
-            return DefinitionResult.failure(List.of(error("recipe.baseline.identity", source,
-                    "Baselines can only be adopted when first creating a group")));
+            return DefinitionResult.failure(List.of(error(
+                    "recipe.baseline.identity", source, "Baselines can only be adopted when first creating a group")));
         }
         for (var baseline : baselines) {
-            if (baseline.map() != RecipeMaps.MACERATOR_RECIPES && baseline.map() != RecipeMaps.EXTRACTOR_RECIPES &&
-                    baseline.map() != RecipeMaps.ARC_FURNACE_RECIPES) {
-                return DefinitionResult.failure(List.of(error("recipe.baseline.identity", source,
-                        "Recovery baseline must belong to a native recovery map")));
+            if (baseline.map() != RecipeMaps.MACERATOR_RECIPES
+                    && baseline.map() != RecipeMaps.EXTRACTOR_RECIPES
+                    && baseline.map() != RecipeMaps.ARC_FURNACE_RECIPES) {
+                return DefinitionResult.failure(List.of(error(
+                        "recipe.baseline.identity", source, "Recovery baseline must belong to a native recovery map")));
             }
-            if (displaced.stream().anyMatch(value -> value.map() == baseline.map() &&
-                    value.recipe() == baseline.recipe()) || groups.values().stream().flatMap(List::stream)
+            if (displaced.stream()
+                            .anyMatch(value -> value.map() == baseline.map() && value.recipe() == baseline.recipe())
+                    || groups.values().stream()
+                            .flatMap(List::stream)
                             .anyMatch(value -> value.map() == baseline.map() && value.recipe() == baseline.recipe())) {
-                return DefinitionResult.failure(List.of(error("recipe.baseline.identity", source,
+                return DefinitionResult.failure(List.of(error(
+                        "recipe.baseline.identity",
+                        source,
                         "Recovery baseline is duplicated or already owned by this registrar")));
             }
             displaced.add(new OwnedRecipeDefinition(baseline.map(), baseline.recipe(), source, false, List.of()));
@@ -162,11 +172,13 @@ public final class RecipeDefinitionRegistrar {
         return replacePrepared(group, prepared, List.of());
     }
 
-    private DefinitionResult<RegistrationReceipt> replacePrepared(String group, List<OwnedRecipeDefinition> prepared,
-                                                                  List<OwnedRecipeDefinition> displaced) {
+    private DefinitionResult<RegistrationReceipt> replacePrepared(
+            String group, List<OwnedRecipeDefinition> prepared, List<OwnedRecipeDefinition> displaced) {
         if (recoveryGroups.contains(group) || craftingGroups.containsKey(group))
-            return DefinitionResult.failure(List.of(error("recipe.group.owner",
-                    origin(group, prepared), "This group is managed by composition-derived recovery")));
+            return DefinitionResult.failure(List.of(error(
+                    "recipe.group.owner",
+                    origin(group, prepared),
+                    "This group is managed by composition-derived recovery")));
         List<OwnedRecipeDefinition> previous = groups.getOrDefault(group, List.of());
         var removed = new ArrayList<>(previous);
         removed.addAll(displaced);
@@ -176,8 +188,11 @@ public final class RecipeDefinitionRegistrar {
         if (recyclingChange.value().isEmpty()) return DefinitionResult.failure(recyclingChange.diagnostics());
         var furnaceChange = prepareFurnace(group, prepared, false);
         if (furnaceChange.value().isEmpty()) return DefinitionResult.failure(furnaceChange.diagnostics());
-        var publicationErrors = publishFurnace(group, prepared,
-                recyclingChange.value().orElseThrow(), furnaceChange.value().orElseThrow());
+        var publicationErrors = publishFurnace(
+                group,
+                prepared,
+                recyclingChange.value().orElseThrow(),
+                furnaceChange.value().orElseThrow());
         if (!publicationErrors.isEmpty()) return DefinitionResult.failure(publicationErrors);
         // Recycling publication only swaps prevalidated state, but a failure must still not strand furnace tables.
         var publication = new RecipePublication();
@@ -196,49 +211,55 @@ public final class RecipeDefinitionRegistrar {
     }
 
     /** Replaces material contributions and their generated recipes in the same shared transaction. */
-    public DefinitionResult<RegistrationReceipt> replaceRecovery(String group,
-                                                                 List<RecyclingContribution> contributions,
-                                                                 List<? extends RecoveryDefinition> definitions,
-                                                                 List<NativeRecipeRegistration> baselines) {
+    public DefinitionResult<RegistrationReceipt> replaceRecovery(
+            String group,
+            List<RecyclingContribution> contributions,
+            List<? extends RecoveryDefinition> definitions,
+            List<NativeRecipeRegistration> baselines) {
         requireOwner();
         Objects.requireNonNull(group, "group");
         if (group.isBlank()) throw new IllegalArgumentException("A group needs a stable name");
         contributions = List.copyOf(contributions);
         definitions = List.copyOf(definitions);
         baselines = List.copyOf(baselines);
-        var source = !definitions.isEmpty() ? definitions.getFirst().origin() :
-                !contributions.isEmpty() ? contributions.getFirst().origin() : origin(group, List.of());
+        var source = !definitions.isEmpty()
+                ? definitions.getFirst().origin()
+                : !contributions.isEmpty() ? contributions.getFirst().origin() : origin(group, List.of());
         if (groups.containsKey(group) || craftingGroups.containsKey(group))
-            return DefinitionResult.failure(List.of(error("recipe.group.owner", source,
-                    "This group is managed by another definition kind")));
+            return DefinitionResult.failure(
+                    List.of(error("recipe.group.owner", source, "This group is managed by another definition kind")));
         for (var baseline : baselines) {
-            if (groups.values().stream().flatMap(List::stream)
+            if (groups.values().stream()
+                    .flatMap(List::stream)
                     .anyMatch(value -> value.map() == baseline.map() && value.recipe() == baseline.recipe()))
-                return DefinitionResult.failure(List.of(error("recipe.baseline.identity", source,
-                        "Recovery baseline is already owned by this registrar")));
+                return DefinitionResult.failure(List.of(error(
+                        "recipe.baseline.identity", source, "Recovery baseline is already owned by this registrar")));
         }
         var baselineErrors = verifyBaselines();
         if (!baselineErrors.isEmpty()) return DefinitionResult.failure(baselineErrors);
         try {
             var change = recycling.prepareRecovery(group, contributions, definitions, baselines);
-            if (!change.isCurrent()) return DefinitionResult.failure(List.of(error("recipe.registry.changed", source,
-                    "A recipe or composition registry changed during preparation")));
+            if (!change.isCurrent())
+                return DefinitionResult.failure(List.of(error(
+                        "recipe.registry.changed",
+                        source,
+                        "A recipe or composition registry changed during preparation")));
             change.publish();
             recoveryGroups.add(group);
-            return DefinitionResult
-                    .success(new RegistrationReceipt(group, ++generation, change.recoveryRecipes(group)));
+            return DefinitionResult.success(
+                    new RegistrationReceipt(group, ++generation, change.recoveryRecipes(group)));
         } catch (RecipeRegistrationException conflict) {
             return DefinitionResult.failure(List.of(conflict.diagnostic()));
         } catch (RecyclingOwnershipException conflict) {
-            return DefinitionResult.failure(List.of(error("recipe.recycling.conflict", conflict.origin(),
-                    conflict.getMessage())));
+            return DefinitionResult.failure(
+                    List.of(error("recipe.recycling.conflict", conflict.origin(), conflict.getMessage())));
         } catch (IllegalStateException failure) {
             return DefinitionResult.failure(List.of(error("recipe.recycling.conflict", source, failure.getMessage())));
         }
     }
 
-    public DefinitionResult<RegistrationReceipt> replaceCrafting(String group,
-                                                                 List<? extends CraftingMutation> declarations) {
+    public DefinitionResult<RegistrationReceipt> replaceCrafting(
+            String group, List<? extends CraftingMutation> declarations) {
         return replaceCrafting(group, declarations, List.of(), List.of(), List.of());
     }
 
@@ -246,11 +267,12 @@ public final class RecipeDefinitionRegistrar {
      * Replaces crafting edits, composition and generated recovery together. Omitted previously owned names stay
      * disabled until re-enabled explicitly or restored by clear. Shared claims prevent ownership stealing.
      */
-    public DefinitionResult<RegistrationReceipt> replaceCrafting(String group,
-                                                                 List<? extends CraftingMutation> declarations,
-                                                                 List<RecyclingContribution> contributions,
-                                                                 List<? extends RecoveryDefinition> recovery,
-                                                                 List<NativeRecipeRegistration> baselines) {
+    public DefinitionResult<RegistrationReceipt> replaceCrafting(
+            String group,
+            List<? extends CraftingMutation> declarations,
+            List<RecyclingContribution> contributions,
+            List<? extends RecoveryDefinition> recovery,
+            List<NativeRecipeRegistration> baselines) {
         requireOwner();
         Objects.requireNonNull(group, "group");
         if (group.isBlank()) throw new IllegalArgumentException("A group needs a stable name");
@@ -258,18 +280,20 @@ public final class RecipeDefinitionRegistrar {
         contributions = List.copyOf(contributions);
         recovery = List.copyOf(recovery);
         baselines = List.copyOf(baselines);
-        var acceptedDefinition = new CraftingGroupDefinition(List.copyOf(declarations), contributions,
-                List.copyOf(recovery));
-        SourceOrigin source = !declarations.isEmpty() ? declarations.getFirst().origin() :
-                !contributions.isEmpty() ? contributions.getFirst().origin() : origin(group, List.of());
+        var acceptedDefinition =
+                new CraftingGroupDefinition(List.copyOf(declarations), contributions, List.copyOf(recovery));
+        SourceOrigin source = !declarations.isEmpty()
+                ? declarations.getFirst().origin()
+                : !contributions.isEmpty() ? contributions.getFirst().origin() : origin(group, List.of());
         if (groups.containsKey(group) || recoveryGroups.contains(group))
-            return DefinitionResult.failure(List.of(error("recipe.group.owner", source,
-                    "This group is managed by another definition kind")));
+            return DefinitionResult.failure(
+                    List.of(error("recipe.group.owner", source, "This group is managed by another definition kind")));
         for (var baseline : baselines) {
-            if (groups.values().stream().flatMap(List::stream)
+            if (groups.values().stream()
+                    .flatMap(List::stream)
                     .anyMatch(value -> value.map() == baseline.map() && value.recipe() == baseline.recipe()))
-                return DefinitionResult.failure(List.of(error("recipe.baseline.identity", source,
-                        "Recovery baseline is already owned by this registrar")));
+                return DefinitionResult.failure(List.of(error(
+                        "recipe.baseline.identity", source, "Recovery baseline is already owned by this registrar")));
         }
         var diagnostics = new ArrayList<>(verifyBaselines());
         Map<ResourceLocation, IRecipe> replacements = new LinkedHashMap<>();
@@ -279,7 +303,9 @@ public final class RecipeDefinitionRegistrar {
         int recipes = 0;
         for (var declaration : declarations) {
             if (!names.add(declaration.name())) {
-                diagnostics.add(error("crafting.declaration.identity", declaration.origin(),
+                diagnostics.add(error(
+                        "crafting.declaration.identity",
+                        declaration.origin(),
                         "Crafting names must be unique within a replacement: " + declaration.name()));
                 continue;
             }
@@ -301,10 +327,13 @@ public final class RecipeDefinitionRegistrar {
                 case CustomCraftingDefinition custom -> {
                     try {
                         var recipe = custom.factory().get();
-                        if (recipe == null || !custom.name().equals(recipe.getRegistryName()) ||
-                                CraftingRegistryTransaction.currentRegistries().stream()
+                        if (recipe == null
+                                || !custom.name().equals(recipe.getRegistryName())
+                                || CraftingRegistryTransaction.currentRegistries().stream()
                                         .anyMatch(registry -> registry.getValue(custom.name()) == recipe)) {
-                            diagnostics.add(error("crafting.custom.invalid", custom.origin(),
+                            diagnostics.add(error(
+                                    "crafting.custom.invalid",
+                                    custom.origin(),
                                     "Custom factories must return a detached recipe with the declared name"));
                         } else {
                             replacements.put(custom.name(), recipe);
@@ -326,27 +355,30 @@ public final class RecipeDefinitionRegistrar {
             if (!errors.isEmpty()) return DefinitionResult.failure(errors);
             craftingGroups.put(group, acceptedDefinition);
             preparedCrafting.put(group, Map.copyOf(prepared));
-            return DefinitionResult.success(new RegistrationReceipt(group, ++generation,
-                    recipes + recyclingChange.recoveryRecipes(group)));
+            return DefinitionResult.success(
+                    new RegistrationReceipt(group, ++generation, recipes + recyclingChange.recoveryRecipes(group)));
         } catch (RecipeRegistrationException conflict) {
             return DefinitionResult.failure(List.of(conflict.diagnostic()));
         } catch (RecyclingOwnershipException conflict) {
-            return DefinitionResult.failure(List.of(error("recipe.recycling.conflict", conflict.origin(),
-                    conflict.getMessage())));
+            return DefinitionResult.failure(
+                    List.of(error("recipe.recycling.conflict", conflict.origin(), conflict.getMessage())));
         } catch (IllegalStateException conflict) {
-            return DefinitionResult
-                    .failure(List.of(error("crafting.ownership.changed", source, conflict.getMessage())));
+            return DefinitionResult.failure(
+                    List.of(error("crafting.ownership.changed", source, conflict.getMessage())));
         }
     }
 
     /** Clears all owned groups as one registration transaction, returning the number of removed recipes. */
     public DefinitionResult<Integer> clear() {
         requireOwner();
-        List<OwnedRecipeDefinition> previous = groups.values().stream().flatMap(List::stream).toList();
+        List<OwnedRecipeDefinition> previous =
+                groups.values().stream().flatMap(List::stream).toList();
         // A displaced baseline that something outside already re-registered is released, not restored twice; refusing
         // would fail this clear, and every reload after it, until restart.
-        var restored = recyclingBaselines.values().stream().flatMap(List::stream)
-                .filter(baseline -> baseline.map().getRecipesByCategory().values().stream().flatMap(List::stream)
+        var restored = recyclingBaselines.values().stream()
+                .flatMap(List::stream)
+                .filter(baseline -> baseline.map().getRecipesByCategory().values().stream()
+                        .flatMap(List::stream)
                         .noneMatch(recipe -> recipe == baseline.recipe()))
                 .toList();
         var recyclingChange = prepareRecycling("<all groups>", List.of(), true, previous, restored);
@@ -360,13 +392,15 @@ public final class RecipeDefinitionRegistrar {
         } catch (RecipeRegistrationException conflict) {
             return DefinitionResult.failure(List.of(conflict.diagnostic()));
         } catch (IllegalStateException conflict) {
-            return DefinitionResult
-                    .failure(List.of(error("crafting.ownership.changed", origin("<all groups>", previous),
-                            conflict.getMessage())));
+            return DefinitionResult.failure(List.of(
+                    error("crafting.ownership.changed", origin("<all groups>", previous), conflict.getMessage())));
         }
         int removedCrafting = crafting.recipes();
-        var publicationErrors = publishCrafting(origin("<all groups>", previous),
-                recyclingChange.value().orElseThrow(), craftingChange, furnaceChange.value().orElseThrow());
+        var publicationErrors = publishCrafting(
+                origin("<all groups>", previous),
+                recyclingChange.value().orElseThrow(),
+                craftingChange,
+                furnaceChange.value().orElseThrow());
         if (!publicationErrors.isEmpty()) return DefinitionResult.failure(publicationErrors);
         groups.clear();
         recyclingBaselines.clear();
@@ -378,32 +412,37 @@ public final class RecipeDefinitionRegistrar {
     }
 
     private List<DefinitionDiagnostic> verifyBaselines() {
-        for (var baseline : recyclingBaselines.values().stream().flatMap(List::stream).toList()) {
-            if (baseline.map().getRecipesByCategory().values().stream().flatMap(List::stream)
+        for (var baseline :
+                recyclingBaselines.values().stream().flatMap(List::stream).toList()) {
+            if (baseline.map().getRecipesByCategory().values().stream()
+                    .flatMap(List::stream)
                     .anyMatch(recipe -> recipe == baseline.recipe())) {
-                return List.of(error("recipe.baseline.changed", baseline.origin(),
+                return List.of(error(
+                        "recipe.baseline.changed",
+                        baseline.origin(),
                         "A displaced recovery baseline was registered outside its owning group"));
             }
         }
         return List.of();
     }
 
-    private DefinitionResult<RecipeRecyclingOwnership.Change> prepareRecycling(String group,
-                                                                               List<OwnedRecipeDefinition> prepared,
-                                                                               boolean clear,
-                                                                               List<OwnedRecipeDefinition> removed,
-                                                                               List<OwnedRecipeDefinition> added) {
+    private DefinitionResult<RecipeRecyclingOwnership.Change> prepareRecycling(
+            String group,
+            List<OwnedRecipeDefinition> prepared,
+            boolean clear,
+            List<OwnedRecipeDefinition> removed,
+            List<OwnedRecipeDefinition> added) {
         try {
             return DefinitionResult.success(recycling.prepare(group, prepared, clear, removed, added));
         } catch (RecipeRegistrationException conflict) {
             return DefinitionResult.failure(List.of(conflict.diagnostic()));
         } catch (RecyclingOwnershipException conflict) {
-            return DefinitionResult.failure(List.of(error("recipe.recycling.conflict", conflict.origin(),
-                    conflict.getMessage())));
+            return DefinitionResult.failure(
+                    List.of(error("recipe.recycling.conflict", conflict.origin(), conflict.getMessage())));
         } catch (IllegalStateException failure) {
-            SourceOrigin origin = prepared.isEmpty() ?
-                    new SourceOrigin("java", "registration", 0, 0, group, "recipes") :
-                    prepared.getFirst().origin();
+            SourceOrigin origin = prepared.isEmpty()
+                    ? new SourceOrigin("java", "registration", 0, 0, group, "recipes")
+                    : prepared.getFirst().origin();
             return DefinitionResult.failure(List.of(error("recipe.recycling.conflict", origin, failure.getMessage())));
         }
     }
@@ -431,33 +470,40 @@ public final class RecipeDefinitionRegistrar {
         return List.copyOf(names);
     }
 
-    private DefinitionResult<RecipeFurnaceOwnership.Change> prepareFurnace(String group,
-                                                                           List<OwnedRecipeDefinition> prepared,
-                                                                           boolean clear) {
+    private DefinitionResult<RecipeFurnaceOwnership.Change> prepareFurnace(
+            String group, List<OwnedRecipeDefinition> prepared, boolean clear) {
         try {
             return DefinitionResult.success(furnace.prepare(group, prepared, clear));
         } catch (FurnaceOwnershipException conflict) {
-            return DefinitionResult.failure(List.of(error("recipe.furnace.conflict", conflict.origin(),
-                    conflict.getMessage())));
+            return DefinitionResult.failure(
+                    List.of(error("recipe.furnace.conflict", conflict.origin(), conflict.getMessage())));
         } catch (RuntimeException failure) {
-            return DefinitionResult.failure(List.of(error("recipe.furnace.conflict", origin(group, prepared),
+            return DefinitionResult.failure(List.of(error(
+                    "recipe.furnace.conflict",
+                    origin(group, prepared),
                     failure.getClass().getSimpleName() + ": " + failure.getMessage())));
         }
     }
 
-    private List<DefinitionDiagnostic> publishFurnace(String group, List<OwnedRecipeDefinition> prepared,
-                                                      RecipeRecyclingOwnership.Change recyclingChange,
-                                                      RecipeFurnaceOwnership.Change furnaceChange) {
+    private List<DefinitionDiagnostic> publishFurnace(
+            String group,
+            List<OwnedRecipeDefinition> prepared,
+            RecipeRecyclingOwnership.Change recyclingChange,
+            RecipeFurnaceOwnership.Change furnaceChange) {
         // Furnace preparation invokes item XP hooks. Recheck all staged registries after those hooks return.
         if (!recyclingChange.isCurrent()) {
-            return List.of(error("recipe.registry.changed", origin(group, prepared),
+            return List.of(error(
+                    "recipe.registry.changed",
+                    origin(group, prepared),
                     "A recipe or recycling registry changed during preparation"));
         }
         try {
             furnaceChange.publish();
             if (!recyclingChange.isCurrent()) {
                 furnaceChange.restore();
-                return List.of(error("recipe.registry.changed", origin(group, prepared),
+                return List.of(error(
+                        "recipe.registry.changed",
+                        origin(group, prepared),
                         "A registry changed while publishing furnace tables; furnace changes restored"));
             }
             return List.of();
@@ -466,12 +512,15 @@ public final class RecipeDefinitionRegistrar {
         }
     }
 
-    private List<DefinitionDiagnostic> publishCrafting(SourceOrigin source,
-                                                       RecipeRecyclingOwnership.Change recyclingChange,
-                                                       RecipeCraftingOwnership.Change craftingChange,
-                                                       RecipeFurnaceOwnership.Change furnaceChange) {
+    private List<DefinitionDiagnostic> publishCrafting(
+            SourceOrigin source,
+            RecipeRecyclingOwnership.Change recyclingChange,
+            RecipeCraftingOwnership.Change craftingChange,
+            RecipeFurnaceOwnership.Change furnaceChange) {
         if (!recyclingChange.isCurrent() || !craftingChange.isCurrent())
-            return List.of(error("recipe.registry.changed", source,
+            return List.of(error(
+                    "recipe.registry.changed",
+                    source,
                     "A recipe, crafting or composition registry changed during preparation"));
         var publication = new RecipePublication();
         try {
@@ -498,13 +547,15 @@ public final class RecipeDefinitionRegistrar {
         }
     }
 
-    private static DefinitionDiagnostic rolledBack(SourceOrigin source, RecipePublication publication,
-                                                   RuntimeException failure) {
+    private static DefinitionDiagnostic rolledBack(
+            SourceOrigin source, RecipePublication publication, RuntimeException failure) {
         publication.rollback(failure);
         if (failure.getSuppressed().length > 0) {
             GTLog.logger.error("Recipe publication failed and could not be fully restored", failure);
-            return error("recipe.registry.restore", source, failure.getMessage() +
-                    "; restoring published registries also failed, see the log");
+            return error(
+                    "recipe.registry.restore",
+                    source,
+                    failure.getMessage() + "; restoring published registries also failed, see the log");
         }
         return error("recipe.registry.changed", source, failure.getMessage());
     }
@@ -516,10 +567,12 @@ public final class RecipeDefinitionRegistrar {
 
     private SourceOrigin origin(String group, List<OwnedRecipeDefinition> prepared) {
         if (!prepared.isEmpty()) return prepared.getFirst().origin();
-        var previous = group.equals("<all groups>") ? groups.values().stream().flatMap(List::stream).toList() :
-                groups.getOrDefault(group, List.of());
-        return previous.isEmpty() ? new SourceOrigin("java", "registration", 0, 0, group, "recipes") :
-                previous.getFirst().origin();
+        var previous = group.equals("<all groups>")
+                ? groups.values().stream().flatMap(List::stream).toList()
+                : groups.getOrDefault(group, List.of());
+        return previous.isEmpty()
+                ? new SourceOrigin("java", "registration", 0, 0, group, "recipes")
+                : previous.getFirst().origin();
     }
 
     private void requireOwner() {

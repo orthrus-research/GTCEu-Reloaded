@@ -1,14 +1,13 @@
 package gregtech.api.items.itemhandlers;
 
 import gregtech.api.metatileentity.MetaTileEntity;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
 import net.minecraftforge.items.ItemStackHandler;
 
 public class GTItemStackHandler extends ItemStackHandler {
 
-    final private MetaTileEntity metaTileEntity;
+    private final MetaTileEntity metaTileEntity;
 
     public GTItemStackHandler(MetaTileEntity metaTileEntity) {
         super();
@@ -27,8 +26,7 @@ public class GTItemStackHandler extends ItemStackHandler {
 
     @Override
     public void setStackInSlot(int slot, ItemStack stack) {
-        if (ItemStack.areItemStacksEqual(stack, getStackInSlot(slot)))
-            return;
+        if (ItemStack.areItemStacksEqual(stack, getStackInSlot(slot))) return;
 
         super.setStackInSlot(slot, stack);
     }

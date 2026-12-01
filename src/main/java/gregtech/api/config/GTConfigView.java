@@ -1,9 +1,8 @@
 package gregtech.api.config;
 
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
-
-import java.util.List;
 
 /**
  * The configuration values GTCEu's API reads, read-only. {@link GTConfig#get()} answers it.

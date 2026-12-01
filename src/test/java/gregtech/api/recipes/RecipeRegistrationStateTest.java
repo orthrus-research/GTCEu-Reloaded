@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.definition.SourceOrigin;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
@@ -7,23 +9,18 @@ import gregtech.api.recipes.definition.ItemIngredient;
 import gregtech.api.recipes.definition.ItemValue;
 import gregtech.api.recipes.definition.RecipeDefinition;
 import gregtech.api.recipes.ui.RecipeMapUI;
-
+import groovy.lang.Binding;
+import groovy.lang.GroovyShell;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-
-import groovy.lang.Binding;
-import groovy.lang.GroovyShell;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeRegistrationStateTest {
 
@@ -37,13 +34,23 @@ class RecipeRegistrationStateTest {
     @Test
     void imperativeRegistrationRemovalAndClearMaintainTheDeclaredIndex() {
         var map = new IndexedMap();
-        var registration = map.recipeBuilder().inputs(new ItemStack(Items.COAL)).outputs(new ItemStack(Items.DIAMOND))
-                .duration(20).EUt(8).buildAndRegisterWithReceipt().orElseThrow();
+        var registration = map.recipeBuilder()
+                .inputs(new ItemStack(Items.COAL))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .duration(20)
+                .EUt(8)
+                .buildAndRegisterWithReceipt()
+                .orElseThrow();
         assertEquals(List.of(registration.recipe()), map.index.value());
-        assertThrows(UnsupportedOperationException.class, () -> map.index.value().clear());
+        assertThrows(
+                UnsupportedOperationException.class, () -> map.index.value().clear());
         var before = map.index.value();
-        var conflict = map.recipeBuilder().inputs(new ItemStack(Items.COAL)).outputs(new ItemStack(Items.EMERALD))
-                .duration(20).EUt(8).buildAndRegisterWithReceipt();
+        var conflict = map.recipeBuilder()
+                .inputs(new ItemStack(Items.COAL))
+                .outputs(new ItemStack(Items.EMERALD))
+                .duration(20)
+                .EUt(8)
+                .buildAndRegisterWithReceipt();
         assertTrue(conflict.isEmpty());
         assertSame(before, map.index.value());
         assertTrue(map.removeRecipe(registration.recipe()));
@@ -56,7 +63,7 @@ class RecipeRegistrationStateTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(booleans = {false, true})
     void newMapSupportsGroovyReplacementDisableAndReenableWithoutCompilerRegistration(boolean checked) {
         var map = new IndexedMap();
         var registrar = new RecipeDefinitionRegistrar();
@@ -65,17 +72,17 @@ class RecipeRegistrationStateTest {
         binding.setVariable("declaration", definition(map, Items.COAL));
         var shell = new GroovyShell(getClass().getClassLoader(), binding);
         shell.evaluate("""
-                import groovy.transform.CompileStatic
-                import gregtech.api.recipes.RecipeDefinitionRegistrar
-                import gregtech.api.recipes.definition.RecipeDefinition
-                %s
-                class Author {
-                    static void replace(RecipeDefinitionRegistrar registrar, RecipeDefinition declaration) {
-                        assert registrar.replace('owned', List.of(declaration)).value().isPresent()
-                    }
+            import groovy.transform.CompileStatic
+            import gregtech.api.recipes.RecipeDefinitionRegistrar
+            import gregtech.api.recipes.definition.RecipeDefinition
+            %s
+            class Author {
+                static void replace(RecipeDefinitionRegistrar registrar, RecipeDefinition declaration) {
+                    assert registrar.replace('owned', List.of(declaration)).value().isPresent()
                 }
-                Author.replace(registrar, declaration)
-                """.formatted(checked ? "@CompileStatic" : ""));
+            }
+            Author.replace(registrar, declaration)
+            """.formatted(checked ? "@CompileStatic" : ""));
         assertEquals(1, map.index.value().size());
         var old = map.index.value().getFirst();
         binding.setVariable("declaration", definition(map, Items.IRON_INGOT));
@@ -92,22 +99,26 @@ class RecipeRegistrationStateTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = { 1, 2, 3 })
+    @ValueSource(ints = {1, 2, 3})
     void failedSecondaryPreparationPreservesBothMapsAndTheirPriorIndexes(int rejection) {
         var first = new IndexedMap();
         var second = new IndexedMap();
         var registrar = new RecipeDefinitionRegistrar();
-        assertTrue(registrar.replace("pair", List.of(definition(first, Items.COAL), definition(second, Items.COAL)))
-                .value().isPresent());
+        assertTrue(registrar
+                .replace("pair", List.of(definition(first, Items.COAL), definition(second, Items.COAL)))
+                .value()
+                .isPresent());
         var firstBefore = first.index.value();
         var secondBefore = second.index.value();
         long firstRevision = first.getRecipeRevision();
         long secondRevision = second.getRecipeRevision();
         second.rejection = rejection;
-        var failure = registrar.replace("pair", List.of(definition(first, Items.IRON_INGOT),
-                definition(second, Items.IRON_INGOT)));
+        var failure = registrar.replace(
+                "pair", List.of(definition(first, Items.IRON_INGOT), definition(second, Items.IRON_INGOT)));
         assertTrue(failure.value().isEmpty());
-        assertEquals(definition(second, Items.IRON_INGOT).origin(), failure.diagnostics().getFirst().origin());
+        assertEquals(
+                definition(second, Items.IRON_INGOT).origin(),
+                failure.diagnostics().getFirst().origin());
         assertSame(firstBefore, first.index.value());
         assertSame(secondBefore, second.index.value());
         assertEquals(firstBefore, List.copyOf(first.getRecipeList()));
@@ -123,8 +134,14 @@ class RecipeRegistrationStateTest {
         var map = new IndexedMap();
         map.rejection = 1;
         long before = map.getRecipeRevision();
-        assertThrows(IllegalStateException.class, () -> map.recipeBuilder().inputs(new ItemStack(Items.COAL))
-                .outputs(new ItemStack(Items.DIAMOND)).duration(20).EUt(8).buildAndRegister());
+        assertThrows(
+                IllegalStateException.class,
+                () -> map.recipeBuilder()
+                        .inputs(new ItemStack(Items.COAL))
+                        .outputs(new ItemStack(Items.DIAMOND))
+                        .duration(20)
+                        .EUt(8)
+                        .buildAndRegister());
         assertTrue(map.index.value().isEmpty());
         assertTrue(map.getRecipeList().isEmpty());
         assertEquals(before, map.getRecipeRevision());
@@ -133,7 +150,9 @@ class RecipeRegistrationStateTest {
     @Test
     void explicitIndexChangesInvalidatePreparedGroupsAndClearAlsoClearsDetachedEntries() {
         var map = new IndexedMap();
-        var recipe = RecipeDefinitionCompiler.compile(definition(map, Items.COAL)).value().orElseThrow();
+        var recipe = RecipeDefinitionCompiler.compile(definition(map, Items.COAL))
+                .value()
+                .orElseThrow();
         var prepared = map.prepareOwnedChange(List.of(), List.of(recipe));
         assertTrue(RecipeRegistrationBatch.isCurrent(List.of(prepared)));
         map.index.update(previous -> List.of(recipe));
@@ -146,9 +165,14 @@ class RecipeRegistrationStateTest {
 
     private static RecipeDefinition definition(RecipeMap<?> map, Item input) {
         var source = new SourceOrigin("java", "NewMap.java", 1, 1, map.unlocalizedName, "postInit");
-        return new RecipeDefinition(source, map.unlocalizedName,
+        return new RecipeDefinition(
+                source,
+                map.unlocalizedName,
                 List.of(ItemIngredient.exact(new ItemStack(input))),
-                List.of(ItemValue.of(new ItemStack(Items.DIAMOND))), 20, 8, false);
+                List.of(ItemValue.of(new ItemStack(Items.DIAMOND))),
+                20,
+                8,
+                false);
     }
 
     private static final class IndexedMap extends RecipeMap<SimpleRecipeBuilder> {
@@ -166,8 +190,14 @@ class RecipeRegistrationStateTest {
         });
 
         private IndexedMap() {
-            super("unlisted_map_" + IDS.incrementAndGet(), new SimpleRecipeBuilder(),
-                    map -> new RecipeMapUI<>(map, true, true, true, true, false), 1, 1, 0, 0);
+            super(
+                    "unlisted_map_" + IDS.incrementAndGet(),
+                    new SimpleRecipeBuilder(),
+                    map -> new RecipeMapUI<>(map, true, true, true, true, false),
+                    1,
+                    1,
+                    0,
+                    0);
         }
     }
 }

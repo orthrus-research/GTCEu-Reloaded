@@ -1,7 +1,7 @@
 package gregtech.loaders.recipe;
 
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -20,9 +20,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.fail;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 /**
  * Pins the whole recipe set: the recipes the game's recipe registration makes, as {@link RecipeSetListing} lists
@@ -58,11 +57,19 @@ class RecipeSetDigestTest {
         Path written = write(found, digest);
         List<String> listed = readListing();
         StringBuilder message = new StringBuilder()
-                .append("The recipe set no longer matches recipe_set.sha256: ").append(found.size())
-                .append(" recipes now with digest ").append(digest).append(", ").append(listed.size())
-                .append(" in the checked-in listing with digest ").append(expected).append(".\n")
+                .append("The recipe set no longer matches recipe_set.sha256: ")
+                .append(found.size())
+                .append(" recipes now with digest ")
+                .append(digest)
+                .append(", ")
+                .append(listed.size())
+                .append(" in the checked-in listing with digest ")
+                .append(expected)
+                .append(".\n")
                 .append("A refactor must leave every recipe as it was. If the change is meant, copy recipe_set.list ")
-                .append("and recipe_set.sha256 from ").append(written.toAbsolutePath()).append(" to ")
+                .append("and recipe_set.sha256 from ")
+                .append(written.toAbsolutePath())
+                .append(" to ")
                 .append("src/test/resources/gregtech/recipes.\n");
         appendDifferences(message, listed, found);
         fail(message.toString());
@@ -70,7 +77,9 @@ class RecipeSetDigestTest {
 
     @Test
     void listingMatchesItsDigest() throws IOException {
-        assertEquals(readDigest(), digest(readListing()),
+        assertEquals(
+                readDigest(),
+                digest(readListing()),
                 "recipe_set.list and recipe_set.sha256 were not written from the same listing");
     }
 
@@ -124,7 +133,9 @@ class RecipeSetDigestTest {
         int i = 0;
         int j = 0;
         while (i < listed.size() || j < found.size()) {
-            int order = i == listed.size() ? 1 : j == found.size() ? -1 : listed.get(i).compareTo(found.get(j));
+            int order = i == listed.size()
+                    ? 1
+                    : j == found.size() ? -1 : listed.get(i).compareTo(found.get(j));
             if (order == 0) {
                 i++;
                 j++;

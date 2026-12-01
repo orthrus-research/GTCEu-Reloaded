@@ -1,18 +1,16 @@
 package gregtech.api.util;
 
+import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenCustomHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
-
-import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenCustomHashMap;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Collection;
-import java.util.Map;
-import java.util.Set;
 
 public final class GTHashMaps {
 
@@ -77,8 +75,8 @@ public final class GTHashMaps {
      * @return a {@link Map} of {@link ItemStack} and {@link Integer} as amount on the inventory
      */
     @NotNull
-    public static Object2IntMap<ItemStack> fromItemStackCollection(@NotNull Iterable<ItemStack> inputs,
-                                                                   boolean linked) {
+    public static Object2IntMap<ItemStack> fromItemStackCollection(
+            @NotNull Iterable<ItemStack> inputs, boolean linked) {
         final Object2IntMap<ItemStack> map = createItemStackMap(linked);
 
         // Create a single stack of the combined count for each item
@@ -140,8 +138,7 @@ public final class GTHashMaps {
 
         for (var prop : fluidInputs.getTankProperties()) {
             FluidStack fluidStack = prop.getContents();
-            if (GTUtility.isEmpty(fluidStack))
-                continue;
+            if (GTUtility.isEmpty(fluidStack)) continue;
 
             if (map.containsKey(fluidStack)) {
                 map.merge(fluidStack, fluidStack.amount, Integer::sum);
@@ -179,8 +176,7 @@ public final class GTHashMaps {
         // Create a single stack of the combined count for each item
 
         for (FluidStack fluidStack : fluidInputs) {
-            if (GTUtility.isEmpty(fluidStack))
-                continue;
+            if (GTUtility.isEmpty(fluidStack)) continue;
 
             if (map.containsKey(fluidStack)) {
                 map.merge(fluidStack, fluidStack.amount, Integer::sum);

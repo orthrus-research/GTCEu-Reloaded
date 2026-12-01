@@ -1,19 +1,18 @@
 package gregtech.api.metatileentity.multiblock;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Map;
 
 public class CleanroomType {
 
     private static final Map<String, CleanroomType> CLEANROOM_TYPES = new Object2ObjectOpenHashMap<>();
 
-    public static final CleanroomType CLEANROOM = new CleanroomType("cleanroom",
-            "gregtech.recipe.cleanroom.display_name");
-    public static final CleanroomType STERILE_CLEANROOM = new CleanroomType("sterile_cleanroom",
-            "gregtech.recipe.cleanroom_sterile.display_name");
+    public static final CleanroomType CLEANROOM =
+            new CleanroomType("cleanroom", "gregtech.recipe.cleanroom.display_name");
+    public static final CleanroomType STERILE_CLEANROOM =
+            new CleanroomType("sterile_cleanroom", "gregtech.recipe.cleanroom_sterile.display_name");
 
     private final String name;
     private final String translationKey;

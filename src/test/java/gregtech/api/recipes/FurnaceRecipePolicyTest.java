@@ -1,16 +1,14 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.definition.SourceOrigin;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class FurnaceRecipePolicyTest {
 
@@ -28,8 +26,8 @@ class FurnaceRecipePolicyTest {
         output.setTagCompound(tag);
         ItemStack original = output.copy();
         try {
-            FurnaceRecipePolicy.protect(input, output,
-                    new SourceOrigin("groovy", "metals.groovy", 3, 1, "smelting", "postInit"));
+            FurnaceRecipePolicy.protect(
+                    input, output, new SourceOrigin("groovy", "metals.groovy", 3, 1, "smelting", "postInit"));
             input.setCount(64);
             output.setCount(4);
             output.getTagCompound().setInteger("policy", 43);

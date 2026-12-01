@@ -1,13 +1,11 @@
 package gregtech.api.recipes.conditions;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
-
 import net.minecraft.util.math.BlockPos;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class WorldRecipeConditionContextTest {
 
@@ -26,12 +24,18 @@ class WorldRecipeConditionContextTest {
         world.unloaded.add(context.position().east());
         assertNull(context.blockAt(context.position().east()));
         assertEquals(0, world.reads);
-        assertEquals(ConditionState.PASS, RecipeConditions.biome("minecraft:plains", false).test(context));
-        assertEquals(ConditionState.UNAVAILABLE,
-                RecipeConditions.adjacent(new String[][] { { "minecraft:stone" } }, true).test(context));
+        assertEquals(
+                ConditionState.PASS,
+                RecipeConditions.biome("minecraft:plains", false).test(context));
+        assertEquals(
+                ConditionState.UNAVAILABLE,
+                RecipeConditions.adjacent(new String[][] {{"minecraft:stone"}}, true)
+                        .test(context));
         assertEquals(18, world.reads, "One biome and 17 loaded neighboring states");
         world.unloaded.add(context.position());
-        assertEquals(ConditionState.UNAVAILABLE, RecipeConditions.biome("minecraft:plains", true).test(context));
+        assertEquals(
+                ConditionState.UNAVAILABLE,
+                RecipeConditions.biome("minecraft:plains", true).test(context));
         assertNull(context.biome());
         assertEquals(18, world.reads);
     }

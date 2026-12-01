@@ -1,25 +1,22 @@
 package gregtech.api.items.toolitem;
 
+import static gregtech.api.items.toolitem.ToolHelper.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.unification.material.Materials;
-
-import net.minecraft.inventory.EntityEquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTTagCompound;
-
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.lang.reflect.Proxy;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static gregtech.api.items.toolitem.ToolHelper.*;
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTTagCompound;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ToolStatReadTest {
 
@@ -32,8 +29,13 @@ class ToolStatReadTest {
 
     @Test
     void freshToolReadsKeepOriginalNbtAndValues() {
-        var tool = tool(new ToolDefinitionBuilder().baseEfficiency(3).efficiencyMultiplier(2)
-                .attackDamage(4).attackSpeed(-2).baseQuality(1).build());
+        var tool = tool(new ToolDefinitionBuilder()
+                .baseEfficiency(3)
+                .efficiencyMultiplier(2)
+                .attackDamage(4)
+                .attackSpeed(-2)
+                .baseQuality(1)
+                .build());
         var stack = tool.get(Materials.Iron);
         var before = stack.serializeNBT().copy();
         for (int i = 0; i < 3; i++) {
@@ -50,7 +52,7 @@ class ToolStatReadTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "absent", "empty", "wrong_type", "unknown_material" })
+    @ValueSource(strings = {"absent", "empty", "wrong_type", "unknown_material"})
     void fallbackReadsDoNotRepairOrAttachTags(String state) {
         var tool = tool(new ToolDefinitionBuilder().build());
         var stack = new ItemStack(tool);
@@ -112,8 +114,10 @@ class ToolStatReadTest {
     @Test
     void definitionCanDeriveFromCurrentStackWithoutAnImplicitFirstReadCache() {
         var delegate = new ToolDefinitionBuilder().build();
-        var definition = (IGTToolDefinition) Proxy.newProxyInstance(IGTToolDefinition.class.getClassLoader(),
-                new Class<?>[] { IGTToolDefinition.class }, (proxy, method, args) -> {
+        var definition = (IGTToolDefinition) Proxy.newProxyInstance(
+                IGTToolDefinition.class.getClassLoader(),
+                new Class<?>[] {IGTToolDefinition.class},
+                (proxy, method, args) -> {
                     if (method.getName().equals("getBaseDamage")) return (float) ((ItemStack) args[0]).getCount();
                     return method.invoke(delegate, args);
                 });
@@ -141,7 +145,9 @@ class ToolStatReadTest {
 
     private static ItemGTTool tool(IGTToolDefinition definition) {
         return ItemGTTool.Builder.of("stat_read_test", "tool_" + IDS.incrementAndGet())
-                .toolClasses("pickaxe").toolStats(definition).build();
+                .toolClasses("pickaxe")
+                .toolStats(definition)
+                .build();
     }
 
     private static void readStats(IGTTool tool, ItemStack stack) {

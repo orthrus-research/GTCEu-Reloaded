@@ -1,6 +1,7 @@
 package gregtech.integration.probe;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -9,9 +10,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import org.junit.jupiter.api.Test;
 
 /**
  * The One Probe and HWYLA are optional: only their integration packages, and the One Probe mixin that applies only
@@ -19,8 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  */
 public class ProbeModIndependenceTest {
 
-    private static final List<String> ALLOWED = List.of("gregtech/integration/theoneprobe/",
-            "gregtech/integration/hwyla/", "gregtech/mixins/theoneprobe/");
+    private static final List<String> ALLOWED =
+            List.of("gregtech/integration/theoneprobe/", "gregtech/integration/hwyla/", "gregtech/mixins/theoneprobe/");
 
     private static Path findSources() {
         for (Path directory = Paths.get("").toAbsolutePath(); directory != null; directory = directory.getParent()) {
@@ -37,7 +36,8 @@ public class ProbeModIndependenceTest {
 
         List<String> offenders = new ArrayList<>();
         try (Stream<Path> files = Files.walk(sources)) {
-            for (Path file : (Iterable<Path>) files.filter(path -> path.toString().endsWith(".java"))::iterator) {
+            for (Path file :
+                    (Iterable<Path>) files.filter(path -> path.toString().endsWith(".java"))::iterator) {
                 String relative = sources.relativize(file).toString().replace('\\', '/');
                 if (ALLOWED.stream().anyMatch(relative::startsWith)) continue;
                 String source = Files.readString(file);

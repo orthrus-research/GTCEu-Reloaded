@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
@@ -8,15 +10,11 @@ import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.conditions.RecipeConditionSet;
 import gregtech.api.recipes.conditions.RecipeConditions;
 import gregtech.api.recipes.logic.RecipeFailureReason;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class ConditionRecipeSelectionTest {
 
@@ -31,8 +29,14 @@ class ConditionRecipeSelectionTest {
     void blockedCachedConditionSelectsEligibleAlternativeBeforeLegacySideEffects() {
         RecipeMap<SimpleRecipeBuilder> map = map();
         Recipe blocked = recipe(map).conditionHeight(70, 90).build().getResult();
-        Recipe allowed = map.recipeBuilder().inputs(new ItemStack(Items.GOLD_INGOT)).outputs(new ItemStack(Items.APPLE))
-                .EUt(1).duration(8).conditionBiome("minecraft:plains").build().getResult();
+        Recipe allowed = map.recipeBuilder()
+                .inputs(new ItemStack(Items.GOLD_INGOT))
+                .outputs(new ItemStack(Items.APPLE))
+                .EUt(1)
+                .duration(8)
+                .conditionBiome("minecraft:plains")
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(blocked));
         assertTrue(map.compileRecipe(allowed));
         ConditionRuntimeMachine machine = machine();
@@ -80,7 +84,8 @@ class ConditionRecipeSelectionTest {
         logic.candidateOptIn = false;
         machine.environment.daytime = false;
         assertFalse(logic.isRecipeCandidateEligible(recipe));
-        assertEquals(RecipeFailureReason.CONDITION, logic.evaluateRecipeCheck(recipe).getReason());
+        assertEquals(
+                RecipeFailureReason.CONDITION, logic.evaluateRecipeCheck(recipe).getReason());
         assertEquals(0, logic.finalChecks);
         machine.environment.daytime = true;
         assertTrue(logic.isRecipeCandidateEligible(recipe));
@@ -121,8 +126,10 @@ class ConditionRecipeSelectionTest {
         logic.trySearchNewRecipe();
         assertEquals(1, logic.setups);
         assertSame(selected, logic.previousRecipe);
-        assertEquals(2,
-                RecipeConditionSet.deserialize(logic.serializeNBT().getTag("ActiveRecipeConditions")).clauseCount());
+        assertEquals(
+                2,
+                RecipeConditionSet.deserialize(logic.serializeNBT().getTag("ActiveRecipeConditions"))
+                        .clauseCount());
         machine.position = new BlockPos(32, 200, 48);
         machine.tick = 1;
         logic.update();
@@ -136,19 +143,29 @@ class ConditionRecipeSelectionTest {
         RecipeMap<SimpleRecipeBuilder> map = map();
         RecipeFailureTestLogic logic = new RecipeFailureTestLogic(new RecipeFailureTestMachine(), map);
         Recipe recipe = recipe(map).conditionHeight(0, 0).build().getResult();
-        assertEquals(RecipeFailureReason.CONDITION_UNAVAILABLE, logic.evaluateRecipeEligibility(recipe).getReason());
-        assertEquals(RecipeFailureReason.CONDITION_UNAVAILABLE, logic.evaluateRecipeCheck(recipe).getReason());
+        assertEquals(
+                RecipeFailureReason.CONDITION_UNAVAILABLE,
+                logic.evaluateRecipeEligibility(recipe).getReason());
+        assertEquals(
+                RecipeFailureReason.CONDITION_UNAVAILABLE,
+                logic.evaluateRecipeCheck(recipe).getReason());
         assertEquals(0, logic.finalChecks);
     }
 
     static RecipeMap<SimpleRecipeBuilder> map() {
         return new RecipeMapBuilder<>("condition_runtime_" + nextMap++, new SimpleRecipeBuilder())
-                .itemInputs(8).itemOutputs(8).fluidOutputs(1).build();
+                .itemInputs(8)
+                .itemOutputs(8)
+                .fluidOutputs(1)
+                .build();
     }
 
     static SimpleRecipeBuilder recipe(RecipeMap<SimpleRecipeBuilder> map) {
-        return map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).outputs(new ItemStack(Items.GOLD_INGOT))
-                .EUt(1).duration(8);
+        return map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.GOLD_INGOT))
+                .EUt(1)
+                .duration(8);
     }
 
     static ConditionRuntimeMachine machine() {

@@ -1,16 +1,14 @@
 package gregtech.integration.jei.multiblock;
 
-import net.minecraftforge.client.event.GuiOpenEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
-
-import mezz.jei.gui.recipes.RecipesGui;
-
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.function.Consumer;
+import mezz.jei.gui.recipes.RecipesGui;
+import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /** Registered only by the client JEI category, so the optional dependency never enters common event handling. */
 public final class PreviewLifecycle {

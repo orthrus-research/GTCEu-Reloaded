@@ -1,14 +1,5 @@
 package gregtech.common.mui.widget.prospector;
 
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.unification.OreDictUnifier;
-import gregtech.api.unification.stack.MaterialStack;
-
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.Fluid;
-import net.minecraftforge.fluids.FluidRegistry;
-import net.minecraftforge.fluids.FluidStack;
-
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
@@ -19,13 +10,19 @@ import com.cleanroommc.modularui.drawable.Rectangle;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.ListWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
-
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.unification.OreDictUnifier;
+import gregtech.api.unification.stack.MaterialStack;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
 
 /** The resources the prospector found so far; selecting one shows only it on the map. */
 public class ProspectingOreListWidget extends ListWidget<IWidget, ProspectingOreListWidget> {
@@ -35,6 +32,7 @@ public class ProspectingOreListWidget extends ListWidget<IWidget, ProspectingOre
 
     /** Resource name to its display name. */
     public final Map<String, String> ores = new HashMap<>();
+
     private final TreeSet<String> sorted = new TreeSet<>();
     private final Map<String, ItemDrawable> icons = new HashMap<>();
     private String selected = ProspectingTexture.SELECTED_ALL;
@@ -42,7 +40,9 @@ public class ProspectingOreListWidget extends ListWidget<IWidget, ProspectingOre
     private int tickCounter;
 
     public ProspectingOreListWidget() {
-        child(row(ProspectingTexture.SELECTED_ALL, GTGuiTextures.RECIPE_LOCK,
+        child(row(
+                ProspectingTexture.SELECTED_ALL,
+                GTGuiTextures.RECIPE_LOCK,
                 IKey.lang("terminal.prospector.list").color(0xFFFFFFFF)));
     }
 
@@ -82,7 +82,10 @@ public class ProspectingOreListWidget extends ListWidget<IWidget, ProspectingOre
     private void addFluid(String name) {
         FluidStack fluidStack = FluidRegistry.getFluidStack(name, 1);
         if (fluidStack == null) return;
-        insert(name, fluidStack.getLocalizedName(), new FluidDrawable(fluidStack),
+        insert(
+                name,
+                fluidStack.getLocalizedName(),
+                new FluidDrawable(fluidStack),
                 getFluidColor(fluidStack.getFluid()) | 0xFF000000);
     }
 
@@ -90,7 +93,9 @@ public class ProspectingOreListWidget extends ListWidget<IWidget, ProspectingOre
         ores.put(name, displayName);
         sorted.add(name);
         // the first row lists everything; the others follow in name order
-        addChild(row(name, icon, IKey.str(displayName).color(color)), 1 + sorted.headSet(name).size());
+        addChild(
+                row(name, icon, IKey.str(displayName).color(color)),
+                1 + sorted.headSet(name).size());
     }
 
     private IWidget row(String name, IDrawable icon, IKey label) {

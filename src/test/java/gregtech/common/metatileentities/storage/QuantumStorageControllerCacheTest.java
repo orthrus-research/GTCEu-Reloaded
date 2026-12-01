@@ -1,8 +1,12 @@
 package gregtech.common.metatileentities.storage;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.BootstrapExtension;
 import gregtech.api.capability.IQuantumStorage;
-
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.util.Map;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -15,16 +19,9 @@ import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(BootstrapExtension.class)
 public class QuantumStorageControllerCacheTest {
@@ -105,8 +102,9 @@ public class QuantumStorageControllerCacheTest {
 
         assertSame(replacement, controller.getStorage(CHEST));
         assertSame(replacement, cache(controller).get(CHEST).get());
-        assertEquals(8, countItems(controller.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                EnumFacing.NORTH)));
+        assertEquals(
+                8,
+                countItems(controller.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH)));
     }
 
     @Test
@@ -117,8 +115,8 @@ public class QuantumStorageControllerCacheTest {
         powered(controller, true);
 
         IItemHandler items = controller.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH);
-        IFluidHandler fluids = controller.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY,
-                EnumFacing.NORTH);
+        IFluidHandler fluids =
+                controller.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.NORTH);
         assertEquals(8, countItems(items));
         assertNotNull(fluids);
         assertEquals(1000, fluids.drain(1000, false).amount);
@@ -184,20 +182,21 @@ public class QuantumStorageControllerCacheTest {
     private static int countItems(IItemHandler handler) {
         assertNotNull(handler);
         int count = 0;
-        for (int slot = 0; slot < handler.getSlots(); slot++) count += handler.getStackInSlot(slot).getCount();
+        for (int slot = 0; slot < handler.getSlots(); slot++)
+            count += handler.getStackInSlot(slot).getCount();
         return count;
     }
 
     @SuppressWarnings("unchecked")
     private static Map<BlockPos, WeakReference<IQuantumStorage<?>>> cache(MetaTileEntityQuantumStorageController owner)
-                                                                                                                        throws ReflectiveOperationException {
+            throws ReflectiveOperationException {
         Field field = MetaTileEntityQuantumStorageController.class.getDeclaredField("storageInstances");
         field.setAccessible(true);
         return (Map<BlockPos, WeakReference<IQuantumStorage<?>>>) field.get(owner);
     }
 
     private static void powered(MetaTileEntityQuantumStorageController owner, boolean value)
-                                                                                             throws ReflectiveOperationException {
+            throws ReflectiveOperationException {
         Field field = MetaTileEntityQuantumStorageController.class.getDeclaredField("isPowered");
         field.setAccessible(true);
         field.setBoolean(owner, value);

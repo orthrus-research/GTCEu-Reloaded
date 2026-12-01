@@ -1,16 +1,14 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
-import net.minecraft.inventory.InventoryCrafting;
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferCodec.*;
 
 import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.api.storage.data.IAEItemStack;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferCodec.*;
+import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
 
 /** An entirely owned, validated table snapshot; constructing one never changes a live handler. */
 final class PatternBufferStaging {
@@ -22,9 +20,16 @@ final class PatternBufferStaging {
     static PatternBufferStaging table(ICraftingPatternDetails pattern, InventoryCrafting table, boolean bridge) {
         // Both pinned CPU implementations inherit vanilla's direct, callback-free clear(). Unknown overrides
         // cannot participate in a handoff that commits the owned ledger before clearing the delivered table.
-        require(table != null && (table.getClass() == InventoryCrafting.class || (bridge &&
-                table.getClass().getName().equals("com.glodblock.github.inventory.FluidConvertingInventoryCrafting") &&
-                table.getClass().getSuperclass() == InventoryCrafting.class)), "Unsupported processing table");
+        require(
+                table != null
+                        && (table.getClass() == InventoryCrafting.class
+                                || (bridge
+                                        && table.getClass()
+                                                .getName()
+                                                .equals(
+                                                        "com.glodblock.github.inventory.FluidConvertingInventoryCrafting")
+                                        && table.getClass().getSuperclass() == InventoryCrafting.class)),
+                "Unsupported processing table");
         require(table.getSizeInventory() <= MAX_ENTRIES, "Processing table too large");
         PatternBufferStaging expected = requirements(pattern.getCondensedInputs(), bridge);
         PatternBufferStaging actual = new PatternBufferStaging();
@@ -46,7 +51,8 @@ final class PatternBufferStaging {
         PatternBufferStaging result = new PatternBufferStaging();
         for (IAEItemStack input : inputs) {
             if (input == null && allowEmptySlots) continue;
-            require(input != null && input.getStackSize() > 0 && input.getStackSize() <= Integer.MAX_VALUE,
+            require(
+                    input != null && input.getStackSize() > 0 && input.getStackSize() <= Integer.MAX_VALUE,
                     "Invalid pattern amount");
             ItemStack stack = input.createItemStack().copy();
             require(!stack.isEmpty(), "Invalid pattern item");

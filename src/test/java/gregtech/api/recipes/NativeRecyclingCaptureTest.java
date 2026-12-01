@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GregTechAPI;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
@@ -9,7 +11,12 @@ import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.stack.ItemAndMetadata;
 import gregtech.api.unification.stack.MaterialStack;
 import gregtech.api.unification.stack.RecyclingData;
-
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -18,20 +25,10 @@ import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.IForgeRegistryModifiable;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class NativeRecyclingCaptureTest {
 
@@ -53,8 +50,8 @@ class NativeRecyclingCaptureTest {
         baseline = manager.snapshot();
         invalidMachine = RecipeMap.isFoundInvalidRecipe();
         invalidCrafting = ModHandler.hasInvalidRecipe;
-        manager.registerRecyclingData(new ItemStack(Items.APPLE),
-                new RecyclingData(new MaterialStack(Materials.Iron, 100)));
+        manager.registerRecyclingData(
+                new ItemStack(Items.APPLE), new RecyclingData(new MaterialStack(Materials.Iron, 100)));
         capture = manager.beginNativeCapture();
     }
 
@@ -76,7 +73,10 @@ class NativeRecyclingCaptureTest {
         var map = map();
         machine(map, Items.APPLE, Items.DIAMOND).buildAndRegister();
         machine(map, Items.APPLE, Items.EMERALD).buildAndRegister();
-        assertTrue(machine(map, Items.COAL, Items.DIAMOND).duration(0).buildAndRegisterWithReceipt().isEmpty());
+        assertTrue(machine(map, Items.COAL, Items.DIAMOND)
+                .duration(0)
+                .buildAndRegisterWithReceipt()
+                .isEmpty());
         GregTechAPI.RECYCLING_MANAGER.removeRecyclingData(new ItemStack(Items.PAPER));
         machine(map, Items.PAPER, Items.EMERALD).buildAndRegister();
         var snapshot = capture.snapshot();
@@ -89,7 +89,9 @@ class NativeRecyclingCaptureTest {
     @Test
     void snapshotUsesRecipeIdentityWhenAnEqualLookingRecipeReplacesAnEarlierOne() {
         var map = map();
-        var first = machine(map, Items.APPLE, Items.DIAMOND).buildAndRegisterWithReceipt().orElseThrow();
+        var first = machine(map, Items.APPLE, Items.DIAMOND)
+                .buildAndRegisterWithReceipt()
+                .orElseThrow();
         var before = capture.snapshot();
         assertTrue(map.removeRecipe(first.recipe()));
         machine(map, Items.APPLE, Items.EMERALD).buildAndRegister();
@@ -102,7 +104,7 @@ class NativeRecyclingCaptureTest {
     void craftingCountsConsumedCellsAndPreservesCallerInputs() {
         String name = craftingName();
         ItemStack input = new ItemStack(Items.APPLE, 9);
-        Object[] pattern = { "AAB", 'A', input, 'B', Ingredient.fromStacks(new ItemStack(Items.APPLE)) };
+        Object[] pattern = {"AAB", 'A', input, 'B', Ingredient.fromStacks(new ItemStack(Items.APPLE))};
         Object[] before = pattern.clone();
         ModHandler.addShapedRecipe(true, name, new ItemStack(Items.DIAMOND, 2), pattern);
         assertArrayEquals(before, pattern);
@@ -110,8 +112,13 @@ class NativeRecyclingCaptureTest {
         var contribution = capture.snapshot().getFirst();
         assertEquals(Map.of(key(Items.APPLE), 3L), contribution.inputs());
         assertEquals(2, contribution.outputCount());
-        assertEquals(150, GregTechAPI.RECYCLING_MANAGER.getRecyclingData(key(Items.DIAMOND))
-                .getMaterials().getFirst().amount);
+        assertEquals(
+                150,
+                GregTechAPI.RECYCLING_MANAGER
+                        .getRecyclingData(key(Items.DIAMOND))
+                        .getMaterials()
+                        .getFirst()
+                        .amount);
         assertEquals("crafting", contribution.origin().stage());
     }
 
@@ -123,12 +130,14 @@ class NativeRecyclingCaptureTest {
         ModHandler.addShapedRecipe(true, name, new ItemStack(Items.EMERALD), "A", 'A', Items.APPLE);
         assertEquals(1, capture.snapshot().size());
         assertSame(accepted, GregTechAPI.RECYCLING_MANAGER.getRecyclingData(key(Items.DIAMOND)));
-        GregTechAPI.RECYCLING_MANAGER.registerRecyclingData(key(Items.APPLE),
-                new RecyclingData(new MaterialStack(Materials.Iron, Long.MAX_VALUE)));
+        GregTechAPI.RECYCLING_MANAGER.registerRecyclingData(
+                key(Items.APPLE), new RecyclingData(new MaterialStack(Materials.Iron, Long.MAX_VALUE)));
         String overflowing = craftingName();
         long revision = GregTechAPI.RECYCLING_MANAGER.revision();
-        assertThrows(ArithmeticException.class, () -> ModHandler.addShapedRecipe(true, overflowing,
-                new ItemStack(Items.DIAMOND), "AA", 'A', Items.APPLE));
+        assertThrows(
+                ArithmeticException.class,
+                () -> ModHandler.addShapedRecipe(
+                        true, overflowing, new ItemStack(Items.DIAMOND), "AA", 'A', Items.APPLE));
         assertFalse(ForgeRegistries.RECIPES.containsKey(new ResourceLocation("gregtech", overflowing)));
         assertEquals(revision, GregTechAPI.RECYCLING_MANAGER.revision());
         assertEquals(1, capture.snapshot().size());
@@ -140,10 +149,12 @@ class NativeRecyclingCaptureTest {
         String name = craftingName();
         ModHandler.addShapedRecipe(true, name, new ItemStack(Items.COAL), "A", 'A', Items.APPLE);
         machine(map(), Items.APPLE, Items.EMERALD).buildAndRegister();
-        assertEquals(List.of(key(Items.DIAMOND), key(Items.COAL), key(Items.EMERALD)),
+        assertEquals(
+                List.of(key(Items.DIAMOND), key(Items.COAL), key(Items.EMERALD)),
                 capture.snapshot().stream().map(RecyclingContribution::output).toList());
         ModHandler.removeRecipeByName(new ResourceLocation("gregtech", name));
-        assertEquals(List.of(key(Items.DIAMOND), key(Items.EMERALD)),
+        assertEquals(
+                List.of(key(Items.DIAMOND), key(Items.EMERALD)),
                 capture.snapshot().stream().map(RecyclingContribution::output).toList());
     }
 
@@ -158,8 +169,13 @@ class NativeRecyclingCaptureTest {
         };
         assertNull(RecyclingHandler.getRecyclingIngredients(List.of(excluded), 1));
         var map = map();
-        map.recipeBuilder().input(excluded).outputs(new ItemStack(Items.DIAMOND)).duration(20).EUt(8)
-                .withRecycling().buildAndRegister();
+        map.recipeBuilder()
+                .input(excluded)
+                .outputs(new ItemStack(Items.DIAMOND))
+                .duration(20)
+                .EUt(8)
+                .withRecycling()
+                .buildAndRegister();
         assertEquals(1, capture.snapshot().size());
         assertTrue(capture.snapshot().getFirst().inputs().isEmpty());
     }
@@ -188,10 +204,12 @@ class NativeRecyclingCaptureTest {
         assertThrows(IllegalStateException.class, manager::beginNativeCapture);
         var map = map();
         CompletableFuture.runAsync(() -> {
-            assertThrows(IllegalStateException.class, capture::snapshot);
-            assertThrows(IllegalStateException.class,
-                    () -> machine(map, Items.APPLE, Items.DIAMOND).buildAndRegister());
-        }).join();
+                    assertThrows(IllegalStateException.class, capture::snapshot);
+                    assertThrows(
+                            IllegalStateException.class,
+                            () -> machine(map, Items.APPLE, Items.DIAMOND).buildAndRegister());
+                })
+                .join();
         assertTrue(map.getRecipeList().isEmpty());
         capture.close();
         capture.close();
@@ -211,11 +229,17 @@ class NativeRecyclingCaptureTest {
 
     private static RecipeMap<SimpleRecipeBuilder> map() {
         return new RecipeMapBuilder<>("native_capture_" + IDS.incrementAndGet(), new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(1).build();
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
     }
 
     private static SimpleRecipeBuilder machine(RecipeMap<SimpleRecipeBuilder> map, Item input, Item output) {
-        return map.recipeBuilder().inputs(new ItemStack(input)).outputs(new ItemStack(output)).duration(20).EUt(8)
+        return map.recipeBuilder()
+                .inputs(new ItemStack(input))
+                .outputs(new ItemStack(output))
+                .duration(20)
+                .EUt(8)
                 .withRecycling();
     }
 

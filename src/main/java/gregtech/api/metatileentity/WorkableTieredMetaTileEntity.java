@@ -1,5 +1,8 @@
 package gregtech.api.metatileentity;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.api.capability.impl.AbstractRecipeLogic;
 import gregtech.api.capability.impl.EnergyContainerHandler;
@@ -14,7 +17,10 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.ui.RecipeMapLayout;
 import gregtech.api.util.TextFormattingUtil;
 import gregtech.client.renderer.ICubeRenderer;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.DoubleSupplier;
+import java.util.function.Function;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -26,20 +32,11 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.DoubleSupplier;
-import java.util.function.Function;
-
 public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
-                                                   implements IDataInfoProvider, ICleanroomReceiver {
+        implements IDataInfoProvider, ICleanroomReceiver {
 
     private static final int FONT_HEIGHT = 9; // Minecraft's FontRenderer FONT_HEIGHT value
 
@@ -54,15 +51,22 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
     @Nullable
     private ICleanroomProvider cleanroom;
 
-    public WorkableTieredMetaTileEntity(ResourceLocation metaTileEntityId, RecipeMap<?> recipeMap,
-                                        ICubeRenderer renderer, int tier,
-                                        Function<Integer, Integer> tankScalingFunction) {
+    public WorkableTieredMetaTileEntity(
+            ResourceLocation metaTileEntityId,
+            RecipeMap<?> recipeMap,
+            ICubeRenderer renderer,
+            int tier,
+            Function<Integer, Integer> tankScalingFunction) {
         this(metaTileEntityId, recipeMap, renderer, tier, tankScalingFunction, true);
     }
 
-    public WorkableTieredMetaTileEntity(ResourceLocation metaTileEntityId, RecipeMap<?> recipeMap,
-                                        ICubeRenderer renderer, int tier,
-                                        Function<Integer, Integer> tankScalingFunction, boolean handlesRecipeOutputs) {
+    public WorkableTieredMetaTileEntity(
+            ResourceLocation metaTileEntityId,
+            RecipeMap<?> recipeMap,
+            ICubeRenderer renderer,
+            int tier,
+            Function<Integer, Integer> tankScalingFunction,
+            boolean handlesRecipeOutputs) {
         super(metaTileEntityId, tier);
         this.renderer = renderer;
         this.handlesRecipeOutputs = handlesRecipeOutputs;
@@ -81,18 +85,19 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
     protected void reinitializeEnergyContainer() {
         long tierVoltage = GTValues.V[getTier()];
         if (isEnergyEmitter()) {
-            this.energyContainer = EnergyContainerHandler.emitterContainer(this,
-                    tierVoltage * 64L, tierVoltage, getMaxInputOutputAmperage());
-        } else this.energyContainer = new EnergyContainerHandler(this, tierVoltage * 64L, tierVoltage, 2, 0L, 0L) {
+            this.energyContainer = EnergyContainerHandler.emitterContainer(
+                    this, tierVoltage * 64L, tierVoltage, getMaxInputOutputAmperage());
+        } else
+            this.energyContainer = new EnergyContainerHandler(this, tierVoltage * 64L, tierVoltage, 2, 0L, 0L) {
 
-            @Override
-            public long getInputAmperage() {
-                if (getEnergyCapacity() / 2 > getEnergyStored() && workable.isActive()) {
-                    return 2;
+                @Override
+                public long getInputAmperage() {
+                    if (getEnergyCapacity() / 2 > getEnergyStored() && workable.isActive()) {
+                        return 2;
+                    }
+                    return 1;
                 }
-                return 1;
-            }
-        };
+            };
     }
 
     @Override
@@ -103,8 +108,8 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        renderer.renderOrientedState(renderState, translation, pipeline, getFrontFacing(), workable.isActive(),
-                workable.isWorkingEnabled());
+        renderer.renderOrientedState(
+                renderState, translation, pipeline, getFrontFacing(), workable.isActive(), workable.isWorkingEnabled());
     }
 
     @Override
@@ -122,10 +127,11 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
     @Override
     protected FluidTankList createImportFluidHandler() {
         if (workable == null) return new FluidTankList(false);
-        NotifiableFluidTank[] fluidImports = new NotifiableFluidTank[workable.getRecipeMap().getMaxFluidInputs()];
+        NotifiableFluidTank[] fluidImports =
+                new NotifiableFluidTank[workable.getRecipeMap().getMaxFluidInputs()];
         for (int i = 0; i < fluidImports.length; i++) {
-            NotifiableFluidTank filteredFluidHandler = new NotifiableFluidTank(
-                    this.tankScalingFunction.apply(this.getTier()), this, false);
+            NotifiableFluidTank filteredFluidHandler =
+                    new NotifiableFluidTank(this.tankScalingFunction.apply(this.getTier()), this, false);
             fluidImports[i] = filteredFluidHandler;
         }
         return new FluidTankList(false, fluidImports);
@@ -144,13 +150,13 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
     @Override
     public void addInformation(ItemStack stack, @Nullable World player, List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
-        tooltip.add(I18n.format("gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(),
-                GTValues.VNF[getTier()]));
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(), GTValues.VNF[getTier()]));
         tooltip.add(
                 I18n.format("gregtech.universal.tooltip.energy_storage_capacity", energyContainer.getEnergyCapacity()));
         if (workable.getRecipeMap().getMaxFluidInputs() != 0)
-            tooltip.add(I18n.format("gregtech.universal.tooltip.fluid_storage_capacity",
-                    this.tankScalingFunction.apply(getTier())));
+            tooltip.add(I18n.format(
+                    "gregtech.universal.tooltip.fluid_storage_capacity", this.tankScalingFunction.apply(getTier())));
     }
 
     /**
@@ -160,8 +166,15 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
      * @return the layout
      */
     protected @NotNull RecipeMapLayout createRecipeLayout(@NotNull DoubleSupplier progress) {
-        return workable.getRecipeMap().getRecipeMapUI().createLayout(progress, importItems.getSlots(),
-                exportItems.getSlots(), importFluids.getTanks(), exportFluids.getTanks(), getRecipeLayoutOffset());
+        return workable.getRecipeMap()
+                .getRecipeMapUI()
+                .createLayout(
+                        progress,
+                        importItems.getSlots(),
+                        exportItems.getSlots(),
+                        importFluids.getTanks(),
+                        exportFluids.getTanks(),
+                        getRecipeLayoutOffset());
     }
 
     /**
@@ -170,8 +183,12 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
      */
     protected int getRecipeLayoutOffset() {
         RecipeMap<?> map = workable.getRecipeMap();
-        return map.getMaxInputs() >= 6 || map.getMaxFluidInputs() >= 6 || map.getMaxOutputs() >= 6 ||
-                map.getMaxFluidOutputs() >= 6 ? FONT_HEIGHT : 0;
+        return map.getMaxInputs() >= 6
+                        || map.getMaxFluidInputs() >= 6
+                        || map.getMaxOutputs() >= 6
+                        || map.getMaxFluidOutputs() >= 6
+                ? FONT_HEIGHT
+                : 0;
     }
 
     public Function<Integer, Integer> getTankScalingFunction() {
@@ -193,35 +210,39 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
         List<ITextComponent> list = new ArrayList<>();
 
         if (workable != null) {
-            list.add(new TextComponentTranslation("behavior.tricorder.workable_progress",
+            list.add(new TextComponentTranslation(
+                    "behavior.tricorder.workable_progress",
                     new TextComponentTranslation(TextFormattingUtil.formatNumbers(workable.getProgress() / 20))
                             .setStyle(new Style().setColor(TextFormatting.GREEN)),
                     new TextComponentTranslation(TextFormattingUtil.formatNumbers(workable.getMaxProgress() / 20))
                             .setStyle(new Style().setColor(TextFormatting.YELLOW))));
 
             if (energyContainer != null) {
-                list.add(new TextComponentTranslation("behavior.tricorder.workable_stored_energy",
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.workable_stored_energy",
                         new TextComponentTranslation(
-                                TextFormattingUtil.formatNumbers(energyContainer.getEnergyStored()))
+                                        TextFormattingUtil.formatNumbers(energyContainer.getEnergyStored()))
                                 .setStyle(new Style().setColor(TextFormatting.GREEN)),
                         new TextComponentTranslation(
-                                TextFormattingUtil.formatNumbers(energyContainer.getEnergyCapacity()))
+                                        TextFormattingUtil.formatNumbers(energyContainer.getEnergyCapacity()))
                                 .setStyle(new Style().setColor(TextFormatting.YELLOW))));
             }
             // multi amp recipes: change 0 ? 0 : 1 to 0 ? 0 : amperage
             if (workable.consumesEnergy()) {
-                list.add(new TextComponentTranslation("behavior.tricorder.workable_consumption",
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.workable_consumption",
                         new TextComponentTranslation(TextFormattingUtil.formatNumbers(workable.getInfoProviderEUt()))
                                 .setStyle(new Style().setColor(TextFormatting.RED)),
                         new TextComponentTranslation(
-                                TextFormattingUtil.formatNumbers(workable.getInfoProviderEUt() == 0 ? 0 : 1))
+                                        TextFormattingUtil.formatNumbers(workable.getInfoProviderEUt() == 0 ? 0 : 1))
                                 .setStyle(new Style().setColor(TextFormatting.RED))));
             } else {
-                list.add(new TextComponentTranslation("behavior.tricorder.workable_production",
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.workable_production",
                         new TextComponentTranslation(TextFormattingUtil.formatNumbers(workable.getInfoProviderEUt()))
                                 .setStyle(new Style().setColor(TextFormatting.RED)),
                         new TextComponentTranslation(
-                                TextFormattingUtil.formatNumbers(workable.getInfoProviderEUt() == 0 ? 0 : 1))
+                                        TextFormattingUtil.formatNumbers(workable.getInfoProviderEUt() == 0 ? 0 : 1))
                                 .setStyle(new Style().setColor(TextFormatting.RED))));
             }
         }

@@ -21,8 +21,8 @@ public abstract class ScalarConfigurationAdapter implements ConfigurationAdapter
     protected abstract void apply(NBTTagCompound settings);
 
     @Override
-    public final void prepare(NBTTagCompound settings, ConfigurationContext context,
-                              ConfigurationTransaction transaction) {
+    public final void prepare(
+            NBTTagCompound settings, ConfigurationContext context, ConfigurationTransaction transaction) {
         validate(settings);
         NBTTagCompound desired = settings.copy();
         NBTTagCompound before = capture();

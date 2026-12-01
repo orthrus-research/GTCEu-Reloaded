@@ -1,23 +1,20 @@
 package gregtech.api.worldgen.config;
 
-import gregtech.api.unification.ore.StoneType;
-import gregtech.api.util.WorldBlockPredicate;
-
-import net.minecraft.block.Block;
-import net.minecraft.block.properties.IProperty;
-import net.minecraft.block.state.IBlockState;
-
 import com.google.common.base.Optional;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-
+import gregtech.api.unification.ore.StoneType;
+import gregtech.api.util.WorldBlockPredicate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.minecraft.block.Block;
+import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.state.IBlockState;
 
 public class PredicateConfigUtils {
 
@@ -133,11 +130,9 @@ public class PredicateConfigUtils {
 
         return blockState -> {
             for (IProperty<?> property : blockState.getPropertyKeys()) {
-                if (!allowedValues.containsKey(property))
-                    continue; // do not check unspecified properties
+                if (!allowedValues.containsKey(property)) continue; // do not check unspecified properties
                 Object propertyValue = blockState.getValue(property);
-                if (!allowedValues.get(property).contains(propertyValue))
-                    return false;
+                if (!allowedValues.get(property).contains(propertyValue)) return false;
             }
             return true;
         };

@@ -1,10 +1,6 @@
 package gregtech.api.pipenet;
 
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,8 +10,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import org.junit.jupiter.api.Test;
 
 public class PipeNetDenseLifecycleTest {
 
@@ -62,7 +60,9 @@ public class PipeNetDenseLifecycleTest {
         }
         assertEquals(0, world.networkCount());
         assertEquals(0, world.indexedChunkCount());
-        assertTrue(world.writeToNBT(new NBTTagCompound()).getTagList("PipeNets", 10).isEmpty());
+        assertTrue(world.writeToNBT(new NBTTagCompound())
+                .getTagList("PipeNets", 10)
+                .isEmpty());
     }
 
     private static void addCube(PipeNetTestWorld world, List<BlockPos> nodes, BlockPos origin) {

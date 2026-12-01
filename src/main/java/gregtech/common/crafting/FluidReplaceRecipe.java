@@ -12,7 +12,6 @@ import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.UniversalBucket;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -57,8 +56,8 @@ public class FluidReplaceRecipe extends GTShapedOreRecipe {
 
         for (int i = 0; i < inv.getSizeInventory(); i++) {
             ItemStack input = inv.getStackInSlot(i);
-            IFluidHandlerItem inputCap = input.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY,
-                    null);
+            IFluidHandlerItem inputCap =
+                    input.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
             if (inputCap == null) continue;
 
             // if the input has a fluid, it must only hold 1000mB
@@ -72,8 +71,8 @@ public class FluidReplaceRecipe extends GTShapedOreRecipe {
             if (isBucket(input.getItem())) return FluidUtil.getFilledBucket(outputFluid.copy());
 
             ItemStack output = input.copy(); // copy the input to preserve its NBT
-            IFluidHandlerItem outputCap = output.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY,
-                    null);
+            IFluidHandlerItem outputCap =
+                    output.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
             if (outputCap == null) return ItemStack.EMPTY;
             outputCap.drain(Integer.MAX_VALUE, true); // ensure the output is empty
 
@@ -84,7 +83,9 @@ public class FluidReplaceRecipe extends GTShapedOreRecipe {
     }
 
     private static boolean isBucket(@NotNull Item item) {
-        return item == Items.WATER_BUCKET || item == Items.LAVA_BUCKET || item == Items.MILK_BUCKET ||
-                item instanceof UniversalBucket;
+        return item == Items.WATER_BUCKET
+                || item == Items.LAVA_BUCKET
+                || item == Items.MILK_BUCKET
+                || item instanceof UniversalBucket;
     }
 }

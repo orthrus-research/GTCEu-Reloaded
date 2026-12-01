@@ -13,19 +13,16 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.api.recipes.modifiers.RecipeModifierCopies;
 import gregtech.api.util.GTUtility;
-
+import java.util.List;
+import java.util.stream.Collectors;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 public class LargeTurbineWorkableHandler extends MultiblockFuelRecipeLogic {
 
@@ -57,9 +54,17 @@ public class LargeTurbineWorkableHandler extends MultiblockFuelRecipeLogic {
             // if it's not set, find *any* recipe we have at least the base (non-parallel) inputs for
             Recipe recipe = super.findRecipe(Integer.MAX_VALUE, getInputInventory(), getInputTank());
 
-            return recipe == null ? null : getInputTank().drain(
-                    new FluidStack(recipe.getFluidInputs().get(0).getInputFluidStack().getFluid(), Integer.MAX_VALUE),
-                    false);
+            return recipe == null
+                    ? null
+                    : getInputTank()
+                            .drain(
+                                    new FluidStack(
+                                            recipe.getFluidInputs()
+                                                    .get(0)
+                                                    .getInputFluidStack()
+                                                    .getFluid(),
+                                            Integer.MAX_VALUE),
+                                    false);
         }
         FluidStack fuelStack = previousRecipe.getFluidInputs().get(0).getInputFluidStack();
         return getInputTank().drain(new FluidStack(fuelStack.getFluid(), Integer.MAX_VALUE), false);
@@ -79,8 +84,7 @@ public class LargeTurbineWorkableHandler extends MultiblockFuelRecipeLogic {
         if (rotorHolder != null && rotorHolder.hasRotor()) {
             int maxSpeed = rotorHolder.getMaxRotorHolderSpeed();
             int currentSpeed = rotorHolder.getRotorSpeed();
-            if (currentSpeed >= maxSpeed)
-                return production;
+            if (currentSpeed >= maxSpeed) return production;
             return (long) (production * Math.pow(1.0 * currentSpeed / maxSpeed, 2));
         }
         return 0;
@@ -88,22 +92,21 @@ public class LargeTurbineWorkableHandler extends MultiblockFuelRecipeLogic {
 
     private int getParallel(@NotNull Recipe recipe, double totalHolderEfficiencyCoefficient, long turbineMaxVoltage) {
         if (hasRecipeModifierAttempt()) {
-            double required = ((double) turbineMaxVoltage - this.excessVoltage) /
-                    (recipe.getEUt() * totalHolderEfficiencyCoefficient);
+            double required = ((double) turbineMaxVoltage - this.excessVoltage)
+                    / (recipe.getEUt() * totalHolderEfficiencyCoefficient);
             if (!Double.isFinite(required) || required > Integer.MAX_VALUE || totalHolderEfficiencyCoefficient <= 0) {
                 recordRecipeFailure(RecipeFailureReason.MODIFIER_INVALID);
                 return -1;
             }
             return Math.max(0, MathHelper.ceil(required));
         }
-        return MathHelper.ceil((turbineMaxVoltage - this.excessVoltage) /
-                (recipe.getEUt() * totalHolderEfficiencyCoefficient));
+        return MathHelper.ceil(
+                (turbineMaxVoltage - this.excessVoltage) / (recipe.getEUt() * totalHolderEfficiencyCoefficient));
     }
 
     private boolean canDoRecipeWithParallel(Recipe recipe) {
         IRotorHolder rotorHolder = ((MetaTileEntityLargeTurbine) metaTileEntity).getRotorHolder();
-        if (rotorHolder == null || !rotorHolder.hasRotor())
-            return false;
+        if (rotorHolder == null || !rotorHolder.hasRotor()) return false;
         double totalHolderEfficiencyCoefficient = rotorHolder.getTotalEfficiency() / 100.0;
         long turbineMaxVoltage = getMaxVoltage();
         int parallel = getParallel(recipe, totalHolderEfficiencyCoefficient, turbineMaxVoltage);
@@ -112,18 +115,19 @@ public class LargeTurbineWorkableHandler extends MultiblockFuelRecipeLogic {
         FluidStack recipeFluidStack = recipe.getFluidInputs().get(0).getInputFluidStack();
 
         // Intentionally not using this.getInputFluidStack because that is locked to the previous recipe
-        FluidStack inputFluid = getInputTank().drain(
-                new FluidStack(recipeFluidStack.getFluid(), Integer.MAX_VALUE),
-                false);
+        FluidStack inputFluid =
+                getInputTank().drain(new FluidStack(recipeFluidStack.getFluid(), Integer.MAX_VALUE), false);
         return inputFluid != null && inputFluid.amount >= (long) recipeFluidStack.amount * parallel;
     }
 
     @Override
-    protected boolean checkModifiedRecipeInputs(Recipe recipe, IItemHandlerModifiable inputs,
-                                                IMultipleTankHandler fluids) {
+    protected boolean checkModifiedRecipeInputs(
+            Recipe recipe, IItemHandlerModifiable inputs, IMultipleTankHandler fluids) {
         if (!hasRecipeModifierAttempt()) return true;
-        if (recipe.getEUt() <= 0 || !recipe.getInputs().isEmpty() || recipe.getFluidInputs().size() != 1 ||
-                recipe.getFluidInputs().get(0).isNonConsumable())
+        if (recipe.getEUt() <= 0
+                || !recipe.getInputs().isEmpty()
+                || recipe.getFluidInputs().size() != 1
+                || recipe.getFluidInputs().get(0).isNonConsumable())
             return recordRecipeFailure(RecipeFailureReason.MODIFIER_UNSUPPORTED);
         return super.checkModifiedRecipeInputs(recipe, inputs, fluids) && canDoRecipeWithParallel(recipe);
     }
@@ -134,23 +138,29 @@ public class LargeTurbineWorkableHandler extends MultiblockFuelRecipeLogic {
     }
 
     @Override
-    protected @Nullable Recipe findRecipe(long maxVoltage, IItemHandlerModifiable inputs,
-                                          IMultipleTankHandler fluidInputs) {
+    protected @Nullable Recipe findRecipe(
+            long maxVoltage, IItemHandlerModifiable inputs, IMultipleTankHandler fluidInputs) {
         RecipeMap<?> map = getRecipeMap();
         if (map == null || !isRecipeMapValid(map)) {
             return null;
         }
 
-        final List<ItemStack> items = GTUtility.itemHandlerToList(inputs).stream().filter(s -> !s.isEmpty()).collect(
-                Collectors.toList());
+        final List<ItemStack> items = GTUtility.itemHandlerToList(inputs).stream()
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
         final List<FluidStack> fluids = GTUtility.fluidHandlerToList(fluidInputs).stream()
                 .filter(f -> f != null && f.amount != 0)
                 .collect(Collectors.toList());
 
-        return map.findWithEligibility(items, fluids, recipe -> {
-            if (recipe.getEUt() > maxVoltage) return false;
-            return recipe.matches(false, inputs, fluidInputs) && this.canDoRecipeWithParallel(recipe);
-        }, this::isRecipeDiscoveryCandidateEligible).getRecipeForCache();
+        return map.findWithEligibility(
+                        items,
+                        fluids,
+                        recipe -> {
+                            if (recipe.getEUt() > maxVoltage) return false;
+                            return recipe.matches(false, inputs, fluidInputs) && this.canDoRecipeWithParallel(recipe);
+                        },
+                        this::isRecipeDiscoveryCandidateEligible)
+                .getRecipeForCache();
     }
 
     @Override
@@ -170,13 +180,12 @@ public class LargeTurbineWorkableHandler extends MultiblockFuelRecipeLogic {
     private boolean prepareTurbineRecipe(Recipe recipe) {
         if (hasRecipeModifierAttempt()) {
             recipe = adjustRecipeForModifiers(recipe);
-            if (recipe == null ||
-                    !checkModifiedRecipeInputs(recipe, getModifierInputInventory(), getModifierInputTank()))
+            if (recipe == null
+                    || !checkModifiedRecipeInputs(recipe, getModifierInputInventory(), getModifierInputTank()))
                 return false;
         }
         IRotorHolder rotorHolder = ((MetaTileEntityLargeTurbine) metaTileEntity).getRotorHolder();
-        if (rotorHolder == null || !rotorHolder.hasRotor())
-            return false;
+        if (rotorHolder == null || !rotorHolder.hasRotor()) return false;
 
         long turbineMaxVoltage = getMaxVoltage();
         FluidStack recipeFluidStack = recipe.getFluidInputs().get(0).getInputFluidStack();
@@ -188,13 +197,16 @@ public class LargeTurbineWorkableHandler extends MultiblockFuelRecipeLogic {
             double holderEfficiency = rotorHolder.getTotalEfficiency() / 100.0;
             // get the amount of parallel required to match the desired output voltage
             parallel = getParallel(recipe, holderEfficiency, turbineMaxVoltage);
-            if (parallel < 0 || (hasRecipeModifierAttempt() &&
-                    RecipeModifierCopies.safeParallelLimit(recipe, parallel, false) != parallel))
+            if (parallel < 0
+                    || (hasRecipeModifierAttempt()
+                            && RecipeModifierCopies.safeParallelLimit(recipe, parallel, false) != parallel))
                 return recordRecipeFailure(RecipeFailureReason.MODIFIER_INVALID);
 
             // Null check fluid here, since it can return null on first join into world or first form
-            FluidStack inputFluid = hasRecipeModifierAttempt() ? getModifierInputTank().drain(
-                    new FluidStack(recipeFluidStack.getFluid(), Integer.MAX_VALUE), false) : getInputFluidStack();
+            FluidStack inputFluid = hasRecipeModifierAttempt()
+                    ? getModifierInputTank()
+                            .drain(new FluidStack(recipeFluidStack.getFluid(), Integer.MAX_VALUE), false)
+                    : getInputFluidStack();
             if (inputFluid == null || inputFluid.amount < (long) recipeFluidStack.amount * parallel) {
                 return false;
             }
@@ -205,8 +217,7 @@ public class LargeTurbineWorkableHandler extends MultiblockFuelRecipeLogic {
 
         // rebuild the recipe and adjust voltage to match the turbine
         RecipeBuilder<?> recipeBuilder = getRecipeMap().recipeBuilder();
-        recipeBuilder.append(recipe, parallel, false)
-                .EUt(turbineMaxVoltage);
+        recipeBuilder.append(recipe, parallel, false).EUt(turbineMaxVoltage);
         applyParallelBonus(recipeBuilder);
         recipe = retainRecipeModifierMetadata(recipeBuilder.build().getResult(), recipe);
 

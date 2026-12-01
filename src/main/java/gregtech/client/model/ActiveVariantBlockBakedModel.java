@@ -5,7 +5,12 @@ import gregtech.api.block.VariantActiveBlock;
 import gregtech.api.util.GTUtility;
 import gregtech.client.renderer.EmissiveLayer;
 import gregtech.client.utils.RenderUtil;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -21,39 +26,34 @@ import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
-
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.function.BooleanSupplier;
 
 @Mod.EventBusSubscriber(modid = GTValues.MODID, value = Side.CLIENT)
 public class ActiveVariantBlockBakedModel implements IBakedModel {
 
-    private static final Map<ModelResourceLocation, ActiveVariantBlockBakedModel> INSTANCES = new Object2ObjectOpenHashMap<>();
-    private static final String[] BLOOM_TEXTURE_SUFFIX = { "_bloom", "_emissive", "_bloom_ctm", "_emissive_ctm" };
+    private static final Map<ModelResourceLocation, ActiveVariantBlockBakedModel> INSTANCES =
+            new Object2ObjectOpenHashMap<>();
+    private static final String[] BLOOM_TEXTURE_SUFFIX = {"_bloom", "_emissive", "_bloom_ctm", "_emissive_ctm"};
 
     private final ModelResourceLocation inactiveModelLocation;
     private final ModelResourceLocation activeModelLocation;
+
     @Nullable
     private final BooleanSupplier bloomConfig;
 
     private final ModelResourceLocation modelLocation;
 
-    public ActiveVariantBlockBakedModel(ModelResourceLocation inactiveModelLocation,
-                                        ModelResourceLocation activeModelLocation,
-                                        @Nullable BooleanSupplier bloomConfig) {
+    public ActiveVariantBlockBakedModel(
+            ModelResourceLocation inactiveModelLocation,
+            ModelResourceLocation activeModelLocation,
+            @Nullable BooleanSupplier bloomConfig) {
         this.inactiveModelLocation = inactiveModelLocation;
         this.activeModelLocation = activeModelLocation;
         this.bloomConfig = bloomConfig;
         this.modelLocation = new ModelResourceLocation(
-                GTUtility.gregtechId("active_variant_block_" + inactiveModelLocation.getNamespace() + "_" +
-                        inactiveModelLocation.getPath()),
+                GTUtility.gregtechId("active_variant_block_" + inactiveModelLocation.getNamespace() + "_"
+                        + inactiveModelLocation.getPath()),
                 inactiveModelLocation.getVariant().replaceAll(",active=(?:true|false)|active=(?:true|false),?", ""));
         INSTANCES.put(modelLocation, this);
     }
@@ -81,7 +81,10 @@ public class ActiveVariantBlockBakedModel implements IBakedModel {
     }
 
     protected IBakedModel getModel(boolean active) {
-        return Minecraft.getMinecraft().blockRenderDispatcher.getBlockModelShapes().getModelManager()
+        return Minecraft.getMinecraft()
+                .blockRenderDispatcher
+                .getBlockModelShapes()
+                .getModelManager()
                 .getModel(active ? activeModelLocation : inactiveModelLocation);
     }
 
@@ -99,8 +102,9 @@ public class ActiveVariantBlockBakedModel implements IBakedModel {
         // If bloom is enabled, bloom textures are drawn where the emissive layer is current: in its own pass with a
         // renderer that meshes it, in CUTOUT without one. If bloom is disabled by the model specific bloom config,
         // they are drawn in CUTOUT.
-        boolean bloomTextures = getBloomConfig() ? EmissiveLayer.isCurrent() :
-                MinecraftForgeClient.getRenderLayer() == BlockRenderLayer.CUTOUT;
+        boolean bloomTextures = getBloomConfig()
+                ? EmissiveLayer.isCurrent()
+                : MinecraftForgeClient.getRenderLayer() == BlockRenderLayer.CUTOUT;
         List<BakedQuad> quads = withoutBloomQuads(m.getQuads(state, side, rand));
         if (bloomTextures) {
             quads = new ArrayList<>(quads);
@@ -130,8 +134,8 @@ public class ActiveVariantBlockBakedModel implements IBakedModel {
         return quads;
     }
 
-    private static List<BakedQuad> getBloomQuads(IBakedModel model, @Nullable IBlockState state,
-                                                 @Nullable EnumFacing side, long rand) {
+    private static List<BakedQuad> getBloomQuads(
+            IBakedModel model, @Nullable IBlockState state, @Nullable EnumFacing side, long rand) {
         List<BakedQuad> list = new ArrayList<>();
         for (BakedQuad q : EmissiveLayer.allQuads(model, state, side, rand)) {
             if (isBloomQuad(q)) {

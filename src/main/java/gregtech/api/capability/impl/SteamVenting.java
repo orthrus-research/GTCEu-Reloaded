@@ -4,7 +4,6 @@ import gregtech.api.GTValues;
 import gregtech.api.config.GTConfig;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.util.GTUtility;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.SoundEvents;
@@ -32,8 +31,8 @@ final class SteamVenting {
      */
     static boolean clearVent(World world, BlockPos ventPos) {
         IBlockState state = world.getBlockState(ventPos);
-        return state.getCollisionBoundingBox(world, ventPos) == Block.NULL_AABB ||
-                GTUtility.tryBreakSnow(world, ventPos, state, false);
+        return state.getCollisionBoundingBox(world, ventPos) == Block.NULL_AABB
+                || GTUtility.tryBreakSnow(world, ventPos, state, false);
     }
 
     /**
@@ -44,20 +43,33 @@ final class SteamVenting {
         WorldServer world = (WorldServer) machine.getWorld();
         Vec3d position = getVentPosition(machinePos, side);
 
-        world.spawnParticle(EnumParticleTypes.CLOUD, position.x, position.y, position.z,
+        world.spawnParticle(
+                EnumParticleTypes.CLOUD,
+                position.x,
+                position.y,
+                position.z,
                 getCloudSize(),
                 side.getXOffset() / 2.0,
                 side.getYOffset() / 2.0,
-                side.getZOffset() / 2.0, 0.1);
+                side.getZOffset() / 2.0,
+                0.1);
         if (GTConfig.get().machineSounds() && !machine.isMuffled()) {
-            world.playSound(null, position.x, position.y, position.z, SoundEvents.BLOCK_LAVA_EXTINGUISH,
-                    SoundCategory.BLOCKS, 1.0f, 1.0f);
+            world.playSound(
+                    null,
+                    position.x,
+                    position.y,
+                    position.z,
+                    SoundEvents.BLOCK_LAVA_EXTINGUISH,
+                    SoundCategory.BLOCKS,
+                    1.0f,
+                    1.0f);
         }
     }
 
     /** @return where the steam leaves the machine: just outside the middle of the side */
     static Vec3d getVentPosition(BlockPos machinePos, EnumFacing side) {
-        return new Vec3d(machinePos.getX() + 0.5 + side.getXOffset() * 0.6,
+        return new Vec3d(
+                machinePos.getX() + 0.5 + side.getXOffset() * 0.6,
                 machinePos.getY() + 0.5 + side.getYOffset() * 0.6,
                 machinePos.getZ() + 0.5 + side.getZOffset() * 0.6);
     }

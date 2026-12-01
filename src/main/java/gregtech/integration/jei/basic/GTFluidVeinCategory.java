@@ -5,20 +5,17 @@ import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.util.GTStringUtils;
 import gregtech.api.worldgen.config.WorldGenRegistry;
 import gregtech.integration.jei.utils.JEIResourceDepositCategoryUtils;
-
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.I18n;
-
+import java.util.Collections;
+import java.util.List;
 import mezz.jei.api.IGuiHelper;
 import mezz.jei.api.gui.IDrawable;
 import mezz.jei.api.gui.IGuiFluidStackGroup;
 import mezz.jei.api.gui.IRecipeLayout;
 import mezz.jei.api.ingredients.IIngredients;
 import mezz.jei.api.recipe.IRecipeWrapper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.I18n;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Collections;
-import java.util.List;
 
 public class GTFluidVeinCategory extends BasicRecipeCategory<GTFluidVeinInfo, GTFluidVeinInfo> {
 
@@ -31,18 +28,17 @@ public class GTFluidVeinCategory extends BasicRecipeCategory<GTFluidVeinInfo, GT
     protected final IDrawable slot;
 
     public GTFluidVeinCategory(IGuiHelper guiHelper) {
-        super("fluid_spawn_location",
-                "fluid.spawnlocation.name",
-                guiHelper.createBlankDrawable(176, 166),
-                guiHelper);
+        super("fluid_spawn_location", "fluid.spawnlocation.name", guiHelper.createBlankDrawable(176, 166), guiHelper);
 
-        this.slot = guiHelper.drawableBuilder(GTGuiTextures.SLOT.location, 0, 0, 18, 18).setTextureSize(18, 18)
+        this.slot = guiHelper
+                .drawableBuilder(GTGuiTextures.SLOT.location, 0, 0, 18, 18)
+                .setTextureSize(18, 18)
                 .build();
     }
 
     @Override
-    public void setRecipe(@NotNull IRecipeLayout recipeLayout, GTFluidVeinInfo gtFluidVeinInfo,
-                          @NotNull IIngredients ingredients) {
+    public void setRecipe(
+            @NotNull IRecipeLayout recipeLayout, GTFluidVeinInfo gtFluidVeinInfo, @NotNull IIngredients ingredients) {
         IGuiFluidStackGroup fluidStackGroup = recipeLayout.getFluidStacks();
 
         fluidStackGroup.init(0, true, SLOT_CENTER, 19, 16, 16, 1, false, null);
@@ -94,14 +90,14 @@ public class GTFluidVeinCategory extends BasicRecipeCategory<GTFluidVeinInfo, GT
         // Vein Depletion Chance information
         String veinDepletionChance = I18n.format("gregtech.jei.fluid.depletion_chance", depletionChance);
         widths[3] = minecraft.fontRenderer.getStringWidth(veinDepletionChance);
-        minecraft.fontRenderer.drawString(veinDepletionChance, TEXT_START_X, START_POS_Y + 3 * FONT_HEIGHT + 1,
-                0x111111);
+        minecraft.fontRenderer.drawString(
+                veinDepletionChance, TEXT_START_X, START_POS_Y + 3 * FONT_HEIGHT + 1, 0x111111);
 
         // Vein Depletion Amount information
         String veinDepletionAmount = I18n.format("gregtech.jei.fluid.depletion_amount", depletionAmount);
         widths[4] = minecraft.fontRenderer.getStringWidth(veinDepletionAmount);
-        minecraft.fontRenderer.drawString(veinDepletionAmount, TEXT_START_X, START_POS_Y + 4 * FONT_HEIGHT + 1,
-                0x111111);
+        minecraft.fontRenderer.drawString(
+                veinDepletionAmount, TEXT_START_X, START_POS_Y + 4 * FONT_HEIGHT + 1, 0x111111);
 
         // Vein Depleted Yield information
         String veinDepletedYield = I18n.format("gregtech.jei.fluid.depleted_rate", depletedYield);
@@ -113,7 +109,8 @@ public class GTFluidVeinCategory extends BasicRecipeCategory<GTFluidVeinInfo, GT
         int dimensionLength = minecraft.fontRenderer.getStringWidth(veinDimension);
         minecraft.fontRenderer.drawString(veinDimension, TEXT_START_X, START_POS_Y + 6 * FONT_HEIGHT + 1, 0x111111);
 
-        JEIResourceDepositCategoryUtils.drawMultiLineCommaSeparatedDimensionList(WorldGenRegistry.getNamedDimensions(),
+        JEIResourceDepositCategoryUtils.drawMultiLineCommaSeparatedDimensionList(
+                WorldGenRegistry.getNamedDimensions(),
                 dimensions,
                 minecraft.fontRenderer,
                 TEXT_START_X,
@@ -131,26 +128,37 @@ public class GTFluidVeinCategory extends BasicRecipeCategory<GTFluidVeinInfo, GT
         int depletionChanceLength = widths[3], depletionAmountLength = widths[4], depletedYieldLength = widths[5];
         if (isPointWithinRange(TEXT_START_X, START_POS_Y, weightLength, FONT_HEIGHT, mouseX, mouseY)) {
             return Collections.singletonList(I18n.format("gregtech.jei.fluid.weight_hover"));
-        } else if (isPointWithinRange(TEXT_START_X, START_POS_Y + FONT_HEIGHT + 1, minYieldLength, FONT_HEIGHT + 1,
-                mouseX, mouseY)) {
-                    return Collections.singletonList(I18n.format("gregtech.jei.fluid.min_hover"));
-                } else
-            if (isPointWithinRange(TEXT_START_X, START_POS_Y + 2 * FONT_HEIGHT + 1, maxYieldLength, FONT_HEIGHT + 1,
-                    mouseX, mouseY)) {
-                        return Collections.singletonList(I18n.format("gregtech.jei.fluid.max_hover"));
-                    } else
-                if (isPointWithinRange(TEXT_START_X, START_POS_Y + 3 * FONT_HEIGHT + 1, depletionChanceLength,
-                        FONT_HEIGHT + 1, mouseX, mouseY)) {
-                            return Collections.singletonList(I18n.format("gregtech.jei.fluid.dep_chance_hover"));
-                        } else
-                    if (isPointWithinRange(TEXT_START_X, START_POS_Y + 4 * FONT_HEIGHT + 1, depletionAmountLength,
-                            FONT_HEIGHT + 1, mouseX, mouseY)) {
-                                return Collections.singletonList(I18n.format("gregtech.jei.fluid.dep_amount_hover"));
-                            } else
-                        if (isPointWithinRange(TEXT_START_X, START_POS_Y + 5 * FONT_HEIGHT + 1, depletedYieldLength,
-                                FONT_HEIGHT + 1, mouseX, mouseY)) {
-                                    return Collections.singletonList(I18n.format("gregtech.jei.fluid.dep_yield_hover"));
-                                }
+        } else if (isPointWithinRange(
+                TEXT_START_X, START_POS_Y + FONT_HEIGHT + 1, minYieldLength, FONT_HEIGHT + 1, mouseX, mouseY)) {
+            return Collections.singletonList(I18n.format("gregtech.jei.fluid.min_hover"));
+        } else if (isPointWithinRange(
+                TEXT_START_X, START_POS_Y + 2 * FONT_HEIGHT + 1, maxYieldLength, FONT_HEIGHT + 1, mouseX, mouseY)) {
+            return Collections.singletonList(I18n.format("gregtech.jei.fluid.max_hover"));
+        } else if (isPointWithinRange(
+                TEXT_START_X,
+                START_POS_Y + 3 * FONT_HEIGHT + 1,
+                depletionChanceLength,
+                FONT_HEIGHT + 1,
+                mouseX,
+                mouseY)) {
+            return Collections.singletonList(I18n.format("gregtech.jei.fluid.dep_chance_hover"));
+        } else if (isPointWithinRange(
+                TEXT_START_X,
+                START_POS_Y + 4 * FONT_HEIGHT + 1,
+                depletionAmountLength,
+                FONT_HEIGHT + 1,
+                mouseX,
+                mouseY)) {
+            return Collections.singletonList(I18n.format("gregtech.jei.fluid.dep_amount_hover"));
+        } else if (isPointWithinRange(
+                TEXT_START_X,
+                START_POS_Y + 5 * FONT_HEIGHT + 1,
+                depletedYieldLength,
+                FONT_HEIGHT + 1,
+                mouseX,
+                mouseY)) {
+            return Collections.singletonList(I18n.format("gregtech.jei.fluid.dep_yield_hover"));
+        }
 
         return Collections.emptyList();
     }
@@ -166,8 +174,8 @@ public class GTFluidVeinCategory extends BasicRecipeCategory<GTFluidVeinInfo, GT
      * @param pointY   The Y value of the point to check
      * @return True if the provided (X,Y) point is within the described box, else false
      */
-    private static boolean isPointWithinRange(int initialX, int initialY, int width, int height, int pointX,
-                                              int pointY) {
+    private static boolean isPointWithinRange(
+            int initialX, int initialY, int width, int height, int pointX, int pointY) {
         return initialX <= pointX && pointX <= initialX + width && initialY <= pointY && pointY <= initialY + height;
     }
 }

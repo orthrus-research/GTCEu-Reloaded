@@ -3,14 +3,12 @@ package gregtech.api.unification.material.properties;
 import gregtech.api.config.GTConfig;
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.GTLog;
-
 import java.util.*;
 
 public class MaterialProperties {
 
-    private static final Set<PropertyKey<?>> baseTypes = new HashSet<>(Arrays.asList(
-            PropertyKey.FLUID, PropertyKey.DUST,
-            PropertyKey.INGOT, PropertyKey.GEM, PropertyKey.EMPTY));
+    private static final Set<PropertyKey<?>> baseTypes = new HashSet<>(
+            Arrays.asList(PropertyKey.FLUID, PropertyKey.DUST, PropertyKey.INGOT, PropertyKey.GEM, PropertyKey.EMPTY));
 
     @SuppressWarnings("unused")
     public static void addBaseType(PropertyKey<?> baseTypeKey) {

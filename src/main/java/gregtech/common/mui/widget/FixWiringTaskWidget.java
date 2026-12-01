@@ -1,27 +1,24 @@
 package gregtech.common.mui.widget;
 
-import gregtech.api.GTValues;
-import gregtech.api.mui.GTGuiTextures;
-
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-
 import com.cleanroommc.modularui.api.value.IIntValue;
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.widget.Widget;
-import org.jetbrains.annotations.NotNull;
-import org.lwjgl.opengl.GL11;
-
+import gregtech.api.GTValues;
+import gregtech.api.mui.GTGuiTextures;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import org.jetbrains.annotations.NotNull;
+import org.lwjgl.opengl.GL11;
 
 /**
  * The wiring task a plain maintenance hatch shows on April Fools' day: drag each wire on the left to the wire of its
@@ -32,6 +29,7 @@ public class FixWiringTaskWidget extends Widget<FixWiringTaskWidget> implements 
 
     /** The mask once all four wires are connected. */
     public static final int ALL_CONNECTED = 0b1111;
+
     private static final float IMAGE_SIZE = 504f;
     private final int[] colors = new int[4];
     private final int[] order = new int[4];
@@ -96,7 +94,11 @@ public class FixWiringTaskWidget extends Widget<FixWiringTaskWidget> implements 
             if (!isConnected(i)) continue;
             for (int j = 0; j < order.length; j++) {
                 if (order[j] == i) {
-                    drawLine(xScale * 25, wireY(i) + yScale * 12, width - xScale * 25, wireY(j) + yScale * 12,
+                    drawLine(
+                            xScale * 25,
+                            wireY(i) + yScale * 12,
+                            width - xScale * 25,
+                            wireY(j) + yScale * 12,
                             colors[i]);
                     break;
                 }
@@ -112,8 +114,7 @@ public class FixWiringTaskWidget extends Widget<FixWiringTaskWidget> implements 
             GTGuiTextures.WIRING_BASE_LEFT.draw(0, y, xScale * 50, yScale * 32);
             GlStateManager.color(1, 1, 1, 1);
 
-            GTGuiTextures.WIRING_WIRE_RIGHT.draw(width - xScale * (25 + 38), y - yScale * 5, xScale * 38,
-                    yScale * 32);
+            GTGuiTextures.WIRING_WIRE_RIGHT.draw(width - xScale * (25 + 38), y - yScale * 5, xScale * 38, yScale * 32);
             Color.setGlColor(colors[order[i]]);
             GTGuiTextures.WIRING_BASE_RIGHT.draw(width - xScale * 50, y, xScale * 50, yScale * 32);
             GlStateManager.color(1, 1, 1, 1);
@@ -125,8 +126,10 @@ public class FixWiringTaskWidget extends Widget<FixWiringTaskWidget> implements 
         BufferBuilder buffer = tessellator.getBuffer();
         GlStateManager.enableBlend();
         GlStateManager.disableTexture2D();
-        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+        GlStateManager.tryBlendFuncSeparate(
+                GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE,
                 GlStateManager.DestFactor.ZERO);
         GlStateManager.glLineWidth(5);
         Color.setGlColor(color);

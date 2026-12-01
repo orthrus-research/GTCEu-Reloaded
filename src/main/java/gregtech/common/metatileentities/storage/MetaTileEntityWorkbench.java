@@ -1,40 +1,5 @@
 package gregtech.common.metatileentities.storage;
 
-import gregtech.api.capability.GregtechDataCodes;
-import gregtech.api.capability.impl.ItemHandlerList;
-import gregtech.api.items.itemhandlers.GTItemStackHandler;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.mui.sync.PagedWidgetSyncHandler;
-import gregtech.api.util.GTUtility;
-import gregtech.api.util.TextFormattingUtil;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.common.inventory.handlers.SingleItemStackHandler;
-import gregtech.common.inventory.handlers.ToolItemStackHandler;
-import gregtech.common.mui.widget.workbench.CraftingInputSlot;
-import gregtech.common.mui.widget.workbench.CraftingOutputSlot;
-import gregtech.common.mui.widget.workbench.RecipeMemorySlot;
-
-import net.minecraft.block.SoundType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.I18n;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.items.ItemStackHandler;
-
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.ColourMultiplier;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -62,23 +27,55 @@ import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import com.cleanroommc.modularui.widgets.slot.SlotGroup;
 import com.google.common.base.Preconditions;
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.capability.impl.ItemHandlerList;
+import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.mui.sync.PagedWidgetSyncHandler;
+import gregtech.api.util.GTUtility;
+import gregtech.api.util.TextFormattingUtil;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.inventory.handlers.SingleItemStackHandler;
+import gregtech.common.inventory.handlers.ToolItemStackHandler;
+import gregtech.common.mui.widget.workbench.CraftingInputSlot;
+import gregtech.common.mui.widget.workbench.CraftingOutputSlot;
+import gregtech.common.mui.widget.workbench.RecipeMemorySlot;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import net.minecraft.block.SoundType;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemStackHandler;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
 public class MetaTileEntityWorkbench extends MetaTileEntity {
 
-    private static final IDrawable CHEST = new ItemDrawable(new ItemStack(Blocks.CHEST))
-            .asIcon().size(16);
+    private static final IDrawable CHEST =
+            new ItemDrawable(new ItemStack(Blocks.CHEST)).asIcon().size(16);
 
-    private final IDrawable WORKSTATION = new ItemDrawable(getStackForm())
-            .asIcon().size(16);
+    private final IDrawable WORKSTATION =
+            new ItemDrawable(getStackForm()).asIcon().size(16);
 
     private final ItemStackHandler craftingGrid = new SingleItemStackHandler(9);
     private final ItemStackHandler internalInventory = new GTItemStackHandler(this, 18);
@@ -137,8 +134,8 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
             craftingGrid.setStackInSlot(i, NetworkUtils.readItemStack(buf));
         }
         this.recipeMemory.receiveInitialSyncData(buf);
-        this.connectedInventory = new ItemHandlerList(
-                Collections.singletonList(new GTItemStackHandler(this, buf.readVarInt())));
+        this.connectedInventory =
+                new ItemHandlerList(Collections.singletonList(new GTItemStackHandler(this, buf.readVarInt())));
     }
 
     @Override
@@ -246,9 +243,7 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
                                 .addTooltipLine(IKey.lang("gregtech.machine.workbench.storage_note")
                                         .style(TextFormatting.DARK_GRAY))
                                 .overlay(CHEST)))
-                .child(IKey.lang(getMetaFullName())
-                        .asWidget()
-                        .top(7).left(7))
+                .child(IKey.lang(getMetaFullName()).asWidget().top(7).left(7))
                 .child(new PagedWidget<>()
                         .top(22)
                         .margin(7)
@@ -291,11 +286,13 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
 
         return SlotGroupWidget.builder()
                 .row("XXXXXXXXX")
-                .key('X', i -> new ItemSlot()
-                        .background(GTGuiTextures.SLOT, GTGuiTextures.TOOL_SLOT_OVERLAY)
-                        .slot(trackSlot(this.toolInventory, i)
-                                .slotGroup(toolSlots)))
-                .build().marginTop(2);
+                .key(
+                        'X',
+                        i -> new ItemSlot()
+                                .background(GTGuiTextures.SLOT, GTGuiTextures.TOOL_SLOT_OVERLAY)
+                                .slot(trackSlot(this.toolInventory, i).slotGroup(toolSlots)))
+                .build()
+                .marginTop(2);
     }
 
     public IWidget createInternalInventory(PanelSyncManager syncManager) {
@@ -305,24 +302,26 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
         return SlotGroupWidget.builder()
                 .row("XXXXXXXXX")
                 .row("XXXXXXXXX")
-                .key('X', i -> new ItemSlot()
-                        .slot(trackSlot(this.internalInventory, i)
-                                .slotGroup(inventory)))
-                .build().marginTop(2);
+                .key(
+                        'X',
+                        i -> new ItemSlot()
+                                .slot(trackSlot(this.internalInventory, i).slotGroup(inventory)))
+                .build()
+                .marginTop(2);
     }
 
     public IWidget createCraftingGrid() {
         return SlotGroupWidget.builder()
-                .matrix("XXX",
-                        "XXX",
-                        "XXX")
-                .key('X', i -> CraftingInputSlot.create(this.recipeLogic, this.craftingGrid, i)
-                        .changeListener((newItem, onlyAmountChanged, client, init) -> {
-                            if (!init) {
-                                this.recipeLogic.updateCurrentRecipe();
-                            }
-                        })
-                        .background(GTGuiTextures.SLOT))
+                .matrix("XXX", "XXX", "XXX")
+                .key(
+                        'X',
+                        i -> CraftingInputSlot.create(this.recipeLogic, this.craftingGrid, i)
+                                .changeListener((newItem, onlyAmountChanged, client, init) -> {
+                                    if (!init) {
+                                        this.recipeLogic.updateCurrentRecipe();
+                                    }
+                                })
+                                .background(GTGuiTextures.SLOT))
                 .build();
     }
 
@@ -338,7 +337,8 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
                         .marginBottom(4))
                 .child(IKey.dynamic(() -> TextFormattingUtil.formatLongToCompactString(amountCrafted.getIntValue(), 5))
                         .alignment(Alignment.Center)
-                        .asWidget().widthRel(1f))
+                        .asWidget()
+                        .widthRel(1f))
                 .child(new ButtonWidget<>()
                         .margin(2)
                         .size(8)
@@ -354,12 +354,10 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
 
     public IWidget createRecipeMemoryGrid(PanelSyncManager syncManager) {
         return SlotGroupWidget.builder()
-                .matrix("XXX",
-                        "XXX",
-                        "XXX")
-                .key('X', i -> new RecipeMemorySlot(this.recipeMemory, i)
-                        .background(GTGuiTextures.SLOT))
-                .build().right(0);
+                .matrix("XXX", "XXX", "XXX")
+                .key('X', i -> new RecipeMemorySlot(this.recipeMemory, i).background(GTGuiTextures.SLOT))
+                .build()
+                .right(0);
     }
 
     public IWidget createInventoryPage(PanelSyncManager syncManager) {
@@ -378,8 +376,7 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
         List<ItemSlot> list = new ArrayList<>(this.connectedInventory.getSlots());
 
         int rowSize = Math.min(this.connectedInventory.getSlots(), 8);
-        var connected = new SlotGroup("connected_inventory", rowSize, true)
-                .setAllowSorting(false);
+        var connected = new SlotGroup("connected_inventory", rowSize, true).setAllowSorting(false);
         syncManager.registerSlotGroup(connected);
 
         for (int i = 0; i < this.connectedInventory.getSlots(); i++) {
@@ -388,8 +385,7 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
                         int slot = itemSlot.getSlot().getSlotIndex();
                         return slot < this.connectedInventory.getSlots();
                     })
-                    .slot(trackSlot(this.connectedInventory, i)
-                            .slotGroup(connected)));
+                    .slot(trackSlot(this.connectedInventory, i).slotGroup(connected)));
         }
 
         // sort list
@@ -427,10 +423,8 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
         this.connectedInventory = new ItemHandlerList(Collections.singletonList(new ItemStackHandler(connected)));
 
         // set combined inventory
-        this.combinedInventory = new ItemHandlerList(Arrays.asList(
-                this.internalInventory,
-                this.toolInventory,
-                this.connectedInventory));
+        this.combinedInventory =
+                new ItemHandlerList(Arrays.asList(this.internalInventory, this.toolInventory, this.connectedInventory));
 
         getCraftingRecipeLogic().updateInventory(this.combinedInventory);
     }

@@ -1,5 +1,9 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import appeng.api.storage.data.IAEFluidStack;
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.GTValues;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -7,7 +11,8 @@ import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEFluidList;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEFluidSlot;
-
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -18,22 +23,14 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
-
-import appeng.api.storage.data.IAEFluidStack;
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collections;
-import java.util.List;
 
 /** An input hatch that shows what the network holds instead of buffering it, as the stocking bus does. */
 public class MetaTileEntityMEStockingHatch extends MetaTileEntityMEInputHatch {
 
-    private final MEStockingLogic<IAEFluidStack, FluidStack> stocking = new MEStockingLogic<>(this,
-            MEStackType.FLUIDS, this::testConfiguredInOtherHatch);
+    private final MEStockingLogic<IAEFluidStack, FluidStack> stocking =
+            new MEStockingLogic<>(this, MEStackType.FLUIDS, this::testConfiguredInOtherHatch);
 
     public MetaTileEntityMEStockingHatch(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId, GTValues.IV);
@@ -121,15 +118,15 @@ public class MetaTileEntityMEStockingHatch extends MetaTileEntityMEInputHatch {
     }
 
     @Override
-    void addExtraWidgets(ModularPanel panel, PanelSyncManager syncManager,
-                         MEConfigSyncHandler<IAEFluidStack, ?> config) {
+    void addExtraWidgets(
+            ModularPanel panel, PanelSyncManager syncManager, MEConfigSyncHandler<IAEFluidStack, ?> config) {
         // a stocking part has no amounts to set; its settings take the place below the slots
         stocking.addWidgets(panel, syncManager, true);
     }
 
     @Override
-    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                      CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         return stocking.onScrewdriverClick(playerIn);
     }
 
@@ -159,8 +156,8 @@ public class MetaTileEntityMEStockingHatch extends MetaTileEntityMEInputHatch {
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         tooltip.add(I18n.format("gregtech.machine.fluid_hatch.import.tooltip"));
         tooltip.add(I18n.format("gregtech.machine.me.stocking_fluid.tooltip"));
         tooltip.add(I18n.format("gregtech.machine.me_import_fluid_hatch.configs.tooltip"));
@@ -184,8 +181,11 @@ public class MetaTileEntityMEStockingHatch extends MetaTileEntityMEInputHatch {
 
     private static class ExportOnlyAEStockingFluidSlot extends ExportOnlyAEFluidSlot {
 
-        public ExportOnlyAEStockingFluidSlot(MetaTileEntityMEStockingHatch holder, IAEFluidStack config,
-                                             IAEFluidStack stock, MetaTileEntity entityToNotify) {
+        public ExportOnlyAEStockingFluidSlot(
+                MetaTileEntityMEStockingHatch holder,
+                IAEFluidStack config,
+                IAEFluidStack stock,
+                MetaTileEntity entityToNotify) {
             super(holder, config, stock, entityToNotify);
         }
 
@@ -227,8 +227,8 @@ public class MetaTileEntityMEStockingHatch extends MetaTileEntityMEInputHatch {
 
         private final MetaTileEntityMEStockingHatch holder;
 
-        public ExportOnlyAEStockingFluidList(MetaTileEntityMEStockingHatch holder, int slots,
-                                             MetaTileEntity entityToNotify) {
+        public ExportOnlyAEStockingFluidList(
+                MetaTileEntityMEStockingHatch holder, int slots, MetaTileEntity entityToNotify) {
             super(holder, slots, entityToNotify);
             this.holder = holder;
         }

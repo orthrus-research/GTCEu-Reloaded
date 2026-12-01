@@ -1,5 +1,9 @@
 package gregtech.integration.groovy;
 
+import static gregtech.integration.groovy.GroovyScriptModule.checkFrozen;
+import static gregtech.integration.groovy.GroovyScriptModule.logError;
+
+import com.cleanroommc.groovyscript.api.GroovyLog;
 import gregtech.api.fluids.store.FluidStorageKeys;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.info.MaterialFlag;
@@ -11,13 +15,7 @@ import gregtech.api.unification.material.properties.FluidProperty;
 import gregtech.api.unification.material.properties.MaterialToolProperty;
 import gregtech.api.unification.material.properties.OreProperty;
 import gregtech.api.unification.material.properties.PropertyKey;
-
 import net.minecraft.enchantment.Enchantment;
-
-import com.cleanroommc.groovyscript.api.GroovyLog;
-
-import static gregtech.integration.groovy.GroovyScriptModule.checkFrozen;
-import static gregtech.integration.groovy.GroovyScriptModule.logError;
 
 @SuppressWarnings("unused")
 public class MaterialExpansion {
@@ -142,8 +140,8 @@ public class MaterialExpansion {
         return addScaledToolEnchantment(m, enchantment, level, 0);
     }
 
-    public static Material addScaledToolEnchantment(Material m, Enchantment enchantment, int level,
-                                                    double levelGrowth) {
+    public static Material addScaledToolEnchantment(
+            Material m, Enchantment enchantment, int level, double levelGrowth) {
         if (checkFrozen("add tool enchantment")) return m;
         MaterialToolProperty prop = m.getProperty(PropertyKey.TOOL);
         if (prop != null) {
@@ -152,34 +150,53 @@ public class MaterialExpansion {
         return m;
     }
 
-    public static Material setToolStats(Material m, float toolSpeed, float toolAttackDamage, int toolDurability,
-                                        boolean shouldIngoreCraftingTools) {
+    public static Material setToolStats(
+            Material m,
+            float toolSpeed,
+            float toolAttackDamage,
+            int toolDurability,
+            boolean shouldIngoreCraftingTools) {
         return setToolStats(m, toolSpeed, toolAttackDamage, toolDurability, 0, 0, shouldIngoreCraftingTools);
     }
 
-    public static Material setToolStats(Material m, float toolSpeed, float toolAttackDamage, int toolDurability,
-                                        int enchantability, boolean shouldIngoreCraftingTools) {
-        return setToolStats(m, toolSpeed, toolAttackDamage, toolDurability, enchantability, 0,
-                shouldIngoreCraftingTools);
+    public static Material setToolStats(
+            Material m,
+            float toolSpeed,
+            float toolAttackDamage,
+            int toolDurability,
+            int enchantability,
+            boolean shouldIngoreCraftingTools) {
+        return setToolStats(
+                m, toolSpeed, toolAttackDamage, toolDurability, enchantability, 0, shouldIngoreCraftingTools);
     }
 
     public static Material setToolStats(Material m, float toolSpeed, float toolAttackDamage, int toolDurability) {
         return setToolStats(m, toolSpeed, toolAttackDamage, toolDurability, 0, 0, false);
     }
 
-    public static Material setToolStats(Material m, float toolSpeed, float toolAttackDamage, int toolDurability,
-                                        int enchantability) {
+    public static Material setToolStats(
+            Material m, float toolSpeed, float toolAttackDamage, int toolDurability, int enchantability) {
         return setToolStats(m, toolSpeed, toolAttackDamage, toolDurability, enchantability, 0, false);
     }
 
-    public static Material setToolStats(Material m, float toolSpeed, float toolAttackDamage, int toolDurability,
-                                        int enchantability, int toolHarvestLevel) {
+    public static Material setToolStats(
+            Material m,
+            float toolSpeed,
+            float toolAttackDamage,
+            int toolDurability,
+            int enchantability,
+            int toolHarvestLevel) {
         return setToolStats(m, toolSpeed, toolAttackDamage, toolDurability, enchantability, toolHarvestLevel, false);
     }
 
-    public static Material setToolStats(Material m, float toolSpeed, float toolAttackDamage, int toolDurability,
-                                        int enchantability, int toolHarvestLevel,
-                                        boolean shouldIngoreCraftingTools) {
+    public static Material setToolStats(
+            Material m,
+            float toolSpeed,
+            float toolAttackDamage,
+            int toolDurability,
+            int enchantability,
+            int toolHarvestLevel,
+            boolean shouldIngoreCraftingTools) {
         if (checkFrozen("set tool stats")) return m;
         MaterialToolProperty prop = m.getProperty(PropertyKey.TOOL);
         if (prop != null) {

@@ -1,14 +1,12 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import net.minecraft.network.PacketBuffer;
-
 import appeng.api.storage.data.IAEStack;
 import appeng.api.storage.data.IItemList;
 import com.cleanroommc.modularui.value.sync.SyncHandler;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.network.PacketBuffer;
 
 /** What an ME output part's buffer holds, sent to its screen whenever an entry or an amount changes. */
 final class MEBufferSyncHandler<T extends IAEStack<T>> extends SyncHandler {

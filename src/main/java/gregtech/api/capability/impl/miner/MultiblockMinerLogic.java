@@ -4,7 +4,6 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.client.renderer.ICubeRenderer;
-
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -15,7 +14,6 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 
 public class MultiblockMinerLogic extends MinerLogic {
@@ -38,8 +36,8 @@ public class MultiblockMinerLogic extends MinerLogic {
      * @param speed          the speed in ticks per block mined
      * @param maximumRadius  the maximum radius (square shaped) the miner can mine in
      */
-    public MultiblockMinerLogic(MetaTileEntity metaTileEntity, int fortune, int speed, int maximumRadius,
-                                RecipeMap<?> blockDropRecipeMap) {
+    public MultiblockMinerLogic(
+            MetaTileEntity metaTileEntity, int fortune, int speed, int maximumRadius, RecipeMap<?> blockDropRecipeMap) {
         super(metaTileEntity, fortune, speed, maximumRadius, null);
         this.blockDropRecipeMap = blockDropRecipeMap;
     }
@@ -50,20 +48,22 @@ public class MultiblockMinerLogic extends MinerLogic {
     }
 
     @Override
-    protected void getSmallOreBlockDrops(NonNullList<ItemStack> blockDrops, WorldServer world, BlockPos blockToMine,
-                                         IBlockState blockState) {
+    protected void getSmallOreBlockDrops(
+            NonNullList<ItemStack> blockDrops, WorldServer world, BlockPos blockToMine, IBlockState blockState) {
         // Small ores: use (fortune bonus + overclockAmount) value here for fortune, since every overclock increases the
         // yield for small ores
         super.getSmallOreBlockDrops(blockDrops, world, blockToMine, blockState);
     }
 
     @Override
-    protected void getRegularBlockDrops(NonNullList<ItemStack> blockDrops, WorldServer world, BlockPos blockToMine,
-                                        @NotNull IBlockState blockState) {
+    protected void getRegularBlockDrops(
+            NonNullList<ItemStack> blockDrops,
+            WorldServer world,
+            BlockPos blockToMine,
+            @NotNull IBlockState blockState) {
         if (!isSilkTouchMode) // 3X the ore compared to the single blocks
-            applyTieredHammerNoRandomDrops(blockState, blockDrops, 3, this.blockDropRecipeMap, this.voltageTier);
-        else
-            super.getRegularBlockDrops(blockDrops, world, blockToMine, blockState);
+        applyTieredHammerNoRandomDrops(blockState, blockDrops, 3, this.blockDropRecipeMap, this.voltageTier);
+        else super.getRegularBlockDrops(blockDrops, world, blockToMine, blockState);
     }
 
     @Override
@@ -73,8 +73,8 @@ public class MultiblockMinerLogic extends MinerLogic {
         } else {
             // only the chunk position is needed: computing it does not load or generate the chunk
             ChunkPos origin = new ChunkPos(this.metaTileEntity.getPos());
-            ChunkPos startPos = new ChunkPos(origin.x - currentRadius / CHUNK_LENGTH,
-                    origin.z - currentRadius / CHUNK_LENGTH);
+            ChunkPos startPos =
+                    new ChunkPos(origin.x - currentRadius / CHUNK_LENGTH, origin.z - currentRadius / CHUNK_LENGTH);
             getX().set(startPos.getXStart());
             getY().set(this.metaTileEntity.getPos().getY() - 1);
             getZ().set(startPos.getZStart());

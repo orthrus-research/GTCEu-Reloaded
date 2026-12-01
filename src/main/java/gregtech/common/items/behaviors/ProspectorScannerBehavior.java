@@ -1,5 +1,12 @@
 package gregtech.common.items.behaviors;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.HandGuiData;
+import com.cleanroommc.modularui.screen.ModularContainer;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.TextWidget;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IElectricItem;
@@ -12,7 +19,8 @@ import gregtech.common.mui.widget.prospector.ProspectingMapWidget;
 import gregtech.common.mui.widget.prospector.ProspectingOreListWidget;
 import gregtech.common.mui.widget.prospector.ProspectingSyncHandler;
 import gregtech.common.mui.widget.prospector.ProspectorMode;
-
+import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -24,18 +32,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.factory.HandGuiData;
-import com.cleanroommc.modularui.screen.ModularContainer;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.TextWidget;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
-import java.util.Locale;
 
 public class ProspectorScannerBehavior implements IItemBehaviour, ItemUIFactory {
 
@@ -116,9 +113,8 @@ public class ProspectorScannerBehavior implements IItemBehaviour, ItemUIFactory 
         ProspectingSyncHandler scanner = new ProspectingSyncHandler(radius, mode);
         syncManager.syncValue("prospecting", scanner);
 
-        ProspectingOreListWidget oreList = new ProspectingOreListWidget()
-                .pos(32 * radius - 6, 18)
-                .size(WIDTH - 32 * radius, 176);
+        ProspectingOreListWidget oreList =
+                new ProspectingOreListWidget().pos(32 * radius - 6, 18).size(WIDTH - 32 * radius, 176);
         ProspectingMapWidget map = new ProspectingMapWidget(radius, mode, oreList).pos(6, 18);
         scanner.setReceiver(map::addPacket);
 
@@ -156,9 +152,12 @@ public class ProspectorScannerBehavior implements IItemBehaviour, ItemUIFactory 
     @Override
     public void onUpdate(ItemStack itemStack, Entity entity) {
         // the open screen scans every tick, and stops when the scanner runs out of energy
-        if (entity instanceof EntityPlayer player && !player.world.isRemote && !player.isCreative() &&
-                player.openContainer instanceof ModularContainer container &&
-                container.getGuiData() instanceof HandGuiData data && data.getUsedItemStack() == itemStack) {
+        if (entity instanceof EntityPlayer player
+                && !player.world.isRemote
+                && !player.isCreative()
+                && player.openContainer instanceof ModularContainer container
+                && container.getGuiData() instanceof HandGuiData data
+                && data.getUsedItemStack() == itemStack) {
             if (checkCanUseScanner(itemStack, player, true)) {
                 drainEnergy(itemStack, GTValues.V[tier] / VOLTAGE_FACTOR, false);
             } else {

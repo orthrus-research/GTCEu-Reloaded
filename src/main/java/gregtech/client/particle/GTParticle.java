@@ -2,11 +2,9 @@ package gregtech.client.particle;
 
 import gregtech.client.renderer.IRenderSetup;
 import gregtech.client.utils.EffectRenderContext;
-
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,8 +34,10 @@ public abstract class GTParticle {
 
     public boolean shouldRender(@NotNull EffectRenderContext context) {
         if (squaredRenderRange < 0) return true;
-        return context.renderViewEntity().getPositionEyes(context.partialTicks())
-                .squareDistanceTo(posX, posY, posZ) <= squaredRenderRange;
+        return context.renderViewEntity()
+                        .getPositionEyes(context.partialTicks())
+                        .squareDistanceTo(posX, posY, posZ)
+                <= squaredRenderRange;
     }
 
     public final boolean isAlive() {

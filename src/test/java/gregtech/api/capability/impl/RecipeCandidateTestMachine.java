@@ -4,7 +4,6 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.DummyWorld;
-
 import net.minecraft.world.World;
 import net.minecraftforge.items.IItemHandlerModifiable;
 

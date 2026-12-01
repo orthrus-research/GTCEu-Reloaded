@@ -18,11 +18,10 @@
  */
 package gregtech.api.util.random;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.security.SecureRandom;
 import java.util.Random;
 import java.util.SplittableRandom;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A fast, high-quality {@linkplain Random pseudorandom number generator} for floating-point generation.
@@ -65,7 +64,6 @@ import java.util.SplittableRandom;
  * @version 1.0
  * @see Random
  */
-
 class XoRoShiRo128PlusRandom extends Random {
 
     private static final long serialVersionUID = 1L;
@@ -146,7 +144,8 @@ class XoRoShiRo128PlusRandom extends Random {
         // t >>> 1 >>> Long.numberOfLeadingZeros(n) might be faster but it would be backward incompatible
         if ((n & nMinus1) == 0) return (t >>> Long.numberOfLeadingZeros(nMinus1)) & nMinus1;
         // Rejection-based algorithm to get uniform integers in the general case
-        for (long u = t >>> 1; u + nMinus1 - (t = u % n) < 0; u = nextLong() >>> 1);
+        for (long u = t >>> 1; u + nMinus1 - (t = u % n) < 0; u = nextLong() >>> 1)
+            ;
         return t;
     }
 
@@ -221,7 +220,7 @@ class XoRoShiRo128PlusRandom extends Random {
         return this;
     }
 
-    private static final long[] JUMP = { 0xdf900294d8f554a5L, 0x170865df4b3201fcL };
+    private static final long[] JUMP = {0xdf900294d8f554a5L, 0x170865df4b3201fcL};
 
     /**
      * The jump function for this generator. It is equivalent to 2<sup>64</sup>
@@ -231,12 +230,11 @@ class XoRoShiRo128PlusRandom extends Random {
      * @return this generator.
      * @see #copy()
      */
-
     public @NotNull XoRoShiRo128PlusRandom jump() {
         return jump(JUMP);
     }
 
-    private static final long[] LONG_JUMP = { 0xd2a98b26625eee7bL, 0xdddf9b1090aa7ac1L };
+    private static final long[] LONG_JUMP = {0xd2a98b26625eee7bL, 0xdddf9b1090aa7ac1L};
 
     /**
      * The long-jump function for this generator. It is equivalent to 2<sup>96</sup>
@@ -247,7 +245,6 @@ class XoRoShiRo128PlusRandom extends Random {
      * @return this generator.
      * @see #copy()
      */
-
     public @NotNull XoRoShiRo128PlusRandom longJump() {
         return jump(LONG_JUMP);
     }
@@ -348,8 +345,9 @@ class XoRoShiRo128PlusRandom extends Random {
      * @param state an array of 2 longs; at least one must be nonzero.
      */
     public void setState(final long @NotNull [] state) {
-        if (state.length != 2) throw new IllegalArgumentException(
-                "The argument array contains " + state.length + " longs instead of " + 2);
+        if (state.length != 2)
+            throw new IllegalArgumentException(
+                    "The argument array contains " + state.length + " longs instead of " + 2);
         s0 = state[0];
         s1 = state[1];
     }

@@ -14,19 +14,16 @@ import gregtech.api.recipes.machines.IScannerRecipeMap;
 import gregtech.api.recipes.machines.RecipeMapScanner;
 import gregtech.api.recipes.properties.impl.ScanProperty;
 import gregtech.common.items.MetaItems;
-
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.function.Consumer;
 
 public final class AssemblyLineManager {
 
@@ -122,27 +119,44 @@ public final class AssemblyLineManager {
     }
 
     /** Prepare derived research builders without publishing recipes or mutating the declaration's data items. */
-    public static void expandDefaultResearchRecipes(@NotNull AssemblyLineRecipeBuilder builder,
-                                                    Consumer<RecipeBuilder<?>> recipes) {
+    public static void expandDefaultResearchRecipes(
+            @NotNull AssemblyLineRecipeBuilder builder, Consumer<RecipeBuilder<?>> recipes) {
         if (!GTConfig.get().enableResearch()) return;
 
         for (AssemblyLineRecipeBuilder.ResearchRecipeEntry entry : builder.getRecipeEntries()) {
-            prepareDefaultResearchRecipe(entry.getResearchId(), entry.getResearchStack(), entry.getDataStack(),
+            prepareDefaultResearchRecipe(
+                    entry.getResearchId(),
+                    entry.getResearchStack(),
+                    entry.getDataStack(),
                     entry.getIgnoreNBT(),
-                    entry.getDuration(), entry.getEUt(), entry.getCWUt(), recipes);
+                    entry.getDuration(),
+                    entry.getEUt(),
+                    entry.getCWUt(),
+                    recipes);
         }
     }
 
-    public static void createDefaultResearchRecipe(@NotNull String researchId, @NotNull ItemStack researchItem,
-                                                   @NotNull ItemStack dataItem, boolean ignoreNBT, int duration,
-                                                   long EUt, int CWUt) {
-        prepareDefaultResearchRecipe(researchId, researchItem, dataItem, ignoreNBT, duration, EUt, CWUt,
-                RecipeBuilder::buildAndRegister);
+    public static void createDefaultResearchRecipe(
+            @NotNull String researchId,
+            @NotNull ItemStack researchItem,
+            @NotNull ItemStack dataItem,
+            boolean ignoreNBT,
+            int duration,
+            long EUt,
+            int CWUt) {
+        prepareDefaultResearchRecipe(
+                researchId, researchItem, dataItem, ignoreNBT, duration, EUt, CWUt, RecipeBuilder::buildAndRegister);
     }
 
-    private static void prepareDefaultResearchRecipe(String researchId, ItemStack researchItem, ItemStack dataItem,
-                                                     boolean ignoreNBT, int duration, long EUt, int CWUt,
-                                                     Consumer<RecipeBuilder<?>> recipes) {
+    private static void prepareDefaultResearchRecipe(
+            String researchId,
+            ItemStack researchItem,
+            ItemStack dataItem,
+            boolean ignoreNBT,
+            int duration,
+            long EUt,
+            int CWUt,
+            Consumer<RecipeBuilder<?>> recipes) {
         if (!GTConfig.get().enableResearch()) return;
 
         dataItem = dataItem.copy();
@@ -150,7 +164,8 @@ public final class AssemblyLineManager {
         writeResearchToNBT(compound, researchId);
 
         if (CWUt > 0) {
-            RecipeBuilder<?> researchBuilder = RecipeMaps.RESEARCH_STATION_RECIPES.recipeBuilder()
+            RecipeBuilder<?> researchBuilder = RecipeMaps.RESEARCH_STATION_RECIPES
+                    .recipeBuilder()
                     .inputNBT(dataItem.getItem(), 1, dataItem.getMetadata(), NBTMatcher.ANY, NBTCondition.ANY)
                     .outputs(dataItem)
                     .EUt(EUt)
@@ -158,23 +173,24 @@ public final class AssemblyLineManager {
                     .totalCWU(duration);
 
             if (ignoreNBT) {
-                researchBuilder.inputNBT(researchItem.getItem(), 1, researchItem.getMetadata(), NBTMatcher.ANY,
-                        NBTCondition.ANY);
+                researchBuilder.inputNBT(
+                        researchItem.getItem(), 1, researchItem.getMetadata(), NBTMatcher.ANY, NBTCondition.ANY);
             } else {
                 researchBuilder.inputs(researchItem);
             }
 
             recipes.accept(researchBuilder);
         } else {
-            RecipeBuilder<?> builder = RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+            RecipeBuilder<?> builder = RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
                     .inputNBT(dataItem.getItem(), 1, dataItem.getMetadata(), NBTMatcher.ANY, NBTCondition.ANY)
                     .outputs(dataItem)
                     .duration(duration)
                     .EUt(EUt);
 
             if (ignoreNBT) {
-                builder.inputNBT(researchItem.getItem(), 1, researchItem.getMetadata(), NBTMatcher.ANY,
-                        NBTCondition.ANY);
+                builder.inputNBT(
+                        researchItem.getItem(), 1, researchItem.getMetadata(), NBTMatcher.ANY, NBTCondition.ANY);
             } else {
                 builder.inputs(researchItem);
             }
@@ -190,8 +206,8 @@ public final class AssemblyLineManager {
         private static final int DURATION = 100;
 
         @Override
-        public Recipe createCustomRecipe(long voltage, List<ItemStack> inputs, List<FluidStack> fluidInputs,
-                                         boolean exactVoltage) {
+        public Recipe createCustomRecipe(
+                long voltage, List<ItemStack> inputs, List<FluidStack> fluidInputs, boolean exactVoltage) {
             if (inputs.size() > 1) {
                 // try the data recipe both ways, prioritizing overwriting the first
                 Recipe recipe = createDataRecipe(inputs.get(0), inputs.get(1));
@@ -213,11 +229,15 @@ public final class AssemblyLineManager {
 
             ItemStack output = first.copy();
             output.setTagCompound(compound.copy());
-            return RecipeMaps.SCANNER_RECIPES.recipeBuilder()
+            return RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
                     .inputs(first)
                     .notConsumable(second)
                     .outputs(output)
-                    .duration(DURATION).EUt(EUT).build().getResult();
+                    .duration(DURATION)
+                    .EUt(EUT)
+                    .build()
+                    .getResult();
         }
 
         @Nullable
@@ -229,13 +249,15 @@ public final class AssemblyLineManager {
             emptyStick.setTranslatableName("gregtech.scanner.copy_stick_empty");
             ItemStack resultStick = MetaItems.TOOL_DATA_STICK.getStackForm();
             resultStick.setTranslatableName("gregtech.scanner.copy_stick_to");
-            return Collections.singletonList(
-                    RecipeMaps.SCANNER_RECIPES.recipeBuilder()
-                            .inputs(emptyStick)
-                            .notConsumable(copiedStick)
-                            .outputs(resultStick)
-                            .duration(DURATION).EUt(EUT)
-                            .build().getResult());
+            return Collections.singletonList(RecipeMaps.SCANNER_RECIPES
+                    .recipeBuilder()
+                    .inputs(emptyStick)
+                    .notConsumable(copiedStick)
+                    .outputs(resultStick)
+                    .duration(DURATION)
+                    .EUt(EUT)
+                    .build()
+                    .getResult());
         }
     }
 }

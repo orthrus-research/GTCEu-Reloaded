@@ -5,13 +5,6 @@ import gregtech.client.renderer.texture.picture.AnimatedPictureTexture;
 import gregtech.client.renderer.texture.picture.OrdinaryTexture;
 import gregtech.client.renderer.texture.picture.PictureTexture;
 import gregtech.client.renderer.texture.picture.VideoTexture;
-
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
-import org.apache.commons.compress.utils.IOUtils;
-import org.apache.logging.log4j.Logger;
-
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.net.HttpURLConnection;
@@ -26,8 +19,11 @@ import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
-
 import javax.imageio.ImageIO;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.apache.commons.compress.utils.IOUtils;
+import org.apache.logging.log4j.Logger;
 
 @SideOnly(Side.CLIENT)
 public class DownloadThread extends Thread {
@@ -37,6 +33,7 @@ public class DownloadThread extends Thread {
     public static final TextureCache TEXTURE_CACHE = new TextureCache();
     /** HTTP dates; immutable, so the download threads can share it. */
     private static final DateTimeFormatter HTTP_DATE = DateTimeFormatter.RFC_1123_DATE_TIME;
+
     public static final Object LOCK = new Object();
     public static final int MAXIMUM_ACTIVE_DOWNLOADS = 5;
 
@@ -118,16 +115,13 @@ public class DownloadThread extends Thread {
             LOGGER.error("An exception occurred while loading OPFrame image", e);
         }
         if (!isVideo && processedImage == null) {
-            if (exception == null)
-                error = "download.exception.gif";
-            else if (exception.getMessage() == null)
-                error = "download.exception.invalid";
+            if (exception == null) error = "download.exception.gif";
+            else if (exception.getMessage() == null) error = "download.exception.invalid";
             else if (exception.getMessage().startsWith("Server returned HTTP response code: 403"))
                 error = "download.exception.forbidden";
             else if (exception.getMessage().startsWith("Server returned HTTP response code: 404"))
                 error = "download.exception.notfound";
-            else
-                error = "download.exception.invalid";
+            else error = "download.exception.invalid";
             TEXTURE_CACHE.deleteEntry(url);
         }
         complete = true;
@@ -146,21 +140,23 @@ public class DownloadThread extends Thread {
         URL address = new URL(url);
         URLConnection connection;
         int responseCode = -1;
-        for (int redirects = 0;; redirects++) {
+        for (int redirects = 0; ; redirects++) {
             checkAddress(address);
             connection = address.openConnection();
             connection.setConnectTimeout(TIMEOUT_MILLIS);
             connection.setReadTimeout(TIMEOUT_MILLIS);
-            connection.addRequestProperty("User-Agent",
-                    "Mozilla/5.0 (Windows NT 6.1; WOW64; rv:25.0) Gecko/20100101 Firefox/25.0");
+            connection.addRequestProperty(
+                    "User-Agent", "Mozilla/5.0 (Windows NT 6.1; WOW64; rv:25.0) Gecko/20100101 Firefox/25.0");
             if (!(connection instanceof HttpURLConnection httpConnection)) break;
             httpConnection.setInstanceFollowRedirects(false);
             if (entry != null) {
                 if (entry.getEtag() != null) {
                     httpConnection.setRequestProperty("If-None-Match", entry.getEtag());
                 } else if (entry.getTime() != -1) {
-                    httpConnection.setRequestProperty("If-Modified-Since",
-                            HTTP_DATE.format(Instant.ofEpochMilli(entry.getTime()).atZone(ZoneOffset.UTC)));
+                    httpConnection.setRequestProperty(
+                            "If-Modified-Since",
+                            HTTP_DATE.format(
+                                    Instant.ofEpochMilli(entry.getTime()).atZone(ZoneOffset.UTC)));
                 }
             }
             responseCode = httpConnection.getResponseCode();
@@ -188,8 +184,7 @@ public class DownloadThread extends Thread {
             }
             String contentType = connection.getContentType();
             if (contentType == null) throw new IOException("No content type for " + url);
-            if (!contentType.startsWith("image"))
-                throw new FoundVideoException();
+            if (!contentType.startsWith("image")) throw new FoundVideoException();
             if (connection.getContentLengthLong() > MAX_DOWNLOAD_BYTES) {
                 throw new IOException("Image larger than " + MAX_DOWNLOAD_BYTES + " bytes: " + url);
             }
@@ -203,8 +198,10 @@ public class DownloadThread extends Thread {
                     directive = directive.trim();
                     if (directive.regionMatches(true, 0, "max-age=", 0, 8)) {
                         try {
-                            expireTimestamp = requestTime + Long.parseLong(directive.substring(8).trim()) * 1000;
-                        } catch (NumberFormatException ignored) {}
+                            expireTimestamp = requestTime
+                                    + Long.parseLong(directive.substring(8).trim()) * 1000;
+                        } catch (NumberFormatException ignored) {
+                        }
                     }
                 }
             }
@@ -212,7 +209,8 @@ public class DownloadThread extends Thread {
             if (expires != null && !expires.isEmpty()) {
                 try {
                     expireTimestamp = parseHttpDate(expires);
-                } catch (DateTimeParseException ignored) {}
+                } catch (DateTimeParseException ignored) {
+                }
             }
             String lastModified = connection.getHeaderField("Last-Modified");
             if (lastModified != null && !lastModified.isEmpty()) {
@@ -279,12 +277,9 @@ public class DownloadThread extends Thread {
         PictureTexture texture = null;
 
         if (!thread.hasFailed()) {
-            if (thread.isVideo())
-                texture = new VideoTexture(thread.url);
-            else if (thread.processedImage.isAnimated())
-                texture = new AnimatedPictureTexture(thread.processedImage);
-            else
-                texture = new OrdinaryTexture(thread.processedImage);
+            if (thread.isVideo()) texture = new VideoTexture(thread.url);
+            else if (thread.processedImage.isAnimated()) texture = new AnimatedPictureTexture(thread.processedImage);
+            else texture = new OrdinaryTexture(thread.processedImage);
         }
         if (texture != null)
             synchronized (LOCK) {
@@ -293,7 +288,5 @@ public class DownloadThread extends Thread {
         return texture;
     }
 
-    public static class FoundVideoException extends Exception {
-
-    }
+    public static class FoundVideoException extends Exception {}
 }

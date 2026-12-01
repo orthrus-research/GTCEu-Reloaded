@@ -6,12 +6,13 @@ public final class SmallDigits {
 
     /** Subscript digits 0 to 9, contiguous from U+2080. */
     @SuppressWarnings("UnnecessaryUnicodeEscape")
-    private static final char[] SMALL_DOWN_DIGITS = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
-            .toCharArray();
+    private static final char[] SMALL_DOWN_DIGITS =
+            "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089".toCharArray();
     /** Superscript digits 0 to 9; 1, 2 and 3 sit in Latin-1, the others from U+2070. */
     @SuppressWarnings("UnnecessaryUnicodeEscape")
-    private static final char[] SMALL_UP_DIGITS = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
-            .toCharArray();
+    private static final char[] SMALL_UP_DIGITS =
+            "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079".toCharArray();
+
     @SuppressWarnings("UnnecessaryUnicodeEscape")
     private static final int FORMATTING_SYMBOL = '\u00a7';
 

@@ -7,7 +7,11 @@ import gregtech.api.unification.material.info.MaterialIconType;
 import gregtech.api.unification.material.properties.PropertyKey;
 import gregtech.api.unification.ore.StoneType;
 import gregtech.api.util.GTUtility;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.*;
@@ -19,15 +23,8 @@ import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
-
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
 @Mod.EventBusSubscriber(modid = GTValues.MODID, value = Side.CLIENT)
 public class OreBakedModel implements IBakedModel {
@@ -36,7 +33,10 @@ public class OreBakedModel implements IBakedModel {
 
     public static ModelResourceLocation registerOreEntry(StoneType stoneType, Material material) {
         return ENTRIES.computeIfAbsent(
-                new Entry(stoneType, material.getMaterialIconSet(), material.getProperty(PropertyKey.ORE).isEmissive()),
+                new Entry(
+                        stoneType,
+                        material.getMaterialIconSet(),
+                        material.getProperty(PropertyKey.ORE).isEmissive()),
                 Entry::getModelId);
     }
 
@@ -52,8 +52,8 @@ public class OreBakedModel implements IBakedModel {
 
     protected IBakedModel getBaseModel() {
         if (this.baseModel == null) {
-            return this.baseModel = Minecraft.getMinecraft().blockRenderDispatcher
-                    .getModelForState(this.stoneType.stone.get());
+            return this.baseModel =
+                    Minecraft.getMinecraft().blockRenderDispatcher.getModelForState(this.stoneType.stone.get());
         }
         return this.baseModel;
     }
@@ -124,9 +124,12 @@ public class OreBakedModel implements IBakedModel {
                     tex -> new ModelFactory(ModelFactory.ModelTemplate.ORE_OVERLAY)
                             .addSprite("texture", tex)
                             .bake());
-            event.getModelRegistry().putObject(e.getValue(), e.getKey().emissive ?
-                    new EmissiveOreBakedModel(e.getKey().stoneType, overlay) :
-                    new OreBakedModel(e.getKey().stoneType, overlay));
+            event.getModelRegistry()
+                    .putObject(
+                            e.getValue(),
+                            e.getKey().emissive
+                                    ? new EmissiveOreBakedModel(e.getKey().stoneType, overlay)
+                                    : new OreBakedModel(e.getKey().stoneType, overlay));
         }
     }
 
@@ -147,8 +150,10 @@ public class OreBakedModel implements IBakedModel {
         }
 
         public ModelResourceLocation getModelId() {
-            return new ModelResourceLocation(GTUtility.gregtechId(
-                    "ore_" + this.stoneType.name + "_" + this.iconSet.name + (this.emissive ? "_emissive" : "")), "");
+            return new ModelResourceLocation(
+                    GTUtility.gregtechId("ore_" + this.stoneType.name + "_" + this.iconSet.name
+                            + (this.emissive ? "_emissive" : "")),
+                    "");
         }
 
         @Override
@@ -156,9 +161,9 @@ public class OreBakedModel implements IBakedModel {
             if (this == o) return true;
             if (o == null || getClass() != o.getClass()) return false;
             Entry entry = (Entry) o;
-            return this.stoneType.name.equals(entry.stoneType.name) &&
-                    this.iconSet.name.equals(entry.iconSet.name) &&
-                    this.emissive == entry.emissive;
+            return this.stoneType.name.equals(entry.stoneType.name)
+                    && this.iconSet.name.equals(entry.iconSet.name)
+                    && this.emissive == entry.emissive;
         }
 
         @Override

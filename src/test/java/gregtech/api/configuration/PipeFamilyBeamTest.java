@@ -1,5 +1,7 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.ILaserContainer;
@@ -11,7 +13,8 @@ import gregtech.common.pipelike.beam.net.BeamRoutePath;
 import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
 import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
-
+import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
@@ -20,16 +23,10 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
-
-import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.ArrayList;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Laser and optical pipes share the beam pipe bases and keep their own line shape, glow timing and saved data. */
 public class PipeFamilyBeamTest {
@@ -42,7 +39,7 @@ public class PipeFamilyBeamTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "laser", "optical" })
+    @ValueSource(strings = {"laser", "optical"})
     void aLineIsOneNetThatRoutesFromItsOpenEndToTheFarEndpoint(String family) {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
         TileEntityBeamPipe<?, ?, ?>[] line = line(world, family);
@@ -61,7 +58,7 @@ public class PipeFamilyBeamTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "laser", "optical" })
+    @ValueSource(strings = {"laser", "optical"})
     void aRequestThatReachesTheEndpointLightsTheLineAtMostOnceASecond(String family) {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
         TileEntityBeamPipe<?, ?, ?>[] line = line(world, family);
@@ -92,7 +89,8 @@ public class PipeFamilyBeamTest {
         assertEquals(sides(EnumFacing.WEST), laser.getConnections());
 
         TileEntityOpticalPipe optical = PipeFamilyTestSupport.optical(world, POS.south(4));
-        TileEntityOpticalPipe fullOptical = PipeFamilyTestSupport.optical(world, POS.south(4).east());
+        TileEntityOpticalPipe fullOptical =
+                PipeFamilyTestSupport.optical(world, POS.south(4).east());
         fullOptical.setConnection(EnumFacing.NORTH, true, false);
         fullOptical.setConnection(EnumFacing.SOUTH, true, false);
         optical.setConnection(EnumFacing.EAST, true, false);
@@ -104,7 +102,7 @@ public class PipeFamilyBeamTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "laser", "optical" })
+    @ValueSource(strings = {"laser", "optical"})
     void eachMarkKeepsAPipeLitForTheFullDuration(String family) {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
         TileEntityBeamPipe<?, ?, ?> pipe = line(world, family)[0];
@@ -119,7 +117,7 @@ public class PipeFamilyBeamTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "laser", "optical" })
+    @ValueSource(strings = {"laser", "optical"})
     void aRemovedPipeEndsItsGlowWithoutAnotherUpdate(String family) {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
         TileEntityBeamPipe<?, ?, ?> pipe = line(world, family)[0];
@@ -145,7 +143,7 @@ public class PipeFamilyBeamTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "laser", "optical" })
+    @ValueSource(strings = {"laser", "optical"})
     void aPipeSavesItsLitStateAndSendsItWithTheChunk(String family) {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
         TileEntityBeamPipe<?, ?, ?> pipe = line(world, family)[0];
@@ -154,8 +152,8 @@ public class PipeFamilyBeamTest {
         NBTTagCompound tag = pipe.writeToNBT(new NBTTagCompound());
         assertTrue(tag.getBoolean("Active"));
         ConfigurationTestWorld loadedWorld = new ConfigurationTestWorld();
-        TileEntityBeamPipe<?, ?, ?> loaded = family.equals("laser") ? new TileEntityLaserPipe() :
-                new TileEntityOpticalPipe();
+        TileEntityBeamPipe<?, ?, ?> loaded =
+                family.equals("laser") ? new TileEntityLaserPipe() : new TileEntityOpticalPipe();
         loadedWorld.put(POS, loaded, world.getBlockState(POS));
         loaded.readFromNBT(tag);
         assertTrue(loaded.isActive());
@@ -164,8 +162,8 @@ public class PipeFamilyBeamTest {
         try {
             pipe.writeInitialSyncData(sync);
             ConfigurationTestWorld clientWorld = new ConfigurationTestWorld();
-            TileEntityBeamPipe<?, ?, ?> client = family.equals("laser") ? new TileEntityLaserPipe() :
-                    new TileEntityOpticalPipe();
+            TileEntityBeamPipe<?, ?, ?> client =
+                    family.equals("laser") ? new TileEntityLaserPipe() : new TileEntityOpticalPipe();
             clientWorld.put(POS, client, world.getBlockState(POS));
             client.receiveInitialSyncData(sync);
             // before, an optical pipe sent no lit state, so a client that loaded its chunk saw it dark
@@ -188,8 +186,8 @@ public class PipeFamilyBeamTest {
         if (laser) {
             endpoint.provide(GregtechTileCapabilities.CAPABILITY_LASER, new PipeTestEnergyContainer());
         } else {
-            endpoint.provide(GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER,
-                    new PipeTestComputationProvider(22));
+            endpoint.provide(
+                    GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER, new PipeTestComputationProvider(22));
         }
         world.put(POS.east(line.length), endpoint, Blocks.CHEST.getDefaultState());
         line[0].setConnection(EnumFacing.WEST, true, false);
@@ -205,8 +203,8 @@ public class PipeFamilyBeamTest {
             ILaserContainer handler = pipe.getCapability(GregtechTileCapabilities.CAPABILITY_LASER, EnumFacing.WEST);
             return handler != null && handler.acceptEnergyFromNetwork(EnumFacing.WEST, 32, 1) > 0;
         }
-        IOpticalComputationProvider handler = pipe.getCapability(
-                GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER, EnumFacing.WEST);
+        IOpticalComputationProvider handler =
+                pipe.getCapability(GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER, EnumFacing.WEST);
         return handler != null && handler.requestCWUt(1, false, new ArrayList<>()) > 0;
     }
 

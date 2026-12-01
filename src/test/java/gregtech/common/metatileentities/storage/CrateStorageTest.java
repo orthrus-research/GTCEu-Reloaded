@@ -1,21 +1,18 @@
 package gregtech.common.metatileentities.storage;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.unification.material.Materials;
-
+import java.util.ArrayList;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class CrateStorageTest {
 
@@ -25,14 +22,14 @@ class CrateStorageTest {
     }
 
     private static MetaTileEntityCrate crate(int slots, int rowSize) {
-        return new MetaTileEntityCrate(new ResourceLocation("gregtech", "crate_storage_test"), Materials.Wood, slots,
-                rowSize);
+        return new MetaTileEntityCrate(
+                new ResourceLocation("gregtech", "crate_storage_test"), Materials.Wood, slots, rowSize);
     }
 
     @Test
     void layoutRejectsPartialRowsAndCopiesTheNativeConfiguration() {
-        for (int[] shape : new int[][] { { 27, 9 }, { 54, 9 }, { 72, 9 }, { 90, 10 }, { 108, 12 }, { 126, 14 },
-                { 144, 16 }, { 4, 2 }, { 16, 4 } }) {
+        for (int[] shape :
+                new int[][] {{27, 9}, {54, 9}, {72, 9}, {90, 10}, {108, 12}, {126, 14}, {144, 16}, {4, 2}, {16, 4}}) {
             var original = crate(shape[0], shape[1]);
             var copy = (MetaTileEntityCrate) original.createMetaTileEntity(null);
             assertEquals(shape[0], copy.getItemInventory().getSlots());

@@ -5,7 +5,6 @@ import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeInfoProducer;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeText;
-
 import java.util.List;
 
 /** Whether a multiblock part that joins an ME network is online. */

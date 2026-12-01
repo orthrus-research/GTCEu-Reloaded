@@ -5,11 +5,9 @@ import gregtech.api.config.GTConfig;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.multiblock.ICleanroomProvider;
 import gregtech.api.metatileentity.multiblock.IMaintenance;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 
 public class CleanroomLogic {
@@ -33,8 +31,8 @@ public class CleanroomLogic {
     public CleanroomLogic(MetaTileEntity metaTileEntity, int minEnergyTier) {
         this.metaTileEntity = metaTileEntity;
         this.minEnergyTier = minEnergyTier;
-        this.hasMaintenance = GTConfig.get().enableMaintenance() &&
-                ((IMaintenance) metaTileEntity).hasMaintenanceMechanics();
+        this.hasMaintenance =
+                GTConfig.get().enableMaintenance() && ((IMaintenance) metaTileEntity).hasMaintenanceMechanics();
     }
 
     /**
@@ -126,8 +124,8 @@ public class CleanroomLogic {
         this.metaTileEntity.markDirty();
         World world = this.metaTileEntity.getWorld();
         if (world != null && !world.isRemote) {
-            this.metaTileEntity.writeCustomData(GregtechDataCodes.WORKING_ENABLED,
-                    buf -> buf.writeBoolean(workingEnabled));
+            this.metaTileEntity.writeCustomData(
+                    GregtechDataCodes.WORKING_ENABLED, buf -> buf.writeBoolean(workingEnabled));
         }
     }
 

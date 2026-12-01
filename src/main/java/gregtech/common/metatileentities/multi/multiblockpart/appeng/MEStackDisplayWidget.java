@@ -1,8 +1,5 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.api.util.TextFormattingUtil;
-import gregtech.client.utils.RenderUtil;
-
 import appeng.api.storage.data.IAEStack;
 import com.cleanroommc.modularui.api.ITheme;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
@@ -12,7 +9,8 @@ import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.widget.Widget;
-
+import gregtech.api.util.TextFormattingUtil;
+import gregtech.client.utils.RenderUtil;
 import java.util.function.Supplier;
 
 /** Shows one ME stack with its amount and tooltip, as a config slot's stock or an output part's waiting entry. */
@@ -53,8 +51,8 @@ final class MEStackDisplayWidget<T extends IAEStack<T>> extends Widget<MEStackDi
             stackType.draw(shown, 1, 1);
             this.textRenderer.setAlignment(Alignment.CenterRight, getArea().width - 1f);
             this.textRenderer.setPos(0, 12);
-            this.textRenderer.draw(TextFormattingUtil.formatLongToCompactString(shown.getStackSize(), 4) +
-                    stackType.unit());
+            this.textRenderer.draw(
+                    TextFormattingUtil.formatLongToCompactString(shown.getStackSize(), 4) + stackType.unit());
         }
         RenderUtil.handleSlotOverlay(this, widgetTheme);
     }

@@ -1,8 +1,7 @@
 package gregtech.api.util.random;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Random;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A {@link Random} that hands each thread its own {@link XoShiRo256PlusPlusRandom}. One shared unsynchronised
@@ -11,8 +10,8 @@ import java.util.Random;
  */
 public final class PerThreadRandom extends Random {
 
-    private final ThreadLocal<XoShiRo256PlusPlusRandom> delegate = ThreadLocal
-            .withInitial(XoShiRo256PlusPlusRandom::new);
+    private final ThreadLocal<XoShiRo256PlusPlusRandom> delegate =
+            ThreadLocal.withInitial(XoShiRo256PlusPlusRandom::new);
 
     @Override
     public void setSeed(long seed) {

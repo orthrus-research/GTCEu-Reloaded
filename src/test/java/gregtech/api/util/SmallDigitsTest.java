@@ -1,8 +1,8 @@
 package gregtech.api.util;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
 
 public class SmallDigitsTest {
 
@@ -19,7 +19,8 @@ public class SmallDigitsTest {
 
     @Test
     public void testNested() {
-        assertEquals("(CuAu₄)(ZnCu₃)Fe₂(Ni(AuAgCu₃)Fe₃)₄",
+        assertEquals(
+                "(CuAu₄)(ZnCu₃)Fe₂(Ni(AuAgCu₃)Fe₃)₄",
                 SmallDigits.toSmallDownNumbers("(CuAu4)(ZnCu3)Fe2(Ni(AuAgCu3)Fe3)4"));
     }
 

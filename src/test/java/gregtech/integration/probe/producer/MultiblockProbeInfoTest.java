@@ -1,14 +1,12 @@
 package gregtech.integration.probe.producer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import gregtech.integration.probe.PlainProbeRenderer;
 import gregtech.integration.probe.ProbeLine;
-
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 public class MultiblockProbeInfoTest {
 
@@ -25,7 +23,8 @@ public class MultiblockProbeInfoTest {
 
     @Test
     public void obstructionFollowsTheFormedLineInRed() {
-        assertEquals(List.of("<ok>[gregtech.top.valid_structure]", "&c[gregtech.top.obstructed_structure]"),
+        assertEquals(
+                List.of("<ok>[gregtech.top.valid_structure]", "&c[gregtech.top.obstructed_structure]"),
                 lines(true, true));
     }
 

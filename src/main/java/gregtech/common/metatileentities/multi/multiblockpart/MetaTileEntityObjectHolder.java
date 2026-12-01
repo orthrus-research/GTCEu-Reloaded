@@ -1,5 +1,17 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.drawable.GuiDraw;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.SyncHandlers;
+import com.cleanroommc.modularui.widgets.SlotGroupWidget;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IObjectHolder;
@@ -17,7 +29,7 @@ import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuis;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -26,26 +38,11 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.items.IItemHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.drawable.GuiDraw;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.SyncHandlers;
-import com.cleanroommc.modularui.widgets.SlotGroupWidget;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
 public class MetaTileEntityObjectHolder extends MetaTileEntityMultiblockNotifiablePart
-                                        implements IMultiblockAbilityPart<IObjectHolder>, IObjectHolder {
+        implements IMultiblockAbilityPart<IObjectHolder>, IObjectHolder {
 
     // purposefully not exposed to automation or capabilities
     private final ObjectHolderHandler heldItems;
@@ -75,8 +72,10 @@ public class MetaTileEntityObjectHolder extends MetaTileEntityMultiblockNotifiab
         return GTGuis.createPanel(this, 176, 166)
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .child(SlotGroupWidget.playerInventory(false).left(7).bottom(7))
-                .child(GTGuiTextures.PROGRESS_BAR_RESEARCH_STATION_BASE.asWidget()
-                        .left(46).top(18)
+                .child(GTGuiTextures.PROGRESS_BAR_RESEARCH_STATION_BASE
+                        .asWidget()
+                        .left(46)
+                        .top(18)
                         .size(84, 60))
                 .child(new ItemSlot()
                         .slot(SyncHandlers.itemSlot(heldItems, 0)
@@ -88,7 +87,8 @@ public class MetaTileEntityObjectHolder extends MetaTileEntityMultiblockNotifiab
                                 GuiDraw.drawRect(x, y, width, height, 0x80404040);
                             }
                         })
-                        .left(79).top(39))
+                        .left(79)
+                        .top(39))
                 .child(new ItemSlot()
                         .slot(SyncHandlers.itemSlot(heldItems, 1)
                                 .slotGroup("item_inv")
@@ -99,7 +99,8 @@ public class MetaTileEntityObjectHolder extends MetaTileEntityMultiblockNotifiab
                                 GuiDraw.drawRect(x, y, width, height, 0x80404040);
                             }
                         })
-                        .left(15).top(39));
+                        .left(15)
+                        .top(39));
     }
 
     private boolean isSlotBlocked() {
@@ -248,8 +249,8 @@ public class MetaTileEntityObjectHolder extends MetaTileEntityMultiblockNotifiab
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, world, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.universal.disabled"));
     }

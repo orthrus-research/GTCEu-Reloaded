@@ -1,12 +1,24 @@
 package gregtech.common.command.benchmark;
 
+import com.google.common.collect.ImmutableList;
 import gregtech.api.GTValues;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.ingredients.GTRecipeInput;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.TaskScheduler;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.function.ToLongFunction;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
@@ -18,22 +30,7 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.common.Loader;
-
-import com.google.common.collect.ImmutableList;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.NotNull;
-
-import java.io.FileWriter;
-import java.io.IOException;
-import java.nio.file.Path;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Set;
-import java.util.function.ToLongFunction;
 
 public class CommandBenchmarkLookup extends CommandBase {
 
@@ -48,8 +45,8 @@ public class CommandBenchmarkLookup extends CommandBase {
     }
 
     @Override
-    public void execute(@NotNull MinecraftServer server, @NotNull ICommandSender sender,
-                        String[] args) throws CommandException {
+    public void execute(@NotNull MinecraftServer server, @NotNull ICommandSender sender, String[] args)
+            throws CommandException {
         int trials = 100;
         int rate = 10;
         if (args.length != 0) {
@@ -88,8 +85,10 @@ public class CommandBenchmarkLookup extends CommandBase {
         private final int trials;
         private final int rate;
         private int trialsCompleted;
-        private final Object2ObjectOpenHashMap<RecipeMap<?>, ObjectArrayList<TrialResults>> nsTrialTimes = new Object2ObjectOpenHashMap<>();
-        private final Object2ObjectOpenHashMap<RecipeMap<?>, List<Recipe>> recipeLists = new Object2ObjectOpenHashMap<>();
+        private final Object2ObjectOpenHashMap<RecipeMap<?>, ObjectArrayList<TrialResults>> nsTrialTimes =
+                new Object2ObjectOpenHashMap<>();
+        private final Object2ObjectOpenHashMap<RecipeMap<?>, List<Recipe>> recipeLists =
+                new Object2ObjectOpenHashMap<>();
         private int failureCount = 0;
 
         private BenchmarkingTask(ICommandSender sender, int trials, int rate) {
@@ -108,10 +107,11 @@ public class CommandBenchmarkLookup extends CommandBase {
             if (trialsCompleted == Integer.MIN_VALUE) return false;
             for (int i = 0; i < rate; i++) {
                 for (RecipeMap<?> map : RecipeMap.getRecipeMaps()) {
-                    if (recipeLists.computeIfAbsent(map, (RecipeMap<?> m) -> new ObjectArrayList<>(m.getRecipeList()))
-                            .isEmpty())
-                        continue;
-                    nsTrialTimes.computeIfAbsent(map, m -> new ObjectArrayList<>())
+                    if (recipeLists
+                            .computeIfAbsent(map, (RecipeMap<?> m) -> new ObjectArrayList<>(m.getRecipeList()))
+                            .isEmpty()) continue;
+                    nsTrialTimes
+                            .computeIfAbsent(map, m -> new ObjectArrayList<>())
                             .add(trial(recipeLists.get(map), (v, it, f) -> {
                                 Recipe r = map.findRecipe(v, it, f);
                                 return r == null ? Collections.emptyList() : ImmutableList.of(r);
@@ -119,8 +119,8 @@ public class CommandBenchmarkLookup extends CommandBase {
                 }
                 trialsCompleted += 1;
                 if ((trialsCompleted > 1) && ((trialsCompleted & (trialsCompleted - 1)) == 0)) {
-                    sender.sendMessage(new TextComponentTranslation("gregtech.command.benchmark.lookup.progress",
-                            trialsCompleted, trials)
+                    sender.sendMessage(new TextComponentTranslation(
+                                    "gregtech.command.benchmark.lookup.progress", trialsCompleted, trials)
                             .setStyle(new Style().setColor(TextFormatting.GREEN)));
                     GTLog.logger.info("[Benchmarking] {}th trial complete...", trialsCompleted);
                 }
@@ -141,7 +141,9 @@ public class CommandBenchmarkLookup extends CommandBase {
             for (Recipe r : sample) {
                 // if adding an item input would lead to recipe matching, do not add it.
                 if (r.getInputs().size() > 1) {
-                    r.getInputs().stream().filter(i -> !seen.contains(i)).findAny()
+                    r.getInputs().stream()
+                            .filter(i -> !seen.contains(i))
+                            .findAny()
                             .ifPresent(input -> {
                                 ItemStack stack = input.getInputStacks()[0].copy();
                                 stack.setCount(input.getAmount());
@@ -155,7 +157,9 @@ public class CommandBenchmarkLookup extends CommandBase {
                 }
                 // if adding a fluid input would lead to recipe matching, do not add it
                 if (r.getFluidInputs().size() > 1) {
-                    r.getFluidInputs().stream().filter(i -> !seen.contains(i)).findAny()
+                    r.getFluidInputs().stream()
+                            .filter(i -> !seen.contains(i))
+                            .findAny()
                             .ifPresent(input -> {
                                 FluidStack stack = input.getInputFluidStack().copy();
                                 stack.amount = input.getAmount();
@@ -263,8 +267,9 @@ public class CommandBenchmarkLookup extends CommandBase {
                 numbers[2] = func.applyAsLong(results.get(results.size() / 2));
                 offset = 1;
             } else {
-                numbers[2] = (func.applyAsLong(results.get(results.size() / 2 - 1)) +
-                        func.applyAsLong(results.get(results.size() / 2))) / 2d;
+                numbers[2] = (func.applyAsLong(results.get(results.size() / 2 - 1))
+                                + func.applyAsLong(results.get(results.size() / 2)))
+                        / 2d;
             }
             int s = results.size() / 2;
             if (s % 2 == 1) {
@@ -272,14 +277,16 @@ public class CommandBenchmarkLookup extends CommandBase {
                 numbers[3] = func.applyAsLong(results.get(s + offset + s / 2));
             } else {
                 numbers[1] = (func.applyAsLong(results.get(s / 2 - 1)) + func.applyAsLong(results.get(s / 2))) / 2d;
-                numbers[3] = (func.applyAsLong(results.get(s + offset + s / 2 - 1)) +
-                        func.applyAsLong(results.get(s + offset + s / 2))) / 2d;
+                numbers[3] = (func.applyAsLong(results.get(s + offset + s / 2 - 1))
+                                + func.applyAsLong(results.get(s + offset + s / 2)))
+                        / 2d;
             }
             return numbers;
         }
 
         private BenchmarkResults composeResults(List<TrialResults> results) {
-            return new BenchmarkResults(representativeNumbers(results, TrialResults::noMatchTest),
+            return new BenchmarkResults(
+                    representativeNumbers(results, TrialResults::noMatchTest),
                     representativeNumbers(results, TrialResults::oneMatchExactTest),
                     representativeNumbers(results, TrialResults::threeMatchExcessTest));
         }
@@ -292,20 +299,24 @@ public class CommandBenchmarkLookup extends CommandBase {
             for (var entry : nsTrialTimes.entrySet()) {
                 BenchmarkResults results = composeResults(entry.getValue());
                 resultsCache.put(entry.getKey(), results);
-                GTLog.logger.info("[Benchmarking] Recipe Map {}, measurements in nanoseconds:",
+                GTLog.logger.info(
+                        "[Benchmarking] Recipe Map {}, measurements in nanoseconds:",
                         entry.getKey().getLocalizedName());
                 GTLog.logger.info("[Benchmarking] - Characteristic numbers for No Match: {}", results.noMatchTest());
-                GTLog.logger.info("[Benchmarking] - Characteristic numbers for One Match Exact: {}",
-                        results.oneMatchExactTest());
-                GTLog.logger.info("[Benchmarking] - Characteristic numbers for Three Match Excess: {}",
+                GTLog.logger.info(
+                        "[Benchmarking] - Characteristic numbers for One Match Exact: {}", results.oneMatchExactTest());
+                GTLog.logger.info(
+                        "[Benchmarking] - Characteristic numbers for Three Match Excess: {}",
                         results.threeMatchExcessTest());
             }
             sender.sendMessage(new TextComponentTranslation("gregtech.command.benchmark.lookup.success")
                     .setStyle(new Style().setColor(TextFormatting.GREEN)));
-            sender.sendMessage(
-                    new TextComponentTranslation("gregtech.command.benchmark.lookup.failures", failureCount)
-                            .setStyle(new Style().setColor(TextFormatting.RED)));
-            Path path = Loader.instance().getConfigDir().toPath().resolve(GTValues.MODID)
+            sender.sendMessage(new TextComponentTranslation("gregtech.command.benchmark.lookup.failures", failureCount)
+                    .setStyle(new Style().setColor(TextFormatting.RED)));
+            Path path = Loader.instance()
+                    .getConfigDir()
+                    .toPath()
+                    .resolve(GTValues.MODID)
                     .resolve("benchmark-lookup-results.csv");
 
             try (FileWriter writer = new FileWriter(path.toFile())) {
@@ -332,7 +343,8 @@ public class CommandBenchmarkLookup extends CommandBase {
                         .setStyle(new Style().setColor(TextFormatting.GREEN)));
             } catch (IOException e) {
                 GTLog.logger.info(
-                        "[Benchmarking] Failed to output to csv file 'benchmark-lookup-results.csv' in the config folder");
+                        "[Benchmarking] Failed to output to csv file 'benchmark-lookup-results.csv' in the config"
+                                + " folder");
             }
             CommandBenchmark.ACTIVE_BENCHMARK = null;
             return false;

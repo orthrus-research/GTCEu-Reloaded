@@ -1,9 +1,18 @@
 package gregtech.client.shader;
 
+import static codechicken.lib.render.shader.ShaderHelper.getStream;
+import static codechicken.lib.render.shader.ShaderHelper.readShader;
+import static codechicken.lib.render.shader.ShaderObject.ShaderType.FRAGMENT;
+import static codechicken.lib.render.shader.ShaderObject.ShaderType.VERTEX;
+
+import codechicken.lib.render.shader.ShaderObject;
+import codechicken.lib.render.shader.ShaderProgram;
 import gregtech.api.GTValues;
 import gregtech.api.util.GTLog;
 import gregtech.common.ConfigHolder;
-
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -12,18 +21,6 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.shader.ShaderObject;
-import codechicken.lib.render.shader.ShaderProgram;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Consumer;
-
-import static codechicken.lib.render.shader.ShaderHelper.getStream;
-import static codechicken.lib.render.shader.ShaderHelper.readShader;
-import static codechicken.lib.render.shader.ShaderObject.ShaderType.FRAGMENT;
-import static codechicken.lib.render.shader.ShaderObject.ShaderType.VERTEX;
 
 /**
  * Created with IntelliJ IDEA.
@@ -36,7 +33,7 @@ import static codechicken.lib.render.shader.ShaderObject.ShaderType.VERTEX;
 public class Shaders {
 
     public static Minecraft mc;
-    private final static Map<ShaderObject, ShaderProgram> FULL_IMAGE_PROGRAMS;
+    private static final Map<ShaderObject, ShaderProgram> FULL_IMAGE_PROGRAMS;
 
     public static ShaderObject IMAGE_V;
     public static ShaderObject IMAGE_F;
@@ -67,8 +64,9 @@ public class Shaders {
 
     public static ShaderObject loadShader(ShaderObject.ShaderType shaderType, String location) {
         try {
-            return new ShaderObject(shaderType,
-                    readShader(getStream(String.format("/assets/%s/shaders/%s", GTValues.MODID, location))))
+            return new ShaderObject(
+                            shaderType,
+                            readShader(getStream(String.format("/assets/%s/shaders/%s", GTValues.MODID, location))))
                     .compileShader();
         } catch (Exception exception) {
             GTLog.logger.error("error while loading shader {}", location, exception);
@@ -86,8 +84,8 @@ public class Shaders {
         return OpenGlHelper.shadersSupported && ConfigHolder.client.shader.useShader;
     }
 
-    public static Framebuffer renderFullImageInFBO(Framebuffer fbo, ShaderObject frag,
-                                                   Consumer<ShaderProgram.UniformCache> uniformCache) {
+    public static Framebuffer renderFullImageInFBO(
+            Framebuffer fbo, ShaderObject frag, Consumer<ShaderProgram.UniformCache> uniformCache) {
         if (fbo == null || frag == null || !allowedShader()) return fbo;
         // int lastID = glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
 

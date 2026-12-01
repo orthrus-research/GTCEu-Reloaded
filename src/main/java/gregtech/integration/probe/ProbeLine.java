@@ -1,18 +1,16 @@
 package gregtech.integration.probe;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.util.Constants;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.function.Predicate;
 
 /**
  * One line a probe shows: text, an item icon followed by text or by the item's name, or a progress bar. A line may
@@ -25,10 +23,13 @@ public final class ProbeLine {
     public static final int ALL_SIDES = (1 << EnumFacing.VALUES.length) - 1;
 
     private final ItemStack icon;
+
     @Nullable
     private final ProbeText text;
+
     @Nullable
     private final ProbeProgress progress;
+
     private final int sides;
 
     private ProbeLine(ItemStack icon, @Nullable ProbeText text, @Nullable ProbeProgress progress, int sides) {
@@ -135,8 +136,10 @@ public final class ProbeLine {
     public boolean equals(Object other) {
         if (this == other) return true;
         if (!(other instanceof ProbeLine line)) return false;
-        return sides == line.sides && ItemStack.areItemStacksEqual(icon, line.icon) &&
-                Objects.equals(text, line.text) && Objects.equals(progress, line.progress);
+        return sides == line.sides
+                && ItemStack.areItemStacksEqual(icon, line.icon)
+                && Objects.equals(text, line.text)
+                && Objects.equals(progress, line.progress);
     }
 
     @Override

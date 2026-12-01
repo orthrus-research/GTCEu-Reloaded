@@ -1,7 +1,6 @@
 package gregtech.api.util;
 
 import com.google.common.base.MoreObjects;
-
 import java.util.Objects;
 
 public class Size {
@@ -29,8 +28,7 @@ public class Size {
         if (this == o) return true;
         if (!(o instanceof Size)) return false;
         Size size = (Size) o;
-        return width == size.width &&
-                height == size.height;
+        return width == size.width && height == size.height;
     }
 
     @Override

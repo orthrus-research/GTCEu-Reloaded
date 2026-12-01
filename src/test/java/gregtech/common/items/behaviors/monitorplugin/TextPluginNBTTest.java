@@ -1,10 +1,9 @@
 package gregtech.common.items.behaviors.monitorplugin;
 
-import net.minecraft.nbt.NBTTagCompound;
-
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import net.minecraft.nbt.NBTTagCompound;
+import org.junit.jupiter.api.Test;
 
 public class TextPluginNBTTest {
 
@@ -12,7 +11,7 @@ public class TextPluginNBTTest {
     public void Test_Short_Colour_Array_Keeps_One_Colour_Per_Line() {
         TextPluginBehavior plugin = (TextPluginBehavior) new TextPluginBehavior().createPlugin();
         NBTTagCompound data = new NBTTagCompound();
-        data.setIntArray("color", new int[] { 0xFF112233, 0xFF445566 });
+        data.setIntArray("color", new int[] {0xFF112233, 0xFF445566});
         plugin.readFromNBT(data);
 
         assertEquals(plugin.texts.length, plugin.colors.length);

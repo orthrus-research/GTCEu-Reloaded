@@ -1,20 +1,17 @@
 package gregtech.api.cover;
 
-import gregtech.api.configuration.ConfigurationData;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraftforge.common.util.Constants;
-
 import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
 import com.cleanroommc.modularui.value.sync.EnumSyncValue;
 import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import com.cleanroommc.modularui.value.sync.ValueSyncHandler;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.configuration.ConfigurationData;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.common.util.Constants;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The kind of value a {@link CoverSetting} holds: how it is stored in saved data and in a configuration card, which
@@ -72,8 +69,8 @@ public interface CoverSettingType<C, T> {
      * @param min the least value the cover allows
      * @param max the greatest value the cover allows
      */
-    static <C> @NotNull CoverSettingType<C, Integer> integer(@NotNull ToIntFunction<C> min,
-                                                             @NotNull ToIntFunction<C> max) {
+    static <C> @NotNull CoverSettingType<C, Integer> integer(
+            @NotNull ToIntFunction<C> min, @NotNull ToIntFunction<C> max) {
         return new CoverSettingType<>() {
 
             @Override
@@ -94,8 +91,8 @@ public interface CoverSettingType<C, T> {
             }
 
             @Override
-            public @NotNull ValueSyncHandler<Integer> syncValue(@NotNull Supplier<Integer> getter,
-                                                                @NotNull Consumer<Integer> setter) {
+            public @NotNull ValueSyncHandler<Integer> syncValue(
+                    @NotNull Supplier<Integer> getter, @NotNull Consumer<Integer> setter) {
                 return new IntSyncValue(getter::get, setter::accept);
             }
         };
@@ -121,8 +118,8 @@ public interface CoverSettingType<C, T> {
             }
 
             @Override
-            public @NotNull ValueSyncHandler<Boolean> syncValue(@NotNull Supplier<Boolean> getter,
-                                                                @NotNull Consumer<Boolean> setter) {
+            public @NotNull ValueSyncHandler<Boolean> syncValue(
+                    @NotNull Supplier<Boolean> getter, @NotNull Consumer<Boolean> setter) {
                 return new BooleanSyncValue(getter::get, setter::accept);
             }
         };

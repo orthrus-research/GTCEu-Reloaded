@@ -1,9 +1,6 @@
 package gregtech.api.recipes;
 
 import gregtech.api.recipes.definition.RecipeAttributeCodec;
-
-import net.minecraft.util.ResourceLocation;
-
 import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import net.minecraft.util.ResourceLocation;
 
 /**
  * Explicit native addon contracts, installed once before authoring. Registration does not prove purity:
@@ -32,8 +30,9 @@ public final class RecipeDefinitionExtensions {
      */
     public static synchronized <B extends RecipeBuilder<?>> void registerBuilder(Class<B> builderType) {
         Objects.requireNonNull(builderType, "builderType");
-        if (Modifier.isAbstract(builderType.getModifiers()) ||
-                RecipeDefinitionCompiler.SUPPORTED_BUILDERS.contains(builderType) || !BUILDERS.add(builderType)) {
+        if (Modifier.isAbstract(builderType.getModifiers())
+                || RecipeDefinitionCompiler.SUPPORTED_BUILDERS.contains(builderType)
+                || !BUILDERS.add(builderType)) {
             throw new IllegalArgumentException("Builder is abstract or already registered: " + builderType.getName());
         }
     }
@@ -45,11 +44,11 @@ public final class RecipeDefinitionExtensions {
      * A base builder type can share a setter across explicitly registered concrete builders.
      */
     public static synchronized <B extends RecipeBuilder<?>, V> RecipeAttributeType<B, V> registerAttribute(
-                                                                                                           ResourceLocation id,
-                                                                                                           String propertyKey,
-                                                                                                           Class<B> builderType,
-                                                                                                           RecipeAttributeCodec<V> codec,
-                                                                                                           BiConsumer<B, V> apply) {
+            ResourceLocation id,
+            String propertyKey,
+            Class<B> builderType,
+            RecipeAttributeCodec<V> codec,
+            BiConsumer<B, V> apply) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(propertyKey, "propertyKey");
         Objects.requireNonNull(builderType, "builderType");

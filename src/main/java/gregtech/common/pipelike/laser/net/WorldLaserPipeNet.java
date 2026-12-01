@@ -2,9 +2,7 @@ package gregtech.common.pipelike.laser.net;
 
 import gregtech.common.pipelike.beam.net.WorldBeamPipeNet;
 import gregtech.common.pipelike.laser.LaserPipeProperties;
-
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 
 public class WorldLaserPipeNet extends WorldBeamPipeNet<LaserPipeProperties, LaserPipeNet> {

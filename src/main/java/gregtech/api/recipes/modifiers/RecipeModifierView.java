@@ -5,16 +5,14 @@ import gregtech.api.recipes.chance.output.impl.ChancedFluidOutput;
 import gregtech.api.recipes.chance.output.impl.ChancedItemOutput;
 import gregtech.api.recipes.conditions.RecipeConditionSet;
 import gregtech.api.recipes.properties.impl.ConditionProperty;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTBase;
-import net.minecraftforge.fluids.FluidStack;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTBase;
+import net.minecraftforge.fluids.FluidStack;
 
 /** A callback's view of the running private recipe. Every mutable value returned is a fresh copy. */
 public final class RecipeModifierView {
@@ -100,8 +98,11 @@ public final class RecipeModifierView {
     /** Encoded property values are descriptive copies, never mutable evaluator values. */
     public Map<String, NBTBase> properties() {
         Map<String, NBTBase> result = new LinkedHashMap<>();
-        recipe.propertyStorage().entrySet().forEach(
-                entry -> result.put(entry.getKey().getKey(), entry.getKey().serialize(entry.getValue()).copy()));
+        recipe.propertyStorage()
+                .entrySet()
+                .forEach(entry -> result.put(
+                        entry.getKey().getKey(),
+                        entry.getKey().serialize(entry.getValue()).copy()));
         return Collections.unmodifiableMap(result);
     }
 }

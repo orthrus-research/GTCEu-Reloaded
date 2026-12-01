@@ -9,7 +9,10 @@ import gregtech.client.model.lamp.LampBakedModel;
 import gregtech.client.model.lamp.LampModelType;
 import gregtech.client.renderer.EmissiveLayer;
 import gregtech.common.creativetab.GTCreativeTabs;
-
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.MapColor;
@@ -31,14 +34,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
 
 public class BlockLamp extends Block implements IEmissiveLayerBlock {
 
@@ -62,7 +59,8 @@ public class BlockLamp extends Block implements IEmissiveLayerBlock {
         setHardness(0.3f);
         setResistance(8.0f);
         setSoundType(SoundType.GLASS);
-        setDefaultState(getBlockState().getBaseState()
+        setDefaultState(getBlockState()
+                .getBaseState()
                 .withProperty(BLOOM, true)
                 .withProperty(LIGHT, true)
                 .withProperty(INVERTED, false)
@@ -144,8 +142,12 @@ public class BlockLamp extends Block implements IEmissiveLayerBlock {
 
     @Override
     @SuppressWarnings("deprecation")
-    public void neighborChanged(@NotNull IBlockState state, World world, @NotNull BlockPos pos, @NotNull Block block,
-                                @NotNull BlockPos fromPos) {
+    public void neighborChanged(
+            @NotNull IBlockState state,
+            World world,
+            @NotNull BlockPos pos,
+            @NotNull Block block,
+            @NotNull BlockPos fromPos) {
         if (!world.isRemote) {
             if (state.getValue(POWERED)) {
                 if (!world.isBlockPowered(pos)) {
@@ -172,8 +174,11 @@ public class BlockLamp extends Block implements IEmissiveLayerBlock {
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag advanced) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World player,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag advanced) {
         IBlockState state = getStateFromMeta(stack.getMetadata());
         if (state.getValue(INVERTED)) tooltip.add(I18n.format("tile.gregtech_lamp.tooltip.inverted"));
         if (!state.getValue(BLOOM)) tooltip.add(I18n.format("tile.gregtech_lamp.tooltip.no_bloom"));
@@ -198,8 +203,8 @@ public class BlockLamp extends Block implements IEmissiveLayerBlock {
     public void onModelRegister() {
         Map<IBlockState, ModelResourceLocation> models = new HashMap<>();
         for (IBlockState state : getBlockState().getValidStates()) {
-            LampBakedModel.Entry entry = LampBakedModel.register(color, getModelType(), state.getValue(BLOOM),
-                    isLightActive(state));
+            LampBakedModel.Entry entry =
+                    LampBakedModel.register(color, getModelType(), state.getValue(BLOOM), isLightActive(state));
             models.put(state, entry.getBlockModelId());
             if (state.getValue(POWERED)) continue;
             Item item = Item.getItemFromBlock(this);
@@ -216,8 +221,8 @@ public class BlockLamp extends Block implements IEmissiveLayerBlock {
     }
 
     public void registerOreDict() {
-        OreDictUnifier.registerOre(new ItemStack(this, 1, GTValues.W), OrePrefix.lampGt,
-                MarkerMaterials.Color.COLORS.get(color));
+        OreDictUnifier.registerOre(
+                new ItemStack(this, 1, GTValues.W), OrePrefix.lampGt, MarkerMaterials.Color.COLORS.get(color));
     }
 
     public static boolean isLightActive(IBlockState state) {

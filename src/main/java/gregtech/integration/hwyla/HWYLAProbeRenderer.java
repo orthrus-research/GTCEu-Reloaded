@@ -6,7 +6,6 @@ import gregtech.integration.probe.ProbeProgress;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
 import gregtech.integration.probe.ProbeTextRenderer;
-
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.TextFormatting;

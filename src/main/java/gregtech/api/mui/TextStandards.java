@@ -1,10 +1,8 @@
 package gregtech.api.mui;
 
-import gregtech.api.util.KeyUtil;
-
-import net.minecraft.util.text.TextFormatting;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
+import gregtech.api.util.KeyUtil;
+import net.minecraft.util.text.TextFormatting;
 
 public final class TextStandards {
 
@@ -20,7 +18,7 @@ public final class TextStandards {
 
     public static class Keys {
 
-        public static final IKey MACHINE_PAUSED = KeyUtil.lang(Colors.MACHINE_PAUSED,
-                "gregtech.multiblock.work_paused");
+        public static final IKey MACHINE_PAUSED =
+                KeyUtil.lang(Colors.MACHINE_PAUSED, "gregtech.multiblock.work_paused");
     }
 }

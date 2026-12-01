@@ -3,7 +3,9 @@ package gregtech.api.util;
 import gregtech.api.GregTechAPI;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.core.network.packets.PacketNotifyCapeChange;
-
+import java.io.File;
+import java.io.IOException;
+import java.util.*;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementManager;
 import net.minecraft.entity.player.EntityPlayer;
@@ -21,10 +23,6 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.*;
-
 public class CapesRegistry {
 
     private static final Map<UUID, List<ResourceLocation>> UNLOCKED_CAPES = new HashMap<>();
@@ -33,39 +31,63 @@ public class CapesRegistry {
     private static final Set<ResourceLocation> FREE_CAPES = new HashSet<>();
 
     public static void registerDevCapes() {
-        unlockCape(UUID.fromString("a24a9108-23d2-43fc-8db7-43f809d017db"), Textures.GREGTECH_CAPE_TEXTURE); // ALongStringOfNumbers
+        unlockCape(
+                UUID.fromString("a24a9108-23d2-43fc-8db7-43f809d017db"),
+                Textures.GREGTECH_CAPE_TEXTURE); // ALongStringOfNumbers
         unlockCape(UUID.fromString("77e2129d-8f68-4025-9394-df946f1f3aee"), Textures.GREGTECH_CAPE_TEXTURE); // Brachy84
-        unlockCape(UUID.fromString("c1377a67-4585-46b6-b70e-dfaa419f1e71"), Textures.GREGTECH_CAPE_TEXTURE); // BraggestSage833
+        unlockCape(
+                UUID.fromString("c1377a67-4585-46b6-b70e-dfaa419f1e71"),
+                Textures.GREGTECH_CAPE_TEXTURE); // BraggestSage833
         unlockCape(UUID.fromString("aaf70ec1-ac70-494f-9966-ea5933712750"), Textures.GREGTECH_CAPE_TEXTURE); // Bruberu
-        unlockCape(UUID.fromString("77c0be85-2619-4ab7-96e8-627b45682e04"), Textures.GREGTECH_CAPE_TEXTURE); // Exaxxion4096
+        unlockCape(
+                UUID.fromString("77c0be85-2619-4ab7-96e8-627b45682e04"),
+                Textures.GREGTECH_CAPE_TEXTURE); // Exaxxion4096
         unlockCape(UUID.fromString("88374b6a-4710-46cd-bb04-a1580905a918"), Textures.GREGTECH_CAPE_TEXTURE); // Ghzdude
         unlockCape(UUID.fromString("5d7073e3-882f-4c4a-94b3-0e5ba1c11e02"), Textures.GREGTECH_CAPE_TEXTURE); // htmlcsjs
-        unlockCape(UUID.fromString("30628e4c-f7ac-427f-8ca7-aab2c0572be8"), Textures.GREGTECH_CAPE_TEXTURE); // TheLastKumquat
+        unlockCape(
+                UUID.fromString("30628e4c-f7ac-427f-8ca7-aab2c0572be8"),
+                Textures.GREGTECH_CAPE_TEXTURE); // TheLastKumquat
         unlockCape(UUID.fromString("44f38ff8-aad7-49c3-acb3-d92317af9078"), Textures.GREGTECH_CAPE_TEXTURE); // LAGIdiot
         // todo Mikerooni (when he gets a new account)
-        unlockCape(UUID.fromString("4a57640e-c1b1-4413-a6ab-e9a8b60ec167"), Textures.GREGTECH_CAPE_TEXTURE); // PrototypeTrousers
-        unlockCape(UUID.fromString("12892f29-9eef-47ed-b8fb-df3e0e90db0c"), Textures.GREGTECH_CAPE_TEXTURE); // Quarri6343
+        unlockCape(
+                UUID.fromString("4a57640e-c1b1-4413-a6ab-e9a8b60ec167"),
+                Textures.GREGTECH_CAPE_TEXTURE); // PrototypeTrousers
+        unlockCape(
+                UUID.fromString("12892f29-9eef-47ed-b8fb-df3e0e90db0c"), Textures.GREGTECH_CAPE_TEXTURE); // Quarri6343
         unlockCape(UUID.fromString("1184eb79-5831-4f7d-b8f4-3a46fccf7a1d"), Textures.GREGTECH_CAPE_TEXTURE); // screret
-        unlockCape(UUID.fromString("a82fb558-64f9-4dd6-a87d-84040e84bb43"), Textures.GREGTECH_CAPE_TEXTURE); // serenibyss
-        unlockCape(UUID.fromString("fbd96f69-60f9-481c-b71e-4b190cd5fc72"), Textures.GREGTECH_CAPE_TEXTURE); // Anne-Marie
+        unlockCape(
+                UUID.fromString("a82fb558-64f9-4dd6-a87d-84040e84bb43"), Textures.GREGTECH_CAPE_TEXTURE); // serenibyss
+        unlockCape(
+                UUID.fromString("fbd96f69-60f9-481c-b71e-4b190cd5fc72"), Textures.GREGTECH_CAPE_TEXTURE); // Anne-Marie
         unlockCape(UUID.fromString("5c2933b3-5340-4356-81e7-783c53bd7845"), Textures.GREGTECH_CAPE_TEXTURE); // Tech22
         unlockCape(UUID.fromString("e6e784af-bd04-46ad-8141-47b8b9102cb9"), Textures.GREGTECH_CAPE_TEXTURE); // Tictim
         unlockCape(UUID.fromString("2fa297a6-7803-4629-8360-7059155cf43e"), Textures.GREGTECH_CAPE_TEXTURE); // KilaBash
         unlockCape(UUID.fromString("56bd41d0-06ef-4ed7-ab48-926ce45651f9"), Textures.GREGTECH_CAPE_TEXTURE); // Zalgo239
-        unlockCape(UUID.fromString("2c69579f-a7fa-46ad-814e-9837e01215c1"), Textures.GREGTECH_CAPE_TEXTURE); // Z_orbatron
+        unlockCape(
+                UUID.fromString("2c69579f-a7fa-46ad-814e-9837e01215c1"), Textures.GREGTECH_CAPE_TEXTURE); // Z_orbatron
         unlockCape(UUID.fromString("3dbb689e-edcf-41b9-9c09-6ae4ebb6ca5b"), Textures.GREGTECH_CAPE_TEXTURE); // M_W_K
 
         // GT:CEu Modern devs
-        unlockCape(UUID.fromString("274846e6-1d07-4e59-8dea-f4f73e76f9fb"), Textures.GREGTECH_CAPE_TEXTURE); // DilithiumThoride
-        unlockCape(UUID.fromString("c43b3c3d-7da6-4c2b-b335-703fce2ed795"), Textures.GREGTECH_CAPE_TEXTURE); // Ghostipedia
+        unlockCape(
+                UUID.fromString("274846e6-1d07-4e59-8dea-f4f73e76f9fb"),
+                Textures.GREGTECH_CAPE_TEXTURE); // DilithiumThoride
+        unlockCape(
+                UUID.fromString("c43b3c3d-7da6-4c2b-b335-703fce2ed795"), Textures.GREGTECH_CAPE_TEXTURE); // Ghostipedia
         unlockCape(UUID.fromString("fe4bafe8-8ea9-494a-b4e9-29397cea89fc"), Textures.GREGTECH_CAPE_TEXTURE); // Gustavo
-        unlockCape(UUID.fromString("c18c1d7f-3174-42c6-81dc-3c7ff9f720c3"), Textures.GREGTECH_CAPE_TEXTURE); // jurrejelle
+        unlockCape(
+                UUID.fromString("c18c1d7f-3174-42c6-81dc-3c7ff9f720c3"), Textures.GREGTECH_CAPE_TEXTURE); // jurrejelle
         unlockCape(UUID.fromString("29f1e04c-58d8-4a3b-9eff-f85be7825256"), Textures.GREGTECH_CAPE_TEXTURE); // kross000
-        unlockCape(UUID.fromString("5cb66945-2ca4-498d-8c9a-29a676769363"), Textures.GREGTECH_CAPE_TEXTURE); // omergunr100
-        unlockCape(UUID.fromString("f76fc8b3-ac6b-44b9-9023-76edaf3d5909"), Textures.GREGTECH_CAPE_TEXTURE); // spicierspace153
-        unlockCape(UUID.fromString("24ab5496-0c9d-45d7-bfa6-c57760263be6"), Textures.GREGTECH_CAPE_TEXTURE); // TarLaboratories
+        unlockCape(
+                UUID.fromString("5cb66945-2ca4-498d-8c9a-29a676769363"), Textures.GREGTECH_CAPE_TEXTURE); // omergunr100
+        unlockCape(
+                UUID.fromString("f76fc8b3-ac6b-44b9-9023-76edaf3d5909"),
+                Textures.GREGTECH_CAPE_TEXTURE); // spicierspace153
+        unlockCape(
+                UUID.fromString("24ab5496-0c9d-45d7-bfa6-c57760263be6"),
+                Textures.GREGTECH_CAPE_TEXTURE); // TarLaboratories
         unlockCape(UUID.fromString("60057953-6a71-4f11-9e72-bb0c81fa0085"), Textures.GREGTECH_CAPE_TEXTURE); // ursamina
-        unlockCape(UUID.fromString("3a27782d-6864-4814-a9fe-7c6931f29a8a"), Textures.GREGTECH_CAPE_TEXTURE); // YoungOnion
+        unlockCape(
+                UUID.fromString("3a27782d-6864-4814-a9fe-7c6931f29a8a"), Textures.GREGTECH_CAPE_TEXTURE); // YoungOnion
         markDirty();
     }
 
@@ -99,15 +121,13 @@ public class CapesRegistry {
                 tag.setUniqueId("UUID", entry.getKey());
 
                 unlockedCapesTag.appendTag(tag);
-
             }
         }
         comp.setTag("UnlockedCapesValList", unlockedCapesTag);
 
         NBTTagList wornCapesTag = new NBTTagList();
         for (Map.Entry<UUID, ResourceLocation> entry : WORN_CAPES.entrySet()) {
-            if (entry.getValue() == null)
-                continue;
+            if (entry.getValue() == null) continue;
             String capeLocation = entry.getValue().toString();
 
             NBTTagCompound tag = new NBTTagCompound();
@@ -119,8 +139,15 @@ public class CapesRegistry {
         }
         comp.setTag("WornCapesValList", wornCapesTag);
         try {
-            CompressedStreamTools.safeWrite(comp, new File(FMLCommonHandler.instance().getMinecraftServerInstance()
-                    .getWorld(0).getSaveHandler().getWorldDirectory(), "gregtech_cape.dat"));
+            CompressedStreamTools.safeWrite(
+                    comp,
+                    new File(
+                            FMLCommonHandler.instance()
+                                    .getMinecraftServerInstance()
+                                    .getWorld(0)
+                                    .getSaveHandler()
+                                    .getWorldDirectory(),
+                            "gregtech_cape.dat"));
         } catch (IOException exception) {
             GTLog.logger.error(exception);
         }
@@ -129,8 +156,13 @@ public class CapesRegistry {
     public static void load() {
         NBTTagCompound comp = null;
         try {
-            comp = CompressedStreamTools.read(new File(FMLCommonHandler.instance().getMinecraftServerInstance()
-                    .getWorld(0).getSaveHandler().getWorldDirectory(), "gregtech_cape.dat"));
+            comp = CompressedStreamTools.read(new File(
+                    FMLCommonHandler.instance()
+                            .getMinecraftServerInstance()
+                            .getWorld(0)
+                            .getSaveHandler()
+                            .getWorldDirectory(),
+                    "gregtech_cape.dat"));
         } catch (IOException exception) {
             GTLog.logger.error(exception);
         }
@@ -143,8 +175,7 @@ public class CapesRegistry {
         for (int i = 0; i < unlockedCapesTag.tagCount(); i++) {
             NBTTagCompound tag = unlockedCapesTag.getCompoundTagAt(i);
             String capeLocation = tag.getString("Cape");
-            if (capeLocation.isEmpty())
-                continue;
+            if (capeLocation.isEmpty()) continue;
             UUID uuid = tag.getUniqueId("UUID");
 
             List<ResourceLocation> capes = UNLOCKED_CAPES.get(uuid);
@@ -159,8 +190,7 @@ public class CapesRegistry {
         for (int i = 0; i < wornCapesTag.tagCount(); i++) {
             NBTTagCompound tag = wornCapesTag.getCompoundTagAt(i);
             String capeLocation = tag.getString("Cape");
-            if (capeLocation.isEmpty())
-                continue;
+            if (capeLocation.isEmpty()) continue;
             UUID uuid = tag.getUniqueId("UUID");
             WORN_CAPES.put(uuid, new ResourceLocation(capeLocation));
         }
@@ -168,11 +198,11 @@ public class CapesRegistry {
     }
 
     public static void checkAdvancements(World world) {
-        registerCape(GTUtility.gregtechId("ultimate_voltage/74_wetware_mainframe"), Textures.GREGTECH_CAPE_TEXTURE,
-                world);
+        registerCape(
+                GTUtility.gregtechId("ultimate_voltage/74_wetware_mainframe"), Textures.GREGTECH_CAPE_TEXTURE, world);
         registerCape(GTUtility.gregtechId("steam/12_electronic_circuit"), Textures.RED_CAPE_TEXTURE, world);
-        registerCape(GTUtility.gregtechId("high_voltage/82_large_chemical_reactor"), Textures.YELLOW_CAPE_TEXTURE,
-                world);
+        registerCape(
+                GTUtility.gregtechId("high_voltage/82_large_chemical_reactor"), Textures.YELLOW_CAPE_TEXTURE, world);
         registerCape(GTUtility.gregtechId("ludicrous_voltage/60_fusion"), Textures.GREEN_CAPE_TEXTURE, world);
         for (Tuple<ResourceLocation, ResourceLocation> tuple : pendingCapes) {
             registerCape(tuple.getFirst(), tuple.getSecond(), world);
@@ -194,7 +224,7 @@ public class CapesRegistry {
 
     /**
      * Allows one to check what capes a specific player has unlocked through CapesRegistry.
-     * 
+     *
      * @param uuid The player data used to get what capes the player has through internal maps.
      * @return A list of ResourceLocations containing the cape textures that the player has unlocked.
      */
@@ -205,7 +235,7 @@ public class CapesRegistry {
     /**
      * Links an advancement with a cape, which allows a player to unlock it when they receive the advancement.
      * This should only be called on world load, since advancements are only accessible then.
-     * 
+     *
      * @param advancement A ResourceLocation pointing to the advancement that is to be used for getting a cape.
      * @param cape        The ResourceLocation that points to the cape that can be unlocked through the advancement.
      * @param world       The world that may contain the advancement used for getting a cape.
@@ -222,7 +252,7 @@ public class CapesRegistry {
 
     /**
      * Adds a cape that will always be unlocked for all players.
-     * 
+     *
      * @param cape A ResourceLocation pointing to the cape texture.
      */
     public static void addFreeCape(ResourceLocation cape) {
@@ -244,7 +274,7 @@ public class CapesRegistry {
     /**
      * Automatically gives a cape to a player, which may be used for a reward for something other than an advancement
      * DOES NOT SAVE AUTOMATICALLY; PLEASE CALL SAVE AFTER THIS FUNCTION IS USED IF THIS DATA IS MEANT TO PERSIST.
-     * 
+     *
      * @param uuid The UUID of the player to be given the cape.
      * @param cape The ResourceLocation that holds the cape used here.
      */
@@ -252,8 +282,7 @@ public class CapesRegistry {
         List<ResourceLocation> capes = UNLOCKED_CAPES.get(uuid);
         if (capes == null) {
             capes = new ArrayList<>();
-        } else if (capes.contains(cape))
-            return;
+        } else if (capes.contains(cape)) return;
         capes.add(cape);
         UNLOCKED_CAPES.put(uuid, capes);
     }
@@ -287,12 +316,14 @@ public class CapesRegistry {
         if (player instanceof EntityPlayerMP) {
             UUID uuid = player.getPersistentID();
             GregTechAPI.networkHandler.sendToAll(new PacketNotifyCapeChange(uuid, WORN_CAPES.get(uuid))); // sync to
-                                                                                                          // others
-            for (EntityPlayerMP otherPlayer : FMLCommonHandler.instance().getMinecraftServerInstance().getPlayerList()
+            // others
+            for (EntityPlayerMP otherPlayer : FMLCommonHandler.instance()
+                    .getMinecraftServerInstance()
+                    .getPlayerList()
                     .getPlayers()) { // sync to login
                 uuid = otherPlayer.getPersistentID();
-                GregTechAPI.networkHandler.sendTo(new PacketNotifyCapeChange(uuid, WORN_CAPES.get(uuid)),
-                        (EntityPlayerMP) player);
+                GregTechAPI.networkHandler.sendTo(
+                        new PacketNotifyCapeChange(uuid, WORN_CAPES.get(uuid)), (EntityPlayerMP) player);
             }
         }
     }
@@ -301,14 +332,17 @@ public class CapesRegistry {
     public static void detectNewCapes(EntityPlayer player) {
         if (player instanceof EntityPlayerMP) {
             for (Map.Entry<Advancement, ResourceLocation> capeEntry : CAPE_ADVANCEMENTS.entrySet()) {
-                if ((UNLOCKED_CAPES.get(player.getPersistentID()) == null ||
-                        !UNLOCKED_CAPES.get(player.getPersistentID()).contains(capeEntry.getValue())) &&
-                        ((EntityPlayerMP) player).getAdvancements().getProgress(capeEntry.getKey()).isDone()) {
+                if ((UNLOCKED_CAPES.get(player.getPersistentID()) == null
+                                || !UNLOCKED_CAPES.get(player.getPersistentID()).contains(capeEntry.getValue()))
+                        && ((EntityPlayerMP) player)
+                                .getAdvancements()
+                                .getProgress(capeEntry.getKey())
+                                .isDone()) {
                     unlockCapeOnAdvancement(player, capeEntry.getKey());
                 }
             }
-            if (UNLOCKED_CAPES.get(player.getPersistentID()) == null ||
-                    !new HashSet<>(UNLOCKED_CAPES.get(player.getPersistentID())).containsAll(FREE_CAPES)) {
+            if (UNLOCKED_CAPES.get(player.getPersistentID()) == null
+                    || !new HashSet<>(UNLOCKED_CAPES.get(player.getPersistentID())).containsAll(FREE_CAPES)) {
                 for (ResourceLocation cape : FREE_CAPES) {
                     unlockCape(player.getPersistentID(), cape);
                 }

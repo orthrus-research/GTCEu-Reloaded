@@ -1,7 +1,8 @@
 package gregtech.client.model.modelfactories;
 
 import gregtech.client.utils.RenderUtil;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.IBakedModel;
@@ -17,9 +18,6 @@ import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @SideOnly(Side.CLIENT)
 public class BakedModelHandler {
@@ -48,8 +46,8 @@ public class BakedModelHandler {
         for (BlockFluidBase fluidBlock : fluidBlocks) {
             Fluid fluid = ObfuscationReflectionHelper.getPrivateValue(BlockFluidBase.class, fluidBlock, "definedFluid");
             ModelFluid modelFluid = new ModelFluid(fluid);
-            IBakedModel bakedModel = modelFluid.bake(modelFluid.getDefaultState(), DefaultVertexFormats.ITEM,
-                    RenderUtil::getTexture);
+            IBakedModel bakedModel =
+                    modelFluid.bake(modelFluid.getDefaultState(), DefaultVertexFormats.ITEM, RenderUtil::getTexture);
             ModelResourceLocation resourceLocation = getSimpleModelLocation(fluidBlock);
             event.getModelRegistry().putObject(resourceLocation, bakedModel);
         }

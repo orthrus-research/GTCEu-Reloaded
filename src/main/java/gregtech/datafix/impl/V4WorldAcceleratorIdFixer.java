@@ -1,10 +1,9 @@
 package gregtech.datafix.impl;
 
-import gregtech.datafix.migration.lib.MTEDataMigrator;
-
-import org.jetbrains.annotations.NotNull;
-
 import static gregtech.api.GTValues.MODID;
+
+import gregtech.datafix.migration.lib.MTEDataMigrator;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The ID reallocation moved the LV-UV world accelerators from 1390-1397 to 5390-5397, while they are registered at

@@ -1,23 +1,20 @@
 package gregtech.common.items.behaviors.monitorplugin;
 
-import gregtech.api.capability.GregtechDataCodes;
-import gregtech.api.items.behavior.MonitorPluginBaseBehavior;
-import gregtech.client.utils.RenderUtil;
-import gregtech.common.mui.widget.ARGBColorWidget;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.math.RayTraceResult;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.StringSyncValue;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
-
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.items.behavior.MonitorPluginBaseBehavior;
+import gregtech.client.utils.RenderUtil;
+import gregtech.common.mui.widget.ARGBColorWidget;
 import java.util.Arrays;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class TextPluginBehavior extends MonitorPluginBaseBehavior {
 
@@ -112,17 +109,17 @@ public class TextPluginBehavior extends MonitorPluginBaseBehavior {
     public void buildConfigUI(ParentWidget<?> parent, PanelSyncManager syncManager) {
         for (int i = 0; i < texts.length; i++) {
             int line = i;
-            StringSyncValue text = new StringSyncValue(() -> this.texts[line],
-                    value -> setText(line, value, this.colors[line]));
-            IntSyncValue color = new IntSyncValue(() -> this.colors[line],
-                    value -> setText(line, this.texts[line], value));
+            StringSyncValue text =
+                    new StringSyncValue(() -> this.texts[line], value -> setText(line, value, this.colors[line]));
+            IntSyncValue color =
+                    new IntSyncValue(() -> this.colors[line], value -> setText(line, this.texts[line], value));
             syncManager.syncValue("text", line, text);
             syncManager.syncValue("color", line, color);
             parent.child(new TextFieldWidget()
-                    .pos(25, 25 + line * 10)
-                    .size(100, 10)
-                    .setMaxLength(MAX_LINE_LENGTH)
-                    .value(text))
+                            .pos(25, 25 + line * 10)
+                            .size(100, 10)
+                            .setMaxLength(MAX_LINE_LENGTH)
+                            .value(text))
                     .child(new ARGBColorWidget(color, 10).pos(135, 25 + line * 10));
         }
     }

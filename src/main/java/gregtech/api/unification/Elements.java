@@ -1,10 +1,8 @@
 package gregtech.api.unification;
 
-import gregtech.api.util.GTLog;
-
 import com.google.common.base.CaseFormat;
+import gregtech.api.util.GTLog;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -169,8 +167,14 @@ public class Elements {
         return add(protons, neutrons, -1, null, name, symbol, isotope);
     }
 
-    public static Element add(long protons, long neutrons, double halfLifeSeconds, String decayTo, String name,
-                              String symbol, boolean isIsotope) {
+    public static Element add(
+            long protons,
+            long neutrons,
+            double halfLifeSeconds,
+            String decayTo,
+            String name,
+            String symbol,
+            boolean isIsotope) {
         validateNameAndSymbol(name, symbol);
         String key = toMapKey(name);
         Element current = elements.get(key);
@@ -204,8 +208,9 @@ public class Elements {
             throw new IllegalArgumentException("Element name must not be null or empty");
         }
         if (!namePattern.matcher(name).matches()) {
-            throw new IllegalArgumentException("Element name '" + name + "' does not match required format! " +
-                    "Name must be in upper camel case format. Isotope number must be separated with an - at the end.");
+            throw new IllegalArgumentException(
+                    "Element name '" + name + "' does not match required format! Name must be in upper camel case"
+                            + " format. Isotope number must be separated with an - at the end.");
         }
         if (symbol == null || symbol.isEmpty()) {
             throw new IllegalArgumentException("Element symbol must not be null or empty!");

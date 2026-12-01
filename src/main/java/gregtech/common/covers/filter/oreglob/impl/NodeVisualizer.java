@@ -6,18 +6,15 @@ import gregtech.api.util.oreglob.OreGlobTextBuilder;
 import gregtech.common.covers.filter.oreglob.node.BranchType;
 import gregtech.common.covers.filter.oreglob.node.NodeVisitor;
 import gregtech.common.covers.filter.oreglob.node.OreGlobNode;
-
-import org.jetbrains.annotations.Nullable;
-import org.xml.sax.SAXException;
-
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
+import org.jetbrains.annotations.Nullable;
+import org.xml.sax.SAXException;
 
 class NodeVisualizer implements NodeVisitor {
 
@@ -64,8 +61,10 @@ class NodeVisualizer implements NodeVisitor {
 
     @Override
     public void charsOrMore(int amount, boolean not) {
-        appendNodeXML(visualizer,
-                not ? OreGlobMessages.PREVIEW_CHARS_OR_MORE_NOT : OreGlobMessages.PREVIEW_CHARS_OR_MORE, amount);
+        appendNodeXML(
+                visualizer,
+                not ? OreGlobMessages.PREVIEW_CHARS_OR_MORE_NOT : OreGlobMessages.PREVIEW_CHARS_OR_MORE,
+                amount);
     }
 
     @Override
@@ -87,7 +86,8 @@ class NodeVisualizer implements NodeVisitor {
                 for (int i = 0; i < nodes.size(); i++) {
                     OreGlobNode node = nodes.get(i);
                     visualizer.newLine(indents);
-                    appendNodeXML(visualizer,
+                    appendNodeXML(
+                            visualizer,
                             i == 0 ? OreGlobMessages.PREVIEW_OR_ENTRY_START : OreGlobMessages.PREVIEW_OR_ENTRY);
                     new NodeVisualizer(visualizer, indents + 1).visit(node);
                 }
@@ -97,7 +97,8 @@ class NodeVisualizer implements NodeVisitor {
                 for (int i = 0; i < nodes.size(); i++) {
                     OreGlobNode node = nodes.get(i);
                     visualizer.newLine(indents);
-                    appendNodeXML(visualizer,
+                    appendNodeXML(
+                            visualizer,
                             i == 0 ? OreGlobMessages.PREVIEW_AND_ENTRY_START : OreGlobMessages.PREVIEW_AND_ENTRY);
                     new NodeVisualizer(visualizer, indents + 1).visit(node);
                 }
@@ -191,7 +192,8 @@ class NodeVisualizer implements NodeVisitor {
 
             String xml = "<root>" + LocalizationUtils.format(key, args2) + "</root>";
 
-            saxParser.parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)),
+            saxParser.parse(
+                    new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)),
                     new NodeVisualXMLHandler(visualizer));
             return;
         } catch (ParserConfigurationException | SAXException ex) {
@@ -218,24 +220,25 @@ class NodeVisualizer implements NodeVisitor {
             int codePoint = s.codePointAt(i);
 
             // valid XML chars
-            if (codePoint == '\t' ||
-                    codePoint == '\n' ||
-                    codePoint == '\r' ||
-                    (codePoint >= 0x20 && codePoint <= 0xD7FF) ||
-                    (codePoint >= 0xE000 && codePoint <= 0xFFFD) ||
-                    (codePoint >= 0x10000 && codePoint <= 0x10FFFF)) {
+            if (codePoint == '\t'
+                    || codePoint == '\n'
+                    || codePoint == '\r'
+                    || (codePoint >= 0x20 && codePoint <= 0xD7FF)
+                    || (codePoint >= 0xE000 && codePoint <= 0xFFFD)
+                    || (codePoint >= 0x10000 && codePoint <= 0x10FFFF)) {
                 switch (codePoint) {
                     case '<', '>', '&' -> { // special characters
                         if (stb == null) {
                             stb = new StringBuilder();
                             stb.append(s, 0, i);
                         }
-                        stb.append(switch (codePoint) {
-                            case '<' -> "&lt;";
-                            case '>' -> "&gt;";
-                            case '&' -> "&amp;";
-                            default -> throw new IllegalStateException("Unreachable");
-                        });
+                        stb.append(
+                                switch (codePoint) {
+                                    case '<' -> "&lt;";
+                                    case '>' -> "&gt;";
+                                    case '&' -> "&amp;";
+                                    default -> throw new IllegalStateException("Unreachable");
+                                });
                     }
                     default -> {
                         if (stb != null) {

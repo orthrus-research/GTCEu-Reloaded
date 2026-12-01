@@ -2,16 +2,6 @@ package gregtech.api.util.virtualregistry;
 
 import gregtech.api.GTValues;
 import gregtech.api.util.GTLog;
-
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.world.World;
-import net.minecraft.world.storage.MapStorage;
-import net.minecraft.world.storage.WorldSavedData;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -20,6 +10,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.World;
+import net.minecraft.world.storage.MapStorage;
+import net.minecraft.world.storage.WorldSavedData;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("SameParameterValue")
 public class VirtualEnderRegistry extends WorldSavedData {
@@ -46,10 +43,9 @@ public class VirtualEnderRegistry extends WorldSavedData {
         return getRegistry(owner).contains(type, name);
     }
 
-    public static @NotNull <T extends VirtualEntry> T getOrCreateEntry(@Nullable UUID owner, EntryTypes<T> type,
-                                                                       String name) {
-        if (!hasEntry(owner, type, name))
-            addEntry(owner, name, type.createInstance());
+    public static @NotNull <T extends VirtualEntry> T getOrCreateEntry(
+            @Nullable UUID owner, EntryTypes<T> type, String name) {
+        if (!hasEntry(owner, type, name)) addEntry(owner, name, type.createInstance());
 
         return getEntry(owner, type, name);
     }
@@ -67,15 +63,17 @@ public class VirtualEnderRegistry extends WorldSavedData {
             registry.deleteEntry(type, name);
             return;
         }
-        GTLog.logger.warn("Attempted to delete {} entry {} of type {}, which does not exist",
-                owner == null ? "public" : String.format("private [%s]", owner), name, type);
+        GTLog.logger.warn(
+                "Attempted to delete {} entry {} of type {}, which does not exist",
+                owner == null ? "public" : String.format("private [%s]", owner),
+                name,
+                type);
     }
 
-    public static <T extends VirtualEntry> void deleteEntry(@Nullable UUID owner, EntryTypes<T> type, String name,
-                                                            Predicate<T> shouldDelete) {
+    public static <T extends VirtualEntry> void deleteEntry(
+            @Nullable UUID owner, EntryTypes<T> type, String name, Predicate<T> shouldDelete) {
         T entry = getEntry(owner, type, name);
-        if (entry != null && shouldDelete.test(entry))
-            deleteEntry(owner, type, name);
+        if (entry != null && shouldDelete.test(entry)) deleteEntry(owner, type, name);
     }
 
     public static Set<String> getEntryNames(UUID owner, EntryTypes<?> type) {
@@ -135,8 +133,8 @@ public class VirtualEnderRegistry extends WorldSavedData {
     public static void initializeStorage(World world) {
         MapStorage storage = world.getMapStorage();
 
-        VirtualEnderRegistry instance = (VirtualEnderRegistry) storage.getOrLoadData(VirtualEnderRegistry.class,
-                DATA_ID);
+        VirtualEnderRegistry instance =
+                (VirtualEnderRegistry) storage.getOrLoadData(VirtualEnderRegistry.class, DATA_ID);
 
         if (instance == null) {
             instance = new VirtualEnderRegistry(DATA_ID);
@@ -163,8 +161,10 @@ public class VirtualEnderRegistry extends WorldSavedData {
         if (legacy.renameTo(backup)) {
             GTLog.logger.warn("Moved Virtual Tank Data to new format, created backup {}", backup.getName());
         } else {
-            GTLog.logger.error("Migrated the legacy virtual tank data, but could not move {} aside; it will be " +
-                    "migrated again on the next start", legacy.getName());
+            GTLog.logger.error(
+                    "Migrated the legacy virtual tank data, but could not move {} aside; it will be "
+                            + "migrated again on the next start",
+                    legacy.getName());
         }
     }
 

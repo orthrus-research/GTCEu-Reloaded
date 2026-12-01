@@ -4,25 +4,29 @@ import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.capability.ILaserContainer;
 import gregtech.api.metatileentity.MetaTileEntity;
-
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 
 public class LaserContainerHandler extends EnergyContainerHandler implements ILaserContainer {
 
-    public LaserContainerHandler(MetaTileEntity tileEntity, long maxCapacity, long maxInputVoltage,
-                                 long maxInputAmperage, long maxOutputVoltage, long maxOutputAmperage) {
+    public LaserContainerHandler(
+            MetaTileEntity tileEntity,
+            long maxCapacity,
+            long maxInputVoltage,
+            long maxInputAmperage,
+            long maxOutputVoltage,
+            long maxOutputAmperage) {
         super(tileEntity, maxCapacity, maxInputVoltage, maxInputAmperage, maxOutputVoltage, maxOutputAmperage);
     }
 
-    public static LaserContainerHandler emitterContainer(MetaTileEntity tileEntity, long maxCapacity,
-                                                         long maxOutputVoltage, long maxOutputAmperage) {
+    public static LaserContainerHandler emitterContainer(
+            MetaTileEntity tileEntity, long maxCapacity, long maxOutputVoltage, long maxOutputAmperage) {
         return new LaserContainerHandler(tileEntity, maxCapacity, 0L, 0L, maxOutputVoltage, maxOutputAmperage);
     }
 
-    public static LaserContainerHandler receiverContainer(MetaTileEntity tileEntity, long maxCapacity,
-                                                          long maxInputVoltage, long maxInputAmperage) {
+    public static LaserContainerHandler receiverContainer(
+            MetaTileEntity tileEntity, long maxCapacity, long maxInputVoltage, long maxInputAmperage) {
         return new LaserContainerHandler(tileEntity, maxCapacity, maxInputVoltage, maxInputAmperage, 0L, 0L);
     }
 
@@ -37,8 +41,7 @@ public class LaserContainerHandler extends EnergyContainerHandler implements ILa
     @Override
     public void update() {
         amps = 0;
-        if (getMetaTileEntity().getWorld().isRemote)
-            return;
+        if (getMetaTileEntity().getWorld().isRemote) return;
         if (metaTileEntity.getOffsetTimer() % 20 == 0) {
             lastEnergyOutputPerSec = energyOutputPerSec;
             lastEnergyInputPerSec = energyInputPerSec;
@@ -55,13 +58,13 @@ public class LaserContainerHandler extends EnergyContainerHandler implements ILa
                 // the holder's neighbour cache, which also leaves unloaded chunks alone
                 TileEntity tileEntity = metaTileEntity.getNeighbor(side);
                 EnumFacing oppositeSide = side.getOpposite();
-                if (tileEntity != null &&
-                        tileEntity.hasCapability(GregtechTileCapabilities.CAPABILITY_LASER, oppositeSide)) {
-                    IEnergyContainer energyContainer = tileEntity
-                            .getCapability(GregtechTileCapabilities.CAPABILITY_LASER, oppositeSide);
+                if (tileEntity != null
+                        && tileEntity.hasCapability(GregtechTileCapabilities.CAPABILITY_LASER, oppositeSide)) {
+                    IEnergyContainer energyContainer =
+                            tileEntity.getCapability(GregtechTileCapabilities.CAPABILITY_LASER, oppositeSide);
                     if (energyContainer == null || !energyContainer.inputsEnergy(oppositeSide)) continue;
-                    amperesUsed += energyContainer.acceptEnergyFromNetwork(oppositeSide, outputVoltage,
-                            outputAmperes - amperesUsed);
+                    amperesUsed += energyContainer.acceptEnergyFromNetwork(
+                            oppositeSide, outputVoltage, outputAmperes - amperesUsed);
                     if (amperesUsed == outputAmperes) break;
                 }
             }
@@ -73,14 +76,13 @@ public class LaserContainerHandler extends EnergyContainerHandler implements ILa
 
     @Override
     public String toString() {
-        return "LaserContainerHandler{" +
-                "maxCapacity=" + maxCapacity +
-                ", energyStored=" + energyStored +
-                ", maxInputVoltage=" + getInputVoltage() +
-                ", maxInputAmperage=" + getInputAmperage() +
-                ", maxOutputVoltage=" + getOutputVoltage() +
-                ", maxOutputAmperage=" + getOutputAmperage() +
-                ", amps=" + amps +
-                '}';
+        return "LaserContainerHandler{" + "maxCapacity="
+                + maxCapacity + ", energyStored="
+                + energyStored + ", maxInputVoltage="
+                + getInputVoltage() + ", maxInputAmperage="
+                + getInputAmperage() + ", maxOutputVoltage="
+                + getOutputVoltage() + ", maxOutputAmperage="
+                + getOutputAmperage() + ", amps="
+                + amps + '}';
     }
 }

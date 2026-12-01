@@ -5,7 +5,6 @@ import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
 import org.jetbrains.annotations.Nullable;
 
 // probably causes problems
@@ -13,6 +12,7 @@ public class FluidTankSwitchShim implements IFluidTank, IFluidHandler {
 
     @Nullable
     private IFluidTank tank;
+
     private static final FluidTankInfo NO_INFO = new FluidTankInfo(null, 0);
     private static final IFluidTankProperties[] NO_PROPS = new IFluidTankProperties[0];
 
@@ -50,8 +50,7 @@ public class FluidTankSwitchShim implements IFluidTank, IFluidHandler {
 
     @Override
     public IFluidTankProperties[] getTankProperties() {
-        if (tank == null)
-            return NO_PROPS;
+        if (tank == null) return NO_PROPS;
 
         return ((IFluidHandler) tank).getTankProperties();
     }

@@ -1,5 +1,20 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import static gregtech.api.util.RelativeDirection.*;
+
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.drawable.DynamicDrawable;
+import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.value.sync.DoubleSyncValue;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widget.ParentWidget;
+import com.cleanroommc.modularui.widget.Widget;
+import com.cleanroommc.modularui.widgets.ProgressWidget;
+import com.cleanroommc.modularui.widgets.layout.Grid;
 import gregtech.api.GTValues;
 import gregtech.api.capability.*;
 import gregtech.api.capability.impl.EnergyContainerList;
@@ -29,7 +44,13 @@ import gregtech.common.blocks.BlockComputerCasing;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.metatileentities.MetaTileEntities;
 import gregtech.core.sound.GTSoundEvents;
-
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+import java.util.function.UnaryOperator;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -48,35 +69,11 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.drawable.DynamicDrawable;
-import com.cleanroommc.modularui.drawable.UITexture;
-import com.cleanroommc.modularui.value.sync.DoubleSyncValue;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widget.ParentWidget;
-import com.cleanroommc.modularui.widget.Widget;
-import com.cleanroommc.modularui.widgets.ProgressWidget;
-import com.cleanroommc.modularui.widgets.layout.Grid;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Set;
-import java.util.function.UnaryOperator;
-
-import static gregtech.api.util.RelativeDirection.*;
-
 public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
-                                implements IOpticalComputationProvider, IControllable, ProgressBarMultiblock {
+        implements IOpticalComputationProvider, IControllable, ProgressBarMultiblock {
 
     private static final double IDLE_TEMPERATURE = 200;
     private static final double DAMAGE_TEMPERATURE = 1000;
@@ -145,8 +142,8 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
         // we need to know what components we have on the client
         if (getWorld().isRemote) {
             if (isStructureFormed()) {
-                hpcaHandler.tryGatherClientComponents(getWorld(), getPos(), getFrontFacing(), getUpwardsFacing(),
-                        isFlipped());
+                hpcaHandler.tryGatherClientComponents(
+                        getWorld(), getPos(), getFrontFacing(), getUpwardsFacing(), isFlipped());
             } else {
                 hpcaHandler.clearClientComponents();
             }
@@ -159,8 +156,8 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
         if (isActive()) {
             // forcibly use active coolers at full rate if temperature is half-way to damaging temperature
             double midpoint = (DAMAGE_TEMPERATURE - IDLE_TEMPERATURE) / 2;
-            double temperatureChange = hpcaHandler.calculateTemperatureChange(coolantHandler, temperature >= midpoint) /
-                    2.0;
+            double temperatureChange =
+                    hpcaHandler.calculateTemperatureChange(coolantHandler, temperature >= midpoint) / 2.0;
             if (temperature + temperatureChange <= IDLE_TEMPERATURE) {
                 temperature = IDLE_TEMPERATURE;
             } else {
@@ -217,11 +214,15 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
                 .where('A', states(getAdvancedState()))
                 .where('V', states(getVentState()))
                 .where('X', abilities(MultiblockAbility.HPCA_COMPONENT))
-                .where('C', states(getCasingState()).setMinGlobalLimited(5)
-                        .or(maintenancePredicate())
-                        .or(abilities(MultiblockAbility.INPUT_ENERGY).setMinGlobalLimited(1))
-                        .or(abilities(MultiblockAbility.IMPORT_FLUIDS).setMaxGlobalLimited(1))
-                        .or(abilities(MultiblockAbility.COMPUTATION_DATA_TRANSMISSION).setExactLimit(1)))
+                .where(
+                        'C',
+                        states(getCasingState())
+                                .setMinGlobalLimited(5)
+                                .or(maintenancePredicate())
+                                .or(abilities(MultiblockAbility.INPUT_ENERGY).setMinGlobalLimited(1))
+                                .or(abilities(MultiblockAbility.IMPORT_FLUIDS).setMaxGlobalLimited(1))
+                                .or(abilities(MultiblockAbility.COMPUTATION_DATA_TRANSMISSION)
+                                        .setExactLimit(1)))
                 .build();
     }
 
@@ -253,8 +254,12 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
                 .where('E', MetaTileEntities.ENERGY_INPUT_HATCH[GTValues.LuV], EnumFacing.NORTH)
                 .where('H', MetaTileEntities.FLUID_IMPORT_HATCH[GTValues.LV], EnumFacing.NORTH)
                 .where('O', MetaTileEntities.COMPUTATION_HATCH_TRANSMITTER, EnumFacing.SOUTH)
-                .where('M', () -> ConfigHolder.machines.enableMaintenance ? MetaTileEntities.MAINTENANCE_HATCH :
-                        getCasingState(), EnumFacing.NORTH);
+                .where(
+                        'M',
+                        () -> ConfigHolder.machines.enableMaintenance
+                                ? MetaTileEntities.MAINTENANCE_HATCH
+                                : getCasingState(),
+                        EnumFacing.NORTH);
 
         // a few example structures
         shapeInfo.add(builder.shallowCopy()
@@ -326,8 +331,9 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        getFrontOverlay().renderOrientedState(renderState, translation, pipeline, getFrontFacing(), this.isActive(),
-                this.isWorkingEnabled());
+        getFrontOverlay()
+                .renderOrientedState(
+                        renderState, translation, pipeline, getFrontFacing(), this.isActive(), this.isWorkingEnabled());
     }
 
     @Override
@@ -363,27 +369,32 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
 
     @Override
     protected MultiblockUIFactory createUIFactory() {
-        return super.createUIFactory()
-                .addScreenChildren((parent, syncManager) -> {
-                    MultiblockUIBuilder builder = MultiblockUIFactory.builder("hpca_tooltip", syncManager);
-                    builder.setAction(b -> b.addCustom(hpcaHandler::addInfo));
+        return super.createUIFactory().addScreenChildren((parent, syncManager) -> {
+            MultiblockUIBuilder builder = MultiblockUIFactory.builder("hpca_tooltip", syncManager);
+            builder.setAction(b -> b.addCustom(hpcaHandler::addInfo));
 
-                    parent.child(new ParentWidget<>()
-                            .leftRel(0.5f)
-                            .bottom(5)
-                            .size(16 * 3 + 2)
-                            .child(new ProgressWidget()
-                                    .sizeRel(1f)
-                                    .value(new DoubleSyncValue(progressSupplier))
-                                    .texture(GTGuiTextures.HPCA_COMPONENT_OUTLINE, 47)
-                                    .direction(ProgressWidget.Direction.LEFT)
-                                    .tooltipAutoUpdate(true))
-                            .child(new Grid()
-                                    .sizeRel(1f)
-                                    .padding(1)
-                                    .mapTo(3, 9, value -> new Widget<>()
+            parent.child(new ParentWidget<>()
+                    .leftRel(0.5f)
+                    .bottom(5)
+                    .size(16 * 3 + 2)
+                    .child(new ProgressWidget()
+                            .sizeRel(1f)
+                            .value(new DoubleSyncValue(progressSupplier))
+                            .texture(GTGuiTextures.HPCA_COMPONENT_OUTLINE, 47)
+                            .direction(ProgressWidget.Direction.LEFT)
+                            .tooltipAutoUpdate(true))
+                    .child(new Grid()
+                            .sizeRel(1f)
+                            .padding(1)
+                            .mapTo(
+                                    3,
+                                    9,
+                                    value -> new Widget<>()
                                             .overlay(new DynamicDrawable(() -> hpcaHandler.getComponentTexture(value))
-                                                    .asIcon().size(14).marginLeft(2).marginTop(2))
+                                                    .asIcon()
+                                                    .size(14)
+                                                    .marginLeft(2)
+                                                    .marginTop(2))
                                             .tooltipAutoUpdate(true)
                                             .tooltipBuilder(tooltip -> {
                                                 if (isStructureFormed()) {
@@ -394,7 +405,7 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
                                             })
                                             .size(16)
                                             .padding(1))));
-                });
+        });
     }
 
     @Override
@@ -408,16 +419,18 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
                     if (!isStructureFormed()) return;
 
                     // Energy Usage
-                    String voltageName = syncer
-                            .syncString(GTValues.VNF[GTUtility.getTierByVoltage(hpcaHandler.getMaxEUt())]);
-                    manager.add(KeyUtil.lang(TextFormatting.GRAY,
+                    String voltageName =
+                            syncer.syncString(GTValues.VNF[GTUtility.getTierByVoltage(hpcaHandler.getMaxEUt())]);
+                    manager.add(KeyUtil.lang(
+                            TextFormatting.GRAY,
                             "gregtech.multiblock.hpca.energy",
                             KeyUtil.number(syncer.syncLong(hpcaHandler.cachedEUt)),
                             KeyUtil.number(syncer.syncLong(hpcaHandler.getMaxEUt())),
                             IKey.str(voltageName)));
 
                     // Provided Computation
-                    manager.add(KeyUtil.lang("gregtech.multiblock.hpca.computation",
+                    manager.add(KeyUtil.lang(
+                            "gregtech.multiblock.hpca.computation",
                             syncer.syncInt(hpcaHandler.cachedCWUt),
                             syncer.syncInt(hpcaHandler.getMaxCWUt())));
                 })
@@ -426,23 +439,21 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
 
     @Override
     protected void configureWarningText(MultiblockUIBuilder builder) {
-        builder.addLowPowerLine(hasNotEnoughEnergy)
-                .addCustom((manager, syncer) -> {
-                    if (!isStructureFormed()) return;
+        builder.addLowPowerLine(hasNotEnoughEnergy).addCustom((manager, syncer) -> {
+            if (!isStructureFormed()) return;
 
-                    if (syncer.syncDouble(temperature) > 500) {
-                        // Temperature warning
-                        manager.add(KeyUtil.lang(TextFormatting.YELLOW,
-                                "gregtech.multiblock.hpca.warning_temperature"));
+            if (syncer.syncDouble(temperature) > 500) {
+                // Temperature warning
+                manager.add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.hpca.warning_temperature"));
 
-                        // Active cooler overdrive warning
-                        manager.add(KeyUtil.lang(TextFormatting.GRAY,
-                                "gregtech.multiblock.hpca.warning_temperature_active_cool"));
-                    }
+                // Active cooler overdrive warning
+                manager.add(
+                        KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.hpca.warning_temperature_active_cool"));
+            }
 
-                    // Structure warnings
-                    hpcaHandler.addWarnings(manager, syncer);
-                });
+            // Structure warnings
+            hpcaHandler.addWarnings(manager, syncer);
+        });
         super.configureWarningText(builder);
     }
 
@@ -453,16 +464,15 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
             if (!isStructureFormed()) return;
 
             if (syncer.syncDouble(temperature) > 1000) {
-                manager.add(KeyUtil.lang(TextFormatting.RED,
-                        "gregtech.multiblock.hpca.error_temperature"));
+                manager.add(KeyUtil.lang(TextFormatting.RED, "gregtech.multiblock.hpca.error_temperature"));
             }
             hpcaHandler.addErrors(manager, syncer);
         });
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, world, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.high_performance_computing_array.tooltip.1"));
         tooltip.add(I18n.format("gregtech.machine.high_performance_computing_array.tooltip.2"));
@@ -547,21 +557,23 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
         DoubleSyncValue temperatureValue = new DoubleSyncValue(() -> temperature);
         syncManager.syncValue("temperature", temperatureValue);
 
-        bars.add(barTest -> barTest
-                .progress(() -> maxCWUtValue.getIntValue() <= 0 ? 0 :
-                        1.0 * currentCWUtValue.getIntValue() / maxCWUtValue.getIntValue())
+        bars.add(barTest -> barTest.progress(() -> maxCWUtValue.getIntValue() <= 0
+                        ? 0
+                        : 1.0 * currentCWUtValue.getIntValue() / maxCWUtValue.getIntValue())
                 .texture(GTGuiTextures.PROGRESS_BAR_HPCA_COMPUTATION)
                 .tooltipBuilder(t -> {
                     if (isStructureFormed()) {
-                        t.addLine(IKey.lang("gregtech.multiblock.hpca.computation",
-                                currentCWUtValue.getIntValue(), maxCWUtValue.getIntValue()));
+                        t.addLine(IKey.lang(
+                                "gregtech.multiblock.hpca.computation",
+                                currentCWUtValue.getIntValue(),
+                                maxCWUtValue.getIntValue()));
                     } else {
                         t.addLine(IKey.lang("gregtech.multiblock.invalid_structure"));
                     }
                 }));
 
-        bars.add(barTest -> barTest
-                .progress(() -> Math.min(1.0, temperatureValue.getDoubleValue() / DAMAGE_TEMPERATURE))
+        bars.add(barTest -> barTest.progress(
+                        () -> Math.min(1.0, temperatureValue.getDoubleValue() / DAMAGE_TEMPERATURE))
                 .texture(GTGuiTextures.PROGRESS_BAR_FUSION_HEAT)
                 .tooltipBuilder(t -> {
                     if (isStructureFormed()) {
@@ -577,7 +589,8 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
                             color = TextFormatting.RED;
                         }
 
-                        t.addLine(IKey.lang("gregtech.multiblock.hpca.temperature", degrees).style(color));
+                        t.addLine(IKey.lang("gregtech.multiblock.hpca.temperature", degrees)
+                                .style(color));
                     } else {
                         t.addLine(IKey.lang("gregtech.multiblock.invalid_structure"));
                     }
@@ -856,64 +869,53 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
         public void addInfo(KeyManager manager, UISyncer syncer) {
             // Max Computation
             IKey data = KeyUtil.number(TextFormatting.AQUA, syncer.syncInt(getMaxCWUt()));
-            manager.add(KeyUtil.lang(TextFormatting.GRAY,
-                    "gregtech.multiblock.hpca.info_max_computation", data));
+            manager.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.hpca.info_max_computation", data));
 
             int coolingAmt = syncer.syncInt(getMaxCoolingAmount());
             int coolingDemand = syncer.syncInt(getMaxCoolingDemand());
             int coolantNeeded = syncer.syncInt(getMaxCoolantDemand());
 
             // Cooling
-            TextFormatting coolingColor = coolingAmt < coolingDemand ? TextFormatting.RED :
-                    TextFormatting.GREEN;
+            TextFormatting coolingColor = coolingAmt < coolingDemand ? TextFormatting.RED : TextFormatting.GREEN;
             data = KeyUtil.number(coolingColor, coolingDemand);
-            manager.add(KeyUtil.lang(TextFormatting.GRAY,
-                    "gregtech.multiblock.hpca.info_max_cooling_demand", data));
+            manager.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.hpca.info_max_cooling_demand", data));
 
             data = KeyUtil.number(coolingColor, coolingAmt);
-            manager.add(KeyUtil.lang(TextFormatting.GRAY,
-                    "gregtech.multiblock.hpca.info_max_cooling_available", data));
+            manager.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.hpca.info_max_cooling_available", data));
 
             // Coolant Required
             if (coolantNeeded > 0) {
                 data = KeyUtil.number(TextFormatting.YELLOW, coolantNeeded, "L ");
-                IKey coolantName = KeyUtil.lang(TextFormatting.YELLOW,
-                        "gregtech.multiblock.hpca.info_coolant_name");
+                IKey coolantName = KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.hpca.info_coolant_name");
                 data = IKey.comp(data, coolantName);
             } else {
                 data = KeyUtil.string(TextFormatting.GREEN, "0");
             }
 
-            manager.add(KeyUtil.lang(TextFormatting.GRAY,
-                    "gregtech.multiblock.hpca.info_max_coolant_required", data));
+            manager.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.hpca.info_max_coolant_required", data));
 
             // Bridging
             if (syncer.syncInt(numBridges) > 0) {
-                manager.add(KeyUtil.lang(TextFormatting.GREEN,
-                        "gregtech.multiblock.hpca.info_bridging_enabled"));
+                manager.add(KeyUtil.lang(TextFormatting.GREEN, "gregtech.multiblock.hpca.info_bridging_enabled"));
             } else {
-                manager.add(KeyUtil.lang(TextFormatting.RED,
-                        "gregtech.multiblock.hpca.info_bridging_disabled"));
+                manager.add(KeyUtil.lang(TextFormatting.RED, "gregtech.multiblock.hpca.info_bridging_disabled"));
             }
         }
 
         public void addWarnings(KeyManager keyManager, UISyncer syncer) {
             List<IKey> warnings = new ArrayList<>();
             if (syncer.syncInt(numBridges) > 1) {
-                warnings.add(KeyUtil.lang(TextFormatting.GRAY,
-                        "gregtech.multiblock.hpca.warning_multiple_bridges"));
+                warnings.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.hpca.warning_multiple_bridges"));
             }
             if (syncer.syncBoolean(computationProviders.isEmpty())) {
-                warnings.add(KeyUtil.lang(TextFormatting.GRAY,
-                        "gregtech.multiblock.hpca.warning_no_computation"));
+                warnings.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.hpca.warning_no_computation"));
             }
             if (syncer.syncBoolean(getMaxCoolingDemand() > getMaxCoolingAmount())) {
-                warnings.add(KeyUtil.lang(TextFormatting.GRAY,
-                        "gregtech.multiblock.hpca.warning_low_cooling"));
+                warnings.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.hpca.warning_low_cooling"));
             }
             if (!warnings.isEmpty()) {
-                keyManager.add(KeyUtil.lang(TextFormatting.YELLOW,
-                        "gregtech.multiblock.hpca.warning_structure_header"));
+                keyManager.add(
+                        KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.hpca.warning_structure_header"));
                 keyManager.addAll(warnings);
             }
         }
@@ -921,8 +923,7 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
         public void addErrors(KeyManager keyManager, UISyncer syncer) {
             for (IHPCAComponentHatch component : components) {
                 if (syncer.syncBoolean(component.isDamaged())) {
-                    keyManager.add(KeyUtil.lang(TextFormatting.RED,
-                            "gregtech.multiblock.hpca.error_damaged"));
+                    keyManager.add(KeyUtil.lang(TextFormatting.RED, "gregtech.multiblock.hpca.error_damaged"));
                     return;
                 }
             }
@@ -943,14 +944,12 @@ public class MetaTileEntityHPCA extends MultiblockWithDisplayBase
             return IKey.lang(components.get(index).getTileName());
         }
 
-        public void tryGatherClientComponents(World world, BlockPos pos, EnumFacing frontFacing,
-                                              EnumFacing upwardsFacing, boolean flip) {
+        public void tryGatherClientComponents(
+                World world, BlockPos pos, EnumFacing frontFacing, EnumFacing upwardsFacing, boolean flip) {
             EnumFacing relativeUp = RelativeDirection.UP.getRelativeFacing(frontFacing, upwardsFacing, flip);
 
             if (components.isEmpty()) {
-                BlockPos testPos = pos
-                        .offset(frontFacing.getOpposite(), 3)
-                        .offset(relativeUp, 3);
+                BlockPos testPos = pos.offset(frontFacing.getOpposite(), 3).offset(relativeUp, 3);
 
                 for (int i = 0; i < 3; i++) {
                     for (int j = 0; j < 3; j++) {

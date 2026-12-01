@@ -7,7 +7,6 @@ import gregtech.api.unification.material.Material;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.util.GTUtility;
 import gregtech.common.blocks.properties.PropertyMaterial;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.BlockFaceShape;
@@ -24,17 +23,16 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("deprecation")
 public abstract class BlockSurfaceRock extends BlockMaterialBase {
 
-    private static final AxisAlignedBB STONE_AABB = new AxisAlignedBB(2.0 / 16.0, 0.0 / 16.0, 2.0 / 16.0, 14.0 / 16.0,
-            2.0 / 16.0, 14.0 / 16.0);
-    public static final ModelResourceLocation MODEL_LOCATION = new ModelResourceLocation(
-            GTUtility.gregtechId("surface_rock"), "normal");
+    private static final AxisAlignedBB STONE_AABB =
+            new AxisAlignedBB(2.0 / 16.0, 0.0 / 16.0, 2.0 / 16.0, 14.0 / 16.0, 2.0 / 16.0, 14.0 / 16.0);
+    public static final ModelResourceLocation MODEL_LOCATION =
+            new ModelResourceLocation(GTUtility.gregtechId("surface_rock"), "normal");
 
     public static BlockSurfaceRock create(Material[] materials) {
         PropertyMaterial property = PropertyMaterial.create("variant", materials);
@@ -61,9 +59,16 @@ public abstract class BlockSurfaceRock extends BlockMaterialBase {
     }
 
     @Override
-    public boolean onBlockActivated(@NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                    EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull EnumFacing facing,
-                                    float hitX, float hitY, float hitZ) {
+    public boolean onBlockActivated(
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            EntityPlayer playerIn,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         dropBlockAsItem(worldIn, pos, state, 0);
         worldIn.setBlockToAir(pos);
         playerIn.swingArm(hand);
@@ -72,15 +77,15 @@ public abstract class BlockSurfaceRock extends BlockMaterialBase {
 
     @NotNull
     @Override
-    public SoundType getSoundType(@NotNull IBlockState state, @NotNull World world, @NotNull BlockPos pos,
-                                  @Nullable Entity entity) {
+    public SoundType getSoundType(
+            @NotNull IBlockState state, @NotNull World world, @NotNull BlockPos pos, @Nullable Entity entity) {
         return SoundType.GROUND;
     }
 
     @Override
     @NotNull
-    public AxisAlignedBB getBoundingBox(@NotNull IBlockState state, @NotNull IBlockAccess source,
-                                        @NotNull BlockPos pos) {
+    public AxisAlignedBB getBoundingBox(
+            @NotNull IBlockState state, @NotNull IBlockAccess source, @NotNull BlockPos pos) {
         return STONE_AABB;
     }
 
@@ -90,14 +95,22 @@ public abstract class BlockSurfaceRock extends BlockMaterialBase {
 
     @Override
     @NotNull
-    public ItemStack getPickBlock(@NotNull IBlockState state, @NotNull RayTraceResult target, @NotNull World world,
-                                  @NotNull BlockPos pos, @NotNull EntityPlayer player) {
+    public ItemStack getPickBlock(
+            @NotNull IBlockState state,
+            @NotNull RayTraceResult target,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EntityPlayer player) {
         return getDropStack(state, 1);
     }
 
     @Override
-    public void getDrops(NonNullList<ItemStack> drops, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                         @NotNull IBlockState state, int fortune) {
+    public void getDrops(
+            NonNullList<ItemStack> drops,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            int fortune) {
         int amount = 3 + GTValues.RNG.nextInt((int) (2 + fortune * 1.5));
         drops.add(getDropStack(state, amount));
     }
@@ -113,11 +126,15 @@ public abstract class BlockSurfaceRock extends BlockMaterialBase {
     }
 
     @Override
-    public void neighborChanged(@NotNull IBlockState state, @NotNull World worldIn, @NotNull BlockPos pos,
-                                @NotNull Block blockIn, BlockPos fromPos) {
+    public void neighborChanged(
+            @NotNull IBlockState state,
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull Block blockIn,
+            BlockPos fromPos) {
         if (fromPos.up().equals(pos)) {
-            if (worldIn.getBlockState(fromPos).getBlockFaceShape(worldIn, fromPos, EnumFacing.UP) !=
-                    BlockFaceShape.SOLID) {
+            if (worldIn.getBlockState(fromPos).getBlockFaceShape(worldIn, fromPos, EnumFacing.UP)
+                    != BlockFaceShape.SOLID) {
                 worldIn.destroyBlock(pos, true);
             }
         }
@@ -125,8 +142,11 @@ public abstract class BlockSurfaceRock extends BlockMaterialBase {
 
     @Override
     @NotNull
-    public BlockFaceShape getBlockFaceShape(@NotNull IBlockAccess worldIn, @NotNull IBlockState state,
-                                            @NotNull BlockPos pos, @NotNull EnumFacing face) {
+    public BlockFaceShape getBlockFaceShape(
+            @NotNull IBlockAccess worldIn,
+            @NotNull IBlockState state,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing face) {
         return BlockFaceShape.UNDEFINED;
     }
 }

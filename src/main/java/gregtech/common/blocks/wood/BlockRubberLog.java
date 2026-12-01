@@ -3,7 +3,7 @@ package gregtech.common.blocks.wood;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.common.creativetab.GTCreativeTabs;
 import gregtech.common.items.MetaItems;
-
+import java.util.Random;
 import net.minecraft.block.BlockLog;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
@@ -13,17 +13,15 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Random;
 
 public class BlockRubberLog extends BlockLog {
 
     public static final PropertyBool NATURAL = PropertyBool.create("natural");
 
     public BlockRubberLog() {
-        this.setDefaultState(this.blockState.getBaseState()
+        this.setDefaultState(this.blockState
+                .getBaseState()
                 .withProperty(LOG_AXIS, BlockLog.EnumAxis.Y)
                 .withProperty(NATURAL, false));
         setTranslationKey("rubber_log");
@@ -52,8 +50,12 @@ public class BlockRubberLog extends BlockLog {
     }
 
     @Override
-    public void getDrops(@NotNull NonNullList<ItemStack> drops, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                         IBlockState state, int fortune) {
+    public void getDrops(
+            @NotNull NonNullList<ItemStack> drops,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            IBlockState state,
+            int fortune) {
         Random rand = world instanceof World ? ((World) world).rand : RANDOM;
         if (state.getValue(NATURAL)) {
             if (rand.nextDouble() <= .85D) {

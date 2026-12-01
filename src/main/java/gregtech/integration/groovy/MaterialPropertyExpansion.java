@@ -1,5 +1,9 @@
 package gregtech.integration.groovy;
 
+import static gregtech.integration.groovy.GroovyScriptModule.checkFrozen;
+
+import com.cleanroommc.groovyscript.api.GroovyBlacklist;
+import com.cleanroommc.groovyscript.api.GroovyLog;
 import gregtech.api.fluids.FluidBuilder;
 import gregtech.api.fluids.FluidState;
 import gregtech.api.fluids.attribute.FluidAttributes;
@@ -18,11 +22,6 @@ import gregtech.api.unification.material.properties.OreProperty;
 import gregtech.api.unification.material.properties.PropertyKey;
 import gregtech.api.unification.material.properties.WireProperties;
 import gregtech.api.unification.material.properties.WoodProperty;
-
-import com.cleanroommc.groovyscript.api.GroovyBlacklist;
-import com.cleanroommc.groovyscript.api.GroovyLog;
-
-import static gregtech.integration.groovy.GroovyScriptModule.checkFrozen;
 
 @SuppressWarnings("unused")
 public class MaterialPropertyExpansion {
@@ -89,19 +88,23 @@ public class MaterialPropertyExpansion {
         addBlastProperty(m, blastTemp, gasTier, 0, 0, 0, 0);
     }
 
-    public static void addBlastProperty(Material m, int blastTemp, String gasTier,
-                                        int durationOverride) {
+    public static void addBlastProperty(Material m, int blastTemp, String gasTier, int durationOverride) {
         addBlastProperty(m, blastTemp, gasTier, durationOverride, 0, 0, 0);
     }
 
-    public static void addBlastProperty(Material m, int blastTemp, String gasTier,
-                                        int durationOverride, int eutOverride) {
+    public static void addBlastProperty(
+            Material m, int blastTemp, String gasTier, int durationOverride, int eutOverride) {
         addBlastProperty(m, blastTemp, gasTier, durationOverride, eutOverride, 0, 0);
     }
 
-    public static void addBlastProperty(Material m, int blastTemp, String gasTier,
-                                        int durationOverride, int eutOverride,
-                                        int vacuumDurationOverride, int vacuumEUtOverride) {
+    public static void addBlastProperty(
+            Material m,
+            int blastTemp,
+            String gasTier,
+            int durationOverride,
+            int eutOverride,
+            int vacuumDurationOverride,
+            int vacuumEUtOverride) {
         if (checkFrozen("add blast property")) return;
         if (m.hasProperty(PropertyKey.BLAST)) {
             BlastProperty property = m.getProperty(PropertyKey.BLAST);
@@ -113,10 +116,10 @@ public class MaterialPropertyExpansion {
             if (vacuumEUtOverride != 0) property.setVacuumEutOverride(vacuumEUtOverride);
         } else {
             BlastProperty.Builder builder = new BlastProperty.Builder();
-            builder.temp(blastTemp,
-                    gasTier == null ? BlastProperty.GasTier.LOW : parseGasTier(gasTier));
+            builder.temp(blastTemp, gasTier == null ? BlastProperty.GasTier.LOW : parseGasTier(gasTier));
             builder.blastStats(eutOverride == 0 ? -1 : eutOverride, durationOverride == 0 ? -1 : durationOverride);
-            builder.vacuumStats(vacuumEUtOverride == 0 ? -1 : vacuumEUtOverride,
+            builder.vacuumStats(
+                    vacuumEUtOverride == 0 ? -1 : vacuumEUtOverride,
                     vacuumDurationOverride == 0 ? -1 : vacuumDurationOverride);
             m.setProperty(PropertyKey.BLAST, builder.build());
         }
@@ -158,8 +161,14 @@ public class MaterialPropertyExpansion {
         addFluidPipes(m, maxFluidTemperature, throughput, gasProof, false, false, false);
     }
 
-    public static void addFluidPipes(Material m, int maxFluidTemperature, int throughput, boolean gasProof,
-                                     boolean acidProof, boolean cryoProof, boolean plasmaProof) {
+    public static void addFluidPipes(
+            Material m,
+            int maxFluidTemperature,
+            int throughput,
+            boolean gasProof,
+            boolean acidProof,
+            boolean cryoProof,
+            boolean plasmaProof) {
         if (checkFrozen("add fluid pipes to a material")) return;
         if (m.hasProperty(PropertyKey.FLUID_PIPE)) {
             m.getProperty(PropertyKey.FLUID_PIPE).setMaxFluidTemperature(maxFluidTemperature);
@@ -169,8 +178,10 @@ public class MaterialPropertyExpansion {
             m.getProperty(PropertyKey.FLUID_PIPE).setCryoProof(cryoProof);
             m.getProperty(PropertyKey.FLUID_PIPE).setPlasmaProof(plasmaProof);
         } else {
-            m.setProperty(PropertyKey.FLUID_PIPE, new FluidPipeProperties(maxFluidTemperature, throughput, gasProof,
-                    acidProof, cryoProof, plasmaProof));
+            m.setProperty(
+                    PropertyKey.FLUID_PIPE,
+                    new FluidPipeProperties(
+                            maxFluidTemperature, throughput, gasProof, acidProof, cryoProof, plasmaProof));
         }
     }
 
@@ -204,11 +215,12 @@ public class MaterialPropertyExpansion {
 
     @Deprecated
     public static void addFluid(Material m, String fluidTypeName, boolean hasBlock) {
-        GroovyLog.get().error("The usage of `material.addFluid(String, boolean)` is strongly discouraged. " +
-                "Please use `addLiquid()`, `addGas()` or `addPlasma()` with or without `FluidBuilder`.");
+        GroovyLog.get()
+                .error("The usage of `material.addFluid(String, boolean)` is strongly discouraged. "
+                        + "Please use `addLiquid()`, `addGas()` or `addPlasma()` with or without `FluidBuilder`.");
         if (checkFrozen("add a Fluid to a material")) return;
-        FluidState type = GroovyScriptModule.parseAndValidateEnumValue(FluidState.class, fluidTypeName, "fluid type",
-                true);
+        FluidState type =
+                GroovyScriptModule.parseAndValidateEnumValue(FluidState.class, fluidTypeName, "fluid type", true);
         FluidStorageKey storageKey = switch (type) {
             case LIQUID -> FluidStorageKeys.LIQUID;
             case GAS -> FluidStorageKeys.GAS;
@@ -300,31 +312,57 @@ public class MaterialPropertyExpansion {
         }
     }
 
-    public static void addTools(Material m, float toolSpeed, float toolAttackDamage, float toolAttackSpeed,
-                                int toolDurability) {
+    public static void addTools(
+            Material m, float toolSpeed, float toolAttackDamage, float toolAttackSpeed, int toolDurability) {
         addTools(m, toolSpeed, toolAttackDamage, toolAttackSpeed, toolDurability, 0, 10, 1);
     }
 
-    public static void addTools(Material m, float toolSpeed, float toolAttackDamage, float toolAttackSpeed,
-                                int toolDurability, int toolHarvestLevel) {
+    public static void addTools(
+            Material m,
+            float toolSpeed,
+            float toolAttackDamage,
+            float toolAttackSpeed,
+            int toolDurability,
+            int toolHarvestLevel) {
         addTools(m, toolSpeed, toolAttackDamage, toolAttackSpeed, toolDurability, toolHarvestLevel, 10, 1);
     }
 
-    public static void addTools(Material m, float toolSpeed, float toolAttackDamage, float toolAttackSpeed,
-                                int toolDurability, int toolHarvestLevel, int toolEnchantability) {
-        addTools(m, toolSpeed, toolAttackDamage, toolAttackSpeed, toolDurability, toolHarvestLevel, toolEnchantability,
+    public static void addTools(
+            Material m,
+            float toolSpeed,
+            float toolAttackDamage,
+            float toolAttackSpeed,
+            int toolDurability,
+            int toolHarvestLevel,
+            int toolEnchantability) {
+        addTools(
+                m,
+                toolSpeed,
+                toolAttackDamage,
+                toolAttackSpeed,
+                toolDurability,
+                toolHarvestLevel,
+                toolEnchantability,
                 1);
     }
 
-    public static void addTools(Material m, float toolSpeed, float toolAttackDamage, float toolAttackSpeed,
-                                int toolDurability, int toolHarvestLevel, int toolEnchantability,
-                                int durabilityMultiplier) {
+    public static void addTools(
+            Material m,
+            float toolSpeed,
+            float toolAttackDamage,
+            float toolAttackSpeed,
+            int toolDurability,
+            int toolHarvestLevel,
+            int toolEnchantability,
+            int durabilityMultiplier) {
         if (toolEnchantability == 0) toolEnchantability = 10;
         if (durabilityMultiplier <= 0) durabilityMultiplier = 1;
-        addTools(m, MaterialToolProperty.Builder.of(toolSpeed, toolAttackDamage, toolDurability, toolHarvestLevel)
-                .attackSpeed(toolAttackSpeed)
-                .enchantability(toolEnchantability)
-                .durabilityMultiplier(durabilityMultiplier));
+        addTools(
+                m,
+                MaterialToolProperty.Builder.of(toolSpeed, toolAttackDamage, toolDurability, toolHarvestLevel)
+                        .attackSpeed(toolAttackSpeed)
+                        .enchantability(toolEnchantability)
+                        .durabilityMultiplier(durabilityMultiplier));
     }
 
     public static void addWires(Material m, int voltage, int baseAmperage, int lossPerBlock) {
@@ -335,8 +373,8 @@ public class MaterialPropertyExpansion {
         addWires(m, voltage, baseAmperage, lossPerBlock, isSuperCon, 0);
     }
 
-    public static void addWires(Material m, int voltage, int baseAmperage, int lossPerBlock, boolean isSuperCon,
-                                int criticalTemp) {
+    public static void addWires(
+            Material m, int voltage, int baseAmperage, int lossPerBlock, boolean isSuperCon, int criticalTemp) {
         if (checkFrozen("add Wires to a material")) return;
         if (m.hasProperty(PropertyKey.WIRE)) {
             m.getProperty(PropertyKey.WIRE).setVoltage(voltage);
@@ -344,8 +382,10 @@ public class MaterialPropertyExpansion {
             m.getProperty(PropertyKey.WIRE).setLossPerBlock(lossPerBlock);
             m.getProperty(PropertyKey.WIRE).setSuperconductor(isSuperCon);
             m.getProperty(PropertyKey.WIRE).setSuperconductorCriticalTemperature(criticalTemp);
-        } else m.setProperty(PropertyKey.WIRE,
-                new WireProperties(voltage, baseAmperage, lossPerBlock, isSuperCon, criticalTemp));
+        } else
+            m.setProperty(
+                    PropertyKey.WIRE,
+                    new WireProperties(voltage, baseAmperage, lossPerBlock, isSuperCon, criticalTemp));
     }
 
     public static void addCables(Material m, int voltage, int baseAmperage, int lossPerBlock) {
@@ -356,8 +396,8 @@ public class MaterialPropertyExpansion {
         addWires(m, voltage, baseAmperage, lossPerBlock, isSuperCon, 0);
     }
 
-    public static void addCables(Material m, int voltage, int baseAmperage, int lossPerBlock, boolean isSuperCon,
-                                 int criticalTemp) {
+    public static void addCables(
+            Material m, int voltage, int baseAmperage, int lossPerBlock, boolean isSuperCon, int criticalTemp) {
         addWires(m, voltage, baseAmperage, lossPerBlock, isSuperCon, criticalTemp);
     }
 }

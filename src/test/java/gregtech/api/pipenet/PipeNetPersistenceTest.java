@@ -1,15 +1,13 @@
 package gregtech.api.pipenet;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.function.Consumer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.math.BlockPos;
-
 import org.junit.jupiter.api.Test;
-
-import java.util.function.Consumer;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class PipeNetPersistenceTest {
 
@@ -125,7 +123,9 @@ public class PipeNetPersistenceTest {
         PipeNetTestWorld world = worldWithOneNode();
         PipeNetTestNetwork original = world.getNetFromPos(A);
         NBTTagCompound invalid = original.serializeNBT();
-        invalid.getCompoundTag("Nodes").getTagList("NodeIndexes", 10).getCompoundTagAt(0)
+        invalid.getCompoundTag("Nodes")
+                .getTagList("NodeIndexes", 10)
+                .getCompoundTagAt(0)
                 .setInteger("index", 8);
         world.setDirty(false);
         long before = original.getLastUpdate();

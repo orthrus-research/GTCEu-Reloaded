@@ -2,9 +2,8 @@ package gregtech.api.metatileentity.multiblock.ui;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IRichTextBuilder;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.function.Consumer;
+import org.jetbrains.annotations.NotNull;
 
 @FunctionalInterface
 public interface Operation extends Consumer<IRichTextBuilder<?>> {

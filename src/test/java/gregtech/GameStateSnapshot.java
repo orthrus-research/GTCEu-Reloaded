@@ -14,16 +14,7 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.category.GTRecipeCategory;
 import gregtech.api.util.GTControlledRegistry;
 import gregtech.common.ConfigHolder;
-
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.util.IntIdentityHashBiMap;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.registry.RegistryNamespaced;
-import net.minecraft.util.registry.RegistrySimple;
-
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import org.jetbrains.annotations.Nullable;
-
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -34,6 +25,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.IntIdentityHashBiMap;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.registry.RegistryNamespaced;
+import net.minecraft.util.registry.RegistrySimple;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The shared game state tests change and must give back: {@link ConfigHolder} values, the recipe map and recipe
@@ -249,8 +246,8 @@ public final class GameStateSnapshot {
             field.setAccessible(true);
             return field;
         } catch (NoSuchFieldException e) {
-            throw new IllegalStateException("The game state snapshot no longer finds " + owner.getName() + '.' + name,
-                    e);
+            throw new IllegalStateException(
+                    "The game state snapshot no longer finds " + owner.getName() + '.' + name, e);
         }
     }
 

@@ -1,10 +1,10 @@
 package gregtech.client.renderer;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import dev.orthlib.api.render.BloomKindDefinition;
 import dev.orthlib.api.render.RenderKey;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The bloom kinds keep GTCEu's composite rule: a kind's glow over a background of brightness Y is weighed by
@@ -41,7 +41,9 @@ class GTBloomKindTest {
         assertSameWeights(1.5, 0, 0.3, 1.3, GTBloomKind.FUSION_REACTOR.settings());
         assertSameWeights(1.1, 0, 0.6, 1.4, GTBloomKind.HEAT_EFFECT.settings());
         assertEquals(1f, GTBloomKind.EMISSIVE_TEXTURES.settings().radius());
-        assertEquals(GTBloomKind.FUSION_REACTOR.key(), GTBloomKind.FUSION_REACTOR.settings().key());
+        assertEquals(
+                GTBloomKind.FUSION_REACTOR.key(),
+                GTBloomKind.FUSION_REACTOR.settings().key());
     }
 
     @Test
@@ -63,13 +65,15 @@ class GTBloomKindTest {
         assertEquals(1f, huge.radius());
     }
 
-    private static void assertSameWeights(double strength, double base, double low, double high,
-                                          BloomKindDefinition definition) {
+    private static void assertSameWeights(
+            double strength, double base, double low, double high, BloomKindDefinition definition) {
         assertTrue(definition.highLimit() <= 1);
         for (double brightness = 0; brightness <= 1; brightness += 0.125) {
             double expected = strength * (base + low + (1 - brightness) * (high - low));
-            double actual = definition.strength() * (definition.base() + definition.lowLimit() +
-                    (1 - brightness) * (definition.highLimit() - definition.lowLimit()));
+            double actual = definition.strength()
+                    * (definition.base()
+                            + definition.lowLimit()
+                            + (1 - brightness) * (definition.highLimit() - definition.lowLimit()));
             assertEquals(expected, actual, EPSILON, "weight over brightness " + brightness);
         }
     }

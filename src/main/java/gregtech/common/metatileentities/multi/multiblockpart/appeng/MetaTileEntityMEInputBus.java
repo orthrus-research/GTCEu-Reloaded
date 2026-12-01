@@ -1,5 +1,11 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import appeng.api.storage.data.IAEItemStack;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IGhostSlotConfigurable;
 import gregtech.api.capability.INotifiableHandler;
@@ -19,7 +25,8 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEItemList;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEItemSlot;
-
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -27,24 +34,13 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import appeng.api.storage.data.IAEItemStack;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Arrays;
-import java.util.List;
-
 public class MetaTileEntityMEInputBus extends MetaTileEntityMEInputPart<IAEItemStack, ExportOnlyAEItemSlot>
-                                      implements IMultiblockAbilityPart<IItemHandlerModifiable>,
-                                      IGhostSlotConfigurable {
+        implements IMultiblockAbilityPart<IItemHandlerModifiable>, IGhostSlotConfigurable {
 
-    public final static String ITEM_BUFFER_TAG = "ItemSlots";
+    public static final String ITEM_BUFFER_TAG = "ItemSlots";
     protected ExportOnlyAEItemList aeItemHandler;
     protected GhostCircuitItemStackHandler circuitInventory;
     protected NotifiableItemStackHandler extraSlotInventory;
@@ -55,7 +51,13 @@ public class MetaTileEntityMEInputBus extends MetaTileEntityMEInputPart<IAEItemS
     }
 
     protected MetaTileEntityMEInputBus(ResourceLocation metaTileEntityId, int tier) {
-        super(metaTileEntityId, tier, MEStackType.ITEMS, ITEM_BUFFER_TAG, "stack", "MEInputBus",
+        super(
+                metaTileEntityId,
+                tier,
+                MEStackType.ITEMS,
+                ITEM_BUFFER_TAG,
+                "stack",
+                "MEInputBus",
                 "gregtech.machine.me.item_import.data_stick.name");
     }
 
@@ -84,8 +86,8 @@ public class MetaTileEntityMEInputBus extends MetaTileEntityMEInputPart<IAEItemS
         this.circuitInventory.addNotifiableMetaTileEntity(this);
         this.extraSlotInventory = new NotifiableItemStackHandler(this, 1, this, false);
         this.extraSlotInventory.addNotifiableMetaTileEntity(this);
-        this.actualImportItems = new ItemHandlerList(
-                Arrays.asList(this.aeItemHandler, this.circuitInventory, this.extraSlotInventory));
+        this.actualImportItems =
+                new ItemHandlerList(Arrays.asList(this.aeItemHandler, this.circuitInventory, this.extraSlotInventory));
         this.importItems = this.actualImportItems;
     }
 
@@ -145,21 +147,27 @@ public class MetaTileEntityMEInputBus extends MetaTileEntityMEInputPart<IAEItemS
     @Override
     MEConfigSyncHandler<IAEItemStack, ItemStack> createConfigSync() {
         ExportOnlyAEItemList handler = getAEItemHandler();
-        return new MEConfigSyncHandler<>(MEStackType.ITEMS, handler.getInventory(), handler.isStocking(),
-                handler::isAutoPull, stack -> handler.hasStackInConfig(stack, true), this::markDirty);
+        return new MEConfigSyncHandler<>(
+                MEStackType.ITEMS,
+                handler.getInventory(),
+                handler.isStocking(),
+                handler::isAutoPull,
+                stack -> handler.hasStackInConfig(stack, true),
+                this::markDirty);
     }
 
     @Override
     protected void addSideWidgets(ModularPanel panel, PanelSyncManager syncManager) {
-        panel.child(GTGuiTextures.ARROW_DOUBLE.asWidget().pos(7 + 18 * 4, 25 + 18).size(18))
+        panel.child(GTGuiTextures.ARROW_DOUBLE
+                        .asWidget()
+                        .pos(7 + 18 * 4, 25 + 18)
+                        .size(18))
                 .child(new ItemSlot()
                         .pos(7 + 18 * 4, 25 + 18 * 2)
                         .slot(new ModularSlot(extraSlotInventory, 0).singletonSlotGroup())
                         .background(GTGuiTextures.SLOT)
                         .addTooltipLine(IKey.lang("gregtech.gui.me_bus.extra_slot")))
-                .child(new GhostCircuitSlotWidget()
-                        .slot(circuitInventory, 0)
-                        .pos(7 + 18 * 4, 25 + 18 * 3));
+                .child(new GhostCircuitSlotWidget().slot(circuitInventory, 0).pos(7 + 18 * 4, 25 + 18 * 3));
     }
 
     @Override
@@ -185,8 +193,8 @@ public class MetaTileEntityMEInputBus extends MetaTileEntityMEInputPart<IAEItemS
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.item_bus.import.tooltip"));
         tooltip.add(I18n.format("gregtech.machine.me.item_import.tooltip"));

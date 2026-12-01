@@ -14,11 +14,11 @@ import org.junit.jupiter.api.extension.ExtensionContext;
  * Use it with {@code @ExtendWith(GameStateExtension.class)} on a test that changes configuration, registers recipe
  * maps or recipes, or creates MTE registries or machines.
  */
-public final class GameStateExtension implements BeforeAllCallback, AfterAllCallback, BeforeEachCallback,
-                                      AfterEachCallback {
+public final class GameStateExtension
+        implements BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback {
 
-    private static final ExtensionContext.Namespace NAMESPACE = ExtensionContext.Namespace
-            .create(GameStateExtension.class);
+    private static final ExtensionContext.Namespace NAMESPACE =
+            ExtensionContext.Namespace.create(GameStateExtension.class);
 
     @Override
     public void beforeAll(ExtensionContext context) {
@@ -46,8 +46,7 @@ public final class GameStateExtension implements BeforeAllCallback, AfterAllCall
     }
 
     private static void restore(ExtensionContext context) {
-        GameStateSnapshot snapshot = context.getStore(NAMESPACE).remove(context.getUniqueId(),
-                GameStateSnapshot.class);
+        GameStateSnapshot snapshot = context.getStore(NAMESPACE).remove(context.getUniqueId(), GameStateSnapshot.class);
         if (snapshot != null) snapshot.restore();
     }
 }

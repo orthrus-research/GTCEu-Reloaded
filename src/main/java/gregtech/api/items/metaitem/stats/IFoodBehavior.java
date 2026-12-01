@@ -1,12 +1,10 @@
 package gregtech.api.items.metaitem.stats;
 
+import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.ItemStack;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public interface IFoodBehavior extends IItemComponent {
 

@@ -1,22 +1,20 @@
 package gregtech.api.pipenet.block.material;
 
+import static gregtech.api.capability.GregtechDataCodes.UPDATE_PIPE_MATERIAL;
+
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.material.registry.MaterialRegistry;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
-
 import org.jetbrains.annotations.NotNull;
 
-import static gregtech.api.capability.GregtechDataCodes.UPDATE_PIPE_MATERIAL;
-
-public abstract class TileEntityMaterialPipeBase<PipeType extends Enum<PipeType> & IMaterialPipeType<NodeDataType>,
-        NodeDataType> extends TileEntityPipeBase<PipeType, NodeDataType>
-                                                implements IMaterialPipeTile<PipeType, NodeDataType> {
+public abstract class TileEntityMaterialPipeBase<
+                PipeType extends Enum<PipeType> & IMaterialPipeType<NodeDataType>, NodeDataType>
+        extends TileEntityPipeBase<PipeType, NodeDataType> implements IMaterialPipeTile<PipeType, NodeDataType> {
 
     private Material pipeMaterial = Materials.Aluminium;
 

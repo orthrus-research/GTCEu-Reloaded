@@ -1,5 +1,23 @@
 package gregtech.common.metatileentities.electric;
 
+import static gregtech.api.capability.GregtechDataCodes.PUMP_HEAD_LEVEL;
+
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.utils.Color;
+import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.RichTextWidget;
+import com.cleanroommc.modularui.widgets.ToggleButton;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import gregtech.api.GTValues;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
@@ -12,7 +30,9 @@ import gregtech.api.mui.sync.GTFluidSyncHandler;
 import gregtech.api.util.GTUtility;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.mui.widget.GTFluidSlot;
-
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
@@ -34,31 +54,8 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.ColourMultiplier;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.utils.Color;
-import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.RichTextWidget;
-import com.cleanroommc.modularui.widgets.ToggleButton;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.List;
-
-import static gregtech.api.capability.GregtechDataCodes.PUMP_HEAD_LEVEL;
 
 public class MetaTileEntityPump extends TieredMetaTileEntity {
 
@@ -70,8 +67,10 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
     private final Deque<BlockPos> blocksToCheck = new ArrayDeque<>();
     private boolean initializedQueue = false;
     private int pumpHeadY;
+
     @Nullable
     private FluidStack lockedFluid;
+
     private boolean locked;
 
     public MetaTileEntityPump(ResourceLocation metaTileEntityId, int tier) {
@@ -88,8 +87,8 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
     @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        ColourMultiplier multiplier = new ColourMultiplier(
-                GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()));
+        ColourMultiplier multiplier =
+                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()));
         IVertexOperation[] coloredPipeline = ArrayUtils.add(pipeline, multiplier);
         for (EnumFacing renderSide : EnumFacing.HORIZONTALS) {
             if (renderSide == getFrontFacing()) {
@@ -189,8 +188,7 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
                 .child(new ItemSlot()
                         .pos(90, 44)
                         .background(GTGuiTextures.SLOT, GTGuiTextures.OUT_SLOT_OVERLAY)
-                        .slot(new ModularSlot(exportItems, 0)
-                                .accessibility(false, true)))
+                        .slot(new ModularSlot(exportItems, 0).accessibility(false, true)))
                 .child(new ToggleButton()
                         .pos(7, 64)
                         .overlay(GTGuiTextures.BUTTON_LOCK)
@@ -202,7 +200,9 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
 
     /** Locks to a fluid named on the screen, which the server takes only while the tank is empty. */
     private void lockFluid(@Nullable FluidStack fluid) {
-        if (getWorld() != null && !getWorld().isRemote && this.exportFluids.getTankAt(0).getFluidAmount() != 0) {
+        if (getWorld() != null
+                && !getWorld().isRemote
+                && this.exportFluids.getTankAt(0).getFluidAmount() != 0) {
             return;
         }
         if (fluid == null) {
@@ -221,10 +221,10 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
 
     private boolean isStraightInPumpRange(BlockPos checkPos) {
         BlockPos pos = getPos();
-        return checkPos.getX() == pos.getX() &&
-                checkPos.getZ() == pos.getZ() &&
-                pos.getY() < checkPos.getY() &&
-                pos.getY() + pumpHeadY >= checkPos.getY();
+        return checkPos.getX() == pos.getX()
+                && checkPos.getZ() == pos.getZ()
+                && pos.getY() < checkPos.getY()
+                && pos.getY() + pumpHeadY >= checkPos.getY();
     }
 
     private void updateQueueState(int blocksToCheckAmount) {
@@ -241,9 +241,7 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
                 }
                 checkPos = blocksToCheck.poll();
 
-            } while (checkPos != null &&
-                    !getWorld().isBlockLoaded(checkPos) &&
-                    amountIterated < blocksToCheck.size());
+            } while (checkPos != null && !getWorld().isBlockLoaded(checkPos) && amountIterated < blocksToCheck.size());
             if (checkPos != null) {
                 checkFluidBlockAt(selfPos, checkPos);
             } else break;
@@ -254,9 +252,9 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
                 BlockPos downPos = selfPos.down(1);
                 if (downPos.getY() >= 0) {
                     IBlockState downBlock = getWorld().getBlockState(downPos);
-                    if (downBlock.getBlock() instanceof BlockLiquid ||
-                            downBlock.getBlock() instanceof IFluidBlock ||
-                            !downBlock.isSideSolid(getWorld(), downPos, EnumFacing.UP)) {
+                    if (downBlock.getBlock() instanceof BlockLiquid
+                            || downBlock.getBlock() instanceof IFluidBlock
+                            || !downBlock.isSideSolid(getWorld(), downPos, EnumFacing.UP)) {
                         this.pumpHeadY++;
                     }
                 }
@@ -280,8 +278,7 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
         IBlockState blockHere = getWorld().getBlockState(checkPos);
         boolean shouldCheckNeighbours = isStraightInPumpRange(checkPos);
 
-        if (blockHere.getBlock() instanceof BlockLiquid ||
-                blockHere.getBlock() instanceof IFluidBlock) {
+        if (blockHere.getBlock() instanceof BlockLiquid || blockHere.getBlock() instanceof IFluidBlock) {
             IFluidHandler fluidHandler = FluidUtil.getFluidHandler(getWorld(), checkPos, null);
             if (fluidHandler == null) {
                 return;
@@ -301,8 +298,7 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
                 BlockPos offsetPos = checkPos.offset(facing);
                 if (offsetPos.distanceSq(pumpHeadPos) > maxPumpRange * maxPumpRange)
                     continue; // do not add blocks outside bounds
-                if (!fluidSourceBlocks.contains(offsetPos) &&
-                        !blocksToCheck.contains(offsetPos)) {
+                if (!fluidSourceBlocks.contains(offsetPos) && !blocksToCheck.contains(offsetPos)) {
                     this.blocksToCheck.add(offsetPos);
                 }
             }
@@ -313,8 +309,7 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
         BlockPos fluidBlockPos = fluidSourceBlocks.poll();
         if (fluidBlockPos == null) return;
         IBlockState blockHere = getWorld().getBlockState(fluidBlockPos);
-        if (blockHere.getBlock() instanceof BlockLiquid ||
-                blockHere.getBlock() instanceof IFluidBlock) {
+        if (blockHere.getBlock() instanceof BlockLiquid || blockHere.getBlock() instanceof IFluidBlock) {
             IFluidHandler fluidHandler = FluidUtil.getFluidHandler(getWorld(), fluidBlockPos, null);
             if (fluidHandler == null) {
                 return;
@@ -407,13 +402,14 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.pump.tooltip"));
         tooltip.add(
-                I18n.format("gregtech.universal.tooltip.uses_per_op", GTValues.V[getTier()] * 2) + TextFormatting.GRAY +
-                        ", " + I18n.format("gregtech.machine.pump.tooltip_buckets", getPumpingCycleLength()));
-        tooltip.add(I18n.format("gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(),
-                GTValues.VNF[getTier()]));
+                I18n.format("gregtech.universal.tooltip.uses_per_op", GTValues.V[getTier()] * 2) + TextFormatting.GRAY
+                        + ", " + I18n.format("gregtech.machine.pump.tooltip_buckets", getPumpingCycleLength()));
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(), GTValues.VNF[getTier()]));
         tooltip.add(
                 I18n.format("gregtech.universal.tooltip.energy_storage_capacity", energyContainer.getEnergyCapacity()));
-        tooltip.add(I18n.format("gregtech.universal.tooltip.fluid_storage_capacity",
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.fluid_storage_capacity",
                 exportFluids.getTankAt(0).getCapacity()));
         tooltip.add(I18n.format("gregtech.universal.tooltip.working_area", getMaxPumpRange(), getMaxPumpRange()));
     }

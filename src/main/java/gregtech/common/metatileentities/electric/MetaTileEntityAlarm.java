@@ -1,28 +1,5 @@
 package gregtech.common.metatileentities.electric;
 
-import gregtech.api.GTValues;
-import gregtech.api.GregTechAPI;
-import gregtech.api.capability.GregtechDataCodes;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.TieredMetaTileEntity;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.common.ConfigHolder;
-import gregtech.core.sound.GTSoundEvents;
-
-import net.minecraft.client.resources.I18n;
-import net.minecraft.init.SoundEvents;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.SoundEvent;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
-import net.minecraftforge.common.util.Constants;
-
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
@@ -36,12 +13,32 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.StringSyncValue;
 import com.cleanroommc.modularui.widgets.menu.DropdownWidget;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.GTValues;
+import gregtech.api.GregTechAPI;
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.TieredMetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.ConfigHolder;
+import gregtech.core.sound.GTSoundEvents;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.Constants;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class MetaTileEntityAlarm extends TieredMetaTileEntity {
 
@@ -63,8 +60,8 @@ public class MetaTileEntityAlarm extends TieredMetaTileEntity {
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.universal.tooltip.uses_per_tick", BASE_EU_CONSUMPTION));
         tooltip.add(
@@ -100,12 +97,15 @@ public class MetaTileEntityAlarm extends TieredMetaTileEntity {
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(10, 5))
                 .child(new DropdownWidget<>("alarm_sounds", String.class)
                         .options(names)
-                        .optionToWidget((name, selected) -> IKey.str(name).color(0x555555).asWidget())
+                        .optionToWidget((name, selected) ->
+                                IKey.str(name).color(0x555555).asWidget())
                         .value(sound)
-                        .pos(10, 20).size(220, 20))
+                        .pos(10, 20)
+                        .size(220, 20))
                 .child(IKey.lang("gregtech.gui.alarm.radius").asWidget().pos(10, 44))
                 .child(new TextFieldWidget()
-                        .pos(10, 54).size(220, 20)
+                        .pos(10, 54)
+                        .size(220, 20)
                         .background(GTGuiTextures.DISPLAY)
                         .setTextColor(Color.WHITE.main)
                         .setMaxLength(10)
@@ -128,7 +128,8 @@ public class MetaTileEntityAlarm extends TieredMetaTileEntity {
         if (getWorld().isRemote) {
             GregTechAPI.soundManager.stopTileSound(getPos());
         } else {
-            writeCustomData(GregtechDataCodes.UPDATE_SOUND,
+            writeCustomData(
+                    GregtechDataCodes.UPDATE_SOUND,
                     writer -> writer.writeResourceLocation(getResourceLocationOfSound(this.selectedSound)));
             markDirty();
         }
@@ -147,10 +148,17 @@ public class MetaTileEntityAlarm extends TieredMetaTileEntity {
 
     protected List<SoundEvent> getSounds() {
         if (GTValues.FOOLS.get() && ConfigHolder.misc.specialEvents) {
-            return Arrays.asList(GTSoundEvents.DEFAULT_ALARM, GTSoundEvents.ARC, SoundEvents.ENTITY_WOLF_HOWL,
-                    SoundEvents.ENTITY_ENDERMEN_DEATH, GTSoundEvents.SUS_RECORD);
+            return Arrays.asList(
+                    GTSoundEvents.DEFAULT_ALARM,
+                    GTSoundEvents.ARC,
+                    SoundEvents.ENTITY_WOLF_HOWL,
+                    SoundEvents.ENTITY_ENDERMEN_DEATH,
+                    GTSoundEvents.SUS_RECORD);
         }
-        return Arrays.asList(GTSoundEvents.DEFAULT_ALARM, GTSoundEvents.ARC, SoundEvents.ENTITY_WOLF_HOWL,
+        return Arrays.asList(
+                GTSoundEvents.DEFAULT_ALARM,
+                GTSoundEvents.ARC,
+                SoundEvents.ENTITY_WOLF_HOWL,
                 SoundEvents.ENTITY_ENDERMEN_DEATH);
     }
 
@@ -171,9 +179,9 @@ public class MetaTileEntityAlarm extends TieredMetaTileEntity {
     public void update() {
         super.update();
         if (!this.getWorld().isRemote) {
-            boolean active = this.isBlockRedstonePowered() &&
-                    this.energyContainer.getEnergyStored() >= BASE_EU_CONSUMPTION &&
-                    this.energyContainer.changeEnergy(-BASE_EU_CONSUMPTION) == -BASE_EU_CONSUMPTION;
+            boolean active = this.isBlockRedstonePowered()
+                    && this.energyContainer.getEnergyStored() >= BASE_EU_CONSUMPTION
+                    && this.energyContainer.changeEnergy(-BASE_EU_CONSUMPTION) == -BASE_EU_CONSUMPTION;
             if (this.isActive != active) {
                 this.isActive = active;
                 this.writeCustomData(GregtechDataCodes.UPDATE_ACTIVE, (writer) -> writer.writeBoolean(active));
@@ -229,8 +237,9 @@ public class MetaTileEntityAlarm extends TieredMetaTileEntity {
     public void readFromNBT(NBTTagCompound data) {
         this.isActive = data.getBoolean("isActive");
         this.selectedSound = soundOrDefault(new ResourceLocation(data.getString("selectedSound")));
-        this.radius = data.hasKey("radius", Constants.NBT.TAG_ANY_NUMERIC) ?
-                MathHelper.clamp(data.getInteger("radius"), 0, MAX_RADIUS) : DEFAULT_RADIUS;
+        this.radius = data.hasKey("radius", Constants.NBT.TAG_ANY_NUMERIC)
+                ? MathHelper.clamp(data.getInteger("radius"), 0, MAX_RADIUS)
+                : DEFAULT_RADIUS;
         super.readFromNBT(data);
     }
 

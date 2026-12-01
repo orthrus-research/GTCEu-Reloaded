@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 import gregtech.Bootstrap;
 import gregtech.api.capability.IOpticalComputationProvider;
 import gregtech.api.capability.IOpticalComputationReceiver;
@@ -11,11 +13,8 @@ import gregtech.api.pattern.BlockPattern;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.GTUtility;
 import gregtech.client.renderer.ICubeRenderer;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class ComputationCandidateCheckTest {
 
@@ -27,16 +26,16 @@ class ComputationCandidateCheckTest {
     @Test
     void computationLogicAndItsSubclassesKeepCandidateChecksOff() {
         ComputationTestController controller = new ComputationTestController(RecipeCandidateSelectionTest.map());
-        ComputationRecipeLogic logic = new ComputationRecipeLogic(controller,
-                ComputationRecipeLogic.ComputationType.SPORADIC);
+        ComputationRecipeLogic logic =
+                new ComputationRecipeLogic(controller, ComputationRecipeLogic.ComputationType.SPORADIC);
         assertFalse(logic.supportsRecipeCandidateEligibility());
-        ComputationRecipeLogic subclass = new ComputationRecipeLogic(controller,
-                ComputationRecipeLogic.ComputationType.STEADY) {};
+        ComputationRecipeLogic subclass =
+                new ComputationRecipeLogic(controller, ComputationRecipeLogic.ComputationType.STEADY) {};
         assertFalse(subclass.supportsRecipeCandidateEligibility());
     }
 
     private static final class ComputationTestController extends RecipeMapMultiblockController
-                                                         implements IOpticalComputationReceiver {
+            implements IOpticalComputationReceiver {
 
         ComputationTestController(RecipeMap<?> map) {
             super(GTUtility.gregtechId("candidate_computation_test"), map);

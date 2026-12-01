@@ -4,21 +4,23 @@ import gregtech.api.definition.SourceOrigin;
 import gregtech.api.recipes.ingredients.GTRecipeInput;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.stack.ItemAndMetadata;
-
-import net.minecraft.item.ItemStack;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.item.ItemStack;
 
 /** Immutable item composition inputs, resolved only during registration. Quantities are per recipe batch. */
-public record RecyclingContribution(SourceOrigin origin, ItemAndMetadata output, int outputCount,
-                                    Map<ItemAndMetadata, Long> inputs, Map<Material, Long> materials,
-                                    RecyclingRoutePolicy policy) {
+public record RecyclingContribution(
+        SourceOrigin origin,
+        ItemAndMetadata output,
+        int outputCount,
+        Map<ItemAndMetadata, Long> inputs,
+        Map<Material, Long> materials,
+        RecyclingRoutePolicy policy) {
 
-    public RecyclingContribution(SourceOrigin origin, ItemAndMetadata output, int outputCount,
-                                 Map<ItemAndMetadata, Long> inputs) {
+    public RecyclingContribution(
+            SourceOrigin origin, ItemAndMetadata output, int outputCount, Map<ItemAndMetadata, Long> inputs) {
         this(origin, output, outputCount, inputs, Map.of(), RecyclingRoutePolicy.CONSISTENT);
     }
 
@@ -29,8 +31,8 @@ public record RecyclingContribution(SourceOrigin origin, ItemAndMetadata output,
         if (outputCount <= 0) throw new IllegalArgumentException("Recycling output count must be positive");
         inputs = Map.copyOf(inputs);
         materials = Map.copyOf(materials);
-        if (inputs.values().stream().anyMatch(amount -> amount <= 0) ||
-                materials.values().stream().anyMatch(amount -> amount <= 0)) {
+        if (inputs.values().stream().anyMatch(amount -> amount <= 0)
+                || materials.values().stream().anyMatch(amount -> amount <= 0)) {
             throw new IllegalArgumentException("Recycling input counts must be positive");
         }
     }
@@ -43,8 +45,8 @@ public record RecyclingContribution(SourceOrigin origin, ItemAndMetadata output,
 
     public static RecyclingContribution shaped(SourceOrigin origin, ItemStack output, Object... recipe) {
         if (output.isEmpty()) throw new IllegalArgumentException("Recycling output cannot be empty");
-        return new RecyclingContribution(origin, new ItemAndMetadata(output), output.getCount(),
-                RecyclingHandler.shapedInputs(recipe));
+        return new RecyclingContribution(
+                origin, new ItemAndMetadata(output), output.getCount(), RecyclingHandler.shapedInputs(recipe));
     }
 
     static Map<ItemAndMetadata, Long> itemInputs(List<GTRecipeInput> inputs) {

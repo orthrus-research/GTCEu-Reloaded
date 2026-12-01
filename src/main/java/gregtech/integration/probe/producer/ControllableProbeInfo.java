@@ -7,10 +7,8 @@ import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
-
-import net.minecraftforge.common.capabilities.Capability;
-
 import java.util.List;
+import net.minecraftforge.common.capabilities.Capability;
 
 /** Warns when a machine's work is disabled. */
 public class ControllableProbeInfo extends CapabilityProbeInfoProducer<IControllable> {

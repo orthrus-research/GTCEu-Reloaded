@@ -9,7 +9,8 @@ import org.jetbrains.annotations.NotNull;
  * @param bronze the texture of the low pressure, bronze machines
  * @param steel  the texture of the high pressure, steel machines
  */
-public record SteamTexture(@NotNull UITexture bronze, @NotNull UITexture steel) {
+public record SteamTexture(
+        @NotNull UITexture bronze, @NotNull UITexture steel) {
 
     /**
      * @param highPressure whether the machine is a high pressure, steel one

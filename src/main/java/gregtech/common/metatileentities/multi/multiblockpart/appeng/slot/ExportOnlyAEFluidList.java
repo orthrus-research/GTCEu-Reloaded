@@ -1,10 +1,8 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.slot;
 
-import gregtech.api.metatileentity.MetaTileEntity;
-
-import net.minecraftforge.fluids.FluidStack;
-
 import appeng.api.storage.data.IAEFluidStack;
+import gregtech.api.metatileentity.MetaTileEntity;
+import net.minecraftforge.fluids.FluidStack;
 
 public class ExportOnlyAEFluidList {
 

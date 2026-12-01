@@ -3,7 +3,7 @@ package gregtech.common.blocks.wood;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.creativetab.GTCreativeTabs;
-
+import java.util.Random;
 import net.minecraft.block.BlockSlab;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
@@ -18,15 +18,12 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Random;
 
 public abstract class BlockGregWoodSlab extends BlockSlab {
 
-    private static final PropertyEnum<BlockGregPlanks.BlockType> VARIANT = PropertyEnum.create("variant",
-            BlockGregPlanks.BlockType.class);
+    private static final PropertyEnum<BlockGregPlanks.BlockType> VARIANT =
+            PropertyEnum.create("variant", BlockGregPlanks.BlockType.class);
 
     public BlockGregWoodSlab() {
         super(Material.WOOD);
@@ -82,7 +79,8 @@ public abstract class BlockGregWoodSlab extends BlockSlab {
     public static class Half extends BlockGregWoodSlab {
 
         public Half() {
-            this.setDefaultState(this.blockState.getBaseState()
+            this.setDefaultState(this.blockState
+                    .getBaseState()
                     .withProperty(HALF, EnumBlockHalf.BOTTOM)
                     .withProperty(VARIANT, BlockGregPlanks.BlockType.RUBBER_PLANK));
         }
@@ -117,8 +115,11 @@ public abstract class BlockGregWoodSlab extends BlockSlab {
         }
 
         @Override
-        public boolean doesSideBlockChestOpening(@NotNull IBlockState blockState, @NotNull IBlockAccess world,
-                                                 @NotNull BlockPos pos, @NotNull EnumFacing side) {
+        public boolean doesSideBlockChestOpening(
+                @NotNull IBlockState blockState,
+                @NotNull IBlockAccess world,
+                @NotNull BlockPos pos,
+                @NotNull EnumFacing side) {
             return false;
         }
     }
@@ -126,8 +127,8 @@ public abstract class BlockGregWoodSlab extends BlockSlab {
     public static class Double extends BlockGregWoodSlab {
 
         public Double() {
-            this.setDefaultState(this.blockState.getBaseState()
-                    .withProperty(VARIANT, BlockGregPlanks.BlockType.RUBBER_PLANK));
+            this.setDefaultState(
+                    this.blockState.getBaseState().withProperty(VARIANT, BlockGregPlanks.BlockType.RUBBER_PLANK));
         }
 
         @Override

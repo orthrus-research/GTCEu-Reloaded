@@ -2,7 +2,6 @@ package gregtech.integration.forestry.bees;
 
 import gregtech.api.util.Mods;
 import gregtech.integration.IntegrationModule;
-
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;

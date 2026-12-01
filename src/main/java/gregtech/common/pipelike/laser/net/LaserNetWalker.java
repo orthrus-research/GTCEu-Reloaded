@@ -3,21 +3,19 @@ package gregtech.common.pipelike.laser.net;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.common.pipelike.beam.net.BeamNetWalker;
 import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
-
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.Nullable;
 
 public class LaserNetWalker extends BeamNetWalker<TileEntityLaserPipe, LaserRoutePath> {
 
     public static final LaserRoutePath FAILED_MARKER = new LaserRoutePath(null, null, 0);
 
-    private static final EnumFacing[] X_AXIS_FACINGS = { EnumFacing.WEST, EnumFacing.EAST };
-    private static final EnumFacing[] Y_AXIS_FACINGS = { EnumFacing.UP, EnumFacing.DOWN };
-    private static final EnumFacing[] Z_AXIS_FACINGS = { EnumFacing.NORTH, EnumFacing.SOUTH };
+    private static final EnumFacing[] X_AXIS_FACINGS = {EnumFacing.WEST, EnumFacing.EAST};
+    private static final EnumFacing[] Y_AXIS_FACINGS = {EnumFacing.UP, EnumFacing.DOWN};
+    private static final EnumFacing[] Z_AXIS_FACINGS = {EnumFacing.NORTH, EnumFacing.SOUTH};
 
     protected LaserNetWalker(World world, BlockPos sourcePipe, int distance) {
         super(world, sourcePipe, distance);

@@ -1,5 +1,22 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.SyncHandlers;
+import com.cleanroommc.modularui.widget.Widget;
+import com.cleanroommc.modularui.widgets.SlotGroupWidget;
+import com.cleanroommc.modularui.widgets.ToggleButton;
+import com.cleanroommc.modularui.widgets.layout.Flow;
+import com.cleanroommc.modularui.widgets.layout.Grid;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.GTValues;
 import gregtech.api.capability.*;
 import gregtech.api.capability.impl.FilteredNotifiableItemStackHandler;
@@ -20,7 +37,10 @@ import gregtech.api.util.GTHashMaps;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
 import gregtech.common.covers.filter.ItemFilterContainer;
-
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -34,42 +54,20 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.SyncHandlers;
-import com.cleanroommc.modularui.widget.Widget;
-import com.cleanroommc.modularui.widgets.SlotGroupWidget;
-import com.cleanroommc.modularui.widgets.ToggleButton;
-import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.cleanroommc.modularui.widgets.layout.Grid;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
 public class MetaTileEntityItemBus extends MetaTileEntityMultiblockNotifiablePart
-                                   implements IMultiblockAbilityPart<IItemHandlerModifiable>, IControllable,
-                                   IGhostSlotConfigurable {
+        implements IMultiblockAbilityPart<IItemHandlerModifiable>, IControllable, IGhostSlotConfigurable {
 
     @Nullable
     protected GhostCircuitItemStackHandler circuitInventory;
+
     private IItemHandlerModifiable actualImportItems;
 
     private boolean workingEnabled;
     private boolean autoCollapse;
+
     @Nullable
     private ItemFilterContainer outputFilter;
 
@@ -164,8 +162,10 @@ public class MetaTileEntityItemBus extends MetaTileEntityMultiblockNotifiablePar
                 // Exclude the ghost circuit inventory from the auto collapse, so it does not extract any ghost circuits
                 // from the slot
                 IItemHandlerModifiable inventory = (isExportHatch ? this.getExportItems() : super.getImportItems());
-                if (!isAttachedToMultiBlock() || (isExportHatch ? this.getNotifiedItemOutputList().contains(inventory) :
-                        this.getNotifiedItemInputList().contains(inventory))) {
+                if (!isAttachedToMultiBlock()
+                        || (isExportHatch
+                                ? this.getNotifiedItemOutputList().contains(inventory)
+                                : this.getNotifiedItemInputList().contains(inventory))) {
                     collapseInventorySlotContents(inventory);
                 }
             }
@@ -200,8 +200,8 @@ public class MetaTileEntityItemBus extends MetaTileEntityMultiblockNotifiablePar
         if (shouldRenderOverlay()) {
             SimpleOverlayRenderer renderer = isExportHatch ? Textures.PIPE_OUT_OVERLAY : Textures.PIPE_IN_OVERLAY;
             renderer.renderSided(getFrontFacing(), renderState, translation, pipeline);
-            SimpleOverlayRenderer overlay = isExportHatch ? Textures.ITEM_HATCH_OUTPUT_OVERLAY :
-                    Textures.ITEM_HATCH_INPUT_OVERLAY;
+            SimpleOverlayRenderer overlay =
+                    isExportHatch ? Textures.ITEM_HATCH_OUTPUT_OVERLAY : Textures.ITEM_HATCH_INPUT_OVERLAY;
             overlay.renderSided(getFrontFacing(), renderState, translation, pipeline);
         }
     }
@@ -214,17 +214,19 @@ public class MetaTileEntityItemBus extends MetaTileEntityMultiblockNotifiablePar
     @Override
     protected IItemHandlerModifiable createExportItemHandler() {
         if (outputFilter != null) {
-            return new FilteredNotifiableItemStackHandler(this, getInventorySize(), getController(),
-                    outputFilter::test);
+            return new FilteredNotifiableItemStackHandler(
+                    this, getInventorySize(), getController(), outputFilter::test);
         }
-        return isExportHatch ? new NotifiableItemStackHandler(this, getInventorySize(), getController(), true) :
-                new GTItemStackHandler(this, 0);
+        return isExportHatch
+                ? new NotifiableItemStackHandler(this, getInventorySize(), getController(), true)
+                : new GTItemStackHandler(this, 0);
     }
 
     @Override
     protected IItemHandlerModifiable createImportItemHandler() {
-        return isExportHatch ? new GTItemStackHandler(this, 0) :
-                new NotifiableItemStackHandler(this, getInventorySize(), getController(), false);
+        return isExportHatch
+                ? new GTItemStackHandler(this, 0)
+                : new NotifiableItemStackHandler(this, getInventorySize(), getController(), false);
     }
 
     @Override
@@ -313,7 +315,7 @@ public class MetaTileEntityItemBus extends MetaTileEntityMultiblockNotifiablePar
         panelSyncManager.registerSlotGroup("item_inv", rowSize);
 
         int backgroundWidth = Math.max(
-                9 * 18 + 18 + 14 + 5,   // Player Inv width
+                9 * 18 + 18 + 14 + 5, // Player Inv width
                 rowSize * 18 + 14); // Bus Inv width
         int backgroundHeight = 18 + 18 * rowSize + 94 + (outputFilter == null ? 0 : 20);
 
@@ -327,53 +329,71 @@ public class MetaTileEntityItemBus extends MetaTileEntityMultiblockNotifiablePar
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .child(SlotGroupWidget.playerInventory(false).left(7).bottom(7))
                 .child(new Grid()
-                        .top(18).height(rowSize * 18)
+                        .top(18)
+                        .height(rowSize * 18)
                         .minElementMargin(0, 0)
-                        .minColWidth(18).minRowHeight(18)
+                        .minColWidth(18)
+                        .minRowHeight(18)
                         .alignX(0.5f)
-                        .mapTo(rowSize, rowSize * rowSize, index -> new ItemSlot()
-                                .slot(SyncHandlers.itemSlot(handler, index)
-                                        .slotGroup("item_inv")
-                                        .changeListener((newItem, onlyAmountChanged, client, init) -> {
-                                            if (onlyAmountChanged &&
-                                                    handler instanceof GTItemStackHandler gtHandler) {
-                                                gtHandler.onContentsChanged(index);
-                                            }
-                                        })
-                                        .accessibility(!isExportHatch, true))))
+                        .mapTo(
+                                rowSize,
+                                rowSize * rowSize,
+                                index -> new ItemSlot()
+                                        .slot(SyncHandlers.itemSlot(handler, index)
+                                                .slotGroup("item_inv")
+                                                .changeListener((newItem, onlyAmountChanged, client, init) -> {
+                                                    if (onlyAmountChanged
+                                                            && handler instanceof GTItemStackHandler gtHandler) {
+                                                        gtHandler.onContentsChanged(index);
+                                                    }
+                                                })
+                                                .accessibility(!isExportHatch, true))))
                 .child(Flow.column()
                         .pos(backgroundWidth - 7 - 18, backgroundHeight - 18 * 4 - 7 - 5)
-                        .width(18).height(18 * 4 + 5)
-                        .child(GTGuiTextures.getLogo(getUITheme()).asWidget().size(17).top(18 * 3 + 5))
+                        .width(18)
+                        .height(18 * 4 + 5)
+                        .child(GTGuiTextures.getLogo(getUITheme())
+                                .asWidget()
+                                .size(17)
+                                .top(18 * 3 + 5))
                         .child(new ToggleButton()
                                 .top(18 * 2)
                                 .value(workingStateValue)
                                 .overlay(GTGuiTextures.BUTTON_ITEM_OUTPUT)
                                 .tooltipAutoUpdate(true)
-                                .tooltipBuilder(t -> t.addLine(isExportHatch ?
-                                        (workingStateValue.getBoolValue() ?
-                                                IKey.lang("gregtech.gui.item_auto_output.tooltip.enabled") :
-                                                IKey.lang("gregtech.gui.item_auto_output.tooltip.disabled")) :
-                                        (workingStateValue.getBoolValue() ?
-                                                IKey.lang("gregtech.gui.item_auto_input.tooltip.enabled") :
-                                                IKey.lang("gregtech.gui.item_auto_input.tooltip.disabled")))))
+                                .tooltipBuilder(t -> t.addLine(
+                                        isExportHatch
+                                                ? (workingStateValue.getBoolValue()
+                                                        ? IKey.lang("gregtech.gui.item_auto_output.tooltip.enabled")
+                                                        : IKey.lang("gregtech.gui.item_auto_output.tooltip.disabled"))
+                                                : (workingStateValue.getBoolValue()
+                                                        ? IKey.lang("gregtech.gui.item_auto_input.tooltip.enabled")
+                                                        : IKey.lang("gregtech.gui.item_auto_input.tooltip.disabled")))))
                         .child(new ToggleButton()
                                 .top(18)
                                 .value(collapseStateValue)
                                 .overlay(GTGuiTextures.BUTTON_AUTO_COLLAPSE)
                                 .tooltipAutoUpdate(true)
-                                .tooltipBuilder(t -> t.addLine(collapseStateValue.getBoolValue() ?
-                                        IKey.lang("gregtech.gui.item_auto_collapse.tooltip.enabled") :
-                                        IKey.lang("gregtech.gui.item_auto_collapse.tooltip.disabled"))))
-                        .childIf(hasGhostCircuit, new GhostCircuitSlotWidget()
-                                .slot(circuitInventory, 0)
-                                .background(GTGuiTextures.SLOT, GTGuiTextures.INT_CIRCUIT_OVERLAY))
-                        .childIf(!hasGhostCircuit, new Widget<>()
-                                .background(GTGuiTextures.SLOT, GTGuiTextures.BUTTON_X)
-                                .tooltip(t -> t.addLine(
-                                        IKey.lang("gregtech.gui.configurator_slot.unavailable.tooltip")))));
+                                .tooltipBuilder(t -> t.addLine(
+                                        collapseStateValue.getBoolValue()
+                                                ? IKey.lang("gregtech.gui.item_auto_collapse.tooltip.enabled")
+                                                : IKey.lang("gregtech.gui.item_auto_collapse.tooltip.disabled"))))
+                        .childIf(
+                                hasGhostCircuit,
+                                new GhostCircuitSlotWidget()
+                                        .slot(circuitInventory, 0)
+                                        .background(GTGuiTextures.SLOT, GTGuiTextures.INT_CIRCUIT_OVERLAY))
+                        .childIf(
+                                !hasGhostCircuit,
+                                new Widget<>()
+                                        .background(GTGuiTextures.SLOT, GTGuiTextures.BUTTON_X)
+                                        .tooltip(t -> t.addLine(
+                                                IKey.lang("gregtech.gui.configurator_slot.unavailable.tooltip")))));
         if (outputFilter != null) {
-            panel.child(Flow.column().pos(7, 20 + rowSize * 18).width(backgroundWidth - 14).coverChildrenHeight()
+            panel.child(Flow.column()
+                    .pos(7, 20 + rowSize * 18)
+                    .width(backgroundWidth - 14)
+                    .coverChildrenHeight()
                     .child(outputFilter.initUI(guiData, panelSyncManager)));
         }
         return panel;
@@ -423,8 +443,8 @@ public class MetaTileEntityItemBus extends MetaTileEntityMultiblockNotifiablePar
     }
 
     @Override
-    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                      CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         setAutoCollapse(!this.autoCollapse);
 
         if (!getWorld().isRemote) {
@@ -451,8 +471,8 @@ public class MetaTileEntityItemBus extends MetaTileEntityMultiblockNotifiablePar
                     addNotifiedInput(super.getImportItems());
                 }
             }
-            writeCustomData(GregtechDataCodes.TOGGLE_COLLAPSE_ITEMS,
-                    packetBuffer -> packetBuffer.writeBoolean(autoCollapse));
+            writeCustomData(
+                    GregtechDataCodes.TOGGLE_COLLAPSE_ITEMS, packetBuffer -> packetBuffer.writeBoolean(autoCollapse));
             notifyBlockUpdate();
             markDirty();
         }
@@ -470,12 +490,10 @@ public class MetaTileEntityItemBus extends MetaTileEntityMultiblockNotifiablePar
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
-        if (this.isExportHatch)
-            tooltip.add(I18n.format("gregtech.machine.item_bus.export.tooltip"));
-        else
-            tooltip.add(I18n.format("gregtech.machine.item_bus.import.tooltip"));
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
+        if (this.isExportHatch) tooltip.add(I18n.format("gregtech.machine.item_bus.export.tooltip"));
+        else tooltip.add(I18n.format("gregtech.machine.item_bus.import.tooltip"));
         tooltip.add(I18n.format("gregtech.universal.tooltip.item_storage_capacity", getInventorySize()));
         if (outputFilter != null) tooltip.add(I18n.format("gregtech.machine.output_filter.tooltip"));
         tooltip.add(I18n.format("gregtech.universal.enabled"));

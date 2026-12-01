@@ -1,12 +1,11 @@
 package gregtech.datafix.impl;
 
-import gregtech.datafix.migration.lib.MTEDataMigrator;
-
-import org.jetbrains.annotations.NotNull;
-
 import static gregtech.api.GTValues.*;
 import static gregtech.api.util.GTUtility.gregtechId;
 import static gregtech.common.metatileentities.MetaTileEntities.*;
+
+import gregtech.datafix.migration.lib.MTEDataMigrator;
+import org.jetbrains.annotations.NotNull;
 
 public final class V2PostMTEReallocFixer {
 
@@ -60,14 +59,10 @@ public final class V2PostMTEReallocFixer {
         dataMigrator.migrateMTEMeta(MODID, 1191, 11075 + EV);
         dataMigrator.migrateMTEMeta(MODID, 1205, 11090 + EV);
         dataMigrator.migrateMTEMeta(MODID, 1206, 11105 + EV);
-        dataMigrator.migrateMTEName(gregtechId("fluid_hatch.import_4x"),
-                gregtechId("fluid_hatch.import_4x.ev"));
-        dataMigrator.migrateMTEName(gregtechId("fluid_hatch.import_9x"),
-                gregtechId("fluid_hatch.import_9x.ev"));
-        dataMigrator.migrateMTEName(gregtechId("fluid_hatch.export_4x"),
-                gregtechId("fluid_hatch.export_4x.ev"));
-        dataMigrator.migrateMTEName(gregtechId("fluid_hatch.export_9x"),
-                gregtechId("fluid_hatch.export_9x.ev"));
+        dataMigrator.migrateMTEName(gregtechId("fluid_hatch.import_4x"), gregtechId("fluid_hatch.import_4x.ev"));
+        dataMigrator.migrateMTEName(gregtechId("fluid_hatch.import_9x"), gregtechId("fluid_hatch.import_9x.ev"));
+        dataMigrator.migrateMTEName(gregtechId("fluid_hatch.export_4x"), gregtechId("fluid_hatch.export_4x.ev"));
+        dataMigrator.migrateMTEName(gregtechId("fluid_hatch.export_9x"), gregtechId("fluid_hatch.export_9x.ev"));
         // mufflers
         for (int i = 0; i < UHV; i++) {
             dataMigrator.migrateMTEMeta(MODID, 1657 + i, 11465 + LV + i);

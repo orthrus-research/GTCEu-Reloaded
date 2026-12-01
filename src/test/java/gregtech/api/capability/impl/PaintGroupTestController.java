@@ -5,7 +5,6 @@ import gregtech.api.metatileentity.multiblock.IMultiblockPart;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -93,8 +92,9 @@ class PaintGroupTestController extends RecipeFailureTestController {
 
     @Override
     public <T> List<T> getAbilities(MultiblockAbility<T> ability) {
-        return abilities == null || !abilities.containsKey(ability) ? Collections.emptyList() :
-                abilities.get(ability).cast();
+        return abilities == null || !abilities.containsKey(ability)
+                ? Collections.emptyList()
+                : abilities.get(ability).cast();
     }
 
     @Override

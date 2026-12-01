@@ -10,7 +10,6 @@ import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.api.recipes.properties.impl.CleanroomProperty;
 import gregtech.api.recipes.properties.impl.DimensionProperty;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -40,15 +39,17 @@ final class RecipeEnvironmentChecks {
         ICleanroomProvider cleanroom = receiver.getCleanroom();
         if (cleanroom == null) return RecipeFailureReason.CLEANROOM_MISSING;
         if (!cleanroom.isClean()) return RecipeFailureReason.CLEANROOM_DIRTY;
-        return cleanroom.checkCleanroomType(requiredType) ? RecipeFailureReason.NONE :
-                RecipeFailureReason.CLEANROOM_TYPE;
+        return cleanroom.checkCleanroomType(requiredType)
+                ? RecipeFailureReason.NONE
+                : RecipeFailureReason.CLEANROOM_TYPE;
     }
 
     /** The machine's world is read only for a recipe that names dimensions. */
     static @NotNull RecipeFailureReason checkDimension(@NotNull Recipe recipe, @NotNull MetaTileEntity machine) {
         DimensionProperty.DimensionPropertyList dimensions = recipe.getProperty(DimensionProperty.getInstance(), null);
         if (dimensions == null) return RecipeFailureReason.NONE;
-        return dimensions.checkDimension(machine.getWorld().provider.getDimension()) ? RecipeFailureReason.NONE :
-                RecipeFailureReason.DIMENSION;
+        return dimensions.checkDimension(machine.getWorld().provider.getDimension())
+                ? RecipeFailureReason.NONE
+                : RecipeFailureReason.DIMENSION;
     }
 }

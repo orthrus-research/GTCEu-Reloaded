@@ -1,21 +1,18 @@
 package gregtech.client.utils;
 
+import appeng.items.misc.ItemEncodedPattern;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.Mods;
 import gregtech.api.util.world.DummyWorld;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
-
-import appeng.items.misc.ItemEncodedPattern;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.util.List;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public final class ItemRenderCompat {
 
@@ -103,8 +100,8 @@ public final class ItemRenderCompat {
         private final MethodHandle getOutputsHandle;
         private final Class<?> itemPatternClass;
 
-        private RSStackExtractor(MethodHandle getPatternFromCacheHandle, MethodHandle getOutputsHandle,
-                                 Class<?> itemPatternClass) {
+        private RSStackExtractor(
+                MethodHandle getPatternFromCacheHandle, MethodHandle getOutputsHandle, Class<?> itemPatternClass) {
             this.getPatternFromCacheHandle = getPatternFromCacheHandle;
             this.getOutputsHandle = getOutputsHandle;
             this.itemPatternClass = itemPatternClass;

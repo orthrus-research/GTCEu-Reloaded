@@ -1,17 +1,14 @@
 package gregtech.api.unification;
 
 import gregtech.api.unification.material.Material;
-
-import net.minecraftforge.fluids.Fluid;
-
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
+import java.util.Map;
+import java.util.Objects;
+import net.minecraftforge.fluids.Fluid;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Map;
-import java.util.Objects;
 
 /**
  * Provides Fluid to Material mappings.
@@ -22,8 +19,8 @@ import java.util.Objects;
 @ApiStatus.Experimental
 public final class FluidUnifier {
 
-    private static final Map<Fluid, Material> fluidToMaterial = new Object2ObjectOpenCustomHashMap<>(
-            new Hash.Strategy<>() {
+    private static final Map<Fluid, Material> fluidToMaterial =
+            new Object2ObjectOpenCustomHashMap<>(new Hash.Strategy<>() {
 
                 @Override
                 public int hashCode(@Nullable Fluid o) {
@@ -40,7 +37,7 @@ public final class FluidUnifier {
 
     /**
      * Register a material to associate with a fluid. Will overwrite existing associations.
-     * 
+     *
      * @param fluid    the fluid
      * @param material the material to associate
      */

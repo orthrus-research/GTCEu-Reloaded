@@ -1,5 +1,16 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.network.NetworkUtils;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.layout.Flow;
+import com.cleanroommc.modularui.widgets.layout.Grid;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IControllable;
@@ -17,7 +28,8 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
 import gregtech.common.covers.filter.FluidFilterContainer;
 import gregtech.common.mui.widget.GTFluidSlot;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -29,26 +41,11 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.IFluidTank;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.network.NetworkUtils;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.cleanroommc.modularui.widgets.layout.Grid;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class MetaTileEntityMultiFluidHatch extends MetaTileEntityMultiblockNotifiablePart
-                                           implements IMultiblockAbilityPart<IFluidTank>, IControllable {
+        implements IMultiblockAbilityPart<IFluidTank>, IControllable {
 
     private static final int BASE_TANK_SIZE = 8000;
 
@@ -58,8 +55,10 @@ public class MetaTileEntityMultiFluidHatch extends MetaTileEntityMultiblockNotif
     // only holding this for convenience
     private final FluidTankList fluidTankList;
     private boolean workingEnabled;
+
     @Nullable
     private FluidFilterContainer outputFilter;
+
     private final IFilter<FluidStack> outputPredicate = new IFilter<>() {
 
         @Override
@@ -69,13 +68,14 @@ public class MetaTileEntityMultiFluidHatch extends MetaTileEntityMultiblockNotif
 
         @Override
         public int getPriority() {
-            return outputFilter != null && outputFilter.isBlacklistFilter() ?
-                    IFilter.blacklistLikePriority() : IFilter.whitelistLikePriority();
+            return outputFilter != null && outputFilter.isBlacklistFilter()
+                    ? IFilter.blacklistLikePriority()
+                    : IFilter.whitelistLikePriority();
         }
     };
 
-    public MetaTileEntityMultiFluidHatch(ResourceLocation metaTileEntityId, int tier, int numSlots,
-                                         boolean isExportHatch) {
+    public MetaTileEntityMultiFluidHatch(
+            ResourceLocation metaTileEntityId, int tier, int numSlots, boolean isExportHatch) {
         super(metaTileEntityId, tier, isExportHatch);
         this.workingEnabled = true;
         this.numSlots = numSlots;
@@ -87,9 +87,10 @@ public class MetaTileEntityMultiFluidHatch extends MetaTileEntityMultiblockNotif
         }
         FluidTank[] fluidsHandlers = new FluidTank[numSlots];
         for (int i = 0; i < fluidsHandlers.length; i++) {
-            fluidsHandlers[i] = outputFilter == null ? new NotifiableFluidTank(tankSize, this, isExportHatch) :
-                    new FilteredNotifiableFluidTank(tankSize, this,
-                            () -> outputFilter.hasFilter() ? outputPredicate : null);
+            fluidsHandlers[i] = outputFilter == null
+                    ? new NotifiableFluidTank(tankSize, this, isExportHatch)
+                    : new FilteredNotifiableFluidTank(
+                            tankSize, this, () -> outputFilter.hasFilter() ? outputPredicate : null);
         }
         this.fluidTankList = new FluidTankList(false, fluidsHandlers);
         initializeInventory();
@@ -225,8 +226,10 @@ public class MetaTileEntityMultiFluidHatch extends MetaTileEntityMultiblockNotif
 
     @Override
     public void addInformation(ItemStack stack, @Nullable World player, List<String> tooltip, boolean advanced) {
-        tooltip.add(I18n.format(isExportHatch ? "gregtech.machine.fluid_hatch.export.tooltip" :
-                "gregtech.machine.fluid_hatch.import.tooltip"));
+        tooltip.add(I18n.format(
+                isExportHatch
+                        ? "gregtech.machine.fluid_hatch.export.tooltip"
+                        : "gregtech.machine.fluid_hatch.import.tooltip"));
         tooltip.add(I18n.format("gregtech.universal.tooltip.fluid_storage_capacity_mult", numSlots, tankSize));
         if (outputFilter != null) tooltip.add(I18n.format("gregtech.machine.output_filter.tooltip"));
         tooltip.add(I18n.format("gregtech.universal.enabled"));
@@ -285,13 +288,18 @@ public class MetaTileEntityMultiFluidHatch extends MetaTileEntityMultiblockNotif
                         .margin(0)
                         .leftRel(0.5f)
                         .top(17)
-                        .mapTo(rowSize, fluidSlots,
+                        .mapTo(
+                                rowSize,
+                                fluidSlots,
                                 (i, slot) -> slot.syncHandler(GTFluidSlot.sync(fluidTankList.getTankAt(i))
                                         .accessibility(true, !isExportHatch)))
                         .coverChildren())
                 .bindPlayerInventory();
         if (outputFilter != null) {
-            panel.child(Flow.column().pos(7, 20 + rowSize * 18).width(162).coverChildrenHeight()
+            panel.child(Flow.column()
+                    .pos(7, 20 + rowSize * 18)
+                    .width(162)
+                    .coverChildrenHeight()
                     .child(outputFilter.initUI(guiData, guiSyncManager)));
         }
         return panel;

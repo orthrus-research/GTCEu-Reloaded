@@ -3,7 +3,7 @@ package gregtech.common.items.behaviors;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IElectricItem;
 import gregtech.api.items.metaitem.stats.IItemBehaviour;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -13,8 +13,6 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.world.World;
-
-import java.util.List;
 
 public class ToggleEnergyConsumerBehavior implements IItemBehaviour {
 
@@ -40,8 +38,8 @@ public class ToggleEnergyConsumerBehavior implements IItemBehaviour {
     }
 
     private boolean drainActivationEnergy(IElectricItem electricItem, boolean simulate) {
-        return electricItem.discharge(energyUsagePerTick, electricItem.getTier(), true, false, simulate) >=
-                energyUsagePerTick;
+        return electricItem.discharge(energyUsagePerTick, electricItem.getTier(), true, false, simulate)
+                >= energyUsagePerTick;
     }
 
     @Override

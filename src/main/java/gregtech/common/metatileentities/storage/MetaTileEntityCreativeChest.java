@@ -1,29 +1,5 @@
 package gregtech.common.metatileentities.storage;
 
-import gregtech.api.GTValues;
-import gregtech.api.items.itemhandlers.GTItemStackHandler;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.GTTransferUtils;
-import gregtech.api.util.GTUtility;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.client.renderer.texture.custom.QuantumStorageRenderer;
-import gregtech.client.utils.TooltipHelper;
-
-import net.minecraft.client.resources.I18n;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
-
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.ColourMultiplier;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -37,11 +13,32 @@ import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import com.cleanroommc.modularui.widgets.slot.PhantomItemSlot;
+import gregtech.api.GTValues;
+import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.GTTransferUtils;
+import gregtech.api.util.GTUtility;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.client.renderer.texture.custom.QuantumStorageRenderer;
+import gregtech.client.utils.TooltipHelper;
+import java.util.List;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
 import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class MetaTileEntityCreativeChest extends MetaTileEntityQuantumChest {
 
@@ -66,8 +63,11 @@ public class MetaTileEntityCreativeChest extends MetaTileEntityQuantumChest {
 
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        Textures.QUANTUM_STORAGE_RENDERER.renderMachine(renderState, translation,
-                ArrayUtils.add(pipeline,
+        Textures.QUANTUM_STORAGE_RENDERER.renderMachine(
+                renderState,
+                translation,
+                ArrayUtils.add(
+                        pipeline,
                         new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()))),
                 this);
         Textures.CREATIVE_CONTAINER_OVERLAY.renderSided(EnumFacing.UP, renderState, translation, pipeline);
@@ -91,12 +91,13 @@ public class MetaTileEntityCreativeChest extends MetaTileEntityQuantumChest {
     @Override
     public ModularPanel buildUI(PosGuiData guiData, PanelSyncManager guiSyncManager, UISettings settings) {
         guiSyncManager.syncValue("handler", this.modifiableHandler);
-        return appendCreativeUI(GTGuis.createPanel(this, 176, 166), false,
-                new BoolValue.Dynamic(() -> active, b -> active = b),
-                new IntSyncValue(() -> itemsPerCycle, v -> itemsPerCycle = v),
-                new IntSyncValue(() -> ticksPerCycle, v -> ticksPerCycle = v))
-                .child(IKey.lang("gregtech.creative.chest.item").asWidget()
-                        .pos(7, 9))
+        return appendCreativeUI(
+                        GTGuis.createPanel(this, 176, 166),
+                        false,
+                        new BoolValue.Dynamic(() -> active, b -> active = b),
+                        new IntSyncValue(() -> itemsPerCycle, v -> itemsPerCycle = v),
+                        new IntSyncValue(() -> ticksPerCycle, v -> ticksPerCycle = v))
+                .child(IKey.lang("gregtech.creative.chest.item").asWidget().pos(7, 9))
                 .child(new PhantomItemSlot()
                         .slot(new ModularSlot(modifiableHandler, 0)
                                 .changeListener((newItem, onlyAmountChanged, client, init) -> markDirty()))
@@ -113,10 +114,10 @@ public class MetaTileEntityCreativeChest extends MetaTileEntityQuantumChest {
 
         TileEntity tile = getNeighbor(getOutputFacing());
         if (tile != null) {
-            IItemHandler container = tile.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
+            IItemHandler container = tile.getCapability(
+                    CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
                     this.getOutputFacing().getOpposite());
-            if (container == null || container.getSlots() == 0)
-                return;
+            if (container == null || container.getSlots() == 0) return;
             stack.setCount(itemsPerCycle);
 
             ItemStack remainder = GTTransferUtils.insertItem(container, stack, true);
@@ -177,8 +178,10 @@ public class MetaTileEntityCreativeChest extends MetaTileEntityQuantumChest {
 
     @Override
     public void addInformation(ItemStack stack, @Nullable World player, List<String> tooltip, boolean advanced) {
-        tooltip.add(I18n.format("gregtech.creative_tooltip.1") + TooltipHelper.RAINBOW +
-                I18n.format("gregtech.creative_tooltip.2") + I18n.format("gregtech.creative_tooltip.3"));
+        tooltip.add(I18n.format("gregtech.creative_tooltip.1")
+                + TooltipHelper.RAINBOW
+                + I18n.format("gregtech.creative_tooltip.2")
+                + I18n.format("gregtech.creative_tooltip.3"));
         // do not append the normal tooltips
     }
 

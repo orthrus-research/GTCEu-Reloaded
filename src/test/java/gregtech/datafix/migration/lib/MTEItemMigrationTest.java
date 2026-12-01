@@ -1,22 +1,19 @@
 package gregtech.datafix.migration.lib;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.datafix.migration.impl.MigrateMTEItems;
-
+import groovy.lang.Binding;
+import groovy.lang.GroovyShell;
+import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.datafix.DataFixer;
 import net.minecraftforge.common.util.CompoundDataFixer;
-
-import groovy.lang.Binding;
-import groovy.lang.GroovyShell;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class MTEItemMigrationTest {
 
@@ -32,8 +29,8 @@ class MTEItemMigrationTest {
         registries.migrate(7, 8);
         registries.migrate(9, 10);
         var fix = new MigrateMTEItems(registries);
-        for (String id : List.of("minecraft:diamond_sword", "gregtech:meta_item_1", "future_addon:mte",
-                "other_addon:mte")) {
+        for (String id :
+                List.of("minecraft:diamond_sword", "gregtech:meta_item_1", "future_addon:mte", "other_addon:mte")) {
             var saved = item(id, 7);
             assertEquals(saved.copy(), fix.fixTagCompound(saved));
         }
@@ -46,7 +43,7 @@ class MTEItemMigrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(booleans = {false, true})
     void addonMetadataUsesTheDestinationOwnerInEitherRegistryFixOrder(boolean registryFirst) {
         var registries = new MTERegistriesMigrator();
         registries.migrate("future_addon", (short) 7);
@@ -76,8 +73,8 @@ class MTEItemMigrationTest {
         var data = dataMigrator(registries);
         data.migrateMTEMeta("future_addon", 8, 0);
         var fix = new MigrateMTEItems(data);
-        for (String id : List.of("future_addon:tool", "future_addon:meta_item", "other_addon:mte",
-                "gregtech:machine")) {
+        for (String id :
+                List.of("future_addon:tool", "future_addon:meta_item", "other_addon:mte", "gregtech:machine")) {
             var saved = item(id, 8);
             assertEquals(saved.copy(), fix.fixTagCompound(saved));
         }
@@ -87,7 +84,7 @@ class MTEItemMigrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(booleans = {false, true})
     void dynamicAndTypedGroovyDeclareTheSameOwnerMappings(boolean checked) {
         var registries = new MTERegistriesMigrator();
         var data = dataMigrator(registries);
@@ -95,21 +92,21 @@ class MTEItemMigrationTest {
         bindings.setVariable("registries", registries);
         bindings.setVariable("data", data);
         new GroovyShell(getClass().getClassLoader(), bindings).evaluate("""
-                import groovy.transform.CompileStatic
-                import gregtech.datafix.migration.lib.MTERegistriesMigrator
-                import gregtech.datafix.migration.lib.MTEDataMigrator
-                %s
-                class ContentOwner {
-                    static void declare(MTERegistriesMigrator registries, MTEDataMigrator data) {
-                        registries.migrate('script_owner', (short) 27001)
-                        registries.migrate(27001, 41)
-                        data.migrateMTEMeta('script_owner', 41, 0)
-                    }
+            import groovy.transform.CompileStatic
+            import gregtech.datafix.migration.lib.MTERegistriesMigrator
+            import gregtech.datafix.migration.lib.MTEDataMigrator
+            %s
+            class ContentOwner {
+                static void declare(MTERegistriesMigrator registries, MTEDataMigrator data) {
+                    registries.migrate('script_owner', (short) 27001)
+                    registries.migrate(27001, 41)
+                    data.migrateMTEMeta('script_owner', 41, 0)
                 }
-                ContentOwner.declare(registries, data)
-                """.formatted(checked ? "@CompileStatic" : ""));
-        assertEquals(item("script_owner:mte", 0),
-                new MigrateMTEItems(data).fixTagCompound(item("gregtech:machine", 27001)));
+            }
+            ContentOwner.declare(registries, data)
+            """.formatted(checked ? "@CompileStatic" : ""));
+        assertEquals(
+                item("script_owner:mte", 0), new MigrateMTEItems(data).fixTagCompound(item("gregtech:machine", 27001)));
     }
 
     private static MTEDataMigrator dataMigrator(MTERegistriesMigrator registries) {

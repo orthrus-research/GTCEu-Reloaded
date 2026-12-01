@@ -5,7 +5,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidTank;
-
 import org.jetbrains.annotations.Nullable;
 
 public class SimpleFluidFilterReader extends BaseFilterReader {
@@ -33,8 +32,7 @@ public class SimpleFluidFilterReader extends BaseFilterReader {
     }
 
     public int getCapacity() {
-        if (!getStackTag().hasKey(CAPACITY))
-            getStackTag().setInteger(CAPACITY, 1000);
+        if (!getStackTag().hasKey(CAPACITY)) getStackTag().setInteger(CAPACITY, 1000);
         return getStackTag().getInteger(CAPACITY);
     }
 
@@ -81,9 +79,7 @@ public class SimpleFluidFilterReader extends BaseFilterReader {
             if (amount <= 0) {
                 setFluid(null);
             } else if (this.getTank().hasKey(FLUID)) {
-                this.getTank()
-                        .getCompoundTag(FLUID)
-                        .setInteger(FLUID_AMOUNT, amount);
+                this.getTank().getCompoundTag(FLUID).setInteger(FLUID_AMOUNT, amount);
                 markDirty();
             }
         }
@@ -122,9 +118,7 @@ public class SimpleFluidFilterReader extends BaseFilterReader {
 
         @Override
         public int getFluidAmount() {
-            return this.getTank()
-                    .getCompoundTag(FLUID)
-                    .getInteger(FLUID_AMOUNT);
+            return this.getTank().getCompoundTag(FLUID).getInteger(FLUID_AMOUNT);
         }
 
         @Override

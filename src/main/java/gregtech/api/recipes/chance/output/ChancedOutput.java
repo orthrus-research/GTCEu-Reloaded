@@ -1,7 +1,6 @@
 package gregtech.api.recipes.chance.output;
 
 import gregtech.api.recipes.chance.BaseChanceEntry;
-
 import org.jetbrains.annotations.NotNull;
 
 /**

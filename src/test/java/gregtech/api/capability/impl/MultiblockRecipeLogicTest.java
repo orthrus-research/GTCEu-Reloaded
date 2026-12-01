@@ -1,5 +1,13 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.common.collect.ImmutableList;
 import gregtech.GameStateExtension;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -15,29 +23,18 @@ import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityFluid
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityItemBus;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMaintenanceHatch;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockPart;
-
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import com.google.common.collect.ImmutableList;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.List;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(GameStateExtension.class)
 public class MultiblockRecipeLogicTest {
@@ -46,49 +43,52 @@ public class MultiblockRecipeLogicTest {
     public void trySearchNewRecipe() {
         World world = DummyWorld.INSTANCE;
 
-        RecipeMaps.BLAST_RECIPES.recipeBuilder()
+        RecipeMaps.BLAST_RECIPES
+                .recipeBuilder()
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1)
+                .EUt(1)
+                .duration(1)
                 .blastFurnaceTemp(1)
                 .buildAndRegister();
 
-        RecipeMapMultiblockController mbt = new MetaTileEntityElectricBlastFurnace(
-                // super function calls the world, which equal null in test
-                gregtechId("electric_blast_furnace")) {
+        RecipeMapMultiblockController mbt =
+                new MetaTileEntityElectricBlastFurnace(
+                        // super function calls the world, which equal null in test
+                        gregtechId("electric_blast_furnace")) {
 
-            @Override
-            public boolean canBeDistinct() {
-                return false;
-            }
+                    @Override
+                    public boolean canBeDistinct() {
+                        return false;
+                    }
 
-            @Override
-            public void reinitializeStructurePattern() {}
+                    @Override
+                    public void reinitializeStructurePattern() {}
 
-            // function checks for the temperature of the recipe against the coils
-            @Override
-            public boolean checkRecipe(@NotNull Recipe recipe, boolean consumeIfSuccess) {
-                return true;
-            }
+                    // function checks for the temperature of the recipe against the coils
+                    @Override
+                    public boolean checkRecipe(@NotNull Recipe recipe, boolean consumeIfSuccess) {
+                        return true;
+                    }
 
-            // a checkRecipe that accepts every temperature drops the inherited pre-check too
-            @Override
-            public boolean isRecipeEligible(@NotNull Recipe recipe) {
-                return true;
-            }
+                    // a checkRecipe that accepts every temperature drops the inherited pre-check too
+                    @Override
+                    public boolean isRecipeEligible(@NotNull Recipe recipe) {
+                        return true;
+                    }
 
-            // ignore maintenance problems
-            @Override
-            public boolean hasMaintenanceMechanics() {
-                return false;
-            }
+                    // ignore maintenance problems
+                    @Override
+                    public boolean hasMaintenanceMechanics() {
+                        return false;
+                    }
 
-            // ignore muffler outputs
-            @Override
-            public boolean hasMufflerMechanics() {
-                return false;
-            }
-        };
+                    // ignore muffler outputs
+                    @Override
+                    public boolean hasMufflerMechanics() {
+                        return false;
+                    }
+                };
 
         // isValid() check in the dirtying logic requires both a metatileentity and a holder
         try {
@@ -134,32 +134,32 @@ public class MultiblockRecipeLogicTest {
                 return mbt;
             }
         };
-        MetaTileEntityFluidHatch importFluidBus = new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.import.lv"), 1,
-                false) {
+        MetaTileEntityFluidHatch importFluidBus =
+                new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.import.lv"), 1, false) {
 
-            @Override
-            public boolean isAttachedToMultiBlock() {
-                return true;
-            }
+                    @Override
+                    public boolean isAttachedToMultiBlock() {
+                        return true;
+                    }
 
-            @Override
-            public MultiblockControllerBase getController() {
-                return mbt;
-            }
-        };
-        MetaTileEntityFluidHatch exportFluidBus = new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.export.lv"), 1,
-                true) {
+                    @Override
+                    public MultiblockControllerBase getController() {
+                        return mbt;
+                    }
+                };
+        MetaTileEntityFluidHatch exportFluidBus =
+                new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.export.lv"), 1, true) {
 
-            @Override
-            public boolean isAttachedToMultiBlock() {
-                return true;
-            }
+                    @Override
+                    public boolean isAttachedToMultiBlock() {
+                        return true;
+                    }
 
-            @Override
-            public MultiblockControllerBase getController() {
-                return mbt;
-            }
-        };
+                    @Override
+                    public MultiblockControllerBase getController() {
+                        return mbt;
+                    }
+                };
 
         // Controller is a private field but we need that information
         try {
@@ -244,8 +244,8 @@ public class MultiblockRecipeLogicTest {
         // Finish the recipe, the output should generate, and the next iteration should begin
         mbl.updateWorkable();
         assertEquals(prev, mbl.previousRecipe);
-        assertTrue(AbstractRecipeLogic.areItemStacksEqual(mbl.getOutputInventory().getStackInSlot(0),
-                new ItemStack(Blocks.STONE, 1)));
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                mbl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
         assertTrue(mbl.isActive);
 
         // Complete the second iteration, but the machine stops because its output is now full
@@ -269,56 +269,59 @@ public class MultiblockRecipeLogicTest {
         assertTrue(mbl.isActive);
         assertFalse(mbl.isOutputsFull);
         mbl.completeRecipe();
-        assertTrue(AbstractRecipeLogic.areItemStacksEqual(mbl.getOutputInventory().getStackInSlot(0),
-                new ItemStack(Blocks.STONE, 1)));
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                mbl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
     }
 
     @Test
     public void trySearchNewRecipeDistinct() {
         World world = DummyWorld.INSTANCE;
 
-        RecipeMaps.BLAST_RECIPES.recipeBuilder()
+        RecipeMaps.BLAST_RECIPES
+                .recipeBuilder()
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1)
+                .EUt(1)
+                .duration(1)
                 .blastFurnaceTemp(1)
                 .buildAndRegister();
 
-        RecipeMapMultiblockController mbt = new MetaTileEntityElectricBlastFurnace(
-                // super function calls the world, which equal null in test
-                gregtechId("electric_blast_furnace")) {
+        RecipeMapMultiblockController mbt =
+                new MetaTileEntityElectricBlastFurnace(
+                        // super function calls the world, which equal null in test
+                        gregtechId("electric_blast_furnace")) {
 
-            @Override
-            public boolean hasMufflerMechanics() {
-                return false;
-            }
+                    @Override
+                    public boolean hasMufflerMechanics() {
+                        return false;
+                    }
 
-            // ignore maintenance problems
-            @Override
-            public boolean hasMaintenanceMechanics() {
-                return false;
-            }
+                    // ignore maintenance problems
+                    @Override
+                    public boolean hasMaintenanceMechanics() {
+                        return false;
+                    }
 
-            @Override
-            public void reinitializeStructurePattern() {}
+                    @Override
+                    public void reinitializeStructurePattern() {}
 
-            @Override
-            public boolean isDistinct() {
-                return true;
-            }
+                    @Override
+                    public boolean isDistinct() {
+                        return true;
+                    }
 
-            // function checks for the temperature of the recipe against the coils
-            @Override
-            public boolean checkRecipe(@NotNull Recipe recipe, boolean consumeIfSuccess) {
-                return true;
-            }
+                    // function checks for the temperature of the recipe against the coils
+                    @Override
+                    public boolean checkRecipe(@NotNull Recipe recipe, boolean consumeIfSuccess) {
+                        return true;
+                    }
 
-            // a checkRecipe that accepts every temperature drops the inherited pre-check too
-            @Override
-            public boolean isRecipeEligible(@NotNull Recipe recipe) {
-                return true;
-            }
-        };
+                    // a checkRecipe that accepts every temperature drops the inherited pre-check too
+                    @Override
+                    public boolean isRecipeEligible(@NotNull Recipe recipe) {
+                        return true;
+                    }
+                };
 
         // isValid() check in the dirtying logic requires both a metatileentity and a holder
         try {
@@ -376,32 +379,32 @@ public class MultiblockRecipeLogicTest {
                 return mbt;
             }
         };
-        MetaTileEntityFluidHatch importFluidBus = new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.import.lv"), 1,
-                false) {
+        MetaTileEntityFluidHatch importFluidBus =
+                new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.import.lv"), 1, false) {
 
-            @Override
-            public boolean isAttachedToMultiBlock() {
-                return true;
-            }
+                    @Override
+                    public boolean isAttachedToMultiBlock() {
+                        return true;
+                    }
 
-            @Override
-            public MultiblockControllerBase getController() {
-                return mbt;
-            }
-        };
-        MetaTileEntityFluidHatch exportFluidBus = new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.export.lv"), 1,
-                true) {
+                    @Override
+                    public MultiblockControllerBase getController() {
+                        return mbt;
+                    }
+                };
+        MetaTileEntityFluidHatch exportFluidBus =
+                new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.export.lv"), 1, true) {
 
-            @Override
-            public boolean isAttachedToMultiBlock() {
-                return true;
-            }
+                    @Override
+                    public boolean isAttachedToMultiBlock() {
+                        return true;
+                    }
 
-            @Override
-            public MultiblockControllerBase getController() {
-                return mbt;
-            }
-        };
+                    @Override
+                    public MultiblockControllerBase getController() {
+                        return mbt;
+                    }
+                };
 
         // Controller is a private field but we need that information
         try {
@@ -510,8 +513,8 @@ public class MultiblockRecipeLogicTest {
         // Finish the recipe, the output should generate, and the next iteration should begin
         mbl.updateWorkable();
         assertEquals(prev, mbl.previousRecipe);
-        assertTrue(AbstractRecipeLogic.areItemStacksEqual(mbl.getOutputInventory().getStackInSlot(0),
-                new ItemStack(Blocks.STONE, 1)));
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                mbl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
         assertTrue(mbl.isActive);
 
         // Complete the second iteration, but the machine stops because its output is now full
@@ -535,60 +538,61 @@ public class MultiblockRecipeLogicTest {
         assertTrue(mbl.isActive);
         assertFalse(mbl.isOutputsFull);
         mbl.completeRecipe();
-        assertTrue(AbstractRecipeLogic.areItemStacksEqual(mbl.getOutputInventory().getStackInSlot(0),
-                new ItemStack(Blocks.STONE, 1)));
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                mbl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
     }
 
     @Test
     public void testMaintenancePenalties() {
-        TestableMaintenanceHatch maintenanceHatch = new TestableMaintenanceHatch(gregtechId("maintenance.hatch"),
-                false);
+        TestableMaintenanceHatch maintenanceHatch =
+                new TestableMaintenanceHatch(gregtechId("maintenance.hatch"), false);
 
-        RecipeMapMultiblockController mbt = new MetaTileEntityElectricBlastFurnace(
-                // super function calls the world, which equal null in test
-                gregtechId("electric_blast_furnace")) {
+        RecipeMapMultiblockController mbt =
+                new MetaTileEntityElectricBlastFurnace(
+                        // super function calls the world, which equal null in test
+                        gregtechId("electric_blast_furnace")) {
 
-            @Override
-            public boolean canBeDistinct() {
-                return false;
-            }
+                    @Override
+                    public boolean canBeDistinct() {
+                        return false;
+                    }
 
-            @Override
-            public void reinitializeStructurePattern() {}
+                    @Override
+                    public void reinitializeStructurePattern() {}
 
-            // function checks for the temperature of the recipe against the coils
-            @Override
-            public boolean checkRecipe(@NotNull Recipe recipe, boolean consumeIfSuccess) {
-                return true;
-            }
+                    // function checks for the temperature of the recipe against the coils
+                    @Override
+                    public boolean checkRecipe(@NotNull Recipe recipe, boolean consumeIfSuccess) {
+                        return true;
+                    }
 
-            // a checkRecipe that accepts every temperature drops the inherited pre-check too
-            @Override
-            public boolean isRecipeEligible(@NotNull Recipe recipe) {
-                return true;
-            }
+                    // a checkRecipe that accepts every temperature drops the inherited pre-check too
+                    @Override
+                    public boolean isRecipeEligible(@NotNull Recipe recipe) {
+                        return true;
+                    }
 
-            // testing maintenance problems
-            @Override
-            public boolean hasMaintenanceMechanics() {
-                return true;
-            }
+                    // testing maintenance problems
+                    @Override
+                    public boolean hasMaintenanceMechanics() {
+                        return true;
+                    }
 
-            // ignore muffler outputs
-            @Override
-            public boolean hasMufflerMechanics() {
-                return false;
-            }
+                    // ignore muffler outputs
+                    @Override
+                    public boolean hasMufflerMechanics() {
+                        return false;
+                    }
 
-            @Override
-            public <T> List<T> getAbilities(MultiblockAbility<T> ability) {
-                if (ability == MultiblockAbility.MAINTENANCE_HATCH) {
-                    // noinspection unchecked
-                    return (List<T>) ImmutableList.of(maintenanceHatch);
-                }
-                return super.getAbilities(ability);
-            }
-        };
+                    @Override
+                    public <T> List<T> getAbilities(MultiblockAbility<T> ability) {
+                        if (ability == MultiblockAbility.MAINTENANCE_HATCH) {
+                            // noinspection unchecked
+                            return (List<T>) ImmutableList.of(maintenanceHatch);
+                        }
+                        return super.getAbilities(ability);
+                    }
+                };
 
         // isValid() check in the dirtying logic requires both a metatileentity and a holder
         try {
@@ -700,10 +704,12 @@ public class MultiblockRecipeLogicTest {
             }
         };
 
-        RecipeMaps.BLAST_RECIPES.recipeBuilder()
+        RecipeMaps.BLAST_RECIPES
+                .recipeBuilder()
                 .inputs(new ItemStack(Blocks.CRAFTING_TABLE))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(10).duration(10)
+                .EUt(10)
+                .duration(10)
                 .blastFurnaceTemp(1)
                 .buildAndRegister();
 

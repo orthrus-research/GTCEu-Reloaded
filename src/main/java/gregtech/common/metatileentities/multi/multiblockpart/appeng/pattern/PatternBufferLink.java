@@ -2,12 +2,10 @@ package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
 import gregtech.api.util.GTUtility;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEPatternBuffer;
-
+import java.util.UUID;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import java.util.UUID;
 
 /** Loaded-only target identity; never contains a material ledger or loads a dimension/chunk. */
 public final class PatternBufferLink {
@@ -28,20 +26,30 @@ public final class PatternBufferLink {
 
     public static PatternBufferLink capture(MetaTileEntityMEPatternBuffer buffer) {
         PatternBufferCodec.require(buffer.getOwner() != null, "Unowned pattern buffer");
-        return new PatternBufferLink(buffer.getWorld().provider.getDimension(), buffer.getPos(),
-                buffer.getPatternStorage().getIdentity(), buffer.getPatternStorage().getIncarnation(),
+        return new PatternBufferLink(
+                buffer.getWorld().provider.getDimension(),
+                buffer.getPos(),
+                buffer.getPatternStorage().getIdentity(),
+                buffer.getPatternStorage().getIncarnation(),
                 buffer.getOwner());
     }
 
     public static PatternBufferLink read(NBTTagCompound tag) {
-        if (!tag.hasKey("Version", 3) || tag.getInteger("Version") != 1 || !tag.hasKey("Dimension", 3) ||
-                !tag.hasKey("Position", 4) || !tag.hasUniqueId("Identity") || !tag.hasUniqueId("Incarnation") ||
-                !tag.hasUniqueId("Owner"))
-            return null;
+        if (!tag.hasKey("Version", 3)
+                || tag.getInteger("Version") != 1
+                || !tag.hasKey("Dimension", 3)
+                || !tag.hasKey("Position", 4)
+                || !tag.hasUniqueId("Identity")
+                || !tag.hasUniqueId("Incarnation")
+                || !tag.hasUniqueId("Owner")) return null;
         BlockPos pos = BlockPos.fromLong(tag.getLong("Position"));
         if (pos.getY() < 0 || pos.getY() >= 256) return null;
-        return new PatternBufferLink(tag.getInteger("Dimension"), pos, tag.getUniqueId("Identity"),
-                tag.getUniqueId("Incarnation"), tag.getUniqueId("Owner"));
+        return new PatternBufferLink(
+                tag.getInteger("Dimension"),
+                pos,
+                tag.getUniqueId("Identity"),
+                tag.getUniqueId("Incarnation"),
+                tag.getUniqueId("Owner"));
     }
 
     public NBTTagCompound write() {
@@ -56,15 +64,17 @@ public final class PatternBufferLink {
     }
 
     public MetaTileEntityMEPatternBuffer resolve(World world, UUID proxyOwner) {
-        if (world == null || world.provider.getDimension() != dimension || !owner.equals(proxyOwner) ||
-                !world.isBlockLoaded(position))
-            return null;
+        if (world == null
+                || world.provider.getDimension() != dimension
+                || !owner.equals(proxyOwner)
+                || !world.isBlockLoaded(position)) return null;
         Object target = GTUtility.getMetaTileEntity(world, position);
         if (!(target instanceof MetaTileEntityMEPatternBuffer)) return null;
         MetaTileEntityMEPatternBuffer buffer = (MetaTileEntityMEPatternBuffer) target;
-        if (!owner.equals(buffer.getOwner()) || !identity.equals(buffer.getPatternStorage().getIdentity()) ||
-                !incarnation.equals(buffer.getPatternStorage().getIncarnation()) || !buffer.inputsAvailable())
-            return null;
+        if (!owner.equals(buffer.getOwner())
+                || !identity.equals(buffer.getPatternStorage().getIdentity())
+                || !incarnation.equals(buffer.getPatternStorage().getIncarnation())
+                || !buffer.inputsAvailable()) return null;
         return buffer;
     }
 

@@ -1,5 +1,19 @@
 package gregtech.common.metatileentities.multi;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.value.sync.DoubleSyncValue;
+import com.cleanroommc.modularui.widgets.ProgressWidget;
+import com.cleanroommc.modularui.widgets.layout.Flow;
+import com.cleanroommc.modularui.widgets.layout.Grid;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import com.cleanroommc.modularui.widgets.slot.ModularSlot;
+import com.cleanroommc.modularui.widgets.slot.SlotGroup;
 import gregtech.api.GTValues;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -22,7 +36,6 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.ConfigHolder;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
-
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -33,28 +46,13 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.drawable.UITexture;
-import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.value.sync.DoubleSyncValue;
-import com.cleanroommc.modularui.widgets.ProgressWidget;
-import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.cleanroommc.modularui.widgets.layout.Grid;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import com.cleanroommc.modularui.widgets.slot.ModularSlot;
-import com.cleanroommc.modularui.widgets.slot.SlotGroup;
 import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.NotNull;
 
 public class MetaTileEntityPrimitiveBlastFurnace extends RecipeMapPrimitiveMultiblockController {
 
-    private static final TraceabilityPredicate SNOW_PREDICATE = new TraceabilityPredicate(
-            bws -> GTUtility.isBlockSnow(bws.getBlockState()));
+    private static final TraceabilityPredicate SNOW_PREDICATE =
+            new TraceabilityPredicate(bws -> GTUtility.isBlockSnow(bws.getBlockState()));
 
     public MetaTileEntityPrimitiveBlastFurnace(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId, RecipeMaps.PRIMITIVE_BLAST_FURNACE_RECIPES);
@@ -75,7 +73,7 @@ public class MetaTileEntityPrimitiveBlastFurnace extends RecipeMapPrimitiveMulti
                 .where('X', states(MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.PRIMITIVE_BRICKS)))
                 .where('#', air())
                 .where('&', air().or(SNOW_PREDICATE)) // this won't stay in the structure, and will be broken while
-                                                      // running
+                // running
                 .where('Y', selfPredicate())
                 .build();
     }
@@ -94,15 +92,15 @@ public class MetaTileEntityPrimitiveBlastFurnace extends RecipeMapPrimitiveMulti
                 .disableButtons()
                 .addScreenChildren((parent, syncManager) -> {
                     UITexture[] importOverlays = {
-                            GTGuiTextures.PRIMITIVE_INGOT_OVERLAY,
-                            GTGuiTextures.PRIMITIVE_DUST_OVERLAY,
-                            GTGuiTextures.PRIMITIVE_FURNACE_OVERLAY
+                        GTGuiTextures.PRIMITIVE_INGOT_OVERLAY,
+                        GTGuiTextures.PRIMITIVE_DUST_OVERLAY,
+                        GTGuiTextures.PRIMITIVE_FURNACE_OVERLAY
                     };
 
                     UITexture[] exportOverlays = {
-                            GTGuiTextures.PRIMITIVE_INGOT_OVERLAY,
-                            GTGuiTextures.PRIMITIVE_DUST_OVERLAY,
-                            GTGuiTextures.PRIMITIVE_DUST_OVERLAY
+                        GTGuiTextures.PRIMITIVE_INGOT_OVERLAY,
+                        GTGuiTextures.PRIMITIVE_DUST_OVERLAY,
+                        GTGuiTextures.PRIMITIVE_DUST_OVERLAY
                     };
 
                     SlotGroup importGroup = new SlotGroup("import", 1, true);
@@ -115,10 +113,14 @@ public class MetaTileEntityPrimitiveBlastFurnace extends RecipeMapPrimitiveMulti
                                     .coverChildren()
                                     .child(new Grid()
                                             .coverChildren()
-                                            .mapTo(1, 3, value -> new ItemSlot()
-                                                    .background(GTGuiTextures.SLOT_PRIMITIVE, importOverlays[value])
-                                                    .slot(new ModularSlot(importItems, value)
-                                                            .slotGroup(importGroup)))
+                                            .mapTo(
+                                                    1,
+                                                    3,
+                                                    value -> new ItemSlot()
+                                                            .background(
+                                                                    GTGuiTextures.SLOT_PRIMITIVE, importOverlays[value])
+                                                            .slot(new ModularSlot(importItems, value)
+                                                                    .slotGroup(importGroup)))
                                             .marginRight(6))
                                     .child(new ProgressWidget()
                                             .size(20, 15)
@@ -127,10 +129,14 @@ public class MetaTileEntityPrimitiveBlastFurnace extends RecipeMapPrimitiveMulti
                                             .value(new DoubleSyncValue(recipeMapWorkable::getProgressPercent)))
                                     .child(new Grid()
                                             .coverChildren()
-                                            .mapTo(3, 3, value -> new ItemSlot()
-                                                    .background(GTGuiTextures.SLOT_PRIMITIVE, exportOverlays[value])
-                                                    .slot(new ModularSlot(exportItems, value)
-                                                            .accessibility(false, true)))));
+                                            .mapTo(
+                                                    3,
+                                                    3,
+                                                    value -> new ItemSlot()
+                                                            .background(
+                                                                    GTGuiTextures.SLOT_PRIMITIVE, exportOverlays[value])
+                                                            .slot(new ModularSlot(exportItems, value)
+                                                                    .accessibility(false, true)))));
                 });
     }
 
@@ -142,16 +148,25 @@ public class MetaTileEntityPrimitiveBlastFurnace extends RecipeMapPrimitiveMulti
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        getFrontOverlay().renderOrientedState(renderState, translation, pipeline, getFrontFacing(),
-                recipeMapWorkable.isActive(), recipeMapWorkable.isWorkingEnabled());
+        getFrontOverlay()
+                .renderOrientedState(
+                        renderState,
+                        translation,
+                        pipeline,
+                        getFrontFacing(),
+                        recipeMapWorkable.isActive(),
+                        recipeMapWorkable.isWorkingEnabled());
         if (recipeMapWorkable.isActive() && isStructureFormed()) {
             EnumFacing back = getFrontFacing().getOpposite();
             Matrix4 offset = translation.copy().translate(back.getXOffset(), -0.3, back.getZOffset());
             CubeRendererState op = Textures.RENDER_STATE.get();
             Textures.RENDER_STATE.set(op.withSideMask(CubeRendererState.PASS_MASK));
-            Textures.renderEmissiveFace(renderState, offset,
+            Textures.renderEmissiveFace(
+                    renderState,
+                    offset,
                     ArrayUtils.addAll(pipeline, new LightMapOperation(240, 240), new ColourOperation(0xFFFFFFFF)),
-                    EnumFacing.UP, Cuboid6.full,
+                    EnumFacing.UP,
+                    Cuboid6.full,
                     Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite("minecraft:blocks/lava_still"));
             Textures.RENDER_STATE.set(op);
         }
@@ -185,7 +200,8 @@ public class MetaTileEntityPrimitiveBlastFurnace extends RecipeMapPrimitiveMulti
     private void damageEntitiesAndBreakSnow() {
         BlockPos middlePos = this.getPos();
         middlePos = middlePos.offset(getFrontFacing().getOpposite());
-        this.getWorld().getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(middlePos))
+        this.getWorld()
+                .getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(middlePos))
                 .forEach(entity -> entity.attackEntityFrom(DamageSource.LAVA, 3.0f));
 
         if (getOffsetTimer() % 10 == 0) {
@@ -198,12 +214,20 @@ public class MetaTileEntityPrimitiveBlastFurnace extends RecipeMapPrimitiveMulti
     @Override
     public void randomDisplayTick() {
         if (this.isActive()) {
-            VanillaParticleEffects.defaultFrontEffect(this, 0.3F, EnumParticleTypes.SMOKE_LARGE,
-                    EnumParticleTypes.FLAME);
+            VanillaParticleEffects.defaultFrontEffect(
+                    this, 0.3F, EnumParticleTypes.SMOKE_LARGE, EnumParticleTypes.FLAME);
             if (ConfigHolder.machines.machineSounds && GTValues.RNG.nextDouble() < 0.1) {
                 BlockPos pos = getPos();
-                getWorld().playSound(pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F,
-                        SoundEvents.BLOCK_FURNACE_FIRE_CRACKLE, SoundCategory.BLOCKS, 1.0F, 1.0F, false);
+                getWorld()
+                        .playSound(
+                                pos.getX() + 0.5F,
+                                pos.getY() + 0.5F,
+                                pos.getZ() + 0.5F,
+                                SoundEvents.BLOCK_FURNACE_FIRE_CRACKLE,
+                                SoundCategory.BLOCKS,
+                                1.0F,
+                                1.0F,
+                                false);
             }
         }
     }

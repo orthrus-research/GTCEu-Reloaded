@@ -3,22 +3,19 @@ package gregtech.api.recipes;
 import gregtech.api.recipes.ingredients.GTRecipeInput;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.stack.UnificationEntry;
-
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntComparators;
+import it.unimi.dsi.fastutil.ints.IntList;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.client.util.RecipeItemHelper;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.util.NonNullList;
 import net.minecraftforge.oredict.OreDictionary;
-
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntComparators;
-import it.unimi.dsi.fastutil.ints.IntList;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
 /** Private compiled ingredient; display callers cannot mutate its matching prototypes. */
 final class NativeCraftingIngredient extends Ingredient {
@@ -79,13 +76,12 @@ final class NativeCraftingIngredient extends Ingredient {
         if (input.isOreDict()) {
             String oreName = OreDictionary.getOreName(input.getOreDict());
             for (ItemStack member : input.getInputStacks()) {
-                UnificationEntry entry = OreDictUnifier.getOreEntry(oreName, member.getItem(),
-                        member.getItemDamage());
+                UnificationEntry entry = OreDictUnifier.getOreEntry(oreName, member.getItem(), member.getItemDamage());
                 if (entry == null) continue;
                 ItemStack canonical = OreDictUnifier.get(entry);
-                if (!canonical.isEmpty() && canonical.getMetadata() != OreDictionary.WILDCARD_VALUE &&
-                        input.acceptsStack(canonical))
-                    return canonical;
+                if (!canonical.isEmpty()
+                        && canonical.getMetadata() != OreDictionary.WILDCARD_VALUE
+                        && input.acceptsStack(canonical)) return canonical;
             }
         }
         ItemStack[] alternatives = getMatchingStacks();
@@ -97,7 +93,7 @@ final class NativeCraftingIngredient extends Ingredient {
     }
 
     CraftingIngredientIdentity identity() {
-        return new CraftingIngredientIdentity(input.isOreDict() ? OreDictionary.getOreName(input.getOreDict()) : null,
-                input.getMaterialIdentity());
+        return new CraftingIngredientIdentity(
+                input.isOreDict() ? OreDictionary.getOreName(input.getOreDict()) : null, input.getMaterialIdentity());
     }
 }

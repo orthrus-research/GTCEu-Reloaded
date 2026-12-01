@@ -10,10 +10,8 @@ import gregtech.integration.probe.ProbeInfoProducer;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeStyle;
 import gregtech.integration.probe.ProbeText;
-
-import net.minecraft.util.text.TextFormatting;
-
 import java.util.List;
+import net.minecraft.util.text.TextFormatting;
 
 /**
  * A quantum controller's energy use and what keeps it from working; for a quantum chest or tank, whether it is
@@ -25,8 +23,11 @@ public class QuantumStorageProbeInfo implements ProbeInfoProducer {
     public void addInfo(ProbeContext context, List<ProbeLine> lines) {
         MetaTileEntity metaTileEntity = context.metaTileEntity();
         if (metaTileEntity instanceof IQuantumController controller) {
-            addControllerLines(controller.getEnergyUsage() / 10, controller.getCount(IQuantumStorage.Type.ENERGY) > 0,
-                    controller.isPowered(), lines);
+            addControllerLines(
+                    controller.getEnergyUsage() / 10,
+                    controller.getCount(IQuantumStorage.Type.ENERGY) > 0,
+                    controller.isPowered(),
+                    lines);
         } else if (metaTileEntity instanceof IQuantumStorage<?> storage && holdsItemsOrFluids(storage)) {
             IQuantumController controller = storage.getQuantumController();
             addStorageLines(controller != null, controller != null && controller.isPowered(), lines);
@@ -37,8 +38,7 @@ public class QuantumStorageProbeInfo implements ProbeInfoProducer {
         return storage.getType() == IQuantumStorage.Type.ITEM || storage.getType() == IQuantumStorage.Type.FLUID;
     }
 
-    static void addControllerLines(long energyUsage, boolean hasEnergyHatches, boolean powered,
-                                   List<ProbeLine> lines) {
+    static void addControllerLines(long energyUsage, boolean hasEnergyHatches, boolean powered, List<ProbeLine> lines) {
         ProbeText energy = ProbeText.builder()
                 .format(TextFormatting.RED)
                 .literal(Long.toString(energyUsage))

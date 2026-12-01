@@ -1,9 +1,8 @@
 package gregtech.integration.probe;
 
+import java.util.Objects;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.Constants;
-
-import java.util.Objects;
 
 /**
  * A bar from zero to {@code max} with the maximum and its {@code unit} after the current value. {@code grouped}
@@ -11,8 +10,8 @@ import java.util.Objects;
  * {@code 12.3 kEU}) while the player is not sneaking; {@code color} is the bar's ARGB colour. A probe that draws no
  * bars shows the {@code fallback} text instead.
  */
-public record ProbeProgress(long current, long max, String unit, boolean grouped, boolean compact, int color,
-                            ProbeText fallback) {
+public record ProbeProgress(
+        long current, long max, String unit, boolean grouped, boolean compact, int color, ProbeText fallback) {
 
     public ProbeProgress {
         Objects.requireNonNull(unit, "unit");
@@ -32,8 +31,13 @@ public record ProbeProgress(long current, long max, String unit, boolean grouped
     }
 
     public static ProbeProgress readFromNBT(NBTTagCompound tag) {
-        return new ProbeProgress(tag.getLong("Current"), tag.getLong("Max"), tag.getString("Unit"),
-                tag.getBoolean("Grouped"), tag.getBoolean("Compact"), tag.getInteger("Color"),
+        return new ProbeProgress(
+                tag.getLong("Current"),
+                tag.getLong("Max"),
+                tag.getString("Unit"),
+                tag.getBoolean("Grouped"),
+                tag.getBoolean("Compact"),
+                tag.getInteger("Color"),
                 ProbeText.readFromNBT(tag.getTagList("Fallback", Constants.NBT.TAG_COMPOUND)));
     }
 }

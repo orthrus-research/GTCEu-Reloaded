@@ -9,8 +9,14 @@ class IdleRecipeTrackedMap extends RecipeMap<SimpleRecipeBuilder> {
     private static int nextId;
 
     IdleRecipeTrackedMap() {
-        super("idle_tracked_map_" + nextId++, new SimpleRecipeBuilder(),
-                map -> new RecipeMapUI<>(map, true, true, true, true, false), 2, 2, 1, 1);
+        super(
+                "idle_tracked_map_" + nextId++,
+                new SimpleRecipeBuilder(),
+                map -> new RecipeMapUI<>(map, true, true, true, true, false),
+                2,
+                2,
+                1,
+                1);
     }
 
     @Override

@@ -2,19 +2,18 @@ package gregtech.api.recipes.map;
 
 import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher;
-
-import net.minecraft.nbt.NBTTagCompound;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Objects;
+import net.minecraft.nbt.NBTTagCompound;
+import org.jetbrains.annotations.Nullable;
 
 public class MapOreDictNBTIngredient extends MapOreDictIngredient {
 
     @Nullable
     protected NBTCondition condition = null;
+
     @Nullable
     protected NBTMatcher matcher = null;
+
     @Nullable
     protected NBTTagCompound nbtTagCompound = null;
 

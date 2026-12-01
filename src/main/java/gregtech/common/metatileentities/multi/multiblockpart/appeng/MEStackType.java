@@ -1,18 +1,5 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.util.FluidTooltipUtil;
-import gregtech.api.util.GTUtility;
-import gregtech.api.util.KeyUtil;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedItemStack;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
-
 import appeng.api.storage.IStorageChannel;
 import appeng.api.storage.channels.IFluidStorageChannel;
 import appeng.api.storage.channels.IItemStorageChannel;
@@ -26,6 +13,17 @@ import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.GuiDraw;
 import com.cleanroommc.modularui.network.NetworkUtils;
 import com.cleanroommc.modularui.screen.RichTooltip;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.util.FluidTooltipUtil;
+import gregtech.api.util.GTUtility;
+import gregtech.api.util.KeyUtil;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedItemStack;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -112,8 +110,9 @@ abstract class MEStackType<T extends IAEStack<T>, N> {
 
         @Override
         IDrawable[] configBackground(boolean autoPull) {
-            return autoPull ? new IDrawable[] { GTGuiTextures.SLOT_DARK, GTGuiTextures.CONFIG_ARROW } :
-                    new IDrawable[] { GTGuiTextures.SLOT, GTGuiTextures.CONFIG_ARROW_DARK };
+            return autoPull
+                    ? new IDrawable[] {GTGuiTextures.SLOT_DARK, GTGuiTextures.CONFIG_ARROW}
+                    : new IDrawable[] {GTGuiTextures.SLOT, GTGuiTextures.CONFIG_ARROW_DARK};
         }
 
         @Override
@@ -216,8 +215,9 @@ abstract class MEStackType<T extends IAEStack<T>, N> {
 
         @Override
         IDrawable[] configBackground(boolean autoPull) {
-            return new IDrawable[] { autoPull ? GTGuiTextures.SLOT_DARK : GTGuiTextures.FLUID_SLOT,
-                    GTGuiTextures.CONFIG_ARROW };
+            return new IDrawable[] {
+                autoPull ? GTGuiTextures.SLOT_DARK : GTGuiTextures.FLUID_SLOT, GTGuiTextures.CONFIG_ARROW
+            };
         }
 
         @Override

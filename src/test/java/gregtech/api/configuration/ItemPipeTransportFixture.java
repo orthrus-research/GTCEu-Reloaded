@@ -1,5 +1,7 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import gregtech.Bootstrap;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.unification.material.Materials;
@@ -12,7 +14,6 @@ import gregtech.common.pipelike.itempipe.ItemPipeType;
 import gregtech.common.pipelike.itempipe.net.ItemNetHandler;
 import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipeTickable;
-
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -21,8 +22,6 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 final class ItemPipeTransportFixture {
 
@@ -54,7 +53,8 @@ final class ItemPipeTransportFixture {
         endpoint = output(EnumFacing.EAST, destination);
         pipe.setConnection(EnumFacing.WEST, true, false);
         if (batch > 0) {
-            CoverDefinition definition = new CoverDefinition(GTUtility.gregtechId("transport_regression_arm"),
+            CoverDefinition definition = new CoverDefinition(
+                    GTUtility.gregtechId("transport_regression_arm"),
                     (def, holder, face) -> new CoverRoboticArm(def, holder, face, 1, 64),
                     net.minecraft.item.ItemStack.EMPTY);
             arm = (CoverRoboticArm) definition.createCover(pipe.getCoverableImplementation(), EnumFacing.EAST);

@@ -6,13 +6,11 @@ import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.function.QuadConsumer;
-
+import java.util.List;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-
-import java.util.List;
 
 public class CoilStatBuilder {
 
@@ -117,7 +115,7 @@ public class CoilStatBuilder {
 
     /**
      * Marks this variant as generic, it will look for a grayscale texture and tint based on material color.
-     * 
+     *
      * @return this
      */
     public CoilStatBuilder generic() {
@@ -147,10 +145,8 @@ public class CoilStatBuilder {
             active = new ModelResourceLocation(this.textureLocation, String.format(variant, "active"));
         } else {
             variant = "active=%s,variant=%s";
-            inactive = new ModelResourceLocation(this.textureLocation,
-                    String.format(variant, false, this.name));
-            active = new ModelResourceLocation(this.textureLocation,
-                    String.format(variant, true, this.name));
+            inactive = new ModelResourceLocation(this.textureLocation, String.format(variant, false, this.name));
+            active = new ModelResourceLocation(this.textureLocation, String.format(variant, true, this.name));
         }
         return new CustomCoilStats(
                 this.name,

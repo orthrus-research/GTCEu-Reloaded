@@ -1,8 +1,10 @@
 package gregtech.common.blocks.wood;
 
+import static net.minecraft.block.BlockSapling.STAGE;
+
 import gregtech.common.creativetab.GTCreativeTabs;
 import gregtech.worldgen.impl.WorldGenRubberTree;
-
+import java.util.Random;
 import net.minecraft.block.BlockBush;
 import net.minecraft.block.IGrowable;
 import net.minecraft.block.SoundType;
@@ -15,20 +17,14 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.EnumPlantType;
 import net.minecraftforge.event.terraingen.TerrainGen;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Random;
-
-import static net.minecraft.block.BlockSapling.STAGE;
 
 public class BlockRubberSapling extends BlockBush implements IGrowable {
 
     private static final AxisAlignedBB SAPLING_AABB = new AxisAlignedBB(0.1, 0.0D, 0.1, 0.9, 0.8, 0.9);
 
     public BlockRubberSapling() {
-        this.setDefaultState(this.blockState.getBaseState()
-                .withProperty(STAGE, 0));
+        this.setDefaultState(this.blockState.getBaseState().withProperty(STAGE, 0));
         setTranslationKey("rubber_sapling");
         setCreativeTab(GTCreativeTabs.TAB_GREGTECH);
         setHardness(0.0F);
@@ -42,8 +38,8 @@ public class BlockRubberSapling extends BlockBush implements IGrowable {
     }
 
     @Override
-    public void updateTick(@NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state,
-                           @NotNull Random rand) {
+    public void updateTick(
+            @NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state, @NotNull Random rand) {
         if (!worldIn.isRemote) {
             super.updateTick(worldIn, pos, state, rand);
             if (!worldIn.isAreaLoaded(pos, 1)) {
@@ -75,26 +71,29 @@ public class BlockRubberSapling extends BlockBush implements IGrowable {
 
     @Override
     @SuppressWarnings("deprecation")
-    public @NotNull AxisAlignedBB getBoundingBox(@NotNull IBlockState state, @NotNull IBlockAccess source,
-                                                 @NotNull BlockPos pos) {
+    public @NotNull AxisAlignedBB getBoundingBox(
+            @NotNull IBlockState state, @NotNull IBlockAccess source, @NotNull BlockPos pos) {
         return SAPLING_AABB;
     }
 
     @Override
-    public boolean canGrow(@NotNull World world, @NotNull BlockPos blockPos, @NotNull IBlockState iBlockState,
-                           boolean b) {
+    public boolean canGrow(
+            @NotNull World world, @NotNull BlockPos blockPos, @NotNull IBlockState iBlockState, boolean b) {
         return true;
     }
 
     @Override
-    public boolean canUseBonemeal(@NotNull World world, @NotNull Random random, @NotNull BlockPos blockPos,
-                                  @NotNull IBlockState iBlockState) {
+    public boolean canUseBonemeal(
+            @NotNull World world,
+            @NotNull Random random,
+            @NotNull BlockPos blockPos,
+            @NotNull IBlockState iBlockState) {
         return true;
     }
 
     @Override
-    public boolean canBeReplacedByLeaves(@NotNull IBlockState state, @NotNull IBlockAccess world,
-                                         @NotNull BlockPos pos) {
+    public boolean canBeReplacedByLeaves(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos) {
         return true;
     }
 

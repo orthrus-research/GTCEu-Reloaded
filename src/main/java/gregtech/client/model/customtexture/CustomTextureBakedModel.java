@@ -1,9 +1,29 @@
 package gregtech.client.model.customtexture;
 
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ListMultimap;
+import com.google.common.collect.Maps;
+import com.google.common.collect.MultimapBuilder;
+import com.google.common.collect.Table;
+import com.google.common.collect.Tables;
 import gregtech.api.util.GTLog;
 import gregtech.client.renderer.EmissiveLayer;
 import gregtech.client.utils.BlockHooks;
-
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import javax.vecmath.Matrix4f;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BakedQuadRetextured;
@@ -17,33 +37,9 @@ import net.minecraft.util.EnumFacing;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ListMultimap;
-import com.google.common.collect.Maps;
-import com.google.common.collect.MultimapBuilder;
-import com.google.common.collect.Table;
-import com.google.common.collect.Tables;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
-import javax.vecmath.Matrix4f;
 
 @SideOnly(Side.CLIENT)
 public class CustomTextureBakedModel implements IBakedModel {
@@ -51,13 +47,16 @@ public class CustomTextureBakedModel implements IBakedModel {
     private final CustomTextureModel model;
     private final IBakedModel parent;
 
-    public static final Cache<CustomTextureBakedModel.State, CustomTextureBakedModel> MODEL_CACHE = CacheBuilder
-            .newBuilder().expireAfterAccess(1, TimeUnit.MINUTES).maximumSize(5000).build();
+    public static final Cache<CustomTextureBakedModel.State, CustomTextureBakedModel> MODEL_CACHE =
+            CacheBuilder.newBuilder()
+                    .expireAfterAccess(1, TimeUnit.MINUTES)
+                    .maximumSize(5000)
+                    .build();
 
-    protected final ListMultimap<BlockRenderLayer, BakedQuad> genQuads = MultimapBuilder
-            .enumKeys(BlockRenderLayer.class).arrayListValues().build();
-    protected final Table<BlockRenderLayer, EnumFacing, List<BakedQuad>> faceQuads = Tables
-            .newCustomTable(Maps.newEnumMap(BlockRenderLayer.class), () -> Maps.newEnumMap(EnumFacing.class));
+    protected final ListMultimap<BlockRenderLayer, BakedQuad> genQuads =
+            MultimapBuilder.enumKeys(BlockRenderLayer.class).arrayListValues().build();
+    protected final Table<BlockRenderLayer, EnumFacing, List<BakedQuad>> faceQuads =
+            Tables.newCustomTable(Maps.newEnumMap(BlockRenderLayer.class), () -> Maps.newEnumMap(EnumFacing.class));
     /** The quads of textures in GTCEu's emissive layer, by face. */
     protected final EnumMap<EnumFacing, List<BakedQuad>> emissiveFaceQuads = new EnumMap<>(EnumFacing.class);
     /** The quads of textures in GTCEu's emissive layer that have no cull face. */
@@ -103,8 +102,9 @@ public class CustomTextureBakedModel implements IBakedModel {
     }
 
     /** The six faces and {@code null}, under which a model returns its quads without a cull face. */
-    private static final EnumFacing[] FACES_AND_UNCULLED = { EnumFacing.DOWN, EnumFacing.UP, EnumFacing.NORTH,
-            EnumFacing.SOUTH, EnumFacing.WEST, EnumFacing.EAST, null };
+    private static final EnumFacing[] FACES_AND_UNCULLED = {
+        EnumFacing.DOWN, EnumFacing.UP, EnumFacing.NORTH, EnumFacing.SOUTH, EnumFacing.WEST, EnumFacing.EAST, null
+    };
 
     protected CustomTextureBakedModel createModel(@Nullable IBlockState state, CustomTextureModel model, long rand) {
         IBakedModel parent = getParent(rand);
@@ -143,8 +143,11 @@ public class CustomTextureBakedModel implements IBakedModel {
                         // If the layer is null, this is a wrapped vanilla texture, so passthrough the layer check to
                         // the block
                         CustomTexture tex = e.getValue();
-                        if (!tex.isEmissive() && (tex.getLayer() == layer || (tex.getLayer() == null &&
-                                (state == null || state.getBlock().canRenderInLayer(state, layer))))) {
+                        if (!tex.isEmissive()
+                                && (tex.getLayer() == layer
+                                        || (tex.getLayer() == null
+                                                && (state == null
+                                                        || state.getBlock().canRenderInLayer(state, layer))))) {
                             quads.add(tex.transformQuad(e.getKey()));
                         }
                     }
@@ -185,25 +188,27 @@ public class CustomTextureBakedModel implements IBakedModel {
     }
 
     private List<BakedQuad> emissiveQuads(@Nullable EnumFacing side) {
-        return side == null ? this.emissiveGenQuads :
-                this.emissiveFaceQuads.getOrDefault(side, Collections.emptyList());
+        return side == null
+                ? this.emissiveGenQuads
+                : this.emissiveFaceQuads.getOrDefault(side, Collections.emptyList());
     }
 
     private List<BakedQuad> allQuads(@Nullable EnumFacing side) {
         if (side != null) {
-            return this.noLayerCache.computeIfAbsent(side,
-                    f -> ImmutableList.copyOf(Stream.concat(this.faceQuads.column(f).values()
-                            .stream()
-                            .flatMap(List::stream), emissiveQuads(f).stream())
+            return this.noLayerCache.computeIfAbsent(
+                    side,
+                    f -> ImmutableList.copyOf(Stream.concat(
+                                    this.faceQuads.column(f).values().stream().flatMap(List::stream),
+                                    emissiveQuads(f).stream())
                             .distinct()
                             .collect(Collectors.toList())));
         }
         ImmutableList<BakedQuad> ret = this.noSideNoLayerCache;
         if (ret == null) {
-            ret = this.noSideNoLayerCache = ImmutableList.copyOf(Stream.concat(this.genQuads.values()
-                    .stream(), this.emissiveGenQuads.stream())
-                    .distinct()
-                    .collect(Collectors.toList()));
+            ret = this.noSideNoLayerCache =
+                    ImmutableList.copyOf(Stream.concat(this.genQuads.values().stream(), this.emissiveGenQuads.stream())
+                            .distinct()
+                            .collect(Collectors.toList()));
         }
         return ret;
     }
@@ -223,7 +228,10 @@ public class CustomTextureBakedModel implements IBakedModel {
             List<BakedQuad> ret = side != null ? baked.faceQuads.get(layer, side) : baked.genQuads.get(layer);
             List<BakedQuad> emissive = baked.emissiveQuads(side);
             if (!emissive.isEmpty() && EmissiveLayer.isCurrent()) {
-                ret = ImmutableList.<BakedQuad>builder().addAll(ret).addAll(emissive).build();
+                ret = ImmutableList.<BakedQuad>builder()
+                        .addAll(ret)
+                        .addAll(emissive)
+                        .build();
             }
             return ret;
         } catch (ExecutionException e) {
@@ -262,7 +270,8 @@ public class CustomTextureBakedModel implements IBakedModel {
 
     @Override
     @NotNull
-    public Pair<? extends IBakedModel, Matrix4f> handlePerspective(@NotNull ItemCameraTransforms.TransformType cameraTransformType) {
+    public Pair<? extends IBakedModel, Matrix4f> handlePerspective(
+            @NotNull ItemCameraTransforms.TransformType cameraTransformType) {
         return parent.handlePerspective(cameraTransformType);
     }
 
@@ -278,12 +287,9 @@ public class CustomTextureBakedModel implements IBakedModel {
 
         @Override
         public boolean equals(Object obj) {
-            if (this == obj)
-                return true;
-            if (obj == null)
-                return false;
-            if (getClass() != obj.getClass())
-                return false;
+            if (this == obj) return true;
+            if (obj == null) return false;
+            if (getClass() != obj.getClass()) return false;
             CustomTextureBakedModel.State other = (CustomTextureBakedModel.State) obj;
 
             if (cleanState != other.cleanState) {

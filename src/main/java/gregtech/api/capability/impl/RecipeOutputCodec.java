@@ -1,13 +1,12 @@
 package gregtech.api.capability.impl;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.FluidStack;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The saved form of the outputs a running recipe will insert. An item is saved as one item of its kind with its full
@@ -38,9 +37,8 @@ final class RecipeOutputCodec {
         List<ItemStack> outputs = new ArrayList<>(list.tagCount());
         for (int i = 0; i < list.tagCount(); i++) {
             NBTTagCompound tag = list.getCompoundTagAt(i);
-            if (tag.hasKey(ITEM_COUNT) &&
-                    (!tag.hasKey(ITEM_COUNT, Constants.NBT.TAG_INT) || tag.getInteger(ITEM_COUNT) <= 0))
-                continue;
+            if (tag.hasKey(ITEM_COUNT)
+                    && (!tag.hasKey(ITEM_COUNT, Constants.NBT.TAG_INT) || tag.getInteger(ITEM_COUNT) <= 0)) continue;
             ItemStack output = new ItemStack(tag);
             if (!output.isEmpty() && tag.hasKey(ITEM_COUNT, Constants.NBT.TAG_INT)) {
                 output.setCount(tag.getInteger(ITEM_COUNT));

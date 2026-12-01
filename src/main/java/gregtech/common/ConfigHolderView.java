@@ -1,13 +1,11 @@
 package gregtech.common;
 
 import gregtech.api.config.GTConfigView;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.UnmodifiableView;
-
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.UnmodifiableView;
 
 /**
  * The {@link GTConfigView} GTCEu provides to its API, answering from {@link ConfigHolder}'s values as they are at

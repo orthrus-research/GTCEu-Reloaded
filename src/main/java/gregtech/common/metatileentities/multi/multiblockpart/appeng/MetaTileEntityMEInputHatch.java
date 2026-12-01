@@ -1,5 +1,8 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import appeng.api.storage.data.IAEFluidStack;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.GTValues;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -13,7 +16,9 @@ import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEFluidList;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEFluidSlot;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
-
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -22,24 +27,17 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidTank;
-
-import appeng.api.storage.data.IAEFluidStack;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
 public class MetaTileEntityMEInputHatch extends MetaTileEntityMEInputPart<IAEFluidStack, ExportOnlyAEFluidSlot>
-                                        implements IMultiblockAbilityPart<IFluidTank> {
+        implements IMultiblockAbilityPart<IFluidTank> {
 
-    public final static String FLUID_BUFFER_TAG = "FluidTanks";
+    public static final String FLUID_BUFFER_TAG = "FluidTanks";
     private static final String LEFTOVER_FLUIDS_TAG = "LeftoverFluids";
     /** What the network did not take back when this hatch was removed; written into the dropped item. */
     private List<IAEFluidStack> removalRemainders = Collections.emptyList();
+
     protected ExportOnlyAEFluidList aeFluidHandler;
 
     public MetaTileEntityMEInputHatch(ResourceLocation metaTileEntityId) {
@@ -47,7 +45,13 @@ public class MetaTileEntityMEInputHatch extends MetaTileEntityMEInputPart<IAEFlu
     }
 
     protected MetaTileEntityMEInputHatch(ResourceLocation metaTileEntityId, int tier) {
-        super(metaTileEntityId, tier, MEStackType.FLUIDS, FLUID_BUFFER_TAG, "tank", "MEInputHatch",
+        super(
+                metaTileEntityId,
+                tier,
+                MEStackType.FLUIDS,
+                FLUID_BUFFER_TAG,
+                "tank",
+                "MEInputHatch",
                 "gregtech.machine.me.fluid_import.data_stick.name");
     }
 
@@ -126,15 +130,26 @@ public class MetaTileEntityMEInputHatch extends MetaTileEntityMEInputPart<IAEFlu
     @Override
     MEConfigSyncHandler<IAEFluidStack, FluidStack> createConfigSync() {
         ExportOnlyAEFluidList handler = getAEFluidHandler();
-        return new MEConfigSyncHandler<>(MEStackType.FLUIDS, handler.getInventory(), handler.isStocking(),
-                handler::isAutoPull, stack -> handler.hasStackInConfig(stack, true), this::markDirty);
+        return new MEConfigSyncHandler<>(
+                MEStackType.FLUIDS,
+                handler.getInventory(),
+                handler.isStocking(),
+                handler::isAutoPull,
+                stack -> handler.hasStackInConfig(stack, true),
+                this::markDirty);
     }
 
     @Override
     protected void addSideWidgets(ModularPanel panel, PanelSyncManager syncManager) {
-        panel.child(GTGuiTextures.ARROW_DOUBLE.asWidget().pos(7 + 18 * 4, 25 + 18).size(18))
+        panel.child(GTGuiTextures.ARROW_DOUBLE
+                        .asWidget()
+                        .pos(7 + 18 * 4, 25 + 18)
+                        .size(18))
                 // GT Logo, cause there's some free real estate
-                .child(GTGuiTextures.getLogo(getUITheme()).asWidget().pos(7 + 18 * 4, 25 + 18 * 3).size(17));
+                .child(GTGuiTextures.getLogo(getUITheme())
+                        .asWidget()
+                        .pos(7 + 18 * 4, 25 + 18 * 3)
+                        .size(17));
     }
 
     @Override
@@ -143,8 +158,8 @@ public class MetaTileEntityMEInputHatch extends MetaTileEntityMEInputPart<IAEFlu
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.fluid_hatch.import.tooltip"));
         tooltip.add(I18n.format("gregtech.machine.me.fluid_import.tooltip"));

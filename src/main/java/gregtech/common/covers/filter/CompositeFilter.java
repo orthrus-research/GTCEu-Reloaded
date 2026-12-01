@@ -1,14 +1,5 @@
 package gregtech.common.covers.filter;
 
-import gregtech.api.cover.CoverWithUI;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.common.covers.filter.readers.BaseFilterReader;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraftforge.fluids.FluidStack;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
@@ -20,9 +11,15 @@ import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.cleanroommc.modularui.widgets.slot.SlotGroup;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.cover.CoverWithUI;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.common.covers.filter.readers.BaseFilterReader;
 import java.util.function.BooleanSupplier;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fluids.FluidStack;
+import org.jetbrains.annotations.NotNull;
 
 /** A bounded OR of existing boolean leaf filters; child quantity settings remain on their physical items. */
 public final class CompositeFilter extends BaseFilter {
@@ -177,35 +174,65 @@ public final class CompositeFilter extends BaseFilter {
             if (editable && owner.getAsBoolean() && inventory.isValidShape()) setBlacklistFilter(value);
         });
         syncManager.syncValue("composite_blacklist", blacklist);
-        Widget<?> slots = SlotGroupWidget.builder().matrix("XXX", "XXX", "XXX")
-                .key('X', i -> new ItemSlot().slot(SyncHandlers.itemSlot(inventory, i)
-                        .accessibility(editable, editable).slotGroup(group)))
-                .build().marginRight(6);
+        Widget<?> slots = SlotGroupWidget.builder()
+                .matrix("XXX", "XXX", "XXX")
+                .key(
+                        'X',
+                        i -> new ItemSlot()
+                                .slot(SyncHandlers.itemSlot(inventory, i)
+                                        .accessibility(editable, editable)
+                                        .slotGroup(group)))
+                .build()
+                .marginRight(6);
         if (!editable) {
-            return Flow.row().width(162).height(54)
+            return Flow.row()
+                    .width(162)
+                    .height(54)
                     .child(slots)
-                    .child(Flow.column().width(102).height(54)
-                            .child(IKey.lang(() -> valid.getBoolValue() ?
-                                    blacklist.getBoolValue() ? "cover.filter.blacklist.enabled" :
-                                            "cover.filter.blacklist.disabled" :
-                                    "cover.composite_filter.invalid_short")
-                                    .asWidget().width(102).height(24)
+                    .child(Flow.column()
+                            .width(102)
+                            .height(54)
+                            .child(IKey.lang(() -> valid.getBoolValue()
+                                            ? blacklist.getBoolValue()
+                                                    ? "cover.filter.blacklist.enabled"
+                                                    : "cover.filter.blacklist.disabled"
+                                            : "cover.composite_filter.invalid_short")
+                                    .asWidget()
+                                    .width(102)
+                                    .height(24)
                                     .addTooltipLine(IKey.lang("cover.composite_filter.invalid")))
-                            .child(IKey.lang("cover.composite_filter.read_only").asWidget().width(102).height(30)));
+                            .child(IKey.lang("cover.composite_filter.read_only")
+                                    .asWidget()
+                                    .width(102)
+                                    .height(30)));
         }
-        return Flow.column().width(162).coverChildrenHeight()
-                .child(Flow.row().coverChildrenHeight().width(162)
+        return Flow.column()
+                .width(162)
+                .coverChildrenHeight()
+                .child(Flow.row()
+                        .coverChildrenHeight()
+                        .width(162)
                         .child(slots)
-                        .child(new CycleButtonWidget().syncHandler("composite_blacklist").stateCount(2)
+                        .child(new CycleButtonWidget()
+                                .syncHandler("composite_blacklist")
+                                .stateCount(2)
                                 .stateBackground(0, GTGuiTextures.BUTTON_BLACKLIST[0])
                                 .stateBackground(1, GTGuiTextures.BUTTON_BLACKLIST[1])
                                 .setEnabledIf(widget -> editable && owner.getAsBoolean() && inventory.isValidShape())
                                 .addTooltip(0, IKey.lang("cover.filter.blacklist.disabled"))
                                 .addTooltip(1, IKey.lang("cover.filter.blacklist.enabled"))))
-                .child(IKey.lang(() -> valid.getBoolValue() ? "cover.composite_filter.or" :
-                        "cover.composite_filter.invalid_short").asWidget().width(162).height(24).marginTop(3)
+                .child(IKey.lang(() -> valid.getBoolValue()
+                                ? "cover.composite_filter.or"
+                                : "cover.composite_filter.invalid_short")
+                        .asWidget()
+                        .width(162)
+                        .height(24)
+                        .marginTop(3)
                         .addTooltipLine(IKey.lang("cover.composite_filter.invalid")))
                 .child(IKey.lang("cover.composite_filter.amount_short")
-                        .asWidget().width(162).height(24).addTooltipLine(IKey.lang("cover.composite_filter.amount")));
+                        .asWidget()
+                        .width(162)
+                        .height(24)
+                        .addTooltipLine(IKey.lang("cover.composite_filter.amount")));
     }
 }

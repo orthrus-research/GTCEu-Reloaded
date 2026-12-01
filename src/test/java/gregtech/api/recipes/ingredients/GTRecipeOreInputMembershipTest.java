@@ -1,19 +1,16 @@
 package gregtech.api.recipes.ingredients;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.definition.NbtPolicy;
-
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.oredict.OreDictionary;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class GTRecipeOreInputMembershipTest {
 
@@ -83,7 +80,8 @@ class GTRecipeOreInputMembershipTest {
         OreDictionary.registerOre(name, new ItemStack(Items.COAL));
         var required = new NBTTagCompound();
         required.setString("grade", "pure");
-        var input = new GTRecipeOreInput(name, 2).setNonConsumable()
+        var input = new GTRecipeOreInput(name, 2)
+                .setNonConsumable()
                 .setNBTMatchingCondition(NbtPolicy.contains(required).compile(), null);
         var copy = input.copyWithAmount(3);
         assertEquals(1, copy.getInputStacks().length);

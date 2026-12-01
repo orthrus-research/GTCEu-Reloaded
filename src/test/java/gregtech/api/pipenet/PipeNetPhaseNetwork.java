@@ -26,8 +26,8 @@ final class PipeNetPhaseNetwork extends PipeNet<Integer> {
         super.onNodeConnectionsUpdate();
         if (this.anchor != null) {
             this.observedCallbacks++;
-            this.callbacksAfterPublication &= this.worldData.getNetFromPos(this.anchor) == this &&
-                    (this.worldData.getNetFromPos(this.remote) == this) == this.expectedSameOwner;
+            this.callbacksAfterPublication &= this.worldData.getNetFromPos(this.anchor) == this
+                    && (this.worldData.getNetFromPos(this.remote) == this) == this.expectedSameOwner;
         }
     }
 

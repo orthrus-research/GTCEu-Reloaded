@@ -1,21 +1,23 @@
 package gregtech.integration.probe;
 
 import gregtech.api.recipes.logic.RecipeFailure;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.Constants;
-
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-
 /** One run of {@link ProbeText}; its kind says which of the other components it uses. */
-record ProbeTextPart(Kind kind, String value, long number, List<Object> arguments, @Nullable ProbeStyle style,
-                     @Nullable RecipeFailure failure) {
+record ProbeTextPart(
+        Kind kind,
+        String value,
+        long number,
+        List<Object> arguments,
+        @Nullable ProbeStyle style,
+        @Nullable RecipeFailure failure) {
 
     enum Kind {
         LITERAL,
@@ -84,7 +86,8 @@ record ProbeTextPart(Kind kind, String value, long number, List<Object> argument
                 }
                 tag.setTag("Arguments", list);
             }
-            case STYLE -> tag.setByte("Style", (byte) Objects.requireNonNull(style).ordinal());
+            case STYLE ->
+                tag.setByte("Style", (byte) Objects.requireNonNull(style).ordinal());
             case QUANTITY -> {
                 tag.setString("Value", value);
                 tag.setLong("Number", number);

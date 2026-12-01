@@ -1,21 +1,18 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.GTValues.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import gregtech.Bootstrap;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.util.ResourceLocation;
-
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import static gregtech.api.GTValues.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class EnergyContainerListTest {
 
@@ -40,8 +37,7 @@ public class EnergyContainerListTest {
 
     @NotNull
     private static IEnergyContainer createContainer(int amps, int tier) {
-        return EnergyContainerHandler.receiverContainer(dummyMTE,
-                V[tier] * 64L * amps, V[tier], amps);
+        return EnergyContainerHandler.receiverContainer(dummyMTE, V[tier] * 64L * amps, V[tier], amps);
     }
 
     @NotNull

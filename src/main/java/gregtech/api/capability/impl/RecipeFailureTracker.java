@@ -2,7 +2,6 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.recipes.logic.RecipeFailure;
 import gregtech.api.recipes.logic.RecipeFailureReason;
-
 import java.util.function.BooleanSupplier;
 
 /**
@@ -37,8 +36,9 @@ final class RecipeFailureTracker {
      * @return the failure of the last progress check, or the generic progress failure when that check recorded none
      */
     RecipeFailure getProgressFailure() {
-        return progressFailure.isEmpty() ? RecipeFailure.of(RecipeFailureReason.PROGRESS_REQUIREMENTS) :
-                progressFailure;
+        return progressFailure.isEmpty()
+                ? RecipeFailure.of(RecipeFailureReason.PROGRESS_REQUIREMENTS)
+                : progressFailure;
     }
 
     void setProgressFailure(RecipeFailure failure) {

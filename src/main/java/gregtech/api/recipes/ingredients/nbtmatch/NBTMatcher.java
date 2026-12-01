@@ -1,15 +1,13 @@
 package gregtech.api.recipes.ingredients.nbtmatch;
 
+import java.util.Arrays;
+import java.util.Objects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagLongArray;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Arrays;
-import java.util.Objects;
 
 /**
  * This class is used to match NBT tags. Used to match a MapItemStackNBTIngredient NBT tag to a given NBT tag value.
@@ -98,33 +96,33 @@ public interface NBTMatcher {
         }
         if (hasKey(tag, condition.nbtKey, condition.tagType.typeId)) {
             if (NBTTagType.isNumeric(condition.tagType)) {
-                return condition.value instanceof Number number &&
-                        tag.getLong(condition.nbtKey) == number.longValue();
+                return condition.value instanceof Number number && tag.getLong(condition.nbtKey) == number.longValue();
             }
             switch (condition.tagType) {
                 case BOOLEAN:
                     return tag.getBoolean(condition.nbtKey) == (boolean) condition.value;
                 case BYTE_ARRAY:
-                    return condition.value instanceof byte[] bytes &&
-                            Arrays.equals(tag.getByteArray(condition.nbtKey), bytes);
+                    return condition.value instanceof byte[] bytes
+                            && Arrays.equals(tag.getByteArray(condition.nbtKey), bytes);
                 case STRING:
                     return tag.getString(condition.nbtKey).equals(condition.value);
                 case LIST:
                     if (condition instanceof ListNBTCondition) {
-                        return tag.getTagList(condition.nbtKey,
-                                ((ListNBTCondition) condition).listTagType.typeId).tagList.equals(condition.value);
+                        return tag.getTagList(condition.nbtKey, ((ListNBTCondition) condition).listTagType.typeId)
+                                .tagList
+                                .equals(condition.value);
                     } else {
                         return false;
                     }
                 case COMPOUND:
                     return tag.getCompoundTag(condition.nbtKey).equals(condition.value);
                 case INT_ARRAY:
-                    return condition.value instanceof int[] ints &&
-                            Arrays.equals(tag.getIntArray(condition.nbtKey), ints);
+                    return condition.value instanceof int[] ints
+                            && Arrays.equals(tag.getIntArray(condition.nbtKey), ints);
                 case LONG_ARRAY:
-                    return condition.value instanceof long[] longs &&
-                            tag.getTag(condition.nbtKey) instanceof NBTTagLongArray array &&
-                            Arrays.equals(array.data, longs);
+                    return condition.value instanceof long[] longs
+                            && tag.getTag(condition.nbtKey) instanceof NBTTagLongArray array
+                            && Arrays.equals(array.data, longs);
             }
         }
         return false;
@@ -149,14 +147,15 @@ public interface NBTMatcher {
                     case BOOLEAN:
                         return tag.getBoolean(condition.nbtKey) == (boolean) condition.value;
                     case BYTE_ARRAY:
-                        return condition.value instanceof byte[] bytes &&
-                                Arrays.equals(tag.getByteArray(condition.nbtKey), bytes);
+                        return condition.value instanceof byte[] bytes
+                                && Arrays.equals(tag.getByteArray(condition.nbtKey), bytes);
                     case STRING:
                         return tag.getString(condition.nbtKey).equals(condition.value);
                     case LIST:
                         if (condition instanceof ListNBTCondition) {
-                            return tag.getTagList(condition.nbtKey,
-                                    ((ListNBTCondition) condition).listTagType.typeId).tagList.equals(condition.value);
+                            return tag.getTagList(condition.nbtKey, ((ListNBTCondition) condition).listTagType.typeId)
+                                    .tagList
+                                    .equals(condition.value);
                         } else {
                             return false;
                         }
@@ -167,12 +166,12 @@ public interface NBTMatcher {
                             return tag.getCompoundTag(condition.nbtKey).equals(condition.value);
                         }
                     case INT_ARRAY:
-                        return condition.value instanceof int[] ints &&
-                                Arrays.equals(tag.getIntArray(condition.nbtKey), ints);
+                        return condition.value instanceof int[] ints
+                                && Arrays.equals(tag.getIntArray(condition.nbtKey), ints);
                     case LONG_ARRAY:
-                        return condition.value instanceof long[] longs &&
-                                tag.getTag(condition.nbtKey) instanceof NBTTagLongArray array &&
-                                Arrays.equals(array.data, longs);
+                        return condition.value instanceof long[] longs
+                                && tag.getTag(condition.nbtKey) instanceof NBTTagLongArray array
+                                && Arrays.equals(array.data, longs);
                 }
             }
             return false;

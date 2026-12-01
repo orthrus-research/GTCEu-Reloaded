@@ -9,7 +9,8 @@ import gregtech.api.network.IPacket;
 import gregtech.api.network.IServerExecutor;
 import gregtech.api.util.GTLog;
 import gregtech.core.CoreModule;
-
+import io.netty.buffer.Unpooled;
+import java.lang.reflect.InvocationTargetException;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -25,12 +26,8 @@ import net.minecraftforge.fml.common.network.NetworkRegistry.TargetPoint;
 import net.minecraftforge.fml.common.network.internal.FMLProxyPacket;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import io.netty.buffer.Unpooled;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.lang.reflect.InvocationTargetException;
 
 public final class NetworkHandler implements INetworkHandler {
 
@@ -51,8 +48,8 @@ public final class NetworkHandler implements INetworkHandler {
 
     public void registerPacket(Class<? extends IPacket> packetClass) {
         if (GregTechAPI.moduleManager.hasPassedStage(ModuleStage.PRE_INIT)) {
-            CoreModule.logger.error("Could not register packet {}, as packet registration has ended!",
-                    packetClass.getName());
+            CoreModule.logger.error(
+                    "Could not register packet {}, as packet registration has ended!", packetClass.getName());
             return;
         }
 
@@ -61,13 +58,15 @@ public final class NetworkHandler implements INetworkHandler {
 
         if (hasServerExecutor && hasClientExecutor) {
             CoreModule.logger.error(
-                    "Could not register packet {}, as it is both a Server and Client executor! Only one allowed. Skipping...",
+                    "Could not register packet {}, as it is both a Server and Client executor! Only one allowed."
+                            + " Skipping...",
                     packetClass.getName());
             return;
         }
         if (!hasServerExecutor && !hasClientExecutor) {
             CoreModule.logger.error(
-                    "Could not register packet {}, as it does not have an executor! Must have either IServerExecutor OR IClientExecutor. Skipping...",
+                    "Could not register packet {}, as it does not have an executor! Must have either IServerExecutor"
+                            + " OR IClientExecutor. Skipping...",
                     packetClass.getName());
             return;
         }
@@ -160,9 +159,8 @@ public final class NetworkHandler implements INetworkHandler {
         return new FMLProxyPacket(buf, GTValues.MODID);
     }
 
-    private @Nullable IPacket toGTPacket(@NotNull FMLProxyPacket proxyPacket) throws InvocationTargetException,
-                                                                              InstantiationException,
-                                                                              IllegalAccessException {
+    private @Nullable IPacket toGTPacket(@NotNull FMLProxyPacket proxyPacket)
+            throws InvocationTargetException, InstantiationException, IllegalAccessException {
         PacketBuffer payload = (PacketBuffer) proxyPacket.payload();
         int packetId = payload.readVarInt();
         IPacket packet = packetHandler.createPacket(packetId);
@@ -176,7 +174,8 @@ public final class NetworkHandler implements INetworkHandler {
         if (payload.readableBytes() != 0) {
             GTLog.logger.error(
                     "NetworkHandler failed to finish reading packet with class {} and {} bytes remaining",
-                    clazz.getName(), payload.readableBytes());
+                    clazz.getName(),
+                    payload.readableBytes());
         }
         return packet;
     }

@@ -1,12 +1,10 @@
 package gregtech.common.pipelike.itempipe.net;
 
-import gregtech.api.unification.material.properties.ItemPipeProperties;
-
-import net.minecraft.nbt.NBTTagCompound;
-
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
+
+import gregtech.api.unification.material.properties.ItemPipeProperties;
+import net.minecraft.nbt.NBTTagCompound;
+import org.junit.jupiter.api.Test;
 
 public class ItemPipePersistenceRegressionTest {
 
@@ -36,7 +34,7 @@ public class ItemPipePersistenceRegressionTest {
     @Test
     void malformedRatesAreExplicitlyRejected() {
         Codec codec = new Codec();
-        for (float invalid : new float[] { Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, -0.5f }) {
+        for (float invalid : new float[] {Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, -0.5f}) {
             NBTTagCompound tag = new NBTTagCompound();
             tag.setInteger("Resistance", 1);
             tag.setFloat("Rate", invalid);

@@ -5,21 +5,18 @@ import gregtech.datafix.GTFixType;
 import gregtech.datafix.migration.api.AbstractMTEMigrator;
 import gregtech.datafix.migration.impl.MigrateMTEBlockTE;
 import gregtech.datafix.migration.impl.MigrateMTEItems;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.datafix.FixTypes;
-import net.minecraftforge.common.util.ModFixs;
-
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.Short2ShortMap;
 import it.unimi.dsi.fastutil.shorts.Short2ShortOpenHashMap;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.datafix.FixTypes;
+import net.minecraftforge.common.util.ModFixs;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Performs arbitrary data migration for MTEs.
@@ -88,8 +85,8 @@ public final class MTEDataMigrator extends AbstractMTEMigrator {
      * @param preRegistryName the original registry name
      * @param migrator        a data migrator operating on the MTE's NBT tag compound
      */
-    public void migrateMTEData(@NotNull ResourceLocation preRegistryName,
-                               @NotNull Consumer<@NotNull NBTTagCompound> migrator) {
+    public void migrateMTEData(
+            @NotNull ResourceLocation preRegistryName, @NotNull Consumer<@NotNull NBTTagCompound> migrator) {
         mteMigrators.put(preRegistryName, migrator);
     }
 

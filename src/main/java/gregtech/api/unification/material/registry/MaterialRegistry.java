@@ -3,11 +3,9 @@ package gregtech.api.unification.material.registry;
 import gregtech.api.definition.MaterialReplacement;
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.GTControlledRegistry;
-
+import java.util.Collection;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collection;
 
 public abstract class MaterialRegistry extends GTControlledRegistry<String, Material> {
 

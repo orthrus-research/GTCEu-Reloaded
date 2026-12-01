@@ -5,20 +5,17 @@ import gregtech.api.capability.IControllable;
 import gregtech.api.cover.Cover;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.SimpleMachineMetaTileEntity;
-
+import java.util.Set;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Set;
 
 public final class ToolActionHints {
 
     private ToolActionHints() {}
 
-    public static @Nullable ToolAction forMainHand(MetaTileEntity machine, ItemStack stack, boolean sneaking,
-                                                   EnumFacing side) {
+    public static @Nullable ToolAction forMainHand(
+            MetaTileEntity machine, ItemStack stack, boolean sneaking, EnumFacing side) {
         if (stack.isEmpty()) return null;
         return machine.getToolActionHint(stack.getItem().getToolClasses(stack), sneaking, side);
     }
@@ -34,8 +31,8 @@ public final class ToolActionHints {
      * Describes the standard simple-machine handlers without invoking them. Subclasses which change a handler
      * must supply their own hints instead of inheriting this assumption.
      */
-    public static @Nullable ToolAction forSimpleMachine(SimpleMachineMetaTileEntity machine, Set<String> toolClasses,
-                                                        boolean sneaking, EnumFacing side) {
+    public static @Nullable ToolAction forSimpleMachine(
+            SimpleMachineMetaTileEntity machine, Set<String> toolClasses, boolean sneaking, EnumFacing side) {
         if (side == null) return null;
         Cover cover = machine.getCoverAtSide(side);
 
@@ -54,14 +51,15 @@ public final class ToolActionHints {
         }
         if (toolClasses.contains(ToolClasses.WRENCH)) {
             if (!sneaking) {
-                if (side == machine.getOutputFacing() ||
-                        (machine.hasFrontFacing() && side == machine.getFrontFacing())) {
+                if (side == machine.getOutputFacing()
+                        || (machine.hasFrontFacing() && side == machine.getFrontFacing())) {
                     return null;
                 }
                 return ToolAction.ROTATE_OUTPUT;
             }
-            return machine.hasFrontFacing() && side != machine.getFrontFacing() && machine.isValidFrontFacing(side) ?
-                    ToolAction.ROTATE_FRONT : null;
+            return machine.hasFrontFacing() && side != machine.getFrontFacing() && machine.isValidFrontFacing(side)
+                    ? ToolAction.ROTATE_FRONT
+                    : null;
         }
         if (toolClasses.contains(ToolClasses.CROWBAR)) {
             return cover == null ? null : ToolAction.REMOVE_COVER;

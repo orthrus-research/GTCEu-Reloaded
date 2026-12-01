@@ -1,12 +1,11 @@
 package gregtech.integration.baubles;
 
+import baubles.api.cap.IBaublesItemHandler;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
-
-import baubles.api.cap.IBaublesItemHandler;
 import org.jetbrains.annotations.NotNull;
 
 /** Wrapped player inventory and Baubles inventory. */

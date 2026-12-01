@@ -1,12 +1,6 @@
 package gregtech.common.metatileentities.storage;
 
-import gregtech.BootstrapExtension;
-import gregtech.api.GTValues;
-import gregtech.api.metatileentity.MetaTileEntityHolder;
-import gregtech.api.util.world.DummyWorld;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.UISettings;
@@ -17,12 +11,16 @@ import com.cleanroommc.modularui.value.sync.ModularSyncManager;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.ValueSyncHandler;
 import com.cleanroommc.modularui.widget.WidgetTree;
+import gregtech.BootstrapExtension;
+import gregtech.api.GTValues;
+import gregtech.api.metatileentity.MetaTileEntityHolder;
+import gregtech.api.util.world.DummyWorld;
 import io.netty.buffer.Unpooled;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(BootstrapExtension.class)
 class CreativeEnergyScreenTest {

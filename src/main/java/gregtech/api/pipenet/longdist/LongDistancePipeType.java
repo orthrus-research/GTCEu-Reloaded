@@ -2,21 +2,19 @@ package gregtech.api.pipenet.longdist;
 
 import gregtech.common.pipelike.fluidpipe.longdistance.LDFluidPipeType;
 import gregtech.common.pipelike.itempipe.longdistance.LDItemPipeType;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.Objects;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Objects;
 
 /**
  * This class defines a long distance pipe type. This class MUST be a singleton class!
  */
 public abstract class LongDistancePipeType {
 
-    private static final Object2ObjectOpenHashMap<String, LongDistancePipeType> PIPE_TYPES = new Object2ObjectOpenHashMap<>();
+    private static final Object2ObjectOpenHashMap<String, LongDistancePipeType> PIPE_TYPES =
+            new Object2ObjectOpenHashMap<>();
 
     private final String name;
 

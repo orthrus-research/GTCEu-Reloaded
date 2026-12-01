@@ -1,7 +1,6 @@
 package gregtech.common.covers.filter.readers;
 
 import gregtech.common.covers.filter.SmartItemFilter;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
@@ -14,8 +13,7 @@ public class SmartItemFilterReader extends SimpleItemFilterReader {
     }
 
     public SmartItemFilter.SmartFilteringMode getFilteringMode() {
-        if (!getStackTag().hasKey(FILTER_MODE))
-            setFilteringMode(SmartItemFilter.SmartFilteringMode.ELECTROLYZER);
+        if (!getStackTag().hasKey(FILTER_MODE)) setFilteringMode(SmartItemFilter.SmartFilteringMode.ELECTROLYZER);
 
         return modeOf(getStackTag().getInteger(FILTER_MODE));
     }
@@ -34,7 +32,8 @@ public class SmartItemFilterReader extends SimpleItemFilterReader {
     /** The mode saved at {@code ordinal}, or the default electrolyzer mode for a value that names none. */
     private static SmartItemFilter.SmartFilteringMode modeOf(int ordinal) {
         var values = SmartItemFilter.SmartFilteringMode.VALUES;
-        return ordinal >= 0 && ordinal < values.length ? values[ordinal] :
-                SmartItemFilter.SmartFilteringMode.ELECTROLYZER;
+        return ordinal >= 0 && ordinal < values.length
+                ? values[ordinal]
+                : SmartItemFilter.SmartFilteringMode.ELECTROLYZER;
     }
 }

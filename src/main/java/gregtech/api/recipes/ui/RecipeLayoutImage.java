@@ -12,5 +12,5 @@ import org.jetbrains.annotations.NotNull;
  * @param height  the height drawn
  * @param texture the image
  */
-public record RecipeLayoutImage(int x, int y, int width, int height, @NotNull UITexture texture)
-        implements RecipeLayoutElement {}
+public record RecipeLayoutImage(
+        int x, int y, int width, int height, @NotNull UITexture texture) implements RecipeLayoutElement {}

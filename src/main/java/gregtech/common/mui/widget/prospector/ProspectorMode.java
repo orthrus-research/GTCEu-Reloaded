@@ -3,7 +3,6 @@ package gregtech.common.mui.widget.prospector;
 import org.jetbrains.annotations.NotNull;
 
 public enum ProspectorMode {
-
     ORE("ore_prospector", "metaitem.prospector.mode.ores"),
     FLUID("fluid_prospector", "metaitem.prospector.mode.fluid");
 

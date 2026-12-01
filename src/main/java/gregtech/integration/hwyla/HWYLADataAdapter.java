@@ -4,7 +4,12 @@ import gregtech.api.GTValues;
 import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeInfoProducer;
 import gregtech.integration.probe.ProbeLine;
-
+import java.util.ArrayList;
+import java.util.List;
+import mcp.mobius.waila.api.IWailaConfigHandler;
+import mcp.mobius.waila.api.IWailaDataAccessor;
+import mcp.mobius.waila.api.IWailaDataProvider;
+import mcp.mobius.waila.api.IWailaRegistrar;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -12,15 +17,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
-
-import mcp.mobius.waila.api.IWailaConfigHandler;
-import mcp.mobius.waila.api.IWailaDataAccessor;
-import mcp.mobius.waila.api.IWailaDataProvider;
-import mcp.mobius.waila.api.IWailaRegistrar;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Shows a shared producer's lines in HWYLA. Lines about a tile entity are produced on the server, sent in HWYLA's NBT
@@ -37,8 +34,8 @@ public final class HWYLADataAdapter implements IWailaDataProvider {
     private final ProbeInfoProducer producer;
     private final String nbtKey;
 
-    private HWYLADataAdapter(String configKey, Class<?> target, boolean fromServer, boolean clientFallback,
-                             ProbeInfoProducer producer) {
+    private HWYLADataAdapter(
+            String configKey, Class<?> target, boolean fromServer, boolean clientFallback, ProbeInfoProducer producer) {
         this.configKey = configKey;
         this.target = target;
         this.fromServer = fromServer;
@@ -73,8 +70,8 @@ public final class HWYLADataAdapter implements IWailaDataProvider {
     }
 
     @Override
-    public @NotNull NBTTagCompound getNBTData(EntityPlayerMP player, TileEntity te, NBTTagCompound tag, World world,
-                                              BlockPos pos) {
+    public @NotNull NBTTagCompound getNBTData(
+            EntityPlayerMP player, TileEntity te, NBTTagCompound tag, World world, BlockPos pos) {
         if (!fromServer || te == null) return tag;
         List<ProbeLine> lines = new ArrayList<>();
         producer.addInfo(new ProbeContext(world, pos, world.getBlockState(pos), te, player.isSneaking()), lines);
@@ -84,8 +81,8 @@ public final class HWYLADataAdapter implements IWailaDataProvider {
     }
 
     @Override
-    public @NotNull List<String> getWailaBody(ItemStack itemStack, List<String> tooltip, IWailaDataAccessor accessor,
-                                              IWailaConfigHandler config) {
+    public @NotNull List<String> getWailaBody(
+            ItemStack itemStack, List<String> tooltip, IWailaDataAccessor accessor, IWailaConfigHandler config) {
         if (!config.getConfig(configKey)) return tooltip;
 
         List<ProbeLine> lines;
@@ -96,8 +93,14 @@ public final class HWYLADataAdapter implements IWailaDataProvider {
             return tooltip;
         } else {
             lines = new ArrayList<>();
-            producer.addInfo(new ProbeContext(accessor.getWorld(), accessor.getPosition(), accessor.getBlockState(),
-                    accessor.getTileEntity(), accessor.getPlayer().isSneaking()), lines);
+            producer.addInfo(
+                    new ProbeContext(
+                            accessor.getWorld(),
+                            accessor.getPosition(),
+                            accessor.getBlockState(),
+                            accessor.getTileEntity(),
+                            accessor.getPlayer().isSneaking()),
+                    lines);
         }
 
         for (ProbeLine line : lines) {

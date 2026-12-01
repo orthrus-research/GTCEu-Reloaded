@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.definition.SourceOrigin;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
@@ -9,19 +11,14 @@ import gregtech.api.recipes.definition.ItemValue;
 import gregtech.api.recipes.definition.NbtPolicy;
 import gregtech.api.recipes.definition.RecipeDefinition;
 import gregtech.api.recipes.ingredients.GTRecipeItemInput;
-
-import net.minecraft.init.Items;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class RecipeDefinitionRegistrarTest {
 
@@ -35,8 +32,14 @@ class RecipeDefinitionRegistrarTest {
     @Test
     void replacingAndRemovingAGroupRemovesEveryAlternativeAndKeepsHiddenUnownedRecipes() {
         RecipeMap<?> map = map();
-        Recipe hidden = map.recipeBuilder().inputs(new ItemStack(Items.EMERALD))
-                .outputs(new ItemStack(Items.COAL)).duration(1).EUt(1).hidden().build().getResult();
+        Recipe hidden = map.recipeBuilder()
+                .inputs(new ItemStack(Items.EMERALD))
+                .outputs(new ItemStack(Items.COAL))
+                .duration(1)
+                .EUt(1)
+                .hidden()
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(hidden));
         RecipeDefinitionRegistrar registrar = new RecipeDefinitionRegistrar();
         for (int i = 0; i < 4; i++) {
@@ -49,7 +52,8 @@ class RecipeDefinitionRegistrarTest {
             assertSame(hidden, find(map, Items.EMERALD));
         }
         assertEquals(List.of("metals"), registrar.groups());
-        assertEquals(0, registrar.replace("metals", List.of()).value().orElseThrow().recipes());
+        assertEquals(
+                0, registrar.replace("metals", List.of()).value().orElseThrow().recipes());
         assertNull(find(map, Items.IRON_INGOT));
         assertNull(find(map, Items.GOLD_INGOT));
         assertSame(hidden, find(map, Items.EMERALD));
@@ -62,15 +66,21 @@ class RecipeDefinitionRegistrarTest {
         RecipeMap<?> first = map();
         RecipeMap<?> second = map();
         RecipeDefinitionRegistrar registrar = new RecipeDefinitionRegistrar();
-        assertTrue(
-                registrar.replace("metals", List.of(definition(first, "first", Items.DIAMOND, 1))).value().isPresent());
-        assertTrue(registrar.replace("other", List.of(definition(second, "other", Items.COAL, 1))).value().isPresent());
+        assertTrue(registrar
+                .replace("metals", List.of(definition(first, "first", Items.DIAMOND, 1)))
+                .value()
+                .isPresent());
+        assertTrue(registrar
+                .replace("other", List.of(definition(second, "other", Items.COAL, 1)))
+                .value()
+                .isPresent());
         Recipe original = find(first, Items.IRON_INGOT);
         Recipe blocker = find(second, Items.IRON_INGOT);
         long firstRevision = first.getRecipeRevision();
         long secondRevision = second.getRecipeRevision();
-        var failed = registrar.replace("metals", List.of(definition(first, "first", Items.DIAMOND, 4),
-                definition(second, "second", Items.DIAMOND, 5)));
+        var failed = registrar.replace(
+                "metals",
+                List.of(definition(first, "first", Items.DIAMOND, 4), definition(second, "second", Items.DIAMOND, 5)));
         assertTrue(failed.value().isEmpty());
         assertEquals("recipe.index.conflict", failed.diagnostics().getFirst().code());
         assertEquals("second", failed.diagnostics().getFirst().origin().declaration());
@@ -87,14 +97,29 @@ class RecipeDefinitionRegistrarTest {
     @Test
     void aRejectedLaterRecipeDiscardsAllStagedAlternativePaths() {
         RecipeMap<?> map = map();
-        Recipe existing = map.recipeBuilder().inputs(new ItemStack(Items.GOLD_INGOT))
-                .outputs(new ItemStack(Items.COAL)).duration(1).EUt(1).build().getResult();
+        Recipe existing = map.recipeBuilder()
+                .inputs(new ItemStack(Items.GOLD_INGOT))
+                .outputs(new ItemStack(Items.COAL))
+                .duration(1)
+                .EUt(1)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(existing));
-        Recipe alternatives = map.recipeBuilder().inputs(new GTRecipeItemInput(new ItemStack[] {
-                new ItemStack(Items.IRON_INGOT), new ItemStack(Items.GOLD_INGOT) }, 1))
-                .outputs(new ItemStack(Items.DIAMOND)).duration(1).EUt(1).build().getResult();
-        Recipe conflict = map.recipeBuilder().inputs(new ItemStack(Items.GOLD_INGOT))
-                .outputs(new ItemStack(Items.DIAMOND)).duration(1).EUt(1).build().getResult();
+        Recipe alternatives = map.recipeBuilder()
+                .inputs(new GTRecipeItemInput(
+                        new ItemStack[] {new ItemStack(Items.IRON_INGOT), new ItemStack(Items.GOLD_INGOT)}, 1))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .duration(1)
+                .EUt(1)
+                .build()
+                .getResult();
+        Recipe conflict = map.recipeBuilder()
+                .inputs(new ItemStack(Items.GOLD_INGOT))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .duration(1)
+                .EUt(1)
+                .build()
+                .getResult();
         long revision = map.getRecipeRevision();
         assertNull(map.prepareOwnedChange(List.of(), List.of(alternatives, conflict)));
         assertEquals(revision, map.getRecipeRevision());
@@ -111,9 +136,10 @@ class RecipeDefinitionRegistrarTest {
         assertTrue(registrar.replace("metals", List.of(original)).value().isPresent());
         Recipe recipe = find(map, Items.IRON_INGOT);
         long revision = map.getRecipeRevision();
-        assertTrue(registrar.replace("metals", List.of(original, original)).value().isEmpty());
-        var invalid = new RecipeDefinition(original.origin(), original.recipeMap(), original.inputs(),
-                original.outputs(), 0, 8, false);
+        assertTrue(
+                registrar.replace("metals", List.of(original, original)).value().isEmpty());
+        var invalid = new RecipeDefinition(
+                original.origin(), original.recipeMap(), original.inputs(), original.outputs(), 0, 8, false);
         assertTrue(registrar.replace("metals", List.of(invalid)).value().isEmpty());
         assertEquals(revision, map.getRecipeRevision());
         assertSame(recipe, find(map, Items.GOLD_INGOT));
@@ -124,8 +150,14 @@ class RecipeDefinitionRegistrarTest {
         RecipeMap<?> first = map();
         RecipeMap<?> second = map();
         RecipeDefinitionRegistrar registrar = new RecipeDefinitionRegistrar();
-        assertTrue(registrar.replace("first", List.of(definition(first, "one", Items.DIAMOND, 1))).value().isPresent());
-        assertTrue(registrar.replace("second", List.of(definition(second, "two", Items.COAL, 1))).value().isPresent());
+        assertTrue(registrar
+                .replace("first", List.of(definition(first, "one", Items.DIAMOND, 1)))
+                .value()
+                .isPresent());
+        assertTrue(registrar
+                .replace("second", List.of(definition(second, "two", Items.COAL, 1)))
+                .value()
+                .isPresent());
         Recipe original = find(first, Items.IRON_INGOT);
         Recipe stolen = find(second, Items.IRON_INGOT);
         second.removeAllRecipes();
@@ -152,8 +184,10 @@ class RecipeDefinitionRegistrarTest {
     void externalMutationIsDiagnosedAndOffThreadWritesAreRejected() throws InterruptedException {
         RecipeMap<?> map = map();
         RecipeDefinitionRegistrar registrar = new RecipeDefinitionRegistrar();
-        assertTrue(
-                registrar.replace("metals", List.of(definition(map, "metal", Items.DIAMOND, 1))).value().isPresent());
+        assertTrue(registrar
+                .replace("metals", List.of(definition(map, "metal", Items.DIAMOND, 1)))
+                .value()
+                .isPresent());
         assertTrue(map.removeRecipe(find(map, Items.IRON_INGOT)));
         var failed = registrar.replace("metals", List.of());
         assertEquals("recipe.ownership.changed", failed.diagnostics().getFirst().code());
@@ -171,10 +205,20 @@ class RecipeDefinitionRegistrarTest {
     }
 
     private static RecipeDefinition definition(RecipeMap<?> map, String identity, Item output, int amount) {
-        var input = new ItemIngredient(List.of(ItemValue.of(new ItemStack(Items.IRON_INGOT)),
-                ItemValue.of(new ItemStack(Items.GOLD_INGOT))), 1, true, NbtPolicy.exact(null), CapabilityPolicy.MATCH);
-        return new RecipeDefinition(new SourceOrigin("java", "test", 1, 1, identity, "recipes"), map.unlocalizedName,
-                List.of(input), List.of(ItemValue.of(new ItemStack(output, amount))), 40, 8, false);
+        var input = new ItemIngredient(
+                List.of(ItemValue.of(new ItemStack(Items.IRON_INGOT)), ItemValue.of(new ItemStack(Items.GOLD_INGOT))),
+                1,
+                true,
+                NbtPolicy.exact(null),
+                CapabilityPolicy.MATCH);
+        return new RecipeDefinition(
+                new SourceOrigin("java", "test", 1, 1, identity, "recipes"),
+                map.unlocalizedName,
+                List.of(input),
+                List.of(ItemValue.of(new ItemStack(output, amount))),
+                40,
+                8,
+                false);
     }
 
     @Test
@@ -182,14 +226,18 @@ class RecipeDefinitionRegistrarTest {
         AtomicReference<Thread> authorized = new AtomicReference<>(Thread.currentThread());
         var registrar = new RecipeDefinitionRegistrar(() -> Thread.currentThread() == authorized.get());
         RecipeMap<?> map = map();
-        assertTrue(registrar.replace("handoff", List.of(definition(map, "entry", Items.DIAMOND, 1)))
-                .value().isPresent());
+        assertTrue(registrar
+                .replace("handoff", List.of(definition(map, "entry", Items.DIAMOND, 1)))
+                .value()
+                .isPresent());
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Thread server = Thread.ofPlatform().unstarted(() -> {
             try {
                 assertEquals(1, registrar.clear().value().orElseThrow());
-                assertTrue(registrar.replace("handoff", List.of(definition(map, "entry", Items.COAL, 1)))
-                        .value().isPresent());
+                assertTrue(registrar
+                        .replace("handoff", List.of(definition(map, "entry", Items.COAL, 1)))
+                        .value()
+                        .isPresent());
                 assertEquals(1, registrar.clear().value().orElseThrow());
             } catch (Throwable thrown) {
                 failure.set(thrown);
@@ -206,7 +254,9 @@ class RecipeDefinitionRegistrarTest {
 
     private static RecipeMap<?> map() {
         return new RecipeMapBuilder<>("owned_test_" + MAP_IDS.incrementAndGet(), new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(1).build();
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
     }
 
     private static Recipe find(RecipeMap<?> map, Item item) {

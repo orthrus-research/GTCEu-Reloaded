@@ -1,9 +1,5 @@
 package gregtech.common.mui.widget;
 
-import gregtech.api.util.GTLog;
-
-import net.minecraft.util.math.MathHelper;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.value.IStringValue;
 import com.cleanroommc.modularui.screen.RichTooltip;
@@ -16,10 +12,7 @@ import com.cleanroommc.modularui.value.sync.ValueSyncHandler;
 import com.cleanroommc.modularui.widgets.textfield.BaseTextFieldWidget;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldHandler;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldRenderer;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import org.lwjgl.input.Keyboard;
-
+import gregtech.api.util.GTLog;
 import java.text.ParsePosition;
 import java.util.function.Consumer;
 import java.util.function.DoubleUnaryOperator;
@@ -30,6 +23,10 @@ import java.util.function.LongSupplier;
 import java.util.function.LongUnaryOperator;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
+import net.minecraft.util.math.MathHelper;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.input.Keyboard;
 
 public class GTTextFieldWidget extends BaseTextFieldWidget<GTTextFieldWidget> {
 
@@ -75,8 +72,8 @@ public class GTTextFieldWidget extends BaseTextFieldWidget<GTTextFieldWidget> {
 
     @Override
     public boolean isValidSyncHandler(SyncHandler syncHandler) {
-        if (syncHandler instanceof IStringValue<?> iStringValue &&
-                syncHandler instanceof ValueSyncHandler<?> valueSyncHandler) {
+        if (syncHandler instanceof IStringValue<?> iStringValue
+                && syncHandler instanceof ValueSyncHandler<?> valueSyncHandler) {
             this.stringValue = iStringValue;
             valueSyncHandler.setChangeListener(() -> {
                 markTooltipDirty();
@@ -101,22 +98,23 @@ public class GTTextFieldWidget extends BaseTextFieldWidget<GTTextFieldWidget> {
     @Override
     public @NotNull Result onKeyPressed(char character, int keyCode) {
         Result result = super.onKeyPressed(character, keyCode);
-        if (result == Result.SUCCESS) switch (keyCode) {
-            case Keyboard.KEY_RETURN, Keyboard.KEY_NUMPADENTER -> {
-                if (this.onTextAccept != null) {
-                    this.onTextAccept.accept(getText());
+        if (result == Result.SUCCESS)
+            switch (keyCode) {
+                case Keyboard.KEY_RETURN, Keyboard.KEY_NUMPADENTER -> {
+                    if (this.onTextAccept != null) {
+                        this.onTextAccept.accept(getText());
+                    }
                 }
             }
-        }
         return result;
     }
 
     @Override
     public void drawForeground(ModularGuiContext context) {
         RichTooltip tooltip = getTooltip();
-        if (tooltip != null &&
-                (tooltipOverride || getScrollData().isScrollBarActive(getScrollArea())) &&
-                isHoveringFor(tooltip.getShowUpTimer())) {
+        if (tooltip != null
+                && (tooltipOverride || getScrollData().isScrollBarActive(getScrollArea()))
+                && isHoveringFor(tooltip.getShowUpTimer())) {
             tooltip.draw(getContext());
         }
     }
@@ -166,8 +164,8 @@ public class GTTextFieldWidget extends BaseTextFieldWidget<GTTextFieldWidget> {
     public void onRemoveFocus(ModularGuiContext context) {
         super.onRemoveFocus(context);
         this.setText(this.validator.apply(getText()));
-        this.stringValue
-                .setStringValue(this.numbers ? format.parse(getText(), new ParsePosition(0)).toString() : getText());
+        this.stringValue.setStringValue(
+                this.numbers ? format.parse(getText(), new ParsePosition(0)).toString() : getText());
     }
 
     @Override

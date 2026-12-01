@@ -4,11 +4,10 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IStringSerializable;
-
 import org.jetbrains.annotations.NotNull;
 
 public class VariantItemBlock<R extends IStringSerializable & Comparable<R>, T extends VariantBlock<R>>
-                             extends ItemBlock {
+        extends ItemBlock {
 
     private final T genericBlock;
 
@@ -31,6 +30,8 @@ public class VariantItemBlock<R extends IStringSerializable & Comparable<R>, T e
     @NotNull
     @Override
     public String getTranslationKey(@NotNull ItemStack stack) {
-        return super.getTranslationKey(stack) + '.' + genericBlock.getState(getBlockState(stack)).getName();
+        return super.getTranslationKey(stack)
+                + '.'
+                + genericBlock.getState(getBlockState(stack)).getName();
     }
 }

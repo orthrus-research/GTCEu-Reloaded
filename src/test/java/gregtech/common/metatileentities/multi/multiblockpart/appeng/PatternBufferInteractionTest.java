@@ -1,9 +1,18 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.ModularSyncManager;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.StringSyncValue;
+import com.mojang.authlib.GameProfile;
 import gregtech.api.capability.RecipeInputView;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferStorage;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferUI;
-
+import io.netty.buffer.Unpooled;
+import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -11,20 +20,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
-
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.ModularSyncManager;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.StringSyncValue;
-import com.mojang.authlib.GameProfile;
-import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.UUID;
-
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class PatternBufferInteractionTest {
 
@@ -46,7 +43,8 @@ class PatternBufferInteractionTest {
         world.put(BlockPos.ORIGIN.west(), second);
         assertTrue(first.onDataStickRightClick(owner, stick));
         assertTrue(second.onDataStickRightClick(owner, stick));
-        RecipeInputView one = first.getRecipeInputViews().get(0), two = second.getRecipeInputViews().get(0);
+        RecipeInputView one = first.getRecipeInputViews().get(0),
+                two = second.getRecipeInputViews().get(0);
         assertEquals(one.getSelectionKey(), two.getSelectionKey());
         assertEquals(one.getSelectionKey(), buffer.getRecipeInputViews().get(0).getSelectionKey());
         long before = first.getRecipeInputRevision();
@@ -54,7 +52,9 @@ class PatternBufferInteractionTest {
         assertEquals(before, first.getRecipeInputRevision(), "Pure revision getter never discovers/mutates topology");
         assertFalse(first.isRecipeInputViewValid(one), "Final validity cannot wait for listener polling");
         RecipeInputView refreshed = first.getRecipeInputViews().get(0);
-        assertEquals(one.getSelectionKey(), refreshed.getSelectionKey(),
+        assertEquals(
+                one.getSelectionKey(),
+                refreshed.getSelectionKey(),
                 "Content changes preserve authoritative batch identity");
         assertTrue(first.isRecipeInputViewValid(refreshed));
         assertEquals(3, refreshed.getItems().extractItem(0, 3, false).getCount());
@@ -62,7 +62,8 @@ class PatternBufferInteractionTest {
         first.onRecipeInputViewStarted(refreshed);
         assertFalse(second.isRecipeInputViewValid(two));
         assertTrue(buffer.getPatternStorage().getBatches().isEmpty());
-        assertEquals(1, buffer.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
+        assertEquals(
+                1, buffer.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
     }
 
     @Test
@@ -149,7 +150,8 @@ class PatternBufferInteractionTest {
         buffer.getPatternStorage().getBatches().get(0).getItems().extractItem(0, 3, false);
         buffer.getPatternStorage().pruneEmpty();
         screen.press("pattern_buffer_refund_batch");
-        assertFalse(buffer.getPatternStorage().getBatches().get(0).isRefundPending(),
+        assertFalse(
+                buffer.getPatternStorage().getBatches().get(0).isRefundPending(),
                 "A vanished selected batch must not refund a different batch shifted into its former index");
         screen.press("pattern_buffer_refund_all");
         assertTrue(buffer.getPatternStorage().getBatches().get(0).isRefundPending());

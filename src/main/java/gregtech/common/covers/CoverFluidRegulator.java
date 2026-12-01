@@ -1,26 +1,5 @@
 package gregtech.common.covers;
 
-import gregtech.api.configuration.ConfigurationAdapter;
-import gregtech.api.cover.CoverDefinition;
-import gregtech.api.cover.CoverableView;
-import gregtech.api.items.toolitem.ToolAction;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.util.GTTransferUtils;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.client.renderer.texture.cube.SimpleSidedCubeRenderer;
-import gregtech.common.covers.filter.FluidFilterContainer;
-import gregtech.common.mui.widget.GTTextFieldWidget;
-
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumFacing;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.IFluidTankProperties;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.factory.GuiData;
 import com.cleanroommc.modularui.factory.SidedPosGuiData;
@@ -32,23 +11,45 @@ import com.cleanroommc.modularui.value.sync.EnumSyncValue;
 import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import gregtech.api.configuration.ConfigurationAdapter;
+import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverableView;
+import gregtech.api.items.toolitem.ToolAction;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.util.GTTransferUtils;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.client.renderer.texture.cube.SimpleSidedCubeRenderer;
+import gregtech.common.covers.filter.FluidFilterContainer;
+import gregtech.common.mui.widget.GTTextFieldWidget;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import org.apache.logging.log4j.message.FormattedMessage;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidTankProperties;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.apache.logging.log4j.message.FormattedMessage;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class CoverFluidRegulator extends CoverPump {
 
     protected TransferMode transferMode = TransferMode.TRANSFER_ANY;
 
-    public CoverFluidRegulator(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                               @NotNull EnumFacing attachedSide, int tier, int mbPerTick) {
+    public CoverFluidRegulator(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide,
+            int tier,
+            int mbPerTick) {
         super(definition, coverableView, attachedSide, tier, mbPerTick);
         this.fluidFilterContainer = new FluidFilterContainer(this);
     }
@@ -72,8 +73,8 @@ public class CoverFluidRegulator extends CoverPump {
     }
 
     @Override
-    protected int doTransferFluidsInternal(IFluidHandler myFluidHandler, IFluidHandler fluidHandler,
-                                           int transferLimit) {
+    protected int doTransferFluidsInternal(
+            IFluidHandler myFluidHandler, IFluidHandler fluidHandler, int transferLimit) {
         IFluidHandler sourceHandler;
         IFluidHandler destHandler;
 
@@ -87,27 +88,40 @@ public class CoverFluidRegulator extends CoverPump {
             return 0;
         }
         return switch (transferMode) {
-            case TRANSFER_ANY -> GTTransferUtils.transferFluids(sourceHandler, destHandler, transferLimit,
-                    fluidFilterContainer::test);
-            case KEEP_EXACT -> doKeepExact(transferLimit, sourceHandler, destHandler,
-                    fluidFilterContainer::test,
-                    this.fluidFilterContainer.getTransferSize());
-            case TRANSFER_EXACT -> doTransferExact(transferLimit, sourceHandler, destHandler,
-                    fluidFilterContainer::test, this.fluidFilterContainer.getTransferSize());
+            case TRANSFER_ANY ->
+                GTTransferUtils.transferFluids(sourceHandler, destHandler, transferLimit, fluidFilterContainer::test);
+            case KEEP_EXACT ->
+                doKeepExact(
+                        transferLimit,
+                        sourceHandler,
+                        destHandler,
+                        fluidFilterContainer::test,
+                        this.fluidFilterContainer.getTransferSize());
+            case TRANSFER_EXACT ->
+                doTransferExact(
+                        transferLimit,
+                        sourceHandler,
+                        destHandler,
+                        fluidFilterContainer::test,
+                        this.fluidFilterContainer.getTransferSize());
         };
     }
 
-    protected int doTransferExact(int transferLimit, IFluidHandler sourceHandler, IFluidHandler destHandler,
-                                  Predicate<FluidStack> fluidFilter, int supplyAmount) {
+    protected int doTransferExact(
+            int transferLimit,
+            IFluidHandler sourceHandler,
+            IFluidHandler destHandler,
+            Predicate<FluidStack> fluidFilter,
+            int supplyAmount) {
         int fluidLeftToTransfer = transferLimit;
         for (IFluidTankProperties tankProperties : sourceHandler.getTankProperties()) {
             FluidStack sourceFluid = tankProperties.getContents();
             if (sourceFluid == null || sourceFluid.amount == 0) continue;
             // per tank, so one tank's filter limit does not carry over to the next
-            int tankSupplyAmount = this.fluidFilterContainer.hasFilter() ?
-                    this.fluidFilterContainer.getFilter().getTransferLimit(sourceFluid, supplyAmount) : supplyAmount;
-            if (fluidLeftToTransfer < tankSupplyAmount)
-                break;
+            int tankSupplyAmount = this.fluidFilterContainer.hasFilter()
+                    ? this.fluidFilterContainer.getFilter().getTransferLimit(sourceFluid, supplyAmount)
+                    : supplyAmount;
+            if (fluidLeftToTransfer < tankSupplyAmount) break;
             if (!fluidFilter.test(sourceFluid)) continue;
             // getContents may be the tank's live stack, so never write into it
             FluidStack toTransfer = sourceFluid.copy();
@@ -130,23 +144,22 @@ public class CoverFluidRegulator extends CoverPump {
      * @param keepAmount    the desired amount in milliBuckets of a particular fluid in the destination
      * @return the total amount in milliBuckets of all fluids transferred from source to dest by this method
      */
-    protected int doKeepExact(final int transferLimit,
-                              final IFluidHandler sourceHandler,
-                              final IFluidHandler destHandler,
-                              final Predicate<FluidStack> fluidFilter,
-                              int keepAmount) {
-        if (sourceHandler == null || destHandler == null || fluidFilter == null)
-            return 0;
+    protected int doKeepExact(
+            final int transferLimit,
+            final IFluidHandler sourceHandler,
+            final IFluidHandler destHandler,
+            final Predicate<FluidStack> fluidFilter,
+            int keepAmount) {
+        if (sourceHandler == null || destHandler == null || fluidFilter == null) return 0;
 
-        final Map<FluidStack, Integer> sourceFluids = collectDistinctFluids(sourceHandler,
-                IFluidTankProperties::canDrain, fluidFilter);
-        final Map<FluidStack, Integer> destFluids = collectDistinctFluids(destHandler, IFluidTankProperties::canFill,
-                fluidFilter);
+        final Map<FluidStack, Integer> sourceFluids =
+                collectDistinctFluids(sourceHandler, IFluidTankProperties::canDrain, fluidFilter);
+        final Map<FluidStack, Integer> destFluids =
+                collectDistinctFluids(destHandler, IFluidTankProperties::canFill, fluidFilter);
 
         int transferred = 0;
         for (FluidStack fluidStack : sourceFluids.keySet()) {
-            if (transferred >= transferLimit)
-                break;
+            if (transferred >= transferLimit) break;
 
             if (this.fluidFilterContainer.hasFilter()) {
                 keepAmount = this.fluidFilterContainer.getFilter().getTransferLimit(fluidStack, keepAmount);
@@ -157,20 +170,17 @@ public class CoverFluidRegulator extends CoverPump {
             if ((amountInDest = destFluids.getOrDefault(fluidStack, 0)) < keepAmount) {
 
                 // move the lesser of the remaining transfer limit and the difference in actual vs keep exact amount
-                int amountToMove = Math.min(transferLimit - transferred,
-                        keepAmount - amountInDest);
+                int amountToMove = Math.min(transferLimit - transferred, keepAmount - amountInDest);
 
                 // Nothing to do here, try the next fluid.
-                if (amountToMove <= 0)
-                    continue;
+                if (amountToMove <= 0) continue;
 
                 // Simulate a drain of this fluid from the source tanks
-                FluidStack drainedResult = sourceHandler.drain(copyFluidStackWithAmount(fluidStack, amountToMove),
-                        false);
+                FluidStack drainedResult =
+                        sourceHandler.drain(copyFluidStackWithAmount(fluidStack, amountToMove), false);
 
                 // Can't drain this fluid. Try the next one.
-                if (drainedResult == null || drainedResult.amount <= 0 || !fluidStack.equals(drainedResult))
-                    continue;
+                if (drainedResult == null || drainedResult.amount <= 0 || !fluidStack.equals(drainedResult)) continue;
 
                 // account for the possibility that the drain might give us less than requested
                 final int drainable = Math.min(amountToMove, drainedResult.amount);
@@ -179,8 +189,7 @@ public class CoverFluidRegulator extends CoverPump {
                 int fillResult = destHandler.fill(copyFluidStackWithAmount(fluidStack, drainable), false);
 
                 // Can't fill, try the next fluid.
-                if (fillResult <= 0)
-                    continue;
+                if (fillResult <= 0) continue;
 
                 // This Fluid can be drained and filled, so let's move the most that will actually work.
                 int fluidToMove = Math.min(drainable, fillResult);
@@ -197,9 +206,10 @@ public class CoverFluidRegulator extends CoverPump {
 
                 if (drainedActual.amount != fluidToMove)
                     throw new RuntimeException(new FormattedMessage(
-                            "Misbehaving fluid container: drain expected: {}, actual: {}",
-                            fluidToMove,
-                            drainedActual.amount).getFormattedMessage());
+                                    "Misbehaving fluid container: drain expected: {}, actual: {}",
+                                    fluidToMove,
+                                    drainedActual.amount)
+                            .getFormattedMessage());
 
                 // Perform Fill
                 int filledActual = destHandler.fill(copyFluidStackWithAmount(fluidStack, fluidToMove), true);
@@ -207,9 +217,10 @@ public class CoverFluidRegulator extends CoverPump {
                 // Account for potential error states from the fill
                 if (filledActual != fluidToMove)
                     throw new RuntimeException(new FormattedMessage(
-                            "Misbehaving fluid container: fill expected: {}, actual: {}",
-                            fluidToMove,
-                            filledActual).getFormattedMessage());
+                                    "Misbehaving fluid container: fill expected: {}, actual: {}",
+                                    fluidToMove,
+                                    filledActual)
+                            .getFormattedMessage());
 
                 // update the transferred amount
                 transferred += fluidToMove;
@@ -232,9 +243,10 @@ public class CoverFluidRegulator extends CoverPump {
         return fs2;
     }
 
-    private static Map<FluidStack, Integer> collectDistinctFluids(IFluidHandler handler,
-                                                                  Predicate<IFluidTankProperties> tankTypeFilter,
-                                                                  Predicate<FluidStack> fluidTypeFilter) {
+    private static Map<FluidStack, Integer> collectDistinctFluids(
+            IFluidHandler handler,
+            Predicate<IFluidTankProperties> tankTypeFilter,
+            Predicate<FluidStack> fluidTypeFilter) {
         final Map<FluidStack, Integer> summedFluids = new Object2IntOpenHashMap<>();
         Arrays.stream(handler.getTankProperties())
                 .filter(tankTypeFilter)
@@ -283,8 +295,8 @@ public class CoverFluidRegulator extends CoverPump {
         bucketMode.updateCacheFromSource(true);
         syncManager.syncValue("bucket_mode", bucketMode);
 
-        var filterTransferSize = new IntSyncValue(
-                fluidFilterContainer::getTransferSize, fluidFilterContainer::setTransferSize);
+        var filterTransferSize =
+                new IntSyncValue(fluidFilterContainer::getTransferSize, fluidFilterContainer::setTransferSize);
         filterTransferSize.updateCacheFromSource(true);
         syncManager.syncValue("filter_transfer_millibuckets", filterTransferSize);
 
@@ -298,14 +310,22 @@ public class CoverFluidRegulator extends CoverPump {
                         .value(bucketMode)
                         .overlay(IKey.str("kL"), IKey.str("L"))
                         .build()
-                        .child(new GTTextFieldWidget().widthRel(0.5f).right(0)
+                        .child(new GTTextFieldWidget()
+                                .widthRel(0.5f)
+                                .right(0)
                                 .setEnabledIf(w -> shouldDisplayAmountSlider())
-                                .setNumbersDouble(value -> Math.clamp(value, bucketMode.getValue().displayAmount(1),
+                                .setNumbersDouble(value -> Math.clamp(
+                                        value,
+                                        bucketMode.getValue().displayAmount(1),
                                         bucketMode.getValue().displayAmount(fluidFilterContainer.getMaxTransferSize())))
                                 .value(new StringValue.Dynamic(
                                         () -> bucketMode.getValue().formatRate(filterTransferSize.getValue()),
-                                        value -> filterTransferSize.setValue(bucketMode.getValue().parseRate(value,
-                                                fluidFilterContainer.getMaxTransferSize()), true, true)))
+                                        value -> filterTransferSize.setValue(
+                                                bucketMode
+                                                        .getValue()
+                                                        .parseRate(value, fluidFilterContainer.getMaxTransferSize()),
+                                                true,
+                                                true)))
                                 .setTextColor(Color.WHITE.darker(1))));
     }
 

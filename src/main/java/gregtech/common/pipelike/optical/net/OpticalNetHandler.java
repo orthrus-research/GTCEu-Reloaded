@@ -6,16 +6,13 @@ import gregtech.api.capability.IOpticalDataAccessHatch;
 import gregtech.api.recipes.Recipe;
 import gregtech.common.pipelike.beam.net.BeamNetHandler;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
-
+import java.util.Collection;
 import net.minecraft.util.EnumFacing;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Collection;
-
 public class OpticalNetHandler extends BeamNetHandler<OpticalPipeNet, OpticalRoutePath>
-                               implements IDataAccessHatch, IOpticalComputationProvider {
+        implements IDataAccessHatch, IOpticalComputationProvider {
 
     public OpticalNetHandler(OpticalPipeNet net, @NotNull TileEntityOpticalPipe pipe, @Nullable EnumFacing facing) {
         super(net, pipe, facing);

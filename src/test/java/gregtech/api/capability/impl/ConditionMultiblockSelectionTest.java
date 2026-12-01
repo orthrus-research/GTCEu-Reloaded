@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.GameStateExtension;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.machines.BlockMachine;
@@ -9,20 +11,15 @@ import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
-
+import java.util.Arrays;
 import net.minecraft.init.Biomes;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import java.util.Arrays;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(GameStateExtension.class)
 class ConditionMultiblockSelectionTest {
@@ -30,9 +27,18 @@ class ConditionMultiblockSelectionTest {
     @Test
     void distinctCachedBusConditionFallsBackWithoutConsumingTheRejectedBus() {
         RecipeMap<SimpleRecipeBuilder> map = ConditionRecipeSelectionTest.map();
-        Recipe blocked = ConditionRecipeSelectionTest.recipe(map).conditionHeight(90, 110).build().getResult();
-        Recipe allowed = map.recipeBuilder().inputs(new ItemStack(Items.GOLD_INGOT)).outputs(new ItemStack(Items.APPLE))
-                .EUt(1).duration(8).conditionHeight(40, 70).build().getResult();
+        Recipe blocked = ConditionRecipeSelectionTest.recipe(map)
+                .conditionHeight(90, 110)
+                .build()
+                .getResult();
+        Recipe allowed = map.recipeBuilder()
+                .inputs(new ItemStack(Items.GOLD_INGOT))
+                .outputs(new ItemStack(Items.APPLE))
+                .EUt(1)
+                .duration(8)
+                .conditionHeight(40, 70)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(blocked));
         assertTrue(map.compileRecipe(allowed));
         RecipeCandidateTestController controller = new RecipeCandidateTestController(map);
@@ -68,13 +74,23 @@ class ConditionMultiblockSelectionTest {
         array.environment.biomes.put(array.position, Biomes.DESERT);
         array.machineSlot.setStackInSlot(0, new ItemStack(item, 1, 0));
         array.discoverInstalledMachine();
-        Recipe atController = ConditionRecipeSelectionTest.recipe(map).conditionHeight(180, 180)
-                .conditionBiome("minecraft:desert").build().getResult();
-        assertTrue(array.getRecipeMapWorkable().evaluateRecipeEligibility(atController).isEmpty(),
+        Recipe atController = ConditionRecipeSelectionTest.recipe(map)
+                .conditionHeight(180, 180)
+                .conditionBiome("minecraft:desert")
+                .build()
+                .getResult();
+        assertTrue(
+                array.getRecipeMapWorkable()
+                        .evaluateRecipeEligibility(atController)
+                        .isEmpty(),
                 "Both controller and actual installed-machine delegate must see the non-origin height and biome");
-        Recipe atOrigin = ConditionRecipeSelectionTest.recipe(map).conditionHeight(0, 0)
-                .conditionBiome("minecraft:plains").build().getResult();
-        assertFalse(array.getRecipeMapWorkable().evaluateRecipeEligibility(atOrigin).isEmpty());
+        Recipe atOrigin = ConditionRecipeSelectionTest.recipe(map)
+                .conditionHeight(0, 0)
+                .conditionBiome("minecraft:plains")
+                .build()
+                .getResult();
+        assertFalse(
+                array.getRecipeMapWorkable().evaluateRecipeEligibility(atOrigin).isEmpty());
         assertNull(prototype.getWorld());
         assertNull(prototype.getPos());
         assertSame(map, array.getRecipeMapWorkable().getRecipeMap());

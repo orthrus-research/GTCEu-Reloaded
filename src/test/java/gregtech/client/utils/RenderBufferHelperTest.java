@@ -1,14 +1,12 @@
 package gregtech.client.utils;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.ByteBuffer;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.EnumFacing;
-
 import org.junit.jupiter.api.Test;
-
-import java.nio.ByteBuffer;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** The fusion reactor's ring as quads is the ring of the quad strip it was drawn as, quad for quad. */
 class RenderBufferHelperTest {
@@ -35,7 +33,7 @@ class RenderBufferHelperTest {
                 for (int side = 0; side < SIDES; side++) {
                     // A strip's quad joins the pair of vertices at one side and the pair at the next, in this order
                     int pair = first + side * 2;
-                    int[] stripVertices = { pair, pair + 1, pair + 3, pair + 2 };
+                    int[] stripVertices = {pair, pair + 1, pair + 3, pair + 2};
                     String where = axis + " quad " + segment + ":" + side;
                     for (int corner = 0; corner < 4; corner++) {
                         int expected = stripVertices[corner] * stride;
@@ -56,8 +54,8 @@ class RenderBufferHelperTest {
         if (mode == GL_QUAD_STRIP) {
             RenderBufferHelper.renderRing(buffer, 10.5, 64.5, -3.5, 6, 0.2, SIDES, SEGMENTS, 0.9f, 0.4f, 0.1f, 1, axis);
         } else {
-            RenderBufferHelper.renderRingQuads(buffer, 10.5, 64.5, -3.5, 6, 0.2, SIDES, SEGMENTS, 0.9f, 0.4f, 0.1f, 1,
-                    axis);
+            RenderBufferHelper.renderRingQuads(
+                    buffer, 10.5, 64.5, -3.5, 6, 0.2, SIDES, SEGMENTS, 0.9f, 0.4f, 0.1f, 1, axis);
         }
         buffer.finishDrawing();
         return buffer;

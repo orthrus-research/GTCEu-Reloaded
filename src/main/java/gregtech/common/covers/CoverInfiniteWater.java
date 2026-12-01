@@ -1,10 +1,13 @@
 package gregtech.common.covers;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.cover.CoverBase;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.cover.CoverableView;
 import gregtech.client.renderer.texture.Textures;
-
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
@@ -12,17 +15,14 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 
 public class CoverInfiniteWater extends CoverBase implements ITickable {
 
-    public CoverInfiniteWater(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                              @NotNull EnumFacing attachedSide) {
+    public CoverInfiniteWater(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
     }
 
@@ -32,9 +32,12 @@ public class CoverInfiniteWater extends CoverBase implements ITickable {
     }
 
     @Override
-    public void renderCover(@NotNull CCRenderState ccRenderState, @NotNull Matrix4 matrix4,
-                            IVertexOperation[] iVertexOperations, @NotNull Cuboid6 cuboid6,
-                            @NotNull BlockRenderLayer blockRenderLayer) {
+    public void renderCover(
+            @NotNull CCRenderState ccRenderState,
+            @NotNull Matrix4 matrix4,
+            IVertexOperation[] iVertexOperations,
+            @NotNull Cuboid6 cuboid6,
+            @NotNull BlockRenderLayer blockRenderLayer) {
         Textures.INFINITE_WATER.renderSided(getAttachedSide(), cuboid6, ccRenderState, iVertexOperations, matrix4);
     }
 

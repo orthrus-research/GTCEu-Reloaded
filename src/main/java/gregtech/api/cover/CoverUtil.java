@@ -1,12 +1,10 @@
 package gregtech.api.cover;
 
-import net.minecraft.util.EnumFacing;
-
 import codechicken.lib.raytracer.IndexedCuboid6;
 import codechicken.lib.vec.Cuboid6;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.List;
+import net.minecraft.util.EnumFacing;
+import org.jetbrains.annotations.NotNull;
 
 public class CoverUtil {
 
@@ -21,8 +19,8 @@ public class CoverUtil {
         };
     }
 
-    public static boolean doesCoverCollide(@NotNull EnumFacing side, @NotNull List<IndexedCuboid6> collisionBox,
-                                           double plateThickness) {
+    public static boolean doesCoverCollide(
+            @NotNull EnumFacing side, @NotNull List<IndexedCuboid6> collisionBox, double plateThickness) {
         if (plateThickness > 0.0) {
             Cuboid6 coverPlateBox = getCoverPlateBox(side, plateThickness);
             for (Cuboid6 collisionCuboid : collisionBox) {

@@ -1,12 +1,11 @@
 package gregtech.client.utils.image;
 
-import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
 public class ProcessedImageData {
 
@@ -19,8 +18,8 @@ public class ProcessedImageData {
     public ProcessedImageData(BufferedImage image) {
         width = image.getWidth();
         height = image.getHeight();
-        frames = new Frame[] { loadFrom(image) };
-        delay = new long[] { 0 };
+        frames = new Frame[] {loadFrom(image)};
+        delay = new long[] {0};
         duration = 0;
     }
 
@@ -91,8 +90,16 @@ public class ProcessedImageData {
         }
 
         // Send texel data to OpenGL
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, hasAlpha ? GL11.GL_RGBA8 : GL11.GL_RGB8, width, height, 0,
-                hasAlpha ? GL11.GL_RGBA : GL11.GL_RGB, GL11.GL_UNSIGNED_BYTE, buffer);
+        GL11.glTexImage2D(
+                GL11.GL_TEXTURE_2D,
+                0,
+                hasAlpha ? GL11.GL_RGBA8 : GL11.GL_RGB8,
+                width,
+                height,
+                0,
+                hasAlpha ? GL11.GL_RGBA : GL11.GL_RGB,
+                GL11.GL_UNSIGNED_BYTE,
+                buffer);
 
         // Return the texture ID so we can bind it later again
         return textureID;

@@ -2,7 +2,6 @@ package gregtech.api.recipes.modifiers;
 
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeCallbackLog;
-
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -19,8 +18,8 @@ public final class RecipeModifierAttempt {
     private boolean evaluating;
     private boolean reentered;
 
-    public RecipeModifierAttempt(RecipeModifierList modifiers, RecipeModifierContext context, int itemOutputLimit,
-                                 int fluidOutputLimit) {
+    public RecipeModifierAttempt(
+            RecipeModifierList modifiers, RecipeModifierContext context, int itemOutputLimit, int fluidOutputLimit) {
         this.modifiers = Objects.requireNonNull(modifiers);
         this.context = Objects.requireNonNull(context);
         this.itemOutputLimit = itemOutputLimit;
@@ -42,12 +41,17 @@ public final class RecipeModifierAttempt {
                 Recipe trimmed = RecipeModifierCopies.trim(source, itemOutputLimit, fluidOutputLimit);
                 result = modifiers.apply(context, trimmed);
             } catch (UnsupportedOperationException unsupported) {
-                result = RecipeModifierResult.failure(RecipeModifierResult.Status.UNSUPPORTED, "gregtech:recipe_copy",
+                result = RecipeModifierResult.failure(
+                        RecipeModifierResult.Status.UNSUPPORTED,
+                        "gregtech:recipe_copy",
                         -1,
                         "gregtech.recipe.modifier.unsupported_source");
             } catch (RuntimeException invalid) {
                 RecipeCallbackLog.warnOnce("Copying a recipe for its modifiers", invalid);
-                result = RecipeModifierResult.failure(RecipeModifierResult.Status.INVALID, "gregtech:recipe_copy", -1,
+                result = RecipeModifierResult.failure(
+                        RecipeModifierResult.Status.INVALID,
+                        "gregtech:recipe_copy",
+                        -1,
                         "gregtech.recipe.modifier.invalid_source");
             }
             if (reentered) result = unsupported();
@@ -69,7 +73,7 @@ public final class RecipeModifierAttempt {
     }
 
     private static RecipeModifierResult unsupported() {
-        return RecipeModifierResult.failure(RecipeModifierResult.Status.UNSUPPORTED, "gregtech:startup", -1,
-                "gregtech.recipe.modifier.reentrant");
+        return RecipeModifierResult.failure(
+                RecipeModifierResult.Status.UNSUPPORTED, "gregtech:startup", -1, "gregtech.recipe.modifier.reentrant");
     }
 }

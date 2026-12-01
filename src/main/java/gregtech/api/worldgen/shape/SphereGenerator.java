@@ -1,12 +1,9 @@
 package gregtech.api.worldgen.shape;
 
-import gregtech.api.worldgen.config.OreConfigUtils;
-
-import net.minecraft.util.math.Vec3i;
-
 import com.google.gson.JsonObject;
-
+import gregtech.api.worldgen.config.OreConfigUtils;
 import java.util.Random;
+import net.minecraft.util.math.Vec3i;
 
 public class SphereGenerator extends ShapeGenerator {
 
@@ -38,8 +35,7 @@ public class SphereGenerator extends ShapeGenerator {
         for (int x = -sphereRadius; x <= sphereRadius; x++) {
             for (int z = -sphereRadius; z <= sphereRadius; z++) {
                 for (int y = -sphereRadius; y <= sphereRadius; y++) {
-                    if (x * x + y * y + z * z > sphereRadius * sphereRadius)
-                        continue;
+                    if (x * x + y * y + z * z > sphereRadius * sphereRadius) continue;
                     relativeBlockAccess.generateBlock(x, y, z);
                 }
             }

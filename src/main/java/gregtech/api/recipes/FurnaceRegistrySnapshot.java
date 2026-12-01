@@ -1,11 +1,9 @@
 package gregtech.api.recipes;
 
 import gregtech.api.recipes.definition.ItemValue;
-
-import net.minecraft.item.ItemStack;
-
 import java.util.IdentityHashMap;
 import java.util.Map;
+import net.minecraft.item.ItemStack;
 
 /** Retains native table identities and mutable stack snapshots for a quiescent registration operation. */
 final class FurnaceRegistrySnapshot {
@@ -34,14 +32,13 @@ final class FurnaceRegistrySnapshot {
         if (recipes.size() != originalRecipes.size() || experience.size() != originalExperience.size()) return false;
         for (var entry : originalRecipes.entrySet()) {
             ItemStack key = entry.getKey();
-            if (recipes.get(key) != entry.getValue() || !recipeKeys.get(key).equals(ItemValue.of(key)) ||
-                    !recipeValues.get(key).equals(ItemValue.of(entry.getValue())))
-                return false;
+            if (recipes.get(key) != entry.getValue()
+                    || !recipeKeys.get(key).equals(ItemValue.of(key))
+                    || !recipeValues.get(key).equals(ItemValue.of(entry.getValue()))) return false;
         }
         for (var entry : originalExperience.entrySet()) {
-            if (!entry.getValue().equals(experience.get(entry.getKey())) ||
-                    !experienceKeys.get(entry.getKey()).equals(ItemValue.of(entry.getKey())))
-                return false;
+            if (!entry.getValue().equals(experience.get(entry.getKey()))
+                    || !experienceKeys.get(entry.getKey()).equals(ItemValue.of(entry.getKey()))) return false;
         }
         return true;
     }

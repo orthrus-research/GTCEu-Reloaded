@@ -4,7 +4,6 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.server.MinecraftServer;
-
 import org.jetbrains.annotations.NotNull;
 
 public class CommandBenchmarkAbort extends CommandBase {
@@ -20,8 +19,8 @@ public class CommandBenchmarkAbort extends CommandBase {
     }
 
     @Override
-    public void execute(@NotNull MinecraftServer server, @NotNull ICommandSender sender,
-                        String @NotNull [] args) throws CommandException {
+    public void execute(@NotNull MinecraftServer server, @NotNull ICommandSender sender, String @NotNull [] args)
+            throws CommandException {
         if (CommandBenchmark.ACTIVE_BENCHMARK != null) {
             CommandBenchmark.ACTIVE_BENCHMARK.abort();
             CommandBenchmark.ACTIVE_BENCHMARK = null;

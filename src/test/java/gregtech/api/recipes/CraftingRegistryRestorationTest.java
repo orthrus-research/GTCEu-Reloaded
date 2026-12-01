@@ -1,7 +1,13 @@
 package gregtech.api.recipes;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.Bootstrap;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
@@ -11,17 +17,8 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.ForgeRegistry;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class CraftingRegistryRestorationTest {
 
@@ -44,8 +41,8 @@ class CraftingRegistryRestorationTest {
         var order = List.copyOf(registries.getFirst().getKeys());
         var replacement = recipe(original.getRegistryName());
         var added = recipe(name());
-        var transaction = publish(registries,
-                Map.of(original.getRegistryName(), replacement, added.getRegistryName(), added));
+        var transaction =
+                publish(registries, Map.of(original.getRegistryName(), replacement, added.getRegistryName(), added));
         assertEquals(order, new ArrayList<>(registries.getFirst().getKeys()).subList(0, order.size()));
         var outside = recipe(name());
         registries.forEach(registry -> registry.register(outside));
@@ -97,8 +94,9 @@ class CraftingRegistryRestorationTest {
         disable.put(original.getRegistryName(), null);
         var second = publish(registries, disable);
         var added = recipe(name());
-        var third = publish(registries, Map.of(original.getRegistryName(), recipe(original.getRegistryName()),
-                added.getRegistryName(), added));
+        var third = publish(
+                registries,
+                Map.of(original.getRegistryName(), recipe(original.getRegistryName()), added.getRegistryName(), added));
         var baseline = first.restoration().then(second.restoration()).then(third.restoration());
         baseline.prepare().publish();
         for (int i = 0; i < registries.size(); i++) assertTrue(before.get(i).matches(registries.get(i)));
@@ -113,11 +111,13 @@ class CraftingRegistryRestorationTest {
         var alias = name();
         CraftingRegistryAccess.aliases(registries.get(1)).put(alias, added.getRegistryName());
         var before = registries.stream().map(CraftingRegistryImage::new).toList();
-        assertThrows(IllegalStateException.class, () -> transaction.restoration().prepare());
+        assertThrows(
+                IllegalStateException.class, () -> transaction.restoration().prepare());
         for (int i = 0; i < registries.size(); i++) assertTrue(before.get(i).matches(registries.get(i)));
         CraftingRegistryAccess.aliases(registries.get(1)).remove(alias);
         var replacement = publish(registries, Map.of(added.getRegistryName(), recipe(added.getRegistryName())));
-        assertThrows(IllegalStateException.class, () -> transaction.restoration().prepare());
+        assertThrows(
+                IllegalStateException.class, () -> transaction.restoration().prepare());
         replacement.restore();
         transaction.restoration().prepare().publish();
         registries.forEach(registry -> assertFalse(registry.containsKey(added.getRegistryName())));
@@ -163,8 +163,8 @@ class CraftingRegistryRestorationTest {
         assertThrows(IllegalStateException.class, restore::restoration);
     }
 
-    private static CraftingRegistryTransaction publish(List<ForgeRegistry<IRecipe>> registries,
-                                                       Map<ResourceLocation, IRecipe> values) {
+    private static CraftingRegistryTransaction publish(
+            List<ForgeRegistry<IRecipe>> registries, Map<ResourceLocation, IRecipe> values) {
         var transaction = CraftingRegistryTransaction.prepare(registries, values);
         transaction.publish();
         return transaction;
@@ -178,8 +178,11 @@ class CraftingRegistryRestorationTest {
     }
 
     private static IRecipe recipe(ResourceLocation name) {
-        return new ShapelessRecipes("", new ItemStack(Items.DIAMOND),
-                NonNullList.from(Ingredient.EMPTY, Ingredient.fromItem(Items.PAPER))).setRegistryName(name);
+        return new ShapelessRecipes(
+                        "",
+                        new ItemStack(Items.DIAMOND),
+                        NonNullList.from(Ingredient.EMPTY, Ingredient.fromItem(Items.PAPER)))
+                .setRegistryName(name);
     }
 
     private static ResourceLocation name() {

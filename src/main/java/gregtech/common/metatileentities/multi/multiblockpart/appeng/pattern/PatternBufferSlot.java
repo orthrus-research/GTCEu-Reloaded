@@ -1,11 +1,9 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
+import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEPatternBuffer;
-
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-
-import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -33,8 +31,10 @@ final class PatternBufferSlot extends ModularSlot {
     @Override
     public boolean isItemValid(@NotNull ItemStack stack) {
         // a slot outside an open container has no player to check
-        return !stack.isEmpty() && isCanPut() && (!isInitialized() || canAccess(getPlayer())) &&
-                items.isItemValid(index, stack);
+        return !stack.isEmpty()
+                && isCanPut()
+                && (!isInitialized() || canAccess(getPlayer()))
+                && items.isItemValid(index, stack);
     }
 
     @Override

@@ -2,7 +2,6 @@ package gregtech.client.renderer.handler;
 
 import gregtech.api.util.GTUtility;
 import gregtech.common.entities.PortalEntity;
-
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -10,7 +9,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,8 +29,8 @@ public class PortalRenderer extends Render<PortalEntity> {
     }
 
     @Override
-    public void doRender(@NotNull PortalEntity entity, double x, double y, double z, float entityYaw,
-                         float partialTicks) {
+    public void doRender(
+            @NotNull PortalEntity entity, double x, double y, double z, float entityYaw, float partialTicks) {
         GlStateManager.pushMatrix();
         PortalRenderer.setupTranslation(x, y, z);
         this.bindEntityTexture(entity);
@@ -41,8 +39,8 @@ public class PortalRenderer extends Render<PortalEntity> {
         if (entity.isOpening()) {
             if (entity.getTimeToDespawn() <= 195) {
                 scaleY *= MathHelper.clamp((195.F - entity.getTimeToDespawn() + partialTicks) / 5.F, 0.05F, 1.F);
-                translateY = 0.5F *
-                        (1.F - MathHelper.clamp((195.F - entity.getTimeToDespawn() + partialTicks) / 5.F, 0.F, 1.F));
+                translateY = 0.5F
+                        * (1.F - MathHelper.clamp((195.F - entity.getTimeToDespawn() + partialTicks) / 5.F, 0.F, 1.F));
             } else {
                 scaleX *= MathHelper.clamp((200.F - entity.getTimeToDespawn() + partialTicks) / 5.F, 0.05F, 1.F);
                 scaleY *= 0.05F;
@@ -52,8 +50,8 @@ public class PortalRenderer extends Render<PortalEntity> {
         } else if (entity.isClosing()) {
             if (entity.getTimeToDespawn() >= 5) {
                 scaleY *= MathHelper.clamp((entity.getTimeToDespawn() - partialTicks - 5.F) / 5.F, 0.05F, 1.F);
-                translateY = 0.5F *
-                        (1.F - MathHelper.clamp((entity.getTimeToDespawn() - partialTicks - 5.F) / 5.F, 0.F, 1.F));
+                translateY = 0.5F
+                        * (1.F - MathHelper.clamp((entity.getTimeToDespawn() - partialTicks - 5.F) / 5.F, 0.F, 1.F));
             } else {
                 scaleX *= MathHelper.clamp((entity.getTimeToDespawn() - partialTicks) / 5.F, 0.05F, 1.F);
                 scaleY *= 0.05F;

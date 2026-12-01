@@ -1,12 +1,9 @@
 package gregtech.api.unification.material;
 
-import gregtech.api.GTValues;
-
-import net.minecraft.item.EnumDyeColor;
-
 import com.google.common.collect.HashBiMap;
-
+import gregtech.api.GTValues;
 import java.util.Locale;
+import net.minecraft.item.EnumDyeColor;
 
 public class MarkerMaterials {
 
@@ -55,8 +52,8 @@ public class MarkerMaterials {
          * Arrays containing all possible color values (without Colorless!)
          */
         public static final MarkerMaterial[] VALUES = {
-                White, Orange, Magenta, LightBlue, Yellow, Lime, Pink, Gray, LightGray, Cyan, Purple, Blue, Brown,
-                Green, Red, Black
+            White, Orange, Magenta, LightBlue, Yellow, Lime, Pink, Gray, LightGray, Cyan, Purple, Blue, Brown, Green,
+            Red, Black
         };
 
         /**

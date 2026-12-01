@@ -1,9 +1,15 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.util.GTLog;
 import gregtech.common.pipelike.fluidpipe.BlockFluidPipe;
 import gregtech.common.pipelike.fluidpipe.net.PipeTankList;
-
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
@@ -19,21 +25,12 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.Logger;
 import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class PipeFamilyFluidTest {
 
@@ -93,11 +90,13 @@ public class PipeFamilyFluidTest {
         assertEquals(capacity, pipe.getContainedFluid(0).amount);
         assertNotNull(pipe.getUncertainFluidTransfer());
         NBTTagCompound saved = saved(pipe);
-        assertEquals(water.writeToNBT(new NBTTagCompound()),
+        assertEquals(
+                water.writeToNBT(new NBTTagCompound()),
                 saved.getCompoundTag("UncertainFluidTransfer").getCompoundTag("Fluid"));
         assertTrue(pipe.dirtyNotifications > 0);
         read(pipe, saved);
-        assertEquals(water.writeToNBT(new NBTTagCompound()),
+        assertEquals(
+                water.writeToNBT(new NBTTagCompound()),
                 saved(pipe).getCompoundTag("UncertainFluidTransfer").getCompoundTag("Fluid"));
     }
 
@@ -122,7 +121,7 @@ public class PipeFamilyFluidTest {
                 };
             }
         };
-        pipe.tanksOverride = new FluidTank[] { source };
+        pipe.tanksOverride = new FluidTank[] {source};
         PipeDistributionFailureTarget target = new PipeDistributionFailureTarget(() -> {});
         connect(world, pipe, target);
         assertEquals(100, source.fill(new FluidStack(FluidRegistry.WATER, 100), true));
@@ -195,7 +194,7 @@ public class PipeFamilyFluidTest {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
         PipeTestFluidPipe pipe = PipeFamilyTestSupport.fluid(world, POS);
         IOException checked = new IOException("Injected undeclared checked failure");
-        int[] actualFills = { 0 };
+        int[] actualFills = {0};
         connect(world, pipe, new FluidTank(1000) {
 
             @Override
@@ -251,8 +250,8 @@ public class PipeFamilyFluidTest {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
         PipeTestFluidPipe pipe = PipeFamilyTestSupport.fluid(world, POS);
         int capacity = pipe.getCapacityPerTank();
-        int[] actualFills = { 0 };
-        int[] nestedFills = { -1 };
+        int[] actualFills = {0};
+        int[] nestedFills = {-1};
         FluidTank target = new FluidTank(capacity * 4) {
 
             @Override
@@ -447,7 +446,9 @@ public class PipeFamilyFluidTest {
     }
 
     private static void connect(ConfigurationTestWorld world, PipeTestFluidPipe pipe, IFluidHandler target) {
-        world.put(POS.east(), new PipeTestEndpoint().provide(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, target),
+        world.put(
+                POS.east(),
+                new PipeTestEndpoint().provide(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, target),
                 Blocks.CHEST.getDefaultState());
         pipe.setConnection(EnumFacing.EAST, true, false);
     }
@@ -516,7 +517,8 @@ public class PipeFamilyFluidTest {
 
                 @Override
                 public void append(LogEvent event) {
-                    if (event.getLevel() == Level.WARN) messages.add(event.getMessage().getFormattedMessage());
+                    if (event.getLevel() == Level.WARN)
+                        messages.add(event.getMessage().getFormattedMessage());
                 }
             };
             this.appender.start();

@@ -1,15 +1,13 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
-import gregtech.api.capability.impl.FluidTankList;
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferCodec.*;
 
+import gregtech.api.capability.impl.FluidTankList;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.fluids.FluidStack;
-
-import java.util.List;
-
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferCodec.*;
 
 /** One accepted medium handoff, owning only its remaining physical inputs. */
 public final class PatternBufferBatch {
@@ -27,9 +25,11 @@ public final class PatternBufferBatch {
         require(items.size() <= MAX_ENTRIES && fluids.size() <= MAX_ENTRIES, "Too many batch entries");
         this.id = id;
         this.pattern = pattern;
-        Runnable onChanged = () -> { if (!initializing) changed.run(); };
-        this.items = new PatternBufferItems(items.size(), Integer.MAX_VALUE, true, onChanged,
-                (slot, stack) -> !refundPending);
+        Runnable onChanged = () -> {
+            if (!initializing) changed.run();
+        };
+        this.items = new PatternBufferItems(
+                items.size(), Integer.MAX_VALUE, true, onChanged, (slot, stack) -> !refundPending);
         for (int i = 0; i < items.size(); i++) this.items.restore(i, items.get(i));
         this.tanks = new PatternBufferTank[fluids.size()];
         for (int i = 0; i < fluids.size(); i++) {

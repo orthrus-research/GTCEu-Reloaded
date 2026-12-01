@@ -1,5 +1,8 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.GTValues.ULV;
+import static gregtech.api.recipes.logic.OverclockingLogic.*;
+
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.GregtechTileCapabilities;
@@ -37,7 +40,9 @@ import gregtech.api.recipes.properties.RecipePropertyStorage;
 import gregtech.api.recipes.properties.impl.ConditionProperty;
 import gregtech.api.util.GTTransferUtils;
 import gregtech.api.util.GTUtility;
-
+import java.util.Collections;
+import java.util.List;
+import java.util.function.BooleanSupplier;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -49,17 +54,9 @@ import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.function.BooleanSupplier;
-
-import static gregtech.api.GTValues.ULV;
-import static gregtech.api.recipes.logic.OverclockingLogic.*;
 
 public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable, IParallelableRecipeLogic {
 
@@ -73,8 +70,10 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
     protected int progressTime;
     protected int maxProgressTime;
     protected long recipeEUt;
+
     @NotNull
     protected List<FluidStack> fluidOutputs = Collections.emptyList();
+
     @NotNull
     protected List<ItemStack> itemOutputs = Collections.emptyList();
 
@@ -155,7 +154,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
      * @return the maximum voltage the machine can use/handle for recipe searching
      */
     public long getMaxVoltage() {
-        return Math.max(getEnergyContainer().getInputVoltage(), getEnergyContainer().getOutputVoltage());
+        return Math.max(
+                getEnergyContainer().getInputVoltage(), getEnergyContainer().getOutputVoltage());
     }
 
     /**
@@ -283,8 +283,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
                     if (progressTime <= 0 || canProcessActiveRecipeConditions()) {
                         // Some legacy predicates cancel work or query consumable resources. A hold must precede them.
                         if (getMetaTileEntity().getOffsetTimer() % 20 == 0 || resumingConditions) {
-                            RecipeFailure progressFailure = captureRecipeFailure(this::canProgressRecipe,
-                                    RecipeFailureReason.PROGRESS_REQUIREMENTS);
+                            RecipeFailure progressFailure = captureRecipeFailure(
+                                    this::canProgressRecipe, RecipeFailureReason.PROGRESS_REQUIREMENTS);
                             failures.setProgressFailure(progressFailure);
                             this.canRecipeProgress = progressFailure.isEmpty();
                         }
@@ -333,8 +333,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
 
     /** Server snapshot only. UI transports copy it; this getter never searches or probes a recipe. */
     public RecipeFailure getRecipeFailure() {
-        if (metaTileEntity instanceof IMultiblockController &&
-                !((IMultiblockController) metaTileEntity).isStructureFormed()) {
+        if (metaTileEntity instanceof IMultiblockController
+                && !((IMultiblockController) metaTileEntity).isStructureFormed()) {
             return RecipeFailure.of(RecipeFailureReason.UNFORMED);
         }
         if (!workingEnabled) return RecipeFailure.of(RecipeFailureReason.DISABLED);
@@ -392,8 +392,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
 
     /** Evaluates the selected recipe's legacy hook once, including any existing startup side effects. */
     public RecipeFailure evaluateRecipeCheck(Recipe recipe) {
-        return captureRecipeFailure(() -> checkRecipeConditions(recipe) && checkRecipe(recipe),
-                RecipeFailureReason.REQUIREMENTS);
+        return captureRecipeFailure(
+                () -> checkRecipeConditions(recipe) && checkRecipe(recipe), RecipeFailureReason.REQUIREMENTS);
     }
 
     /** Reusable conditions always compose with the existing pure hook, including unknown addon logic. */
@@ -401,8 +401,10 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
         if (modifierScope.isOpen() || metaTileEntity instanceof IRecipeModifierProvider) {
             return withRecipeModifiers(getModifierInputInventory(), getModifierInputTank(), () -> {
                 Recipe adjusted = adjustRecipeForModifiers(recipe);
-                return adjusted != null && checkRecipeConditions(adjusted) && isRecipeEligible(adjusted) &&
-                        checkModifiedRecipeInputs(adjusted, getModifierInputInventory(), getModifierInputTank());
+                return adjusted != null
+                        && checkRecipeConditions(adjusted)
+                        && isRecipeEligible(adjusted)
+                        && checkModifiedRecipeInputs(adjusted, getModifierInputInventory(), getModifierInputTank());
             });
         }
         return checkRecipeConditions(recipe) && isRecipeEligible(recipe);
@@ -410,16 +412,17 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
 
     /** Legacy display helpers also look up recipes. Only a real startup scope may transform their search candidates. */
     protected final boolean isRecipeDiscoveryCandidateEligible(@NotNull Recipe recipe) {
-        return hasRecipeModifierAttempt() ? isRecipeCandidateEligible(recipe) :
-                checkRecipeConditions(recipe) && isRecipeEligible(recipe);
+        return hasRecipeModifierAttempt()
+                ? isRecipeCandidateEligible(recipe)
+                : checkRecipeConditions(recipe) && isRecipeEligible(recipe);
     }
 
     /** Empty providers use the legacy operation directly; nonempty providers own one attempt through selected setup. */
-    protected final boolean withRecipeModifiers(IItemHandlerModifiable inputs, IMultipleTankHandler fluids,
-                                                BooleanSupplier operation) {
+    protected final boolean withRecipeModifiers(
+            IItemHandlerModifiable inputs, IMultipleTankHandler fluids, BooleanSupplier operation) {
         if (modifierScope.isOpen()) {
-            if (modifierScope.isEvaluating()) return recordRecipeFailure(RecipeFailure.modifier(
-                    modifierScope.rejectReentry()));
+            if (modifierScope.isEvaluating())
+                return recordRecipeFailure(RecipeFailure.modifier(modifierScope.rejectReentry()));
             if (!modifierScope.isOpenFor(inputs, fluids))
                 return recordRecipeFailure(RecipeFailureReason.MODIFIER_UNSUPPORTED);
             return operation.getAsBoolean();
@@ -432,7 +435,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
             if (modifiers == null) throw new IllegalArgumentException("Modifier provider returned null");
             context = modifiers.isEmpty() ? null : createRecipeModifierContext();
         } catch (RuntimeException invalidProvider) {
-            RecipeCallbackLog.warnOnce("Recipe modifier provider " + provider.getClass().getName(), invalidProvider);
+            RecipeCallbackLog.warnOnce(
+                    "Recipe modifier provider " + provider.getClass().getName(), invalidProvider);
             setRecipeFailure(RecipeFailureReason.MODIFIER_INVALID);
             deferRecipeSearch();
             return recordRecipeFailure(RecipeFailureReason.MODIFIER_INVALID);
@@ -443,16 +447,22 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
             deferRecipeSearch();
             return recordRecipeFailure(RecipeFailureReason.MODIFIER_UNSUPPORTED);
         }
-        RecipeModifierAttempt attempt = new RecipeModifierAttempt(modifiers, context,
-                metaTileEntity.getItemOutputLimit(), metaTileEntity.getFluidOutputLimit());
+        RecipeModifierAttempt attempt = new RecipeModifierAttempt(
+                modifiers, context, metaTileEntity.getItemOutputLimit(), metaTileEntity.getFluidOutputLimit());
         return modifierScope.run(attempt, inputs, fluids, operation);
     }
 
     protected @Nullable RecipeModifierContext createRecipeModifierContext() {
         World world = metaTileEntity.getWorld();
         BlockPos position = metaTileEntity.getPos();
-        return world == null || position == null ? null : new RecipeModifierContext(metaTileEntity.metaTileEntityId,
-                world.provider.getDimension(), position, getMaxVoltage(), getParallelLimit());
+        return world == null || position == null
+                ? null
+                : new RecipeModifierContext(
+                        metaTileEntity.metaTileEntityId,
+                        world.provider.getDimension(),
+                        position,
+                        getMaxVoltage(),
+                        getParallelLimit());
     }
 
     protected final boolean hasRecipeModifierAttempt() {
@@ -489,8 +499,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
     }
 
     /** Input availability is not cached: distinct buses and append slots can expose different physical contents. */
-    protected boolean checkModifiedRecipeInputs(Recipe recipe, IItemHandlerModifiable inputs,
-                                                IMultipleTankHandler fluids) {
+    protected boolean checkModifiedRecipeInputs(
+            Recipe recipe, IItemHandlerModifiable inputs, IMultipleTankHandler fluids) {
         if (!modifierScope.isOpen()) return true;
         if (recipe.getEUt() == Long.MIN_VALUE || Math.abs(recipe.getEUt()) > getMaxVoltage())
             return recordRecipeFailure(RecipeFailureReason.MODIFIER_INVALID);
@@ -507,8 +517,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
     }
 
     private boolean checkRecipeConditions(Recipe recipe) {
-        ConditionEvaluation result = evaluateConditions(
-                recipe.getProperty(ConditionProperty.getInstance(), RecipeConditionSet.EMPTY));
+        ConditionEvaluation result =
+                evaluateConditions(recipe.getProperty(ConditionProperty.getInstance(), RecipeConditionSet.EMPTY));
         return result.isSuccess() || recordRecipeFailure(RecipeFailure.condition(result));
     }
 
@@ -536,12 +546,16 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
 
     protected boolean checkRecipeForStart(Recipe recipe) {
         if (modifierScope.isOpen()) {
-            RecipeFailure failure = captureRecipeFailure(() -> {
-                Recipe adjusted = adjustRecipeForModifiers(recipe);
-                return adjusted != null &&
-                        checkModifiedRecipeInputs(adjusted, modifierScope.getInputs(), modifierScope.getFluids()) &&
-                        checkRecipeConditions(adjusted) && checkRecipe(adjusted);
-            }, RecipeFailureReason.REQUIREMENTS);
+            RecipeFailure failure = captureRecipeFailure(
+                    () -> {
+                        Recipe adjusted = adjustRecipeForModifiers(recipe);
+                        return adjusted != null
+                                && checkModifiedRecipeInputs(
+                                        adjusted, modifierScope.getInputs(), modifierScope.getFluids())
+                                && checkRecipeConditions(adjusted)
+                                && checkRecipe(adjusted);
+                    },
+                    RecipeFailureReason.REQUIREMENTS);
             setRecipeFailure(failure);
             return failure.isEmpty();
         }
@@ -581,16 +595,16 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
      * @return true if input inventory contents have changed
      */
     protected boolean hasNotifiedInputs() {
-        return !metaTileEntity.getNotifiedItemInputList().isEmpty() ||
-                !metaTileEntity.getNotifiedFluidInputList().isEmpty();
+        return !metaTileEntity.getNotifiedItemInputList().isEmpty()
+                || !metaTileEntity.getNotifiedFluidInputList().isEmpty();
     }
 
     /**
      * @return true if output inventory contents have changed
      */
     protected boolean hasNotifiedOutputs() {
-        return !metaTileEntity.getNotifiedItemOutputList().isEmpty() ||
-                !metaTileEntity.getNotifiedFluidOutputList().isEmpty();
+        return !metaTileEntity.getNotifiedItemOutputList().isEmpty()
+                || !metaTileEntity.getNotifiedFluidOutputList().isEmpty();
     }
 
     /**
@@ -675,8 +689,10 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
                 this.hasNotEnoughEnergy = false;
             }
         } else {
-            setRecipeFailure(canRecipeProgress ? RecipeFailure.of(getPowerFailureReason(recipeEUt)) :
-                    getProgressConditionFailure());
+            setRecipeFailure(
+                    canRecipeProgress
+                            ? RecipeFailure.of(getPowerFailureReason(recipeEUt))
+                            : getProgressConditionFailure());
             if (recipeEUt > 0) {
                 // Keep the legacy flag and progress behavior, including its environment-failure semantics.
                 this.hasNotEnoughEnergy = true;
@@ -776,8 +792,7 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
 
     protected final boolean canReusePreviousRecipe() {
         RecipeMap<?> map = getRecipeMap();
-        return previousRecipe != null && !hasRecipeMapChanged() &&
-                (map == null || map.canReuseRecipe(previousRecipe));
+        return previousRecipe != null && !hasRecipeMapChanged() && (map == null || map.canReuseRecipe(previousRecipe));
     }
 
     /**
@@ -795,8 +810,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
      * Keep consumption, startup energy, and other mutations in {@link #checkRecipe(Recipe)} or preparation.
      */
     public boolean isRecipeEligible(@NotNull Recipe recipe) {
-        return !supportsRecipeCandidateEligibility() ||
-                (checkCleanroomRequirement(recipe) && checkDimensionRequirement(recipe));
+        return !supportsRecipeCandidateEligibility()
+                || (checkCleanroomRequirement(recipe) && checkDimensionRequirement(recipe));
     }
 
     /**
@@ -844,16 +859,22 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
      * @param inputFluidInventory the fluid tanks to draw fluid from
      * @return true if the recipe was successfully prepared, else false
      */
-    public boolean prepareRecipe(Recipe recipe, IItemHandlerModifiable inputInventory,
-                                 IMultipleTankHandler inputFluidInventory) {
-        return withRecipeModifiers(inputInventory, inputFluidInventory,
+    public boolean prepareRecipe(
+            Recipe recipe, IItemHandlerModifiable inputInventory, IMultipleTankHandler inputFluidInventory) {
+        return withRecipeModifiers(
+                inputInventory,
+                inputFluidInventory,
                 () -> prepareRecipeInternal(recipe, inputInventory, inputFluidInventory));
     }
 
-    private boolean prepareRecipeInternal(Recipe recipe, IItemHandlerModifiable inputInventory,
-                                          IMultipleTankHandler inputFluidInventory) {
-        recipe = hasRecipeModifierAttempt() ? adjustRecipeForModifiers(recipe) :
-                Recipe.trimRecipeOutputs(recipe, getRecipeMap(), metaTileEntity.getItemOutputLimit(),
+    private boolean prepareRecipeInternal(
+            Recipe recipe, IItemHandlerModifiable inputInventory, IMultipleTankHandler inputFluidInventory) {
+        recipe = hasRecipeModifierAttempt()
+                ? adjustRecipeForModifiers(recipe)
+                : Recipe.trimRecipeOutputs(
+                        recipe,
+                        getRecipeMap(),
+                        metaTileEntity.getItemOutputLimit(),
                         metaTileEntity.getFluidOutputLimit());
         if (recipe == null || !checkModifiedRecipeInputs(recipe, inputInventory, inputFluidInventory)) return false;
 
@@ -910,7 +931,7 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
 
     /**
      * Set the parallel limit
-     * 
+     *
      * @param amount the amount to set
      */
     public void setParallelLimit(int amount) {
@@ -985,7 +1006,7 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
 
     /**
      * Find a recipe using inputs
-     * 
+     *
      * @param maxVoltage  the maximum voltage the recipe can have
      * @param inputs      the item inputs used to search for the recipe
      * @param fluidInputs the fluid inputs used to search for the recipe
@@ -1003,26 +1024,37 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
     }
 
     @Override
-    public RecipeBuilder<?> findAppendedParallelItemRecipe(@NotNull RecipeMap<?> recipeMap,
-                                                           @NotNull IItemHandlerModifiable inputs,
-                                                           @NotNull IItemHandlerModifiable outputs, int parallelLimit,
-                                                           long maxVoltage, @NotNull IVoidable voidable) {
+    public RecipeBuilder<?> findAppendedParallelItemRecipe(
+            @NotNull RecipeMap<?> recipeMap,
+            @NotNull IItemHandlerModifiable inputs,
+            @NotNull IItemHandlerModifiable outputs,
+            int parallelLimit,
+            long maxVoltage,
+            @NotNull IVoidable voidable) {
         if (hasRecipeModifierAttempt()) {
             RecipeAppendModifier modifiers = new RecipeAppendModifier(this::adjustRecipeForModifiers);
-            RecipeBuilder<?> builder = ParallelLogic.appendItemRecipes(recipeMap, inputs, outputs, parallelLimit,
-                    maxVoltage, voidable, this::isRecipeCandidateEligible, modifiers);
+            RecipeBuilder<?> builder = ParallelLogic.appendItemRecipes(
+                    recipeMap,
+                    inputs,
+                    outputs,
+                    parallelLimit,
+                    maxVoltage,
+                    voidable,
+                    this::isRecipeCandidateEligible,
+                    modifiers);
             Recipe metadata = modifiers.metadata();
             modifierScope.setAppendMetadata(metadata);
             if ((builder == null || builder.getParallel() == 0) && modifiers.failure() != null)
                 recordRecipeFailure(RecipeFailure.modifier(modifiers.failure()));
             if (builder != null && metadata != null) {
                 builder.chancedOutputLogic(metadata.getChancedOutputs().getChancedOutputLogic());
-                builder.chancedFluidOutputLogic(metadata.getChancedFluidOutputs().getChancedOutputLogic());
+                builder.chancedFluidOutputLogic(
+                        metadata.getChancedFluidOutputs().getChancedOutputLogic());
             }
             return builder;
         }
-        return ParallelLogic.appendItemRecipes(recipeMap, inputs, outputs, parallelLimit, maxVoltage, voidable,
-                this::isRecipeCandidateEligible);
+        return ParallelLogic.appendItemRecipes(
+                recipeMap, inputs, outputs, parallelLimit, maxVoltage, voidable, this::isRecipeCandidateEligible);
     }
 
     /**
@@ -1034,20 +1066,25 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
     }
 
     @Override
-    public RecipeBuilder<?> findMultipliedParallelRecipe(@NotNull RecipeMap<?> map, @NotNull Recipe recipe,
-                                                         @NotNull IItemHandlerModifiable inputs,
-                                                         @NotNull IMultipleTankHandler fluids,
-                                                         @NotNull IItemHandlerModifiable outputs,
-                                                         @NotNull IMultipleTankHandler fluidOutputs, int parallelLimit,
-                                                         long maxVoltage, @NotNull IVoidable voidable) {
-        int limit = hasRecipeModifierAttempt() ? RecipeModifierCopies.safeParallelLimit(recipe, parallelLimit, false) :
-                parallelLimit;
+    public RecipeBuilder<?> findMultipliedParallelRecipe(
+            @NotNull RecipeMap<?> map,
+            @NotNull Recipe recipe,
+            @NotNull IItemHandlerModifiable inputs,
+            @NotNull IMultipleTankHandler fluids,
+            @NotNull IItemHandlerModifiable outputs,
+            @NotNull IMultipleTankHandler fluidOutputs,
+            int parallelLimit,
+            long maxVoltage,
+            @NotNull IVoidable voidable) {
+        int limit = hasRecipeModifierAttempt()
+                ? RecipeModifierCopies.safeParallelLimit(recipe, parallelLimit, false)
+                : parallelLimit;
         if (hasRecipeModifierAttempt() && parallelLimit > 0 && limit == 0) {
             recordRecipeFailure(RecipeFailureReason.MODIFIER_INVALID);
             return null;
         }
-        RecipeBuilder<?> builder = IParallelableRecipeLogic.super.findMultipliedParallelRecipe(map, recipe, inputs,
-                fluids, outputs, fluidOutputs, limit, maxVoltage, voidable);
+        RecipeBuilder<?> builder = IParallelableRecipeLogic.super.findMultipliedParallelRecipe(
+                map, recipe, inputs, fluids, outputs, fluidOutputs, limit, maxVoltage, voidable);
         if (builder != null && hasRecipeModifierAttempt()) {
             builder.chancedOutputLogic(recipe.getChancedOutputs().getChancedOutputLogic());
             builder.chancedFluidOutputLogic(recipe.getChancedFluidOutputs().getChancedOutputLogic());
@@ -1056,14 +1093,19 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
     }
 
     @Override
-    public Recipe findParallelRecipe(@NotNull Recipe recipe, @NotNull IItemHandlerModifiable inputs,
-                                     @NotNull IMultipleTankHandler fluids, @NotNull IItemHandlerModifiable outputs,
-                                     @NotNull IMultipleTankHandler fluidOutputs, long maxVoltage, int parallelLimit) {
+    public Recipe findParallelRecipe(
+            @NotNull Recipe recipe,
+            @NotNull IItemHandlerModifiable inputs,
+            @NotNull IMultipleTankHandler fluids,
+            @NotNull IItemHandlerModifiable outputs,
+            @NotNull IMultipleTankHandler fluidOutputs,
+            long maxVoltage,
+            int parallelLimit) {
         Recipe previousMetadata = modifierScope.getAppendMetadata();
         modifierScope.setAppendMetadata(null);
         try {
-            Recipe result = IParallelableRecipeLogic.super.findParallelRecipe(recipe, inputs, fluids, outputs,
-                    fluidOutputs, maxVoltage, parallelLimit);
+            Recipe result = IParallelableRecipeLogic.super.findParallelRecipe(
+                    recipe, inputs, fluids, outputs, fluidOutputs, maxVoltage, parallelLimit);
             Recipe appendMetadata = modifierScope.getAppendMetadata();
             return retainRecipeModifierMetadata(result, appendMetadata == null ? recipe : appendMetadata);
         } finally {
@@ -1077,9 +1119,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
      * @return true if both ItemStacks are equal
      */
     protected static boolean areItemStacksEqual(@NotNull ItemStack stackA, @NotNull ItemStack stackB) {
-        return (stackA.isEmpty() && stackB.isEmpty()) ||
-                (ItemStack.areItemsEqual(stackA, stackB) &&
-                        ItemStack.areItemStackTagsEqual(stackA, stackB));
+        return (stackA.isEmpty() && stackB.isEmpty())
+                || (ItemStack.areItemsEqual(stackA, stackB) && ItemStack.areItemStackTagsEqual(stackA, stackB));
     }
 
     /**
@@ -1094,8 +1135,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
      * @return the recipe if the setup is successful, null if the setup is not successful
      */
     @MustBeInvokedByOverriders
-    protected @Nullable Recipe setupAndConsumeRecipeInputs(@NotNull Recipe recipe,
-                                                           @NotNull IItemHandlerModifiable importInventory) {
+    protected @Nullable Recipe setupAndConsumeRecipeInputs(
+            @NotNull Recipe recipe, @NotNull IItemHandlerModifiable importInventory) {
         return setupAndConsumeRecipeInputs(recipe, importInventory, this.getInputTank());
     }
 
@@ -1113,9 +1154,10 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
      *                        external tanks.
      * @return the recipe if the setup is successful, null if the setup is not successful
      */
-    protected final @Nullable Recipe setupAndConsumeRecipeInputs(@NotNull Recipe recipe,
-                                                                 @NotNull IItemHandlerModifiable importInventory,
-                                                                 @NotNull IMultipleTankHandler importFluids) {
+    protected final @Nullable Recipe setupAndConsumeRecipeInputs(
+            @NotNull Recipe recipe,
+            @NotNull IItemHandlerModifiable importInventory,
+            @NotNull IMultipleTankHandler importFluids) {
         calculateOverclock(recipe);
 
         modifyOverclockPost(ocResult, recipe.propertyStorage());
@@ -1172,8 +1214,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
     protected boolean checkOutputSpaceItems(@NotNull Recipe recipe, @NotNull IItemHandlerModifiable exportInventory) {
         // We have already trimmed outputs and chanced outputs at this time
         // Attempt to merge all outputs + chanced outputs into the output bus, to prevent voiding chanced outputs
-        if (!metaTileEntity.canVoidRecipeItemOutputs() &&
-                !GTTransferUtils.addItemsToItemHandler(exportInventory, true, recipe.getAllItemOutputs())) {
+        if (!metaTileEntity.canVoidRecipeItemOutputs()
+                && !GTTransferUtils.addItemsToItemHandler(exportInventory, true, recipe.getAllItemOutputs())) {
             this.isOutputsFull = true;
             recordRecipeFailure(RecipeFailureReason.ITEM_OUTPUT_FULL);
             return false;
@@ -1188,8 +1230,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
      */
     protected boolean checkOutputSpaceFluids(@NotNull Recipe recipe, @NotNull IMultipleTankHandler exportFluids) {
         // We have already trimmed fluid outputs at this time
-        if (!metaTileEntity.canVoidRecipeFluidOutputs() &&
-                !GTTransferUtils.addFluidsToFluidHandler(exportFluids, true, recipe.getAllFluidOutputs())) {
+        if (!metaTileEntity.canVoidRecipeFluidOutputs()
+                && !GTTransferUtils.addFluidsToFluidHandler(exportFluids, true, recipe.getAllFluidOutputs())) {
             this.isOutputsFull = true;
             recordRecipeFailure(RecipeFailureReason.FLUID_OUTPUT_FULL);
             return false;
@@ -1206,18 +1248,17 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
      * @param importFluids    the input fluid inventory
      * @return the recipe if a valid recipe is produced, otherwise null
      */
-    protected @Nullable Recipe subTickOC(@NotNull OCResult ocResult, @NotNull Recipe recipe,
-                                         @NotNull IItemHandlerModifiable importInventory,
-                                         @NotNull IMultipleTankHandler importFluids) {
+    protected @Nullable Recipe subTickOC(
+            @NotNull OCResult ocResult,
+            @NotNull Recipe recipe,
+            @NotNull IItemHandlerModifiable importInventory,
+            @NotNull IMultipleTankHandler importFluids) {
         RecipeMap<?> map = getRecipeMap();
         if (map == null) {
             return null;
         }
 
-        Recipe r = new RecipeBuilder<>(recipe, map)
-                .EUt(ocResult.eut())
-                .build()
-                .getResult();
+        Recipe r = new RecipeBuilder<>(recipe, map).EUt(ocResult.eut()).build().getResult();
 
         r = retainRecipeModifierMetadata(r, recipe);
 
@@ -1226,8 +1267,15 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
             return hasRecipeModifierAttempt() ? null : recipe;
         }
 
-        RecipeBuilder<?> builder = findMultipliedParallelRecipe(map, r, importInventory, importFluids,
-                getOutputInventory(), getOutputTank(), ocResult.parallel(), ocResult.parallelEUt(),
+        RecipeBuilder<?> builder = findMultipliedParallelRecipe(
+                map,
+                r,
+                importInventory,
+                importFluids,
+                getOutputInventory(),
+                getOutputTank(),
+                ocResult.parallel(),
+                ocResult.parallelEUt(),
                 getMetaTileEntity());
 
         if (builder == null) {
@@ -1239,9 +1287,7 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
         }
 
         ocResult.setEut(builder.getEUt());
-        r = builder.EUt(builder.getEUt())
-                .build()
-                .getResult();
+        r = builder.EUt(builder.getEUt()).build().getResult();
 
         if (r == null) {
             return hasRecipeModifierAttempt() ? null : recipe;
@@ -1344,8 +1390,11 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
      * @param propertyStorage the recipe's property storage
      * @param maxVoltage      the maximum voltage the recipe is allowed to be run at
      */
-    protected void runOverclockingLogic(@NotNull OCParams ocParams, @NotNull OCResult ocResult,
-                                        @NotNull RecipePropertyStorage propertyStorage, long maxVoltage) {
+    protected void runOverclockingLogic(
+            @NotNull OCParams ocParams,
+            @NotNull OCResult ocResult,
+            @NotNull RecipePropertyStorage propertyStorage,
+            long maxVoltage) {
         standardOC(ocParams, ocResult, maxVoltage, getOverclockingDurationFactor(), getOverclockingVoltageFactor());
     }
 
@@ -1393,8 +1442,7 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
 
         RecipeMap<?> map = getRecipeMap();
         if (map != null) {
-            this.fluidOutputs = GTUtility
-                    .copyFluidList(recipe.getResultFluidOutputs(recipeTier, machineTier, map));
+            this.fluidOutputs = GTUtility.copyFluidList(recipe.getResultFluidOutputs(recipeTier, machineTier, map));
             this.itemOutputs = recipe.getResultItemOutputs(recipeTier, machineTier, map);
         }
 
@@ -1432,8 +1480,8 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
 
     /** Uses the normal simulate/actual handler contract; it does not reserve output capacity. */
     protected boolean canFitRecipeOutputs() {
-        if (!metaTileEntity.canVoidRecipeItemOutputs() &&
-                !GTTransferUtils.addItemsToItemHandler(getOutputInventory(), true, itemOutputs)) {
+        if (!metaTileEntity.canVoidRecipeItemOutputs()
+                && !GTTransferUtils.addItemsToItemHandler(getOutputInventory(), true, itemOutputs)) {
             setRecipeFailure(RecipeFailureReason.ITEM_OUTPUT_FULL);
             return false;
         }

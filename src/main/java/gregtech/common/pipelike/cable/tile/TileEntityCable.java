@@ -1,5 +1,9 @@
 package gregtech.common.pipelike.cable.tile;
 
+import static gregtech.api.capability.GregtechDataCodes.CABLE_TEMPERATURE;
+import static gregtech.api.capability.GregtechDataCodes.UPDATE_CONNECTIONS;
+
+import codechicken.lib.vec.Cuboid6;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IEnergyContainer;
@@ -17,7 +21,10 @@ import gregtech.common.pipelike.cable.Insulation;
 import gregtech.common.pipelike.cable.net.EnergyNet;
 import gregtech.common.pipelike.cable.net.EnergyNetHandler;
 import gregtech.common.pipelike.cable.net.WorldENet;
-
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
@@ -29,21 +36,11 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.vec.Cuboid6;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.lang.ref.WeakReference;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.List;
-
-import static gregtech.api.capability.GregtechDataCodes.CABLE_TEMPERATURE;
-import static gregtech.api.capability.GregtechDataCodes.UPDATE_CONNECTIONS;
-
 public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, WireProperties>
-                             implements IDataInfoProvider {
+        implements IDataInfoProvider {
 
     private static final int meltTemp = 3000;
 
@@ -55,8 +52,10 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
     // the EnergyNetHandler can only be created on the server, so we have an empty placeholder for the client
     private final IEnergyContainer clientCapability = IEnergyContainer.DEFAULT;
     private WeakReference<EnergyNet> currentEnergyNet = new WeakReference<>(null);
+
     @SideOnly(Side.CLIENT)
     private GTOverheatParticle particle;
+
     private int heatQueue;
     private int temperature = getDefaultTemp();
     private boolean isTicking = false;
@@ -175,7 +174,8 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
         int temp = temperature;
         setTemperature(getDefaultTemp());
         int index = getPipeType().insulationLevel;
-        BlockCable newBlock = MetaBlocks.CABLES.get(getPipeBlock().getMaterialRegistry().getModid())[index];
+        BlockCable newBlock =
+                MetaBlocks.CABLES.get(getPipeBlock().getMaterialRegistry().getModid())[index];
         world.setBlockState(pos, newBlock.getDefaultState());
         TileEntityCable newCable = (TileEntityCable) world.getTileEntity(pos);
         if (newCable != null) { // should never be null
@@ -202,8 +202,7 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
             markDirty();
         } else {
             if (temperature <= getDefaultTemp()) {
-                if (isParticleAlive())
-                    particle.setExpired();
+                if (isParticleAlive()) particle.setExpired();
             } else {
                 if (!isParticleAlive()) {
                     createParticle();
@@ -263,10 +262,8 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
     @Override
     public <T> T getCapabilityInternal(Capability<T> capability, @Nullable EnumFacing facing) {
         if (capability == GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER) {
-            if (world.isRemote)
-                return GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(clientCapability);
-            if (handlers.isEmpty())
-                initHandlers();
+            if (world.isRemote) return GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(clientCapability);
+            if (handlers.isEmpty()) initHandlers();
             checkNetwork();
             return GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(handlers.getOrDefault(facing, defaultHandler));
         }
@@ -286,11 +283,9 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
     }
 
     public EnergyNet getEnergyNet() {
-        if (world == null || world.isRemote)
-            return null;
+        if (world == null || world.isRemote) return null;
         EnergyNet currentEnergyNet = this.currentEnergyNet.get();
-        if (currentEnergyNet != null && currentEnergyNet.isValid() &&
-                currentEnergyNet.containsNode(getPos()))
+        if (currentEnergyNet != null && currentEnergyNet.isValid() && currentEnergyNet.containsNode(getPos()))
             return currentEnergyNet; // return current net if it is still valid
         WorldENet worldENet = WorldENet.getWorldENet(getWorld());
         currentEnergyNet = worldENet.getNetFromPos(getPos());
@@ -335,8 +330,7 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
             pipeBoxes.add(BlockPipe.getSideBox(null, thickness));
         }
         for (EnumFacing facing : EnumFacing.VALUES) {
-            if (isConnected(facing))
-                pipeBoxes.add(BlockPipe.getSideBox(facing, thickness));
+            if (isConnected(facing)) pipeBoxes.add(BlockPipe.getSideBox(facing, thickness));
         }
         return pipeBoxes;
     }
@@ -359,10 +353,12 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
     @Override
     public List<ITextComponent> getDataInfo() {
         List<ITextComponent> list = new ArrayList<>();
-        list.add(new TextComponentTranslation("behavior.tricorder.eut_per_sec",
+        list.add(new TextComponentTranslation(
+                "behavior.tricorder.eut_per_sec",
                 new TextComponentTranslation(TextFormattingUtil.formatNumbers(this.getAverageVoltage()))
                         .setStyle(new Style().setColor(TextFormatting.RED))));
-        list.add(new TextComponentTranslation("behavior.tricorder.amp_per_sec",
+        list.add(new TextComponentTranslation(
+                "behavior.tricorder.amp_per_sec",
                 new TextComponentTranslation(TextFormattingUtil.formatNumbers(this.getAverageAmperage()))
                         .setStyle(new Style().setColor(TextFormatting.RED))));
         return list;

@@ -1,19 +1,16 @@
 package gregtech.client.renderer;
 
-import gregtech.Bootstrap;
-import gregtech.api.items.toolitem.ToolAction;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.cleanroommc.modularui.drawable.UITexture;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
+import gregtech.Bootstrap;
+import gregtech.api.items.toolitem.ToolAction;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
-
 import javax.imageio.ImageIO;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 public class ToolActionHintAssetsTest {
 
@@ -40,7 +37,8 @@ public class ToolActionHintAssetsTest {
             int y0 = Math.round(texture.v0 * image.getHeight());
             int x1 = Math.round(texture.u1 * image.getWidth());
             int y1 = Math.round(texture.v1 * image.getHeight());
-            assertTrue(x0 >= 0 && y0 >= 0 && x1 <= image.getWidth() && y1 <= image.getHeight() && x0 < x1 && y0 < y1,
+            assertTrue(
+                    x0 >= 0 && y0 >= 0 && x1 <= image.getWidth() && y1 <= image.getHeight() && x0 < x1 && y0 < y1,
                     action + " invalid subarea " + path);
             int visible = 0;
             for (int y = y0; y < y1; y++) {

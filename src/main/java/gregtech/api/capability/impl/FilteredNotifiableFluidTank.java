@@ -3,12 +3,9 @@ package gregtech.api.capability.impl;
 import gregtech.api.capability.IFilter;
 import gregtech.api.capability.IFilteredFluidContainer;
 import gregtech.api.metatileentity.MetaTileEntity;
-
-import net.minecraftforge.fluids.FluidStack;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.function.Supplier;
+import net.minecraftforge.fluids.FluidStack;
+import org.jetbrains.annotations.Nullable;
 
 /** Live insertion filtering with the same priority and notifications as ordinary multiblock tanks. */
 public final class FilteredNotifiableFluidTank extends NotifiableFluidTank implements IFilteredFluidContainer {

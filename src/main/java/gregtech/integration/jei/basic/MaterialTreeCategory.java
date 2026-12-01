@@ -1,5 +1,6 @@
 package gregtech.integration.jei.basic;
 
+import com.google.common.collect.ImmutableList;
 import gregtech.api.GTValues;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.recipes.properties.impl.TemperatureProperty;
@@ -7,13 +8,8 @@ import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.integration.jei.utils.render.DrawableRegistry;
-
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.I18n;
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
-
-import com.google.common.collect.ImmutableList;
+import java.util.ArrayList;
+import java.util.List;
 import mezz.jei.api.IGuiHelper;
 import mezz.jei.api.gui.IDrawable;
 import mezz.jei.api.gui.IGuiFluidStackGroup;
@@ -22,11 +18,12 @@ import mezz.jei.api.gui.IRecipeLayout;
 import mezz.jei.api.ingredients.IIngredients;
 import mezz.jei.api.ingredients.VanillaTypes;
 import mezz.jei.api.recipe.IRecipeWrapper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class MaterialTreeCategory extends BasicRecipeCategory<MaterialTree, MaterialTree> {
 
@@ -49,49 +46,48 @@ public class MaterialTreeCategory extends BasicRecipeCategory<MaterialTree, Mate
     protected final IDrawable icon;
 
     // XY positions of ingredients
-    protected final static ImmutableList<Integer> ITEM_LOCATIONS = ImmutableList.of(
+    protected static final ImmutableList<Integer> ITEM_LOCATIONS = ImmutableList.of(
             // corresponds pair-to-one with PREFIXES in MaterialTree.java
-            4, 67,      // dustTiny 0
-            4, 101,     // dust
-            4, 135,     // dustSmall
-            29, 55,     // cableGtSingle
-            29, 85,     // ingotHot
-            29, 117,    // ingot 5
-            29, 117,    // gem
-            29, 147,    // block
-            54, 55,     // wireGtSingle
-            54, 85,     // stick
-            54, 117,    // nugget 10
-            54, 147,    // plate
-            79, 55,     // wireFine
-            79, 85,     // frameGt
-            79, 117,    // round
-            79, 147,    // pipeNormalFluid 15
-            79, 147,    // pipeNormalItem
-            104, 55,    // screw
-            104, 85,    // bolt
-            104, 117,   // gear
-            104, 147,   // plateDouble 20
-            129, 55,    // spring
-            129, 85,    // stickLong
-            129, 117,   // gearSmall
-            129, 147,   // plateDense
-            154, 55,    // springSmall 25
-            154, 78,    // ring
-            154, 124,   // lens
-            154, 147    // foil
-    );
+            4, 67, // dustTiny 0
+            4, 101, // dust
+            4, 135, // dustSmall
+            29, 55, // cableGtSingle
+            29, 85, // ingotHot
+            29, 117, // ingot 5
+            29, 117, // gem
+            29, 147, // block
+            54, 55, // wireGtSingle
+            54, 85, // stick
+            54, 117, // nugget 10
+            54, 147, // plate
+            79, 55, // wireFine
+            79, 85, // frameGt
+            79, 117, // round
+            79, 147, // pipeNormalFluid 15
+            79, 147, // pipeNormalItem
+            104, 55, // screw
+            104, 85, // bolt
+            104, 117, // gear
+            104, 147, // plateDouble 20
+            129, 55, // spring
+            129, 85, // stickLong
+            129, 117, // gearSmall
+            129, 147, // plateDense
+            154, 55, // springSmall 25
+            154, 78, // ring
+            154, 124, // lens
+            154, 147 // foil
+            );
     protected ImmutableList<Integer> FLUID_LOCATIONS = ImmutableList.of(
-            154, 101    // fluid
-    );
+            154, 101 // fluid
+            );
 
     public MaterialTreeCategory(IGuiHelper guiHelper) {
-        super("material_tree",
-                "recipemap.materialtree.name",
-                guiHelper.createBlankDrawable(176, 166),
-                guiHelper);
+        super("material_tree", "recipemap.materialtree.name", guiHelper.createBlankDrawable(176, 166), guiHelper);
 
-        this.slot = guiHelper.drawableBuilder(GTGuiTextures.SLOT.location, 0, 0, 18, 18).setTextureSize(18, 18)
+        this.slot = guiHelper
+                .drawableBuilder(GTGuiTextures.SLOT.location, 0, 0, 18, 18)
+                .setTextureSize(18, 18)
                 .build();
         this.icon = guiHelper.createDrawableIngredient(OreDictUnifier.get(OrePrefix.ingot, Materials.Aluminium));
 
@@ -192,14 +188,12 @@ public class MaterialTreeCategory extends BasicRecipeCategory<MaterialTree, Mate
         List<Boolean> fluidExists = state.fluidExists;
         // item slot rendering
         for (int i = 0; i < ITEM_LOCATIONS.size(); i += 2) {
-            if (itemExists.get(i / 2))
-                this.slot.draw(minecraft, ITEM_LOCATIONS.get(i), ITEM_LOCATIONS.get(i + 1));
+            if (itemExists.get(i / 2)) this.slot.draw(minecraft, ITEM_LOCATIONS.get(i), ITEM_LOCATIONS.get(i + 1));
         }
 
         // fluid slot rendering
         for (int i = 0; i < FLUID_LOCATIONS.size(); i += 2) {
-            if (fluidExists.get(i / 2))
-                this.slot.draw(minecraft, FLUID_LOCATIONS.get(i), FLUID_LOCATIONS.get(i + 1));
+            if (fluidExists.get(i / 2)) this.slot.draw(minecraft, FLUID_LOCATIONS.get(i), FLUID_LOCATIONS.get(i + 1));
         }
 
         // arrow rendering, aka hardcoded jank
@@ -209,30 +203,35 @@ public class MaterialTreeCategory extends BasicRecipeCategory<MaterialTree, Mate
         // dust <-> dustSmall
         drawArrow(minecraft, "2d16", 10, 119, itemExists.get(1) && itemExists.get(2));
         // dust <-> block (if no ingot or gem)
-        drawArrow(minecraft, "2r16d37", 22, 107, !itemExists.get(5) &&
-                !itemExists.get(6) && itemExists.get(1) && itemExists.get(7));
+        drawArrow(
+                minecraft,
+                "2r16d37",
+                22,
+                107,
+                !itemExists.get(5) && !itemExists.get(6) && itemExists.get(1) && itemExists.get(7));
         // dust -> ingotHot
         drawArrow(minecraft, "r3u15r4", 22, 92, itemExists.get(1) && itemExists.get(4));
         // dust -> ingot/gem (if no ingotHot)
-        drawArrow(minecraft, "r3d16r4", 22, 109, !itemExists.get(4) &&
-                itemExists.get(1) && (itemExists.get(5) || itemExists.get(6)));
+        drawArrow(
+                minecraft,
+                "r3d16r4",
+                22,
+                109,
+                !itemExists.get(4) && itemExists.get(1) && (itemExists.get(5) || itemExists.get(6)));
         // ingotHot -> ingot
         drawArrow(minecraft, "d14", 35, 103, itemExists.get(4) && itemExists.get(5));
         // ingot/gem <-> block
-        drawArrow(minecraft, "2d12", 35, 135, itemExists.get(7) &&
-                (itemExists.get(5) || itemExists.get(6)));
+        drawArrow(minecraft, "2d12", 35, 135, itemExists.get(7) && (itemExists.get(5) || itemExists.get(6)));
         // ingot -> wireGtSingle
         drawArrow(minecraft, "r3u57r4", 47, 66, itemExists.get(5) && itemExists.get(8));
         // ingot/gem -> stick
-        drawArrow(minecraft, "r3u32r4", 47, 91, itemExists.get(9) &&
-                (itemExists.get(5) || itemExists.get(6)));
+        drawArrow(minecraft, "r3u32r4", 47, 91, itemExists.get(9) && (itemExists.get(5) || itemExists.get(6)));
         // ingot -> nugget
         drawArrow(minecraft, "r7", 47, 123, itemExists.get(5) && itemExists.get(10));
         // ingot -> plate
         drawArrow(minecraft, "r3d26r4", 47, 125, itemExists.get(5) && itemExists.get(11));
         // ingot -> wireFine (if no wireGtSingle)
-        drawArrow(minecraft, "r3u62r29", 47, 61, !itemExists.get(8) &&
-                itemExists.get(5) && itemExists.get(12));
+        drawArrow(minecraft, "r3u62r29", 47, 61, !itemExists.get(8) && itemExists.get(5) && itemExists.get(12));
         // block -> plate
         drawArrow(minecraft, "r7", 47, 158, itemExists.get(7) && itemExists.get(11));
         // wireGtSingle -> cableGtSingle
@@ -256,8 +255,7 @@ public class MaterialTreeCategory extends BasicRecipeCategory<MaterialTree, Mate
         // nugget -> round
         drawArrow(minecraft, "r7", 72, 123, itemExists.get(10) && itemExists.get(14));
         // plate -> pipeNormalFluid/pipeNormalItem
-        drawArrow(minecraft, "u7r25d6", 62, 140, itemExists.get(11) &&
-                (itemExists.get(15) || itemExists.get(16)));
+        drawArrow(minecraft, "u7r25d6", 62, 140, itemExists.get(11) && (itemExists.get(15) || itemExists.get(16)));
         // plate -> gear
         drawArrow(minecraft, "u7r50u5", 62, 135, itemExists.get(11) && itemExists.get(19));
         // plate -> plateDouble
@@ -278,16 +276,19 @@ public class MaterialTreeCategory extends BasicRecipeCategory<MaterialTree, Mate
         // material info rendering
         int linesDrawn = 0;
         if (minecraft.fontRenderer.getStringWidth(materialName) > 176) {
-            minecraft.fontRenderer.drawString(minecraft.fontRenderer.trimStringToWidth(materialName, 171) + "...",
-                    0, 0, 0x111111);
+            minecraft.fontRenderer.drawString(
+                    minecraft.fontRenderer.trimStringToWidth(materialName, 171) + "...", 0, 0, 0x111111);
             linesDrawn++;
         } else if (materialName.length() != 0) {
             minecraft.fontRenderer.drawString(materialName, 0, 0, 0x111111);
             linesDrawn++;
         }
         if (minecraft.fontRenderer.getStringWidth(materialFormula) > 176) {
-            minecraft.fontRenderer.drawString(minecraft.fontRenderer.trimStringToWidth(materialFormula, 171) + "...",
-                    0, FONT_HEIGHT * linesDrawn, 0x111111);
+            minecraft.fontRenderer.drawString(
+                    minecraft.fontRenderer.trimStringToWidth(materialFormula, 171) + "...",
+                    0,
+                    FONT_HEIGHT * linesDrawn,
+                    0x111111);
             linesDrawn++;
         } else if (materialFormula.length() != 0) {
             minecraft.fontRenderer.drawString(materialFormula, 0, FONT_HEIGHT * linesDrawn, 0x111111);
@@ -295,8 +296,8 @@ public class MaterialTreeCategory extends BasicRecipeCategory<MaterialTree, Mate
         }
         // don't think theres a good way to get the coil tier other than this
         if (materialBFTemp != 0) {
-            TemperatureProperty.getInstance().drawInfo(minecraft, 0, FONT_HEIGHT * linesDrawn, 0x111111,
-                    materialBFTemp);
+            TemperatureProperty.getInstance()
+                    .drawInfo(minecraft, 0, FONT_HEIGHT * linesDrawn, 0x111111, materialBFTemp);
             linesDrawn++;
         }
         minecraft.fontRenderer.drawString(materialAvgM, 0, FONT_HEIGHT * linesDrawn, 0x111111);
@@ -308,8 +309,8 @@ public class MaterialTreeCategory extends BasicRecipeCategory<MaterialTree, Mate
 
     // a couple wrappers to make the code look less terrible
     private static void registerArrow(IGuiHelper guiHelper, String name, int width, int height) {
-        DrawableRegistry.initDrawable(guiHelper, GTValues.MODID + ":textures/gui/arrows/" + name + ".png", width,
-                height, name);
+        DrawableRegistry.initDrawable(
+                guiHelper, GTValues.MODID + ":textures/gui/arrows/" + name + ".png", width, height, name);
     }
 
     private static void drawArrow(Minecraft minecraft, String name, int x, int y, boolean shown) {

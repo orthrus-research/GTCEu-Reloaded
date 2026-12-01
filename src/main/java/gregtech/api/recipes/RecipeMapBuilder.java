@@ -1,22 +1,19 @@
 package gregtech.api.recipes;
 
-import gregtech.api.recipes.ui.RecipeMapUI;
-import gregtech.api.recipes.ui.RecipeMapUIFunction;
-
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.SoundEvent;
+import static gregtech.api.recipes.ui.RecipeMapUI.computeOverlayKey;
 
 import com.cleanroommc.modularui.drawable.UITexture;
 import com.cleanroommc.modularui.widgets.ProgressWidget;
+import gregtech.api.recipes.ui.RecipeMapUI;
+import gregtech.api.recipes.ui.RecipeMapUIFunction;
 import it.unimi.dsi.fastutil.bytes.Byte2ObjectArrayMap;
 import it.unimi.dsi.fastutil.bytes.Byte2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.Map;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Map;
-
-import static gregtech.api.recipes.ui.RecipeMapUI.computeOverlayKey;
 
 public class RecipeMapBuilder<B extends RecipeBuilder<B>> {
 
@@ -156,8 +153,8 @@ public class RecipeMapBuilder<B extends RecipeBuilder<B>> {
      * @param direction   the direction the progress bar fills in
      * @return this
      */
-    public @NotNull RecipeMapBuilder<B> progressBar(@Nullable UITexture progressBar,
-                                                    @Nullable ProgressWidget.Direction direction) {
+    public @NotNull RecipeMapBuilder<B> progressBar(
+            @Nullable UITexture progressBar, @Nullable ProgressWidget.Direction direction) {
         this.progressBar = progressBar;
         this.progressDirection = direction;
         return this;
@@ -180,8 +177,8 @@ public class RecipeMapBuilder<B extends RecipeBuilder<B>> {
      * @param isLastSlot if the slot is the last slot
      * @return this
      */
-    public @NotNull RecipeMapBuilder<B> itemSlotOverlay(@NotNull UITexture texture, boolean isOutput,
-                                                        boolean isLastSlot) {
+    public @NotNull RecipeMapBuilder<B> itemSlotOverlay(
+            @NotNull UITexture texture, boolean isOutput, boolean isLastSlot) {
         this.slotOverlays.put(computeOverlayKey(isOutput, false, isLastSlot), texture);
         return this;
     }
@@ -203,16 +200,16 @@ public class RecipeMapBuilder<B extends RecipeBuilder<B>> {
      * @param isLastSlot if the slot is the last slot
      * @return this
      */
-    public @NotNull RecipeMapBuilder<B> fluidSlotOverlay(@NotNull UITexture texture, boolean isOutput,
-                                                         boolean isLastSlot) {
+    public @NotNull RecipeMapBuilder<B> fluidSlotOverlay(
+            @NotNull UITexture texture, boolean isOutput, boolean isLastSlot) {
         this.slotOverlays.put(computeOverlayKey(isOutput, true, isLastSlot), texture);
         return this;
     }
 
-    public @NotNull RecipeMapBuilder<B> specialTexture(@NotNull UITexture texture, int x, int y, int width,
-                                                       int height) {
+    public @NotNull RecipeMapBuilder<B> specialTexture(
+            @NotNull UITexture texture, int x, int y, int width, int height) {
         this.specialTexture = texture;
-        this.specialTextureLocation = new int[] { x, y, width, height };
+        this.specialTextureLocation = new int[] {x, y, width, height};
         return this;
     }
 
@@ -230,8 +227,8 @@ public class RecipeMapBuilder<B extends RecipeBuilder<B>> {
      * @return the RecipeMap's ui
      */
     private @NotNull RecipeMapUI<?> buildUI(@NotNull RecipeMap<?> recipeMap) {
-        RecipeMapUI<?> ui = new RecipeMapUI<>(recipeMap, modifyItemInputs, modifyItemOutputs, modifyFluidInputs,
-                modifyFluidOutputs, isGenerator);
+        RecipeMapUI<?> ui = new RecipeMapUI<>(
+                recipeMap, modifyItemInputs, modifyItemOutputs, modifyFluidInputs, modifyFluidOutputs, isGenerator);
         if (progressBar != null) {
             ui.setProgressBarTexture(progressBar);
         }
@@ -307,8 +304,14 @@ public class RecipeMapBuilder<B extends RecipeBuilder<B>> {
      * @return a new RecipeMap
      */
     public @NotNull RecipeMap<B> build() {
-        RecipeMap<B> recipeMap = new RecipeMap<>(unlocalizedName, defaultRecipeBuilder, this.recipeMapUIFunction,
-                itemInputs, itemOutputs, fluidInputs, fluidOutputs);
+        RecipeMap<B> recipeMap = new RecipeMap<>(
+                unlocalizedName,
+                defaultRecipeBuilder,
+                this.recipeMapUIFunction,
+                itemInputs,
+                itemOutputs,
+                fluidInputs,
+                fluidOutputs);
         recipeMap.setSound(sound);
         // A built map uses the base lookup, which records every mutation and has registered alternatives only.
         recipeMap.allowRecipeRevisionTracking();

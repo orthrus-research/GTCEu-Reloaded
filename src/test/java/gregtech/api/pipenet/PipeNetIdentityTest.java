@@ -1,11 +1,10 @@
 package gregtech.api.pipenet;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
-
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class PipeNetIdentityTest {
 
@@ -39,7 +38,11 @@ public class PipeNetIdentityTest {
         assertNull(graph.getNetFromPos(POS.east()));
         assertEquals(1, graph.networkCount());
         assertEquals(1, graph.chunkOwners(POS));
-        assertEquals(1, graph.writeToNBT(new NBTTagCompound()).getTagList("PipeNets", 10).tagCount());
+        assertEquals(
+                1,
+                graph.writeToNBT(new NBTTagCompound())
+                        .getTagList("PipeNets", 10)
+                        .tagCount());
     }
 
     @Test

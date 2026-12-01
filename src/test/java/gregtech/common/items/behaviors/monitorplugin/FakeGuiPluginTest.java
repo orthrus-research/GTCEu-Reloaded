@@ -1,22 +1,19 @@
 package gregtech.common.items.behaviors.monitorplugin;
 
-import gregtech.BootstrapExtension;
-import gregtech.api.items.behavior.MonitorPluginBaseBehavior;
-import gregtech.common.items.MetaItems;
-
-import net.minecraft.nbt.NBTTagCompound;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import gregtech.BootstrapExtension;
+import gregtech.api.items.behavior.MonitorPluginBaseBehavior;
+import gregtech.common.items.MetaItems;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import net.minecraft.nbt.NBTTagCompound;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /** The GUI proxy plugin no longer mirrors machine screens, but its item and its saved part stay. */
 @ExtendWith(BootstrapExtension.class)
@@ -24,7 +21,8 @@ public class FakeGuiPluginTest {
 
     @Test
     public void Test_The_Plugin_Item_Keeps_Its_Behaviour() {
-        assertInstanceOf(FakeGuiPluginBehavior.class,
+        assertInstanceOf(
+                FakeGuiPluginBehavior.class,
                 MonitorPluginBaseBehavior.getBehavior(MetaItems.PLUGIN_FAKE_GUI.getStackForm()));
     }
 
@@ -56,7 +54,8 @@ public class FakeGuiPluginTest {
         try (InputStream lang = FakeGuiPluginTest.class.getResourceAsStream("/assets/gregtech/lang/en_us.lang")) {
             assertNotNull(lang);
             String text = new String(lang.readAllBytes(), StandardCharsets.UTF_8);
-            assertTrue(text.lines().anyMatch(line -> line.startsWith(FakeGuiPluginBehavior.NOTICE + "=")),
+            assertTrue(
+                    text.lines().anyMatch(line -> line.startsWith(FakeGuiPluginBehavior.NOTICE + "=")),
                     FakeGuiPluginBehavior.NOTICE + " is missing from en_us.lang");
         }
     }

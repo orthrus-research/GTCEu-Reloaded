@@ -1,30 +1,5 @@
 package gregtech.common.metatileentities.electric;
 
-import gregtech.api.GTValues;
-import gregtech.api.items.itemhandlers.GTItemStackHandler;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.TieredMetaTileEntity;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.unification.OreDictUnifier;
-import gregtech.api.util.GTTransferUtils;
-import gregtech.client.renderer.texture.Textures;
-
-import net.minecraft.block.BlockLiquid;
-import net.minecraft.block.material.Material;
-import net.minecraft.client.resources.I18n;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldServer;
-import net.minecraft.world.storage.loot.LootContext;
-import net.minecraft.world.storage.loot.LootTable;
-import net.minecraft.world.storage.loot.LootTableList;
-import net.minecraftforge.items.IItemHandlerModifiable;
-
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
@@ -38,11 +13,33 @@ import com.cleanroommc.modularui.value.sync.SyncHandlers;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.layout.Grid;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.GTValues;
+import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.TieredMetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.unification.OreDictUnifier;
+import gregtech.api.util.GTTransferUtils;
+import gregtech.client.renderer.texture.Textures;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.material.Material;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.storage.loot.LootContext;
+import net.minecraft.world.storage.loot.LootTable;
+import net.minecraft.world.storage.loot.LootTableList;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class MetaTileEntityFisher extends TieredMetaTileEntity {
 
@@ -81,25 +78,28 @@ public class MetaTileEntityFisher extends TieredMetaTileEntity {
             widgets.add(new ArrayList<>());
             for (int j = 0; j < rowSize; j++) {
                 int index = i * rowSize + j;
-                widgets.get(i).add(new ItemSlot()
-                        .slot(SyncHandlers.itemSlot(exportItems, index)
-                                .slotGroup("item_out")
-                                .accessibility(false, true)));
+                widgets.get(i)
+                        .add(new ItemSlot()
+                                .slot(SyncHandlers.itemSlot(exportItems, index)
+                                        .slotGroup("item_out")
+                                        .accessibility(false, true)));
             }
         }
 
         return GTGuis.createPanel(this, 176, 18 + 18 * rowSize + 94)
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .child(SlotGroupWidget.playerInventory(false).left(7).bottom(7))
-                .child(new ItemSlot().slot(SyncHandlers.itemSlot(importItems, 0)
-                        .slotGroup("item_in"))
+                .child(new ItemSlot()
+                        .slot(SyncHandlers.itemSlot(importItems, 0).slotGroup("item_in"))
                         .background(GTGuiTextures.SLOT, GTGuiTextures.STRING_SLOT_OVERLAY)
                         .pos(7 + 9, 9 * (rowSize + 1)))
                 .child(new Grid()
-                        .top(18).alignX(0.5f)
+                        .top(18)
+                        .alignX(0.5f)
                         .height(rowSize * 18)
                         .minElementMargin(0, 0)
-                        .minColWidth(18).minRowHeight(18)
+                        .minColWidth(18)
+                        .minRowHeight(18)
                         .matrix(widgets));
     }
 
@@ -107,24 +107,26 @@ public class MetaTileEntityFisher extends TieredMetaTileEntity {
     public void update() {
         super.update();
         ItemStack baitStack = importItems.getStackInSlot(0);
-        if (!getWorld().isRemote && energyContainer.getEnergyStored() >= energyAmountPerFish &&
-                getOffsetTimer() % fishingTicks == 0L && !baitStack.isEmpty()) {
+        if (!getWorld().isRemote
+                && energyContainer.getEnergyStored() >= energyAmountPerFish
+                && getOffsetTimer() % fishingTicks == 0L
+                && !baitStack.isEmpty()) {
             WorldServer world = (WorldServer) this.getWorld();
             int waterCount = 0;
             int edgeSize = (int) Math.sqrt(WATER_CHECK_SIZE);
             for (int x = 0; x < edgeSize; x++) {
                 for (int z = 0; z < edgeSize; z++) {
                     BlockPos waterCheckPos = getPos().down().add(x - edgeSize / 2, 0, z - edgeSize / 2);
-                    if (world.getBlockState(waterCheckPos).getBlock() instanceof BlockLiquid &&
-                            world.getBlockState(waterCheckPos).getMaterial() == Material.WATER) {
+                    if (world.getBlockState(waterCheckPos).getBlock() instanceof BlockLiquid
+                            && world.getBlockState(waterCheckPos).getMaterial() == Material.WATER) {
                         waterCount++;
                     }
                 }
             }
             if (waterCount == WATER_CHECK_SIZE) {
                 LootTable table = world.getLootTableManager().getLootTableFromLocation(LootTableList.GAMEPLAY_FISHING);
-                List<ItemStack> itemStacks = table.generateLootForPools(world.rand,
-                        new LootContext.Builder(world).build());
+                List<ItemStack> itemStacks =
+                        table.generateLootForPools(world.rand, new LootContext.Builder(world).build());
                 if (GTTransferUtils.addItemsToItemHandler(exportItems, true, itemStacks)) {
                     GTTransferUtils.addItemsToItemHandler(exportItems, false, itemStacks);
                     energyContainer.removeEnergy(energyAmountPerFish);
@@ -171,10 +173,10 @@ public class MetaTileEntityFisher extends TieredMetaTileEntity {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.fisher.tooltip"));
         tooltip.add(I18n.format("gregtech.machine.fisher.speed", fishingTicks));
-        tooltip.add(I18n.format("gregtech.machine.fisher.requirement", (int) Math.sqrt(WATER_CHECK_SIZE),
-                (int) Math.sqrt(WATER_CHECK_SIZE)));
-        tooltip.add(I18n.format("gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(),
-                GTValues.VNF[getTier()]));
+        tooltip.add(I18n.format("gregtech.machine.fisher.requirement", (int) Math.sqrt(WATER_CHECK_SIZE), (int)
+                Math.sqrt(WATER_CHECK_SIZE)));
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(), GTValues.VNF[getTier()]));
         tooltip.add(
                 I18n.format("gregtech.universal.tooltip.energy_storage_capacity", energyContainer.getEnergyCapacity()));
     }

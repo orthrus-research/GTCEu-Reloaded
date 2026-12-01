@@ -67,8 +67,6 @@ public final class SingleItemVariantMap<E> implements ItemVariantMap.Mutable<E> 
 
     @Override
     public String toString() {
-        return "SingleItemVariantMap{" +
-                "entry=" + this.entry +
-                '}';
+        return "SingleItemVariantMap{" + "entry=" + this.entry + '}';
     }
 }

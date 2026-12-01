@@ -1,22 +1,20 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.util.GTUtility;
 import gregtech.common.covers.CoverConveyor;
 import gregtech.common.covers.CoverRoboticArm;
 import gregtech.common.covers.TransferMode;
-
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class SourceArmBudgetRegressionTest {
 
@@ -27,8 +25,8 @@ public class SourceArmBudgetRegressionTest {
 
     @Test
     void sourceExact64And128UseEachScheduledAllowanceOnlyOnce() {
-        for (int batch : new int[] { 64, 128 }) {
-            for (int firstTick : new int[] { 0, 1 }) {
+        for (int batch : new int[] {64, 128}) {
+            for (int firstTick : new int[] {0, 1}) {
                 SourceArmTestView view = filled();
                 CoverRoboticArm arm = arm(view, batch);
                 int firstTransferTick = (batch == 64 ? 25 : 65) - (firstTick == 0 ? 20 : 0);
@@ -39,7 +37,8 @@ public class SourceArmBudgetRegressionTest {
                     assertEquals(512, count(view.source) + moved);
                     // Legacy scheduler refills after its transfer, including a fresh cover's tick zero.
                     int seededWindows = firstTick == 0 ? 2 : 1;
-                    assertTrue(moved <= ((tick / 20) + seededWindows) * 32,
+                    assertTrue(
+                            moved <= ((tick / 20) + seededWindows) * 32,
                             "batch=" + batch + " firstTick=" + firstTick + " tick=" + tick + " moved=" + moved);
                     if (tick < firstTransferTick) assertEquals(0, moved);
                     if (tick == firstTransferTick) assertEquals(batch, moved);
@@ -60,7 +59,10 @@ public class SourceArmBudgetRegressionTest {
         assertNotNull(exposed);
         for (int probe = 0; probe < 100; probe++) {
             assertEquals(64, exposed.extractItem(0, 64, true).getCount());
-            assertEquals(1, exposed.insertItem(0, new ItemStack(Blocks.COBBLESTONE), true).getCount());
+            assertEquals(
+                    1,
+                    exposed.insertItem(0, new ItemStack(Blocks.COBBLESTONE), true)
+                            .getCount());
         }
         assertEquals(buffer, arm.getBuffer());
         assertEquals(512, count(view.source));
@@ -74,10 +76,12 @@ public class SourceArmBudgetRegressionTest {
 
     @Test
     void ordinarySourceConveyorKeepsItsCurrentWindowRate() {
-        for (int firstTick : new int[] { 0, 1 }) {
+        for (int firstTick : new int[] {0, 1}) {
             SourceArmTestView view = filled();
-            CoverDefinition definition = new CoverDefinition(GTUtility.gregtechId("source_conveyor_budget"),
-                    (def, holder, side) -> new CoverConveyor(def, holder, side, 1, 32), ItemStack.EMPTY);
+            CoverDefinition definition = new CoverDefinition(
+                    GTUtility.gregtechId("source_conveyor_budget"),
+                    (def, holder, side) -> new CoverConveyor(def, holder, side, 1, 32),
+                    ItemStack.EMPTY);
             CoverConveyor conveyor = (CoverConveyor) definition.createCover(view, EnumFacing.EAST);
             view.cover = conveyor;
             for (int tick = firstTick; tick <= 200; tick++) {
@@ -101,8 +105,10 @@ public class SourceArmBudgetRegressionTest {
     }
 
     private static CoverRoboticArm arm(SourceArmTestView view, int batch) {
-        CoverDefinition definition = new CoverDefinition(GTUtility.gregtechId("source_arm_budget"),
-                (def, holder, side) -> new CoverRoboticArm(def, holder, side, 1, 32), ItemStack.EMPTY);
+        CoverDefinition definition = new CoverDefinition(
+                GTUtility.gregtechId("source_arm_budget"),
+                (def, holder, side) -> new CoverRoboticArm(def, holder, side, 1, 32),
+                ItemStack.EMPTY);
         CoverRoboticArm arm = (CoverRoboticArm) definition.createCover(view, EnumFacing.EAST);
         arm.setTransferMode(TransferMode.TRANSFER_EXACT);
         arm.getItemFilterContainer().setTransferSize(batch);
@@ -112,7 +118,8 @@ public class SourceArmBudgetRegressionTest {
 
     private static int count(ItemStackHandler inventory) {
         int total = 0;
-        for (int slot = 0; slot < inventory.getSlots(); slot++) total += inventory.getStackInSlot(slot).getCount();
+        for (int slot = 0; slot < inventory.getSlots(); slot++)
+            total += inventory.getStackInSlot(slot).getCount();
         return total;
     }
 }

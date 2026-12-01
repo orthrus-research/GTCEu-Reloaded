@@ -4,12 +4,9 @@ import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.modifiers.RecipeModifierAttempt;
 import gregtech.api.recipes.modifiers.RecipeModifierResult;
-
-import net.minecraftforge.items.IItemHandlerModifiable;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.function.BooleanSupplier;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The recipe modifier attempt a logic has open: the attempt, the inventories it was opened for, and the metadata of
@@ -61,8 +58,11 @@ final class RecipeModifierScope {
     }
 
     /** Opens the attempt for the inventories, runs the operation once, and closes it again however it ends. */
-    boolean run(RecipeModifierAttempt attempt, IItemHandlerModifiable inputs, IMultipleTankHandler fluids,
-                BooleanSupplier operation) {
+    boolean run(
+            RecipeModifierAttempt attempt,
+            IItemHandlerModifiable inputs,
+            IMultipleTankHandler fluids,
+            BooleanSupplier operation) {
         this.attempt = attempt;
         this.inputs = inputs;
         this.fluids = fluids;

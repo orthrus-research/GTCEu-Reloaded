@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.metatileentity.multiblock.CleanroomType;
@@ -7,17 +9,13 @@ import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.RecipeMapBuilder;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeCandidateSelectionTest {
 
@@ -159,10 +157,10 @@ class RecipeCandidateSelectionTest {
     @Test
     void realDimensionAndCleanroomPropertiesArePureCandidateConstraints() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe dimensionBlocked = register(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .dimension(123456));
-        Recipe cleanroomBlocked = register(map, map.recipeBuilder().inputs(new ItemStack(Items.GOLD_INGOT))
-                .cleanroom(CleanroomType.CLEANROOM));
+        Recipe dimensionBlocked = register(
+                map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).dimension(123456));
+        Recipe cleanroomBlocked = register(
+                map, map.recipeBuilder().inputs(new ItemStack(Items.GOLD_INGOT)).cleanroom(CleanroomType.CLEANROOM));
         RecipeCandidateTestMachine machine = populatedMachine();
         RecipeCandidateTestLogic logic = new RecipeCandidateTestLogic(machine, map);
         assertFalse(logic.isRecipeEligible(dimensionBlocked));
@@ -176,7 +174,8 @@ class RecipeCandidateSelectionTest {
     @Test
     void checkRecipeOverridesKeepTheInheritedCandidateChecksUnlessTheyDeclareACustomCheck() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe blocked = register(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).dimension(123456));
+        Recipe blocked = register(
+                map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).dimension(123456));
         AbstractRecipeLogic delegating = new AbstractRecipeLogic(populatedMachine(), map) {
 
             @Override
@@ -206,7 +205,8 @@ class RecipeCandidateSelectionTest {
     @Test
     void anOverrideThatCallsSuperFallsBackPastACandidateTheInheritedChecksReject() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe blocked = register(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).dimension(123456));
+        Recipe blocked = register(
+                map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).dimension(123456));
         Recipe allowed = add(map, Items.GOLD_INGOT);
         RecipeCandidateTestMachine machine = populatedMachine();
         RecipeCandidateTestLogic logic = new RecipeCandidateTestLogic(machine, map);
@@ -245,7 +245,9 @@ class RecipeCandidateSelectionTest {
 
     static RecipeMap<SimpleRecipeBuilder> map() {
         return new RecipeMapBuilder<>("candidate_selection_" + nextId++, new SimpleRecipeBuilder())
-                .itemInputs(2).itemOutputs(2).build();
+                .itemInputs(2)
+                .itemOutputs(2)
+                .build();
     }
 
     static Recipe add(RecipeMap<SimpleRecipeBuilder> map, Item input) {
@@ -253,7 +255,11 @@ class RecipeCandidateSelectionTest {
     }
 
     private static Recipe register(RecipeMap<SimpleRecipeBuilder> map, SimpleRecipeBuilder builder) {
-        Recipe recipe = builder.outputs(new ItemStack(Items.APPLE)).EUt(1).duration(100).build().getResult();
+        Recipe recipe = builder.outputs(new ItemStack(Items.APPLE))
+                .EUt(1)
+                .duration(100)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(recipe));
         return recipe;
     }

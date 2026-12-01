@@ -1,11 +1,9 @@
 package gregtech.datafix.impl;
 
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.Constants;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -44,8 +42,8 @@ public final class LegacyMachineData {
     }
 
     /** Puts an item in slot 0 of an inventory saved as a slot list, replacing what that slot held. */
-    private static void putFirstSlot(@NotNull NBTTagCompound machine, @NotNull String key,
-                                     @NotNull NBTTagCompound item) {
+    private static void putFirstSlot(
+            @NotNull NBTTagCompound machine, @NotNull String key, @NotNull NBTTagCompound item) {
         NBTTagList saved = machine.getTagList(key, Constants.NBT.TAG_COMPOUND);
         NBTTagList slots = new NBTTagList();
         for (int i = 0; i < saved.tagCount(); i++) {
@@ -115,8 +113,8 @@ public final class LegacyMachineData {
                 }
             }
             long capacity = battery.getLong("Max");
-            if (capacity / MetaTileEntityPowerSubstation.PASSIVE_DRAIN_DIVISOR >=
-                    MetaTileEntityPowerSubstation.PASSIVE_DRAIN_MAX_PER_STORAGE) {
+            if (capacity / MetaTileEntityPowerSubstation.PASSIVE_DRAIN_DIVISOR
+                    >= MetaTileEntityPowerSubstation.PASSIVE_DRAIN_MAX_PER_STORAGE) {
                 drain += MetaTileEntityPowerSubstation.PASSIVE_DRAIN_MAX_PER_STORAGE;
             } else {
                 drain += capacity / MetaTileEntityPowerSubstation.PASSIVE_DRAIN_DIVISOR;
@@ -142,8 +140,8 @@ public final class LegacyMachineData {
      * one gets the tape its import inventory held.
      */
     public static void maintenanceTape(@NotNull NBTTagCompound machine) {
-        if (machine.hasKey("tapeInventory", Constants.NBT.TAG_COMPOUND) ||
-                !machine.hasKey(IMPORT_INVENTORY, Constants.NBT.TAG_LIST)) {
+        if (machine.hasKey("tapeInventory", Constants.NBT.TAG_COMPOUND)
+                || !machine.hasKey(IMPORT_INVENTORY, Constants.NBT.TAG_LIST)) {
             return;
         }
         NBTTagList imported = machine.getTagList(IMPORT_INVENTORY, Constants.NBT.TAG_COMPOUND);

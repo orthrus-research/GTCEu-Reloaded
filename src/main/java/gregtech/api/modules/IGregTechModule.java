@@ -1,14 +1,12 @@
 package gregtech.api.modules;
 
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.event.*;
-
-import org.apache.logging.log4j.Logger;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.event.*;
+import org.apache.logging.log4j.Logger;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * All modules must implement this interface.

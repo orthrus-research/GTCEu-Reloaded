@@ -2,10 +2,8 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.capability.IOpticalComputationProvider;
 import gregtech.api.recipes.RecipeMap;
-
-import net.minecraft.world.World;
-
 import java.util.Collection;
+import net.minecraft.world.World;
 
 final class ConditionComputationController extends PendingComputationTestController {
 

@@ -1,30 +1,27 @@
 package gregtech.api.fluids;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
 import gregtech.api.fluids.attribute.AttributedFluid;
 import gregtech.api.fluids.attribute.FluidAttribute;
 import gregtech.api.unification.material.Material;
-
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import java.util.Collection;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
-import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
-
-import java.util.Collection;
 
 public class GTFluid extends Fluid implements AttributedFluid {
 
     private final Collection<FluidAttribute> attributes = new ObjectLinkedOpenHashSet<>();
     private final FluidState state;
 
-    public GTFluid(@NotNull String fluidName, ResourceLocation still, ResourceLocation flowing,
-                   @NotNull FluidState state) {
+    public GTFluid(
+            @NotNull String fluidName, ResourceLocation still, ResourceLocation flowing, @NotNull FluidState state) {
         super(fluidName, still, flowing);
         setGaseous(state != FluidState.LIQUID);
         this.state = state;
@@ -50,8 +47,13 @@ public class GTFluid extends Fluid implements AttributedFluid {
         private final Material material;
         private final String translationKey;
 
-        public GTMaterialFluid(@NotNull String fluidName, ResourceLocation still, ResourceLocation flowing,
-                               @NotNull FluidState state, @Nullable String translationKey, @NotNull Material material) {
+        public GTMaterialFluid(
+                @NotNull String fluidName,
+                ResourceLocation still,
+                ResourceLocation flowing,
+                @NotNull FluidState state,
+                @Nullable String translationKey,
+                @NotNull Material material) {
             super(fluidName, still, flowing, state);
             this.material = material;
             this.translationKey = translationKey;

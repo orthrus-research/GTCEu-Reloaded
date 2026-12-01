@@ -1,16 +1,14 @@
 package gregtech.common.covers.filter.oreglob.impl;
 
+import static gregtech.common.covers.filter.oreglob.impl.OreGlobParser.TokenType.*;
+
 import gregtech.api.util.oreglob.OreGlobCompileResult;
 import gregtech.api.util.oreglob.OreGlobCompileResult.Report;
 import gregtech.common.covers.filter.oreglob.node.OreGlobNode;
 import gregtech.common.covers.filter.oreglob.node.OreGlobNodes;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static gregtech.common.covers.filter.oreglob.impl.OreGlobParser.TokenType.*;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Top-down parser for oreGlob expression.
@@ -52,6 +50,7 @@ public final class OreGlobParser {
 
     private TokenType tokenType;
     private int tokenStart, tokenLength;
+
     @Nullable
     private String tokenLiteralValue;
 
@@ -106,8 +105,9 @@ public final class OreGlobParser {
     }
 
     private String getTokenSection() {
-        return this.tokenType == EOF ? OreGlobMessages.compileEOF() :
-                this.input.substring(this.tokenStart, this.tokenStart + this.tokenLength);
+        return this.tokenType == EOF
+                ? OreGlobMessages.compileEOF()
+                : this.input.substring(this.tokenStart, this.tokenStart + this.tokenLength);
     }
 
     private String gatherLiteralValue() {
@@ -165,7 +165,8 @@ public final class OreGlobParser {
             // Eat through OR tokens as much as we can, to prevent scenario where
             // a disgusting C like lang users type || and complain their filter is broken
             // noinspection StatementWithEmptyBody
-            while (advanceIf(OR));
+            while (advanceIf(OR))
+                ;
             nodes.add(and());
         } while (advanceIf(OR));
         return OreGlobNodes.or(nodes);
@@ -180,7 +181,8 @@ public final class OreGlobParser {
             // Eat through AND tokens as much as we can, to prevent scenario where
             // a disgusting C like lang users type && and complain their filter is broken
             // noinspection StatementWithEmptyBody
-            while (advanceIf(AND));
+            while (advanceIf(AND))
+                ;
             nodes.add(xor());
         } while (advanceIf(AND));
         return OreGlobNodes.and(nodes);
@@ -229,8 +231,7 @@ public final class OreGlobParser {
                 OreGlobNode node = not(nested || not);
                 if (OreGlobNodes.isNegatedMatch(root) && OreGlobNodes.isNegatedMatch(node)) {
                     // the negated run ends where the next token starts
-                    warn(OreGlobMessages.compileWarnConsecutiveNegation(), tokenStart,
-                            this.tokenStart - tokenStart);
+                    warn(OreGlobMessages.compileWarnConsecutiveNegation(), tokenStart, this.tokenStart - tokenStart);
                 }
                 root = OreGlobNodes.append(root, node);
             }

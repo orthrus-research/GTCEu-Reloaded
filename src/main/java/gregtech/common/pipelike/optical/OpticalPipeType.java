@@ -1,11 +1,9 @@
 package gregtech.common.pipelike.optical;
 
 import gregtech.api.pipenet.block.IPipeType;
-
 import org.jetbrains.annotations.NotNull;
 
 public enum OpticalPipeType implements IPipeType<OpticalPipeProperties> {
-
     NORMAL;
 
     @Override

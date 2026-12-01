@@ -1,8 +1,14 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.cleanroommc.modularui.screen.ModularContainer;
+import com.cleanroommc.modularui.widgets.slot.ModularSlot;
+import com.mojang.authlib.GameProfile;
 import gregtech.api.mui.sync.GTFluidSyncHandler;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferStorage;
-
+import io.netty.buffer.Unpooled;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.ClickType;
@@ -15,16 +21,8 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
-
-import com.cleanroommc.modularui.screen.ModularContainer;
-import com.cleanroommc.modularui.widgets.slot.ModularSlot;
-import com.mojang.authlib.GameProfile;
-import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class PatternBufferContainerTest {
 
@@ -72,7 +70,8 @@ class PatternBufferContainerTest {
         long revision = part.getRecipeInputRevision();
         part.controller.getNotifiedItemInputList().clear();
         container.slotClick(sharedSlot(container).slotNumber, 0, ClickType.QUICK_MOVE, player);
-        assertEquals(63, part.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
+        assertEquals(
+                63, part.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
         assertEquals(64, player.inventory.getStackInSlot(0).getCount());
         assertEquals(127, ironTotal(part, player));
         assertTrue(part.getRecipeInputRevision() > revision);
@@ -92,9 +91,13 @@ class PatternBufferContainerTest {
         long revision = part.getRecipeInputRevision();
         part.controller.getNotifiedItemInputList().clear();
         ItemStack held = player.inventory.getStackInSlot(0);
-        Slot source = container.inventorySlots.stream().filter(slot -> slot.getStack() == held).findFirst().get();
+        Slot source = container.inventorySlots.stream()
+                .filter(slot -> slot.getStack() == held)
+                .findFirst()
+                .get();
         container.slotClick(source.slotNumber, 0, ClickType.QUICK_MOVE, player);
-        assertEquals(64, part.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
+        assertEquals(
+                64, part.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
         assertEquals(1, player.inventory.getStackInSlot(0).getCount());
         assertEquals(65, ironTotal(part, player));
         assertTrue(part.getRecipeInputRevision() > revision);
@@ -112,7 +115,8 @@ class PatternBufferContainerTest {
         int target = sharedSlot(container).slotNumber;
         long revision = part.getRecipeInputRevision();
         container.slotClick(target, 0, ClickType.PICKUP, player);
-        assertEquals(64, part.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
+        assertEquals(
+                64, part.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
         assertEquals(6, player.inventory.getItemStack().getCount());
         assertEquals(70, ironTotal(part, player));
         assertTrue(part.getRecipeInputRevision() > revision);
@@ -120,16 +124,26 @@ class PatternBufferContainerTest {
         player.inventory.setItemStack(ItemStack.EMPTY);
         revision = part.getRecipeInputRevision();
         container.slotClick(target, 1, ClickType.PICKUP, player);
-        assertEquals(32, part.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
+        assertEquals(
+                32, part.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
         assertEquals(32, player.inventory.getItemStack().getCount());
         assertEquals(70, ironTotal(part, player));
         assertTrue(part.getRecipeInputRevision() > revision);
         ItemStack external = part.getPatternStorage().getSharedItems().getStackInSlot(0);
         external.setCount(1);
-        assertEquals(32, part.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
-        ItemStack privateCopy = part.getPatternStorage().getBatches().get(0).getItems().getStackInSlot(0);
+        assertEquals(
+                32, part.getPatternStorage().getSharedItems().getStackInSlot(0).getCount());
+        ItemStack privateCopy =
+                part.getPatternStorage().getBatches().get(0).getItems().getStackInSlot(0);
         privateCopy.setCount(1);
-        assertEquals(3, part.getPatternStorage().getBatches().get(0).getItems().getStackInSlot(0).getCount());
+        assertEquals(
+                3,
+                part.getPatternStorage()
+                        .getBatches()
+                        .get(0)
+                        .getItems()
+                        .getStackInSlot(0)
+                        .getCount());
     }
 
     @Test
@@ -140,7 +154,9 @@ class PatternBufferContainerTest {
         ModularContainer container = container(part, player);
         Slot pattern = patternSlot(container);
         NBTTagCompound before = part.getPatternStorage().write();
-        assertTrue(container.slotClick(pattern.slotNumber, 0, ClickType.QUICK_MOVE, player).isEmpty());
+        assertTrue(container
+                .slotClick(pattern.slotNumber, 0, ClickType.QUICK_MOVE, player)
+                .isEmpty());
         container.slotClick(pattern.slotNumber, 0, ClickType.PICKUP, player);
         assertTrue(player.inventory.getItemStack().isEmpty());
         for (ItemStack stack : player.inventory.mainInventory) assertTrue(stack.isEmpty(), "no pattern was copied");
@@ -155,20 +171,21 @@ class PatternBufferContainerTest {
 
     @Test
     void lateActualTankPacketsAfterRemovalOrSamePositionReplacementCannotDuplicateRecoveryFluids() {
-        for (boolean removal : new boolean[] { false, true }) {
+        for (boolean removal : new boolean[] {false, true}) {
             PatternBufferTestWorld world = new PatternBufferTestWorld();
             PatternBufferTestPart part = buffer(world);
             EntityPlayer player = player(world, part);
             part.getPatternStorage().getSharedFluids().fill(new FluidStack(FluidRegistry.WATER, 1000), true);
             player.inventory.setItemStack(new ItemStack(Items.BUCKET));
-            assertNotNull(player.inventory.getItemStack()
+            assertNotNull(player.inventory
+                    .getItemStack()
                     .getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null));
             PatternBufferScreen screen = PatternBufferScreen.open(part, player);
-            GTFluidSyncHandler tank = (GTFluidSyncHandler) screen.syncManager.findSyncHandler("pattern_buffer_tank",
-                    0);
+            GTFluidSyncHandler tank = (GTFluidSyncHandler) screen.syncManager.findSyncHandler("pattern_buffer_tank", 0);
             NBTTagCompound recovery = new NBTTagCompound();
             part.writeItemStackData(recovery);
-            NBTTagCompound recoveryBefore = recovery.copy(), original = part.getPatternStorage().write();
+            NBTTagCompound recoveryBefore = recovery.copy(),
+                    original = part.getPatternStorage().write();
             if (removal) part.onRemoval();
             PatternBufferTestPart replacement = new PatternBufferTestPart();
             world.put(BlockPos.ORIGIN, replacement);
@@ -180,8 +197,8 @@ class PatternBufferContainerTest {
                 try {
                     tank.readOnServer(GTFluidSyncHandler.TRY_CLICK_CONTAINER, packet);
                 } finally {
-                    assertEquals(1, packet.readableBytes(),
-                            "Invalid old screen is rejected before parsing its tank action");
+                    assertEquals(
+                            1, packet.readableBytes(), "Invalid old screen is rejected before parsing its tank action");
                 }
             } finally {
                 packet.release();
@@ -234,9 +251,11 @@ class PatternBufferContainerTest {
 
     private static Slot slotOf(ModularContainer container, String group) {
         return container.inventorySlots.stream()
-                .filter(slot -> slot instanceof ModularSlot modular && group.equals(modular.getSlotGroupName()) &&
-                        slot.getSlotIndex() == 0)
-                .findFirst().get();
+                .filter(slot -> slot instanceof ModularSlot modular
+                        && group.equals(modular.getSlotGroupName())
+                        && slot.getSlotIndex() == 0)
+                .findFirst()
+                .get();
     }
 
     private static Slot patternSlot(ModularContainer container) {

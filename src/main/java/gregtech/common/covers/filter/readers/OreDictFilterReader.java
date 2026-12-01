@@ -3,10 +3,8 @@ package gregtech.common.covers.filter.readers;
 import gregtech.api.util.oreglob.OreGlob;
 import gregtech.api.util.oreglob.OreGlobCompileResult;
 import gregtech.common.covers.filter.oreglob.impl.ImpossibleOreGlob;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.jetbrains.annotations.NotNull;
 
 public class OreDictFilterReader extends SimpleItemFilterReader {
@@ -23,8 +21,7 @@ public class OreDictFilterReader extends SimpleItemFilterReader {
     }
 
     public void setExpression(String expression) {
-        if (getStackTag().getString(EXPRESSION).equals(expression))
-            return;
+        if (getStackTag().getString(EXPRESSION).equals(expression)) return;
 
         getStackTag().setString(EXPRESSION, expression);
         recompile();
@@ -36,13 +33,10 @@ public class OreDictFilterReader extends SimpleItemFilterReader {
     }
 
     public void setCaseSensitive(boolean caseSensitive) {
-        if (isCaseSensitive() == caseSensitive)
-            return;
+        if (isCaseSensitive() == caseSensitive) return;
 
-        if (!caseSensitive)
-            getStackTag().setBoolean(CASE_SENSITIVE, false);
-        else
-            getStackTag().removeTag(CASE_SENSITIVE);
+        if (!caseSensitive) getStackTag().setBoolean(CASE_SENSITIVE, false);
+        else getStackTag().removeTag(CASE_SENSITIVE);
         recompile();
         markDirty();
     }
@@ -52,13 +46,10 @@ public class OreDictFilterReader extends SimpleItemFilterReader {
     }
 
     public void setMatchAll(boolean matchAll) {
-        if (shouldMatchAll() == matchAll)
-            return;
+        if (shouldMatchAll() == matchAll) return;
 
-        if (!matchAll)
-            getStackTag().setBoolean(MATCH_ALL, false);
-        else
-            getStackTag().removeTag(MATCH_ALL);
+        if (!matchAll) getStackTag().setBoolean(MATCH_ALL, false);
+        else getStackTag().removeTag(MATCH_ALL);
 
         markDirty();
     }
@@ -96,13 +87,10 @@ public class OreDictFilterReader extends SimpleItemFilterReader {
     public void deserializeNBT(NBTTagCompound nbt) {
         super.deserializeNBT(nbt);
 
-        if (nbt.hasKey(EXPRESSION))
-            this.setExpression(nbt.getString(EXPRESSION));
+        if (nbt.hasKey(EXPRESSION)) this.setExpression(nbt.getString(EXPRESSION));
 
-        if (nbt.hasKey(CASE_SENSITIVE))
-            this.setCaseSensitive(nbt.getBoolean(CASE_SENSITIVE));
+        if (nbt.hasKey(CASE_SENSITIVE)) this.setCaseSensitive(nbt.getBoolean(CASE_SENSITIVE));
 
-        if (nbt.hasKey(MATCH_ALL))
-            this.setMatchAll(nbt.getBoolean(MATCH_ALL));
+        if (nbt.hasKey(MATCH_ALL)) this.setMatchAll(nbt.getBoolean(MATCH_ALL));
     }
 }

@@ -1,15 +1,7 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.Bootstrap;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedItemStack;
-
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.fluids.FluidRegistry;
-import net.minecraftforge.fluids.FluidStack;
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.MEStockingConfigTest.settings;
+import static org.junit.jupiter.api.Assertions.*;
 
 import appeng.api.storage.data.IAEFluidStack;
 import appeng.api.storage.data.IAEItemStack;
@@ -20,10 +12,10 @@ import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
 import com.cleanroommc.modularui.value.sync.ModularSyncManager;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import gregtech.Bootstrap;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedItemStack;
 import io.netty.buffer.Unpooled;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -32,9 +24,14 @@ import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.MEStockingConfigTest.settings;
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class MEAbundantStockingTest {
 
@@ -59,7 +56,9 @@ class MEAbundantStockingTest {
         hatch.storage.mutateRequests = true;
         bus.advance(1);
         hatch.advance(1);
-        List<Integer> expected = IntStream.range(24, 40).boxed().sorted(Collections.reverseOrder())
+        List<Integer> expected = IntStream.range(24, 40)
+                .boxed()
+                .sorted(Collections.reverseOrder())
                 .collect(Collectors.toList());
         assertEquals(expected, itemIds(bus));
         assertEquals(expected, fluidIds(hatch));
@@ -83,7 +82,9 @@ class MEAbundantStockingTest {
             bus.storage.contents.add(item(id, id + 10));
             hatch.storage.contents.add(fluid(id, id + 10));
         }
-        List<Integer> expected = IntStream.range(24, 40).boxed().sorted(Collections.reverseOrder())
+        List<Integer> expected = IntStream.range(24, 40)
+                .boxed()
+                .sorted(Collections.reverseOrder())
                 .collect(Collectors.toList());
         for (int seed = 0; seed < 12; seed++) {
             bus.advance(1);
@@ -104,7 +105,7 @@ class MEAbundantStockingTest {
     void fullLongQuantitiesDetermineOrderButOnlyDisplayCopiesAreCapped() {
         StockingTestBus bus = bus();
         StockingTestHatch hatch = hatch();
-        long[] amounts = { Integer.MAX_VALUE - 1L, Integer.MAX_VALUE + 1L, 1L << 40, Long.MAX_VALUE - 1 };
+        long[] amounts = {Integer.MAX_VALUE - 1L, Integer.MAX_VALUE + 1L, 1L << 40, Long.MAX_VALUE - 1};
         for (int id = 0; id < amounts.length; id++) {
             bus.storage.contents.add(item(id, amounts[id]));
             hatch.storage.contents.add(fluid(id, amounts[id]));
@@ -144,8 +145,12 @@ class MEAbundantStockingTest {
             var expected = bus.slots()[index];
             assertInstanceOf(WrappedItemStack.class, expected.getConfig());
             assertInstanceOf(WrappedItemStack.class, expected.getStock());
-            assertSameItem(expected.getConfig().createItemStack(), client.getConfig(index).createItemStack());
-            assertSameItem(expected.getStock().createItemStack(), client.getStock(index).createItemStack());
+            assertSameItem(
+                    expected.getConfig().createItemStack(),
+                    client.getConfig(index).createItemStack());
+            assertSameItem(
+                    expected.getStock().createItemStack(),
+                    client.getStock(index).createItemStack());
             assertEquals(1, client.getConfig(index).getStackSize());
             assertEquals(79 - index, client.getStock(index).getStackSize());
         }
@@ -333,8 +338,8 @@ class MEAbundantStockingTest {
     }
 
     /** Carries one update from a server's config view to a client's, as the screen's packets would. */
-    static <T extends IAEStack<T>, N> void sync(MEConfigSyncHandler<T, N> server, MEConfigSyncHandler<T, N> client,
-                                                boolean init) {
+    static <T extends IAEStack<T>, N> void sync(
+            MEConfigSyncHandler<T, N> server, MEConfigSyncHandler<T, N> client, boolean init) {
         assertTrue(server.collectChanges(init));
         PacketBuffer packet = new PacketBuffer(Unpooled.buffer());
         try {

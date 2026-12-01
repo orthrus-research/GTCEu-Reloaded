@@ -1,5 +1,11 @@
 package gregtech.common.metatileentities.storage;
 
+import static gregtech.api.capability.IQuantumStorage.Type.*;
+
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.api.capability.DualHandler;
 import gregtech.api.capability.GregtechDataCodes;
@@ -15,7 +21,17 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.util.GTUtility;
 import gregtech.client.renderer.texture.Textures;
-
+import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.Set;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.EntityLivingBase;
@@ -38,29 +54,10 @@ import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.ColourMultiplier;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.lang.ref.WeakReference;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Queue;
-import java.util.Set;
-
-import static gregtech.api.capability.IQuantumStorage.Type.*;
 
 public class MetaTileEntityQuantumStorageController extends MetaTileEntity implements IQuantumController {
 
@@ -73,6 +70,7 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
 
     /** The "definitive" set of positions of storage instances */
     private Set<BlockPos> storagePositions = new HashSet<>();
+
     private final Map<IQuantumStorage.Type, Set<BlockPos>> typePosMap = new EnumMap<>(IQuantumStorage.Type.class);
     private final BlockPos[] bounds = new BlockPos[2];
     private long energyConsumption = 0;
@@ -134,15 +132,11 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     @Override
     @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        var front = isPowered() ?
-                Textures.QUANTUM_CONTROLLER_FRONT_ACTIVE :
-                Textures.QUANTUM_CONTROLLER_FRONT_INACTIVE;
-        var sides = isPowered() ?
-                Textures.QUANTUM_CONTROLLER_ACTIVE :
-                Textures.QUANTUM_CONTROLLER_INACTIVE;
+        var front = isPowered() ? Textures.QUANTUM_CONTROLLER_FRONT_ACTIVE : Textures.QUANTUM_CONTROLLER_FRONT_INACTIVE;
+        var sides = isPowered() ? Textures.QUANTUM_CONTROLLER_ACTIVE : Textures.QUANTUM_CONTROLLER_INACTIVE;
 
-        var newPipeline = ArrayUtils.add(pipeline,
-                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
+        var newPipeline = ArrayUtils.add(
+                pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
 
         front.renderSided(getFrontFacing(), renderState, translation, newPipeline);
 
@@ -204,9 +198,11 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     }
 
     private boolean isInRange(BlockPos pos) {
-        return Math.abs(getPos().getX() - pos.getX()) <= MAX_DISTANCE_RADIUS &&     // valid X
-                Math.abs(getPos().getY() - pos.getY()) <= MAX_DISTANCE_RADIUS &&    // valid Y
-                Math.abs(getPos().getZ() - pos.getZ()) <= MAX_DISTANCE_RADIUS;      // valid Z
+        return Math.abs(getPos().getX() - pos.getX()) <= MAX_DISTANCE_RADIUS
+                && // valid X
+                Math.abs(getPos().getY() - pos.getY()) <= MAX_DISTANCE_RADIUS
+                && // valid Y
+                Math.abs(getPos().getZ() - pos.getZ()) <= MAX_DISTANCE_RADIUS; // valid Z
     }
 
     @Override
@@ -269,8 +265,7 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         while (!searchQueue.isEmpty()) {
             BlockPos pos = searchQueue.remove();
 
-            if (!checked.add(pos))
-                continue;
+            if (!checked.add(pos)) continue;
 
             if (!isInRange(pos) || !getWorld().isBlockLoaded(pos, false)) continue;
 
@@ -309,8 +304,7 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
                 if (state.getBlock().isAir(state, getWorld(), offsetPos)) continue;
 
                 // add a new pos to search
-                if (checkStorageNeighbor(mte, facing))
-                    searchQueue.add(offsetPos);
+                if (checkStorageNeighbor(mte, facing)) searchQueue.add(offsetPos);
             }
         }
 
@@ -385,9 +379,7 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         return switch (storage.getType()) {
             case ITEM, FLUID -> {
                 int tier = storage instanceof ITieredMetaTileEntity tieredMTE ? tieredMTE.getTier() : 1;
-                yield tier > 5 ?
-                        GTValues.VH[GTValues.HV] :
-                        GTValues.VH[GTValues.LV];
+                yield tier > 5 ? GTValues.VH[GTValues.HV] : GTValues.VH[GTValues.LV];
             }
             case PROXY -> 8L;
             case EXTENDER -> 2L;
@@ -459,8 +451,8 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         tooltip.add(I18n.format("gregtech.machine.quantum_chest.tooltip"));
     }
 

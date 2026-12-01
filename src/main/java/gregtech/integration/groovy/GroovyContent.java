@@ -1,21 +1,18 @@
 package gregtech.integration.groovy;
 
+import com.cleanroommc.groovyscript.GroovyScript;
+import com.cleanroommc.groovyscript.api.GroovyLog;
+import com.cleanroommc.groovyscript.registry.NamedRegistry;
+import com.cleanroommc.groovyscript.sandbox.LoadStage;
 import gregtech.api.definition.ContentDefinitions;
 import gregtech.api.definition.DefinitionResult;
 import gregtech.api.definition.HeatingCoilDefinition;
 import gregtech.api.definition.OreItemDefinition;
 import gregtech.api.definition.SourceOrigin;
 import gregtech.api.recipes.FurnaceRecipePolicy;
-
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
-
-import com.cleanroommc.groovyscript.GroovyScript;
-import com.cleanroommc.groovyscript.api.GroovyLog;
-import com.cleanroommc.groovyscript.registry.NamedRegistry;
-import com.cleanroommc.groovyscript.sandbox.LoadStage;
-
-import java.util.List;
 
 /** Startup content uses native descriptors; it is deliberately not advertised as a reloadable Forge registry. */
 public final class GroovyContent extends NamedRegistry {

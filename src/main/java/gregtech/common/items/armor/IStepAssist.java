@@ -1,7 +1,6 @@
 package gregtech.common.items.armor;
 
 import net.minecraft.entity.player.EntityPlayer;
-
 import org.jetbrains.annotations.NotNull;
 
 /**

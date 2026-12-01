@@ -1,5 +1,9 @@
 package gregtech.api.worldgen.config;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import gregtech.BootstrapExtension;
 import gregtech.api.util.FileUtility;
 import gregtech.api.worldgen.bedrockFluids.BedrockFluidVeinHandler;
@@ -7,21 +11,6 @@ import gregtech.api.worldgen.filler.FillerEntry;
 import gregtech.api.worldgen.populator.IVeinPopulator;
 import gregtech.api.worldgen.populator.SurfaceRockPopulator;
 import gregtech.common.blocks.MetaBlocks;
-
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Blocks;
-import net.minecraftforge.fml.common.Loader;
-
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
-
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -34,8 +23,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraftforge.fml.common.Loader;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Loads the worldgen definitions bundled under {@code assets/gregtech/worldgen} through the real loader, as the core
@@ -75,8 +72,10 @@ class BundledWorldgenDefinitionsTest {
         Path root = bundledRoot();
         try (Stream<Path> files = Files.walk(root)) {
             List<String> names = files.filter(Files::isRegularFile)
-                    .map(file -> FileUtility.nativeSepToSlash(root.relativize(file).toString()))
-                    .sorted().toList();
+                    .map(file ->
+                            FileUtility.nativeSepToSlash(root.relativize(file).toString()))
+                    .sorted()
+                    .toList();
             assertFalse(names.isEmpty(), "no bundled worldgen files found");
             return names.stream();
         }
@@ -110,7 +109,9 @@ class BundledWorldgenDefinitionsTest {
 
     private static void assertOreVein(String name, JsonObject json) {
         OreDepositDefinition loaded = WorldGenRegistry.getOreDeposits().stream()
-                .filter(definition -> definition.getDepositName().equals(name)).findFirst().orElse(null);
+                .filter(definition -> definition.getDepositName().equals(name))
+                .findFirst()
+                .orElse(null);
         if (loaded == null) {
             // the loader logs and skips a definition it cannot read: read it again for the reason
             new OreDepositDefinition(name).initializeFromConfig(json);
@@ -129,14 +130,17 @@ class BundledWorldgenDefinitionsTest {
         IVeinPopulator populator = loaded.getVeinPopulator();
         if (populator instanceof SurfaceRockPopulator surfaceRock) {
             assertNotNull(surfaceRock.getMaterial(), name);
-            assertNotNull(MetaBlocks.SURFACE_ROCK.get(surfaceRock.getMaterial()),
+            assertNotNull(
+                    MetaBlocks.SURFACE_ROCK.get(surfaceRock.getMaterial()),
                     () -> name + " places surface rocks of a material that has none");
         }
     }
 
     private static void assertFluidVein(String name) {
         BedrockFluidDepositDefinition loaded = WorldGenRegistry.getBedrockVeinDeposits().stream()
-                .filter(definition -> definition.getDepositName().equals(name)).findFirst().orElse(null);
+                .filter(definition -> definition.getDepositName().equals(name))
+                .findFirst()
+                .orElse(null);
         assertNotNull(loaded, () -> "the loader skipped fluid vein " + name + "; its log says why");
         assertNotNull(loaded.getStoredFluid(), name);
         assertTrue(BedrockFluidVeinHandler.veinList.containsKey(loaded), () -> name + " is not in the vein pool");
@@ -145,7 +149,8 @@ class BundledWorldgenDefinitionsTest {
     private static void assertDimensionNames(JsonObject json) {
         for (JsonElement dimension : json.getAsJsonArray("dims")) {
             JsonObject entry = dimension.getAsJsonObject();
-            assertEquals(entry.get("dimName").getAsString(),
+            assertEquals(
+                    entry.get("dimName").getAsString(),
                     WorldGenRegistry.getNamedDimensions().get(entry.get("dimID").getAsInt()));
         }
     }

@@ -3,14 +3,13 @@ package gregtech.api.capability;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.items.IItemHandler;
-
 import org.jetbrains.annotations.NotNull;
 
 public interface IObjectHolder {
 
     /**
      * Get the item held in the object holder.
-     * 
+     *
      * @param remove Whether to also remove the item from its slot.
      */
     @NotNull
@@ -23,7 +22,7 @@ public interface IObjectHolder {
 
     /**
      * Get the data item held in the object holder.
-     * 
+     *
      * @param remove Whether to also remove the item from its slot.
      */
     @NotNull

@@ -23,20 +23,17 @@ import gregtech.api.util.GTControlledRegistry;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.IBlockOre;
 import gregtech.datafix.migration.lib.MigrationAPI;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.GenericEvent;
-
-import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.HashMap;
-import java.util.Map;
 
 public class GregTechAPI {
 
@@ -91,6 +88,7 @@ public class GregTechAPI {
     public static CoilManager coilManager;
     /** GT's data migrations API */
     public static final MigrationAPI MIGRATIONS = new MigrationAPI();
+
     public static final RecipePropertyRegistry RECIPE_PROPERTIES = new RecipePropertyRegistry();
     /**
      * Manager for Item Recycling Data
@@ -103,16 +101,19 @@ public class GregTechAPI {
 
     /** Decided at the start of GTCEu's pre-initialization; see {@link #isHighTier()}. */
     private static boolean highTier;
+
     private static boolean highTierInitialized;
     private static boolean highTierReadEarly;
 
-    public static final GTControlledRegistry<ResourceLocation, CoverDefinition> COVER_REGISTRY = new GTControlledRegistry<>(
-            Integer.MAX_VALUE);
+    public static final GTControlledRegistry<ResourceLocation, CoverDefinition> COVER_REGISTRY =
+            new GTControlledRegistry<>(Integer.MAX_VALUE);
 
     public static final Map<Material, Map<StoneType, IBlockOre>> oreBlockTable = new HashMap<>();
-    public static final Object2ObjectMap<IBlockState, IHeatingCoilBlockStats> HEATING_COILS = new Object2ObjectOpenHashMap<>();
+    public static final Object2ObjectMap<IBlockState, IHeatingCoilBlockStats> HEATING_COILS =
+            new Object2ObjectOpenHashMap<>();
     public static final Object2ObjectMap<IBlockState, IBatteryData> PSS_BATTERIES = new Object2ObjectOpenHashMap<>();
-    public static final Object2ObjectMap<IBlockState, ICleanroomFilter> CLEANROOM_FILTERS = new Object2ObjectOpenHashMap<>();
+    public static final Object2ObjectMap<IBlockState, ICleanroomFilter> CLEANROOM_FILTERS =
+            new Object2ObjectOpenHashMap<>();
 
     /**
      * @return the module manager
@@ -207,8 +208,9 @@ public class GregTechAPI {
         if (!highTierInitialized) {
             if (!highTierReadEarly) {
                 highTierReadEarly = true;
-                GTLog.logger.warn("GregTechAPI.isHighTier() was read before GTCEu decides it at the start of its " +
-                        "pre-initialization (FMLPreInitializationEvent); it answers false until then",
+                GTLog.logger.warn(
+                        "GregTechAPI.isHighTier() was read before GTCEu decides it at the start of its "
+                                + "pre-initialization (FMLPreInitializationEvent); it answers false until then",
                         new IllegalStateException("isHighTier() read early"));
             }
             return false;
@@ -245,8 +247,12 @@ public class GregTechAPI {
         }
 
         public void register(int id, String key, V value) {
-            if (registry != null) registry.register(id,
-                    new ResourceLocation(Loader.instance().activeModContainer().getModId(), key), value);
+            if (registry != null)
+                registry.register(
+                        id,
+                        new ResourceLocation(
+                                Loader.instance().activeModContainer().getModId(), key),
+                        value);
         }
     }
 }

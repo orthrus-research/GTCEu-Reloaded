@@ -1,7 +1,6 @@
 package gregtech.api.recipes.category;
 
 import gregtech.api.recipes.RecipeMap;
-
 import org.jetbrains.annotations.NotNull;
 
 /**

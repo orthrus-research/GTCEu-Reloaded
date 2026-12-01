@@ -3,9 +3,7 @@ package gregtech.api.metatileentity.registry;
 import gregtech.api.block.machines.BlockMachine;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.util.GTControlledRegistry;
-
 import net.minecraft.util.ResourceLocation;
-
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -71,10 +69,6 @@ public final class MTERegistry extends GTControlledRegistry<ResourceLocation, Me
 
     @Override
     public String toString() {
-        return "MTERegistry{" +
-                "modid='" + modid + '\'' +
-                ", networkId=" + networkId +
-                ", block=" + block +
-                '}';
+        return "MTERegistry{" + "modid='" + modid + '\'' + ", networkId=" + networkId + ", block=" + block + '}';
     }
 }

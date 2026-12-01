@@ -1,7 +1,16 @@
 package gregtech.api.configuration;
 
-import gregtech.common.command.CommandFluidReconcile;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.common.command.CommandFluidReconcile;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.NumberInvalidException;
@@ -11,22 +20,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.world.World;
 import net.minecraftforge.server.command.CommandTreeBase;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Proxy;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class FluidReconcileCommandTest {
 
@@ -50,8 +47,8 @@ public class FluidReconcileCommandTest {
         saved.setTag("UncertainFluidTransfer", record);
         pipe.readFromNBT(saved);
         List<ITextComponent> messages = new ArrayList<>();
-        ICommandSender sender = (ICommandSender) Proxy.newProxyInstance(getClass().getClassLoader(),
-                new Class<?>[] { ICommandSender.class }, (proxy, method, args) -> {
+        ICommandSender sender = (ICommandSender) Proxy.newProxyInstance(
+                getClass().getClassLoader(), new Class<?>[] {ICommandSender.class}, (proxy, method, args) -> {
                     switch (method.getName()) {
                         case "getPosition":
                             return pos;
@@ -70,28 +67,28 @@ public class FluidReconcileCommandTest {
                 });
         CommandFluidReconcile command = new CommandFluidReconcile();
         assertEquals(4, command.getRequiredPermissionLevel());
-        ICommandSender lowerPermission = (ICommandSender) Proxy.newProxyInstance(getClass().getClassLoader(),
-                new Class<?>[] { ICommandSender.class }, (proxy, method, args) -> {
+        ICommandSender lowerPermission = (ICommandSender) Proxy.newProxyInstance(
+                getClass().getClassLoader(), new Class<?>[] {ICommandSender.class}, (proxy, method, args) -> {
                     if ("canUseCommand".equals(method.getName())) return ((Integer) args[0]) <= 2;
                     return null;
                 });
         assertFalse(command.checkPermission(null, lowerPermission));
         assertTrue(command.checkPermission(null, sender));
-        command.execute(null, sender, new String[] { "0", "64", "0", "inspect" });
+        command.execute(null, sender, new String[] {"0", "64", "0", "inspect"});
         assertEquals(record, pipe.getUncertainFluidTransfer());
         assertEquals(2, messages.size());
-        assertThrows(CommandException.class, () -> command.execute(null, sender,
-                new String[] { "0", "64", "0", "clear" }));
+        assertThrows(
+                CommandException.class, () -> command.execute(null, sender, new String[] {"0", "64", "0", "clear"}));
         assertEquals(record, pipe.getUncertainFluidTransfer());
-        command.execute(null, sender, new String[] { "0", "64", "0", "clear", "acknowledge" });
+        command.execute(null, sender, new String[] {"0", "64", "0", "clear", "acknowledge"});
         assertNull(pipe.getUncertainFluidTransfer());
         assertNull(pipe.getContainedFluid(0));
         assertTrue(pipe.dirtyNotifications > 0);
-        assertThrows(CommandException.class, () -> command.execute(null, sender,
-                new String[] { "0", "64", "0", "inspect" }));
+        assertThrows(
+                CommandException.class, () -> command.execute(null, sender, new String[] {"0", "64", "0", "inspect"}));
         world.unloaded.add(pos);
-        assertThrows(CommandException.class, () -> command.execute(null, sender,
-                new String[] { "0", "64", "0", "inspect" }));
+        assertThrows(
+                CommandException.class, () -> command.execute(null, sender, new String[] {"0", "64", "0", "inspect"}));
     }
 
     @Test
@@ -104,17 +101,19 @@ public class FluidReconcileCommandTest {
         List<ITextComponent> messages = new ArrayList<>();
         ICommandSender operator = sender(world, 2, messages);
 
-        CommandException denied = assertThrows(CommandException.class, () -> gt.execute(null, operator,
-                new String[] { "fluid-reconcile", "0", "64", "0", "clear", "acknowledge" }));
+        CommandException denied = assertThrows(
+                CommandException.class,
+                () -> gt.execute(
+                        null, operator, new String[] {"fluid-reconcile", "0", "64", "0", "clear", "acknowledge"}));
 
         assertEquals("commands.generic.permission", denied.getMessage());
         assertEquals(record, pipe.getUncertainFluidTransfer());
         assertTrue(messages.isEmpty());
 
         ICommandSender admin = sender(world, 4, messages);
-        gt.execute(null, admin, new String[] { "fluid-reconcile", "0", "64", "0", "inspect" });
+        gt.execute(null, admin, new String[] {"fluid-reconcile", "0", "64", "0", "inspect"});
         assertEquals(2, messages.size());
-        gt.execute(null, admin, new String[] { "fluid-reconcile", "0", "64", "0", "clear", "acknowledge" });
+        gt.execute(null, admin, new String[] {"fluid-reconcile", "0", "64", "0", "clear", "acknowledge"});
         assertNull(pipe.getUncertainFluidTransfer());
     }
 
@@ -124,13 +123,13 @@ public class FluidReconcileCommandTest {
         ICommandSender sender = sender(world, 4, new ArrayList<>());
         CommandFluidReconcile command = new CommandFluidReconcile();
 
-        CommandException missing = assertThrows(CommandException.class,
-                () -> command.execute(null, sender, new String[] { "0", "64", "0", "inspect" }));
+        CommandException missing = assertThrows(
+                CommandException.class, () -> command.execute(null, sender, new String[] {"0", "64", "0", "inspect"}));
         assertEquals("gregtech.command.fluid_reconcile.no_pipe", missing.getMessage());
 
         world.put(POS, new PipeTestEndpoint(), world.getBlockState(POS));
-        missing = assertThrows(CommandException.class,
-                () -> command.execute(null, sender, new String[] { "0", "64", "0", "inspect" }));
+        missing = assertThrows(
+                CommandException.class, () -> command.execute(null, sender, new String[] {"0", "64", "0", "inspect"}));
         assertEquals("gregtech.command.fluid_reconcile.no_pipe", missing.getMessage());
     }
 
@@ -143,13 +142,14 @@ public class FluidReconcileCommandTest {
         CommandFluidReconcile command = command(Collections.singletonMap(0, world));
 
         for (String[] args : new String[][] {
-                { "x", "64", "0", "clear", "acknowledge" },
-                { "0", "64.5.1", "0", "clear", "acknowledge" },
-                { "0", "64", "40000000", "clear", "acknowledge" },
-                { "0", "64", "0", "nether", "clear", "acknowledge" },
-                { "0", "64", "0", "0.5", "inspect" } }) {
-            assertThrows(NumberInvalidException.class, () -> command.execute(null, sender, args),
-                    Arrays.toString(args));
+            {"x", "64", "0", "clear", "acknowledge"},
+            {"0", "64.5.1", "0", "clear", "acknowledge"},
+            {"0", "64", "40000000", "clear", "acknowledge"},
+            {"0", "64", "0", "nether", "clear", "acknowledge"},
+            {"0", "64", "0", "0.5", "inspect"}
+        }) {
+            assertThrows(
+                    NumberInvalidException.class, () -> command.execute(null, sender, args), Arrays.toString(args));
             assertEquals(record, pipe.getUncertainFluidTransfer());
         }
     }
@@ -163,24 +163,25 @@ public class FluidReconcileCommandTest {
         CommandFluidReconcile command = command(Collections.singletonMap(0, world));
 
         for (String[] args : new String[][] {
-                {},
-                { "0", "64", "0" },
-                { "0", "64", "0", "0" },
-                { "0", "64", "0", "bogus" },
-                { "0", "64", "0", "clear" },
-                { "0", "64", "0", "clear", "nope" },
-                { "0", "64", "0", "inspect", "extra" },
-                { "0", "64", "0", "inspect", "inspect" },
-                { "0", "64", "0", "0", "clear" },
-                { "0", "64", "0", "0", "inspect", "extra" },
-                { "0", "64", "0", "0", "clear", "acknowledge", "extra" },
-                // the shape is checked before coordinates are parsed
-                { "x", "64", "0" },
-                { "x", "y", "z", "bogus" },
-                { "0", "64.5.1", "0", "clear" },
-                { "x", "64", "0", "0", "inspect", "extra" } }) {
-            CommandException usage = assertThrows(CommandException.class,
-                    () -> command.execute(null, sender, args), Arrays.toString(args));
+            {},
+            {"0", "64", "0"},
+            {"0", "64", "0", "0"},
+            {"0", "64", "0", "bogus"},
+            {"0", "64", "0", "clear"},
+            {"0", "64", "0", "clear", "nope"},
+            {"0", "64", "0", "inspect", "extra"},
+            {"0", "64", "0", "inspect", "inspect"},
+            {"0", "64", "0", "0", "clear"},
+            {"0", "64", "0", "0", "inspect", "extra"},
+            {"0", "64", "0", "0", "clear", "acknowledge", "extra"},
+            // the shape is checked before coordinates are parsed
+            {"x", "64", "0"},
+            {"x", "y", "z", "bogus"},
+            {"0", "64.5.1", "0", "clear"},
+            {"x", "64", "0", "0", "inspect", "extra"}
+        }) {
+            CommandException usage = assertThrows(
+                    CommandException.class, () -> command.execute(null, sender, args), Arrays.toString(args));
             assertEquals(USAGE, usage.getMessage(), Arrays.toString(args));
             assertEquals(record, pipe.getUncertainFluidTransfer());
         }
@@ -200,18 +201,19 @@ public class FluidReconcileCommandTest {
         List<ITextComponent> messages = new ArrayList<>();
         ICommandSender sender = sender(home, 4, messages);
 
-        command.execute(null, sender, new String[] { "0", "64", "0", "7", "inspect" });
+        command.execute(null, sender, new String[] {"0", "64", "0", "7", "inspect"});
         assertEquals(2, messages.size());
         assertEquals(remoteRecord.toString(), messages.get(1).getUnformattedText());
 
-        command.execute(null, sender, new String[] { "0", "64", "0", "7", "clear", "acknowledge" });
+        command.execute(null, sender, new String[] {"0", "64", "0", "7", "clear", "acknowledge"});
         assertNull(remotePipe.getUncertainFluidTransfer());
         assertEquals(homeRecord, ((PipeTestFluidPipe) home.getTileEntity(POS)).getUncertainFluidTransfer());
 
-        CommandException unloaded = assertThrows(CommandException.class,
-                () -> command.execute(null, sender, new String[] { "0", "64", "0", "3", "inspect" }));
+        CommandException unloaded = assertThrows(
+                CommandException.class,
+                () -> command.execute(null, sender, new String[] {"0", "64", "0", "3", "inspect"}));
         assertEquals("gregtech.command.fluid_reconcile.dim_unloaded", unloaded.getMessage());
-        assertArrayEquals(new Object[] { 3 }, unloaded.getErrorObjects());
+        assertArrayEquals(new Object[] {3}, unloaded.getErrorObjects());
     }
 
     @Test
@@ -230,19 +232,20 @@ public class FluidReconcileCommandTest {
         ICommandSender sender = sender(home, 4, messages);
 
         for (String[] args : new String[][] {
-                { "~", "~", "~", "7", "clear", "acknowledge" },
-                { "0", "~", "0", "7", "inspect" },
-                { "0", "64", "~1", "0", "inspect" } }) {
-            CommandException relative = assertThrows(CommandException.class,
-                    () -> command.execute(null, sender, args), Arrays.toString(args));
-            assertEquals("gregtech.command.fluid_reconcile.relative_with_dim", relative.getMessage(),
-                    Arrays.toString(args));
+            {"~", "~", "~", "7", "clear", "acknowledge"},
+            {"0", "~", "0", "7", "inspect"},
+            {"0", "64", "~1", "0", "inspect"}
+        }) {
+            CommandException relative = assertThrows(
+                    CommandException.class, () -> command.execute(null, sender, args), Arrays.toString(args));
+            assertEquals(
+                    "gregtech.command.fluid_reconcile.relative_with_dim", relative.getMessage(), Arrays.toString(args));
         }
         assertEquals(remoteRecord, remotePipe.getUncertainFluidTransfer());
         assertTrue(messages.isEmpty());
 
         // without a dimension '~' still resolves from the sender, in the sender's world
-        command.execute(null, sender, new String[] { "~", "~", "~", "clear", "acknowledge" });
+        command.execute(null, sender, new String[] {"~", "~", "~", "clear", "acknowledge"});
         assertNull(homePipe.getUncertainFluidTransfer());
         assertEquals(remoteRecord, remotePipe.getUncertainFluidTransfer());
     }
@@ -253,8 +256,10 @@ public class FluidReconcileCommandTest {
         NBTTagCompound record = attachRecord(PipeFamilyTestSupport.fluid(world, POS), 100);
         ICommandSender sender = sender(world, 4, new ArrayList<>());
 
-        CommandException unloaded = assertThrows(CommandException.class, () -> new CommandFluidReconcile()
-                .execute(null, sender, new String[] { "0", "64", "0", "424242", "clear", "acknowledge" }));
+        CommandException unloaded = assertThrows(
+                CommandException.class,
+                () -> new CommandFluidReconcile()
+                        .execute(null, sender, new String[] {"0", "64", "0", "424242", "clear", "acknowledge"}));
 
         assertEquals("gregtech.command.fluid_reconcile.dim_unloaded", unloaded.getMessage());
         assertEquals(record, ((PipeTestFluidPipe) world.getTileEntity(POS)).getUncertainFluidTransfer());
@@ -281,8 +286,8 @@ public class FluidReconcileCommandTest {
         assertEquals(Arrays.asList("inspect"), complete(command, target, "1", "2", "3", "7", "i"));
         assertEquals(Arrays.asList("acknowledge"), complete(command, target, "1", "2", "3", "7", "clear", "a"));
         assertEquals(Collections.emptyList(), complete(command, target, "1", "2", "3", "7", "inspect", ""));
-        assertEquals(Collections.emptyList(),
-                complete(command, target, "1", "2", "3", "7", "clear", "acknowledge", ""));
+        assertEquals(
+                Collections.emptyList(), complete(command, target, "1", "2", "3", "7", "clear", "acknowledge", ""));
     }
 
     private static List<String> complete(CommandFluidReconcile command, @Nullable BlockPos target, String... args) {
@@ -291,8 +296,8 @@ public class FluidReconcileCommandTest {
 
     /** The real /gt root; package-private in core, so constructed reflectively. */
     private static CommandTreeBase gtCommand() throws Exception {
-        Constructor<?> constructor = Class.forName("gregtech.core.command.internal.GregTechCommand")
-                .getDeclaredConstructor();
+        Constructor<?> constructor =
+                Class.forName("gregtech.core.command.internal.GregTechCommand").getDeclaredConstructor();
         constructor.setAccessible(true);
         return (CommandTreeBase) constructor.newInstance();
     }
@@ -315,8 +320,10 @@ public class FluidReconcileCommandTest {
     }
 
     private static ICommandSender sender(@Nullable World world, int permission, List<ITextComponent> messages) {
-        return (ICommandSender) Proxy.newProxyInstance(FluidReconcileCommandTest.class.getClassLoader(),
-                new Class<?>[] { ICommandSender.class }, (proxy, method, args) -> {
+        return (ICommandSender) Proxy.newProxyInstance(
+                FluidReconcileCommandTest.class.getClassLoader(),
+                new Class<?>[] {ICommandSender.class},
+                (proxy, method, args) -> {
                     switch (method.getName()) {
                         case "getPosition":
                             return POS;

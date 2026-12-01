@@ -1,18 +1,15 @@
 package gregtech.api.util.virtualregistry;
 
+import static gregtech.api.util.GTUtility.gregtechId;
+
 import gregtech.api.util.GTLog;
 import gregtech.api.util.virtualregistry.entries.VirtualTank;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.ResourceLocation;
-
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Map;
 import java.util.function.Supplier;
-
-import static gregtech.api.util.GTUtility.gregtechId;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 public final class EntryTypes<T extends VirtualEntry> {
 

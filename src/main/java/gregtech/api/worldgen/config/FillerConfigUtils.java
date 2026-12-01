@@ -1,19 +1,5 @@
 package gregtech.api.worldgen.config;
 
-import gregtech.api.unification.ore.StoneType;
-import gregtech.api.unification.ore.StoneTypes;
-import gregtech.api.util.GTUtility;
-import gregtech.api.util.WorldBlockPredicate;
-import gregtech.api.worldgen.filler.FillerEntry;
-
-import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
-import net.minecraftforge.fluids.Fluid;
-import net.minecraftforge.fluids.FluidRegistry;
-
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
@@ -21,9 +7,20 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import org.apache.commons.lang3.tuple.Pair;
-
+import gregtech.api.unification.ore.StoneType;
+import gregtech.api.unification.ore.StoneTypes;
+import gregtech.api.util.GTUtility;
+import gregtech.api.util.WorldBlockPredicate;
+import gregtech.api.worldgen.filler.FillerEntry;
 import java.util.*;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+import org.apache.commons.lang3.tuple.Pair;
 
 public class FillerConfigUtils {
 
@@ -71,7 +68,8 @@ public class FillerConfigUtils {
 
         } else if (stringDeclaration.startsWith("ore_dict:")) {
             String oreDictName = stringDeclaration.substring(9);
-            IBlockState firstBlock = OreConfigUtils.getOreDictBlocks(oreDictName).get(0);
+            IBlockState firstBlock =
+                    OreConfigUtils.getOreDictBlocks(oreDictName).get(0);
             return FillerEntry.createSimpleFiller(firstBlock);
 
         } else {
@@ -85,11 +83,11 @@ public class FillerConfigUtils {
         ArrayList<Pair<WorldBlockPredicate, FillerEntry>> matchers = new ArrayList<>();
 
         for (JsonElement valueDefinition : valuesArray) {
-            Preconditions.checkArgument(valueDefinition.isJsonObject(), "Found invalid value definition: %s",
-                    valueDefinition.toString());
+            Preconditions.checkArgument(
+                    valueDefinition.isJsonObject(), "Found invalid value definition: %s", valueDefinition.toString());
             JsonObject valueObject = valueDefinition.getAsJsonObject();
-            WorldBlockPredicate predicate = PredicateConfigUtils
-                    .createBlockStatePredicate(valueObject.get("predicate"));
+            WorldBlockPredicate predicate =
+                    PredicateConfigUtils.createBlockStatePredicate(valueObject.get("predicate"));
             FillerEntry filler = createBlockStateFiller(valueObject.get("value"));
             matchers.add(Pair.of(predicate, filler));
         }
@@ -124,8 +122,10 @@ public class FillerConfigUtils {
 
     public static LayeredFillerEntry createLayeredFiller(JsonObject object) {
         JsonArray values = object.get("values").getAsJsonArray();
-        Preconditions.checkArgument(values.size() == 4,
-                "Invalid number of ores in a Layered vein (should be 4, is actually %s)", values.size());
+        Preconditions.checkArgument(
+                values.size() == 4,
+                "Invalid number of ores in a Layered vein (should be 4, is actually %s)",
+                values.size());
 
         return new LayeredFillerEntry(
                 readLayerFiller(values.get(0).getAsJsonObject(), "primary"),
@@ -152,8 +152,9 @@ public class FillerConfigUtils {
 
         public OreFilterEntry(Map<StoneType, IBlockState> blockStateMap) {
             this.blockStateMap = blockStateMap;
-            this.defaultValue = blockStateMap.containsKey(StoneTypes.STONE) ? StoneTypes.STONE :
-                    blockStateMap.keySet().iterator().next();
+            this.defaultValue = blockStateMap.containsKey(StoneTypes.STONE)
+                    ? StoneTypes.STONE
+                    : blockStateMap.keySet().iterator().next();
             this.allowedStates = ImmutableSet.copyOf(blockStateMap.values());
         }
 
@@ -249,8 +250,11 @@ public class FillerConfigUtils {
 
         private final ImmutableList<IBlockState> blockStates;
 
-        public LayeredFillerEntry(Pair<FillerEntry, Integer> primary, Pair<FillerEntry, Integer> secondary,
-                                  Pair<FillerEntry, Integer> between, FillerEntry sporadic) {
+        public LayeredFillerEntry(
+                Pair<FillerEntry, Integer> primary,
+                Pair<FillerEntry, Integer> secondary,
+                Pair<FillerEntry, Integer> between,
+                FillerEntry sporadic) {
             this.primary = primary.getLeft();
             this.secondary = secondary.getLeft();
             this.between = between.getLeft();
@@ -261,7 +265,8 @@ public class FillerConfigUtils {
             this.betweenLayers = between.getRight() == -1 ? 3 : between.getRight();
 
             // Ensure "between" is not more than the total primary and secondary layers
-            Preconditions.checkArgument(primaryLayers + secondaryLayers >= betweenLayers,
+            Preconditions.checkArgument(
+                    primaryLayers + secondaryLayers >= betweenLayers,
                     "Error: cannot be more \"between\" layers than primary and secondary layers combined!");
 
             // a one-layer vein would divide by zero and always place the sporadic block
@@ -283,8 +288,13 @@ public class FillerConfigUtils {
             return apply(source, blockAccess, blockPos, 1.0, new Random(), 0);
         }
 
-        public IBlockState apply(IBlockState source, IBlockAccess blockAccess, BlockPos blockPos, double density,
-                                 Random random, int layer) {
+        public IBlockState apply(
+                IBlockState source,
+                IBlockAccess blockAccess,
+                BlockPos blockPos,
+                double density,
+                Random random,
+                int layer) {
             // First try to spawn "between"
             if (layer >= startBetween && layer - startBetween + 1 <= betweenLayers) {
                 if (random.nextFloat() <= density / 2) {

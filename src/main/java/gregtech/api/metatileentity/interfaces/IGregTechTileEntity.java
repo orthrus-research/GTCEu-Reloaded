@@ -1,9 +1,7 @@
 package gregtech.api.metatileentity.interfaces;
 
 import gregtech.api.metatileentity.MetaTileEntity;
-
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

@@ -1,5 +1,9 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.cleanroommc.modularui.value.sync.EnumSyncValue;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.cover.CoverSetting;
@@ -15,22 +19,15 @@ import gregtech.common.covers.CoverConveyor;
 import gregtech.common.covers.CoverPump;
 import gregtech.common.covers.DistributionMode;
 import gregtech.common.covers.ManualImportExportMode;
-
+import java.util.Set;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-
-import com.cleanroommc.modularui.value.sync.EnumSyncValue;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Every conveyor and pump setting round-trips through NBT and the card from its single declaration. */
 public class CoverSettingsTest {
@@ -44,11 +41,17 @@ public class CoverSettingsTest {
     public static void bootstrap() {
         testItems = ConfigurationTestItems.setup();
         recipeMap = new RecipeMapBuilder<>("cover_settings_test", new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(1).build();
-        conveyorDefinition = new CoverDefinition(GTUtility.gregtechId("cover_settings_conveyor"),
-                (definition, holder, side) -> new CoverConveyor(definition, holder, side, 1, 64), ItemStack.EMPTY);
-        pumpDefinition = new CoverDefinition(GTUtility.gregtechId("cover_settings_pump"),
-                (definition, holder, side) -> new CoverPump(definition, holder, side, 1, 64000), ItemStack.EMPTY);
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
+        conveyorDefinition = new CoverDefinition(
+                GTUtility.gregtechId("cover_settings_conveyor"),
+                (definition, holder, side) -> new CoverConveyor(definition, holder, side, 1, 64),
+                ItemStack.EMPTY);
+        pumpDefinition = new CoverDefinition(
+                GTUtility.gregtechId("cover_settings_pump"),
+                (definition, holder, side) -> new CoverPump(definition, holder, side, 1, 64000),
+                ItemStack.EMPTY);
     }
 
     @AfterAll
@@ -169,9 +172,11 @@ public class CoverSettingsTest {
         outOfRange.setInteger("Rate", 64001);
         NBTTagCompound badEnum = before.copy();
         badEnum.setInteger("Distribution", DistributionMode.VALUES.length);
-        for (NBTTagCompound bad : new NBTTagCompound[] { missing, unknown, mistyped, outOfRange, badEnum }) {
-            assertThrows(IllegalArgumentException.class, () -> adapter.prepare(bad,
-                    new ConfigurationContext(world, (pos, side) -> true), new ConfigurationTransaction()));
+        for (NBTTagCompound bad : new NBTTagCompound[] {missing, unknown, mistyped, outOfRange, badEnum}) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> adapter.prepare(
+                            bad, new ConfigurationContext(world, (pos, side) -> true), new ConfigurationTransaction()));
         }
         assertEquals(before, adapter.capture());
     }
@@ -194,18 +199,25 @@ public class CoverSettingsTest {
 
     @Test
     public void settingsRejectSharedNamesAndKeys() {
-        CoverSetting<CoverConveyor, Boolean> working = CoverSetting
-                .of("working", CoverSettingType.<CoverConveyor>bool(), conveyor -> true,
-                        CoverConveyor::isWorkingEnabled, CoverConveyor::setWorkingEnabled)
+        CoverSetting<CoverConveyor, Boolean> working = CoverSetting.of(
+                        "working",
+                        CoverSettingType.<CoverConveyor>bool(),
+                        conveyor -> true,
+                        CoverConveyor::isWorkingEnabled,
+                        CoverConveyor::setWorkingEnabled)
                 .saved("WorkingAllowed", CoverConveyor::setWorkingEnabled)
                 .card("Working");
-        CoverSetting<CoverConveyor, Boolean> sameNbtKey = CoverSetting
-                .of("other", CoverSettingType.<CoverConveyor>bool(), conveyor -> true,
-                        CoverConveyor::isWorkingEnabled, CoverConveyor::setWorkingEnabled)
+        CoverSetting<CoverConveyor, Boolean> sameNbtKey = CoverSetting.of(
+                        "other",
+                        CoverSettingType.<CoverConveyor>bool(),
+                        conveyor -> true,
+                        CoverConveyor::isWorkingEnabled,
+                        CoverConveyor::setWorkingEnabled)
                 .saved("WorkingAllowed", CoverConveyor::setWorkingEnabled);
         assertThrows(IllegalArgumentException.class, () -> CoverSettings.of(working, sameNbtKey));
         assertThrows(IllegalArgumentException.class, () -> CoverSettings.of(working, working));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> CoverSettings.of(CoverConveyor.TRANSFER_RATE, CoverConveyor.WORKING_ENABLED.card("Rate")));
     }
 

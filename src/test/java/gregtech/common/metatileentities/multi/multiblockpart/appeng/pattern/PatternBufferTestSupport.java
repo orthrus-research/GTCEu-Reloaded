@@ -1,7 +1,9 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
+import appeng.api.networking.crafting.ICraftingPatternDetails;
+import appeng.api.storage.data.IAEItemStack;
+import appeng.util.item.AEItemStack;
 import gregtech.Bootstrap;
-
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
@@ -13,10 +15,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
-
-import appeng.api.networking.crafting.ICraftingPatternDetails;
-import appeng.api.storage.data.IAEItemStack;
-import appeng.util.item.AEItemStack;
 
 /** Fixtures do not install FC: only its documented wire identities exist in this test JVM. */
 public final class PatternBufferTestSupport {
@@ -38,13 +36,16 @@ public final class PatternBufferTestSupport {
     }
 
     public static InventoryCrafting table(ItemStack... stacks) {
-        InventoryCrafting table = new InventoryCrafting(new Container() {
+        InventoryCrafting table = new InventoryCrafting(
+                new Container() {
 
-            @Override
-            public boolean canInteractWith(EntityPlayer player) {
-                return true;
-            }
-        }, 10, 10);
+                    @Override
+                    public boolean canInteractWith(EntityPlayer player) {
+                        return true;
+                    }
+                },
+                10,
+                10);
         for (int i = 0; i < stacks.length; i++) table.setInventorySlotContents(i, stacks[i].copy());
         return table;
     }
@@ -85,7 +86,7 @@ public final class PatternBufferTestSupport {
 
             @Override
             public IAEItemStack[] getOutputs() {
-                return new IAEItemStack[] { AEItemStack.fromItemStack(new ItemStack(Items.DIAMOND)) };
+                return new IAEItemStack[] {AEItemStack.fromItemStack(new ItemStack(Items.DIAMOND))};
             }
 
             @Override

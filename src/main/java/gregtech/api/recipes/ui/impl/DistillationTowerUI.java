@@ -1,13 +1,12 @@
 package gregtech.api.recipes.ui.impl;
 
+import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.ui.RecipeMapLayout;
 import gregtech.api.recipes.ui.RecipeMapUI;
 import gregtech.api.util.function.impl.TimedProgressSupplier;
-
-import com.cleanroommc.modularui.drawable.UITexture;
-import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
 import org.jetbrains.annotations.NotNull;
 
 public class DistillationTowerUI<R extends RecipeMap<?>> extends RecipeMapUI<R> {
@@ -20,20 +19,22 @@ public class DistillationTowerUI<R extends RecipeMap<?>> extends RecipeMapUI<R> 
     }
 
     @Override
-    protected void addSlot(@NotNull RecipeMapLayout layout, int x, int y, int slotIndex, int itemCount,
-                           int fluidCount, boolean isFluid, boolean isOutputs) {
+    protected void addSlot(
+            @NotNull RecipeMapLayout layout,
+            int x,
+            int y,
+            int slotIndex,
+            int itemCount,
+            int fluidCount,
+            boolean isFluid,
+            boolean isOutputs) {
         if (isFluid) {
             UITexture overlay;
-            if (!isOutputs)
-                overlay = GTGuiTextures.BEAKER_OVERLAY_1;
-            else if (slotIndex >= BEAKER_TANKS)
-                overlay = null;
-            else if (slotIndex % 3 == 0)
-                overlay = GTGuiTextures.BEAKER_OVERLAY_2;
-            else if (slotIndex % 3 == 1)
-                overlay = GTGuiTextures.BEAKER_OVERLAY_3;
-            else
-                overlay = GTGuiTextures.BEAKER_OVERLAY_4;
+            if (!isOutputs) overlay = GTGuiTextures.BEAKER_OVERLAY_1;
+            else if (slotIndex >= BEAKER_TANKS) overlay = null;
+            else if (slotIndex % 3 == 0) overlay = GTGuiTextures.BEAKER_OVERLAY_2;
+            else if (slotIndex % 3 == 1) overlay = GTGuiTextures.BEAKER_OVERLAY_3;
+            else overlay = GTGuiTextures.BEAKER_OVERLAY_4;
 
             if (overlay == null) {
                 layout.slot(isOutputs, true, slotIndex, x, y);
@@ -46,11 +47,18 @@ public class DistillationTowerUI<R extends RecipeMap<?>> extends RecipeMapUI<R> 
     }
 
     @Override
-    public @NotNull RecipeMapLayout createJeiLayout(int importItems, int exportItems, int importFluids,
-                                                    int exportFluids) {
+    public @NotNull RecipeMapLayout createJeiLayout(
+            int importItems, int exportItems, int importFluids, int exportFluids) {
         RecipeMapLayout layout = new RecipeMapLayout(WIDTH, HEIGHT)
-                .progressBar(47, 8, 66, 58, GTGuiTextures.PROGRESS_BAR_DISTILLATION_TOWER, Direction.RIGHT,
-                        new TimedProgressSupplier(VIEWER_PROGRESS_TICKS, 66, false), null);
+                .progressBar(
+                        47,
+                        8,
+                        66,
+                        58,
+                        GTGuiTextures.PROGRESS_BAR_DISTILLATION_TOWER,
+                        Direction.RIGHT,
+                        new TimedProgressSupplier(VIEWER_PROGRESS_TICKS, 66, false),
+                        null);
         addInventorySlotGroup(layout, importItems, importFluids, false, 9);
         addInventorySlotGroup(layout, exportItems, exportFluids, true, 9);
         addSpecialTexture(layout);
@@ -58,8 +66,8 @@ public class DistillationTowerUI<R extends RecipeMap<?>> extends RecipeMapUI<R> 
     }
 
     @Override
-    protected void addInventorySlotGroup(@NotNull RecipeMapLayout layout, int itemCount, int fluidCount,
-                                         boolean isOutputs, int yOffset) {
+    protected void addInventorySlotGroup(
+            @NotNull RecipeMapLayout layout, int itemCount, int fluidCount, boolean isOutputs, int yOffset) {
         int itemInputsCount = itemCount;
         int fluidInputsCount = fluidCount;
         boolean invertFluids = false;
@@ -78,10 +86,24 @@ public class DistillationTowerUI<R extends RecipeMap<?>> extends RecipeMapUI<R> 
         if (wasGroupOutput && isOutputs) startInputsY -= 9;
         if (itemCount == 6 && fluidCount == 2 && !isOutputs) startInputsY -= 9;
         if (!isOutputs) {
-            addSlot(layout, 40, startInputsY + (itemSlotsToDown - 1) * 18 - 18, 0, itemCount, fluidCount,
-                    invertFluids, false);
+            addSlot(
+                    layout,
+                    40,
+                    startInputsY + (itemSlotsToDown - 1) * 18 - 18,
+                    0,
+                    itemCount,
+                    fluidCount,
+                    invertFluids,
+                    false);
         } else {
-            addSlot(layout, 94, startInputsY + (itemSlotsToDown - 1) * 18, 0, itemCount, fluidCount, invertFluids,
+            addSlot(
+                    layout,
+                    94,
+                    startInputsY + (itemSlotsToDown - 1) * 18,
+                    0,
+                    itemCount,
+                    fluidCount,
+                    invertFluids,
                     true);
         }
 

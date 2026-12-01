@@ -1,7 +1,7 @@
 package gregtech.api.util.world;
 
+import dev.redstudio.alfheim.lighting.LightingEngine;
 import gregtech.api.util.Mods;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.profiler.Profiler;
@@ -14,21 +14,23 @@ import net.minecraft.world.storage.WorldInfo;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.Optional.Method;
 import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
-
-import dev.redstudio.alfheim.lighting.LightingEngine;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class DummyWorld extends World {
 
-    private static final WorldSettings DEFAULT_SETTINGS = new WorldSettings(
-            1L, GameType.SURVIVAL, true, false, WorldType.DEFAULT);
+    private static final WorldSettings DEFAULT_SETTINGS =
+            new WorldSettings(1L, GameType.SURVIVAL, true, false, WorldType.DEFAULT);
 
     public static final DummyWorld INSTANCE = new DummyWorld();
 
     public DummyWorld() {
-        super(new DummySaveHandler(), new WorldInfo(DEFAULT_SETTINGS, "DummyServer"), new WorldProviderSurface(),
-                new Profiler(), false);
+        super(
+                new DummySaveHandler(),
+                new WorldInfo(DEFAULT_SETTINGS, "DummyServer"),
+                new WorldProviderSurface(),
+                new Profiler(),
+                false);
         // Guarantee the dimension ID was not reset by the provider
         this.provider.setDimension(Integer.MAX_VALUE);
         int providerDim = this.provider.getDimension();
@@ -39,13 +41,15 @@ public class DummyWorld extends World {
         this.calculateInitialWeather();
         this.getWorldBorder().setSize(30000000);
         // De-allocate lightUpdateBlockList, checkLightFor uses this
-        ObfuscationReflectionHelper.setPrivateValue(World.class, this, null,
+        ObfuscationReflectionHelper.setPrivateValue(
+                World.class,
+                this,
+                null,
                 FMLLaunchHandler.isDeobfuscatedEnvironment() ? "lightUpdateBlockList" : "field_72994_J");
 
         // De-allocate alfheim lighting engine
         if (Mods.Alfheim.isModLoaded()) {
-            ObfuscationReflectionHelper.setPrivateValue(World.class, this, null,
-                    "alfheim$lightingEngine");
+            ObfuscationReflectionHelper.setPrivateValue(World.class, this, null, "alfheim$lightingEngine");
         }
     }
 
@@ -60,20 +64,24 @@ public class DummyWorld extends World {
     }
 
     @Override
-    public void notifyNeighborsOfStateExcept(@NotNull BlockPos pos, @NotNull Block blockType,
-                                             @NotNull EnumFacing skipSide) {
+    public void notifyNeighborsOfStateExcept(
+            @NotNull BlockPos pos, @NotNull Block blockType, @NotNull EnumFacing skipSide) {
         // NOOP - do not trigger forge events
     }
 
     @Override
-    public void markAndNotifyBlock(@NotNull BlockPos pos, @Nullable Chunk chunk, @NotNull IBlockState iblockstate,
-                                   @NotNull IBlockState newState, int flags) {
+    public void markAndNotifyBlock(
+            @NotNull BlockPos pos,
+            @Nullable Chunk chunk,
+            @NotNull IBlockState iblockstate,
+            @NotNull IBlockState newState,
+            int flags) {
         // NOOP - do not trigger forge events
     }
 
     @Override
-    public void notifyBlockUpdate(@NotNull BlockPos pos, @NotNull IBlockState oldState, @NotNull IBlockState newState,
-                                  int flags) {}
+    public void notifyBlockUpdate(
+            @NotNull BlockPos pos, @NotNull IBlockState oldState, @NotNull IBlockState newState, int flags) {}
 
     @Override
     public void markBlockRangeForRenderUpdate(@NotNull BlockPos rangeMin, @NotNull BlockPos rangeMax) {}

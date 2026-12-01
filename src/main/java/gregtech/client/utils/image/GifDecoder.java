@@ -17,7 +17,7 @@ import java.util.Locale;
  * Example:
  *
  * <pre>
- * 
+ *
  * {
  *     &#64;code
  *     GifDecoder d = new GifDecoder();
@@ -38,7 +38,6 @@ import java.util.Locale;
  * @author Kevin Weiner, FM Software; LZW decoder adapted from John Cristy's ImageMagick.
  * @version 1.03 November 2003
  */
-
 public class GifDecoder {
 
     /** File read status: No errors. */
@@ -289,7 +288,8 @@ public class GifDecoder {
         }
         try {
             is.close();
-        } catch (IOException e) {}
+        } catch (IOException e) {
+        }
         return status;
     }
 
@@ -303,8 +303,7 @@ public class GifDecoder {
     public int read(InputStream is) {
         init();
         if (is != null) {
-            if (!(is instanceof BufferedInputStream))
-                is = new BufferedInputStream(is);
+            if (!(is instanceof BufferedInputStream)) is = new BufferedInputStream(is);
             in = (BufferedInputStream) is;
             readHeader();
             if (!err()) {
@@ -318,7 +317,8 @@ public class GifDecoder {
         }
         try {
             is.close();
-        } catch (IOException e) {}
+        } catch (IOException e) {
+        }
         return status;
     }
 
@@ -355,18 +355,30 @@ public class GifDecoder {
     protected void decodeImageData() {
         int NullCode = -1;
         int npix = iw * ih;
-        int available, clear, code_mask, code_size, end_of_information, in_code, old_code, bits, code, count, i, datum,
-                data_size, first, top, bi, pi;
+        int available,
+                clear,
+                code_mask,
+                code_size,
+                end_of_information,
+                in_code,
+                old_code,
+                bits,
+                code,
+                count,
+                i,
+                datum,
+                data_size,
+                first,
+                top,
+                bi,
+                pi;
 
         if ((pixels == null) || (pixels.length < npix)) {
             pixels = new byte[npix]; // allocate new pixel array
         }
-        if (prefix == null)
-            prefix = new short[MaxStackSize];
-        if (suffix == null)
-            suffix = new byte[MaxStackSize];
-        if (pixelStack == null)
-            pixelStack = new byte[MaxStackSize + 1];
+        if (prefix == null) prefix = new short[MaxStackSize];
+        if (suffix == null) suffix = new byte[MaxStackSize];
+        if (pixelStack == null) pixelStack = new byte[MaxStackSize + 1];
 
         // Initialize GIF data stream decoder.
 
@@ -386,15 +398,14 @@ public class GifDecoder {
 
         datum = bits = count = first = top = pi = bi = 0;
 
-        for (i = 0; i < npix;) {
+        for (i = 0; i < npix; ) {
             if (top == 0) {
                 if (bits < code_size) {
                     // Load bytes until there are enough bits for a code.
                     if (count == 0) {
                         // Read a new data block.
                         count = readBlock();
-                        if (count <= 0)
-                            break;
+                        if (count <= 0) break;
                         bi = 0;
                     }
                     datum += ((block[bi]) & 0xff) << bits;
@@ -412,8 +423,7 @@ public class GifDecoder {
 
                 // Interpret the code
 
-                if ((code > available) || (code == end_of_information))
-                    break;
+                if ((code > available) || (code == end_of_information)) break;
                 if (code == clear) {
                     // Reset decoder.
                     code_size = data_size + 1;
@@ -506,11 +516,11 @@ public class GifDecoder {
                 int count = 0;
                 while (n < blockSize) {
                     count = in.read(block, n, blockSize - n);
-                    if (count == -1)
-                        break;
+                    if (count == -1) break;
                     n += count;
                 }
-            } catch (IOException e) {}
+            } catch (IOException e) {
+            }
 
             if (n < blockSize) {
                 status = STATUS_FORMAT_ERROR;
@@ -533,7 +543,8 @@ public class GifDecoder {
         int n = 0;
         try {
             n = in.read(c);
-        } catch (IOException e) {}
+        } catch (IOException e) {
+        }
         if (n < nbytes) {
             status = STATUS_FORMAT_ERROR;
         } else {
@@ -557,7 +568,6 @@ public class GifDecoder {
         while (!(done || err())) {
             int code = read();
             switch (code) {
-
                 case 0x2C: // image separator
                     readImage();
                     break;
@@ -650,15 +660,13 @@ public class GifDecoder {
             act = lct; // make local table active
         } else {
             act = gct; // make global table active
-            if (bgIndex == transIndex)
-                bgColor = 0;
+            if (bgIndex == transIndex) bgColor = 0;
         }
         if (act == null) {
             status = STATUS_FORMAT_ERROR; // no color table defined
         }
 
-        if (err())
-            return;
+        if (err()) return;
 
         // checked first: the transparent colour is set in the active table, which may be missing
         int save = 0;
@@ -670,8 +678,7 @@ public class GifDecoder {
         decodeImageData(); // decode pixel data
         skip();
 
-        if (err())
-            return;
+        if (err()) return;
 
         frameCount++;
 

@@ -1,10 +1,5 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
-import gregtech.api.metatileentity.MetaTileEntityHolder;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEPatternBuffer;
-
-import net.minecraft.inventory.InventoryCrafting;
-
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.api.networking.crafting.ICraftingProvider;
@@ -14,6 +9,9 @@ import appeng.api.util.AEPartLocation;
 import appeng.api.util.DimensionalCoord;
 import appeng.me.helpers.AENetworkProxy;
 import appeng.me.helpers.IGridProxyable;
+import gregtech.api.metatileentity.MetaTileEntityHolder;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEPatternBuffer;
+import net.minecraft.inventory.InventoryCrafting;
 
 /** The actual AE node host must expose the provider; unrelated GT holders remain unchanged. */
 public final class PatternBufferHost implements IGridProxyable, ICraftingProvider {

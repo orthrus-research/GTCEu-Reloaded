@@ -1,17 +1,15 @@
 package gregtech.integration.groovy;
 
+import com.cleanroommc.groovyscript.api.GroovyLog;
 import gregtech.api.GregTechAPI;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.RecipeScripting;
 import gregtech.modules.GregTechModules;
-
-import com.cleanroommc.groovyscript.api.GroovyLog;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Tells GroovyScript about recipe registration: each recipe map gets a virtualized registry, which removes script
@@ -38,7 +36,8 @@ final class GroovyRecipeFrontend implements RecipeScripting.Frontend {
     @Override
     public void reportConflict(@NotNull RecipeMap<?> map, @NotNull Recipe recipe, @NotNull String details) {
         GroovyLog log = GroovyLog.get();
-        log.warn("Recipe duplicate or conflict found in RecipeMap {} and was not added. See next lines for details",
+        log.warn(
+                "Recipe duplicate or conflict found in RecipeMap {} and was not added. See next lines for details",
                 map.unlocalizedName);
         log.warn("Attempted to add Recipe: {}", recipe);
         log.warn("{}", details);

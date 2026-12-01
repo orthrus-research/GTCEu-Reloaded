@@ -3,15 +3,12 @@ package gregtech.api.items.metaitem;
 import gregtech.api.GTValues;
 import gregtech.api.items.metaitem.stats.IFoodBehavior;
 import gregtech.api.util.RandomPotionEffect;
-
+import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumAction;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.PotionEffect;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /**
  * Simple {@link gregtech.api.items.metaitem.stats.IFoodBehavior} implementation
@@ -29,8 +26,13 @@ public class FoodStats implements IFoodBehavior {
     @Nullable
     public ItemStack containerItem;
 
-    public FoodStats(int foodLevel, float saturation, boolean isDrink, boolean alwaysEdible, ItemStack containerItem,
-                     RandomPotionEffect... potionEffects) {
+    public FoodStats(
+            int foodLevel,
+            float saturation,
+            boolean isDrink,
+            boolean alwaysEdible,
+            ItemStack containerItem,
+            RandomPotionEffect... potionEffects) {
         this.foodLevel = foodLevel;
         this.saturation = saturation;
         this.isDrink = isDrink;

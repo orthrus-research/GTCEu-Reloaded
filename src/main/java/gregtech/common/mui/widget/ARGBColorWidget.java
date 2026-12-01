@@ -8,7 +8,6 @@ import com.cleanroommc.modularui.value.StringValue;
 import com.cleanroommc.modularui.widget.ParentWidget;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
-
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -33,7 +32,8 @@ public class ARGBColorWidget extends ParentWidget<ARGBColorWidget> {
                     .setPattern(HEX)
                     .setTextAlignment(Alignment.Center)
                     .value(new StringValue.Dynamic(
-                            () -> Integer.toHexString(color.getIntValue() >> shift & 0xFF).toUpperCase(Locale.ROOT),
+                            () -> Integer.toHexString(color.getIntValue() >> shift & 0xFF)
+                                    .toUpperCase(Locale.ROOT),
                             text -> color.setIntValue(withChannel(color.getIntValue(), shift, text)))));
         }
         Rectangle swatch = new Rectangle();
@@ -46,7 +46,10 @@ public class ARGBColorWidget extends ParentWidget<ARGBColorWidget> {
     /** Replaces the eight bits of {@code color} at {@code shift} with the hex digits {@code text}. */
     public static int withChannel(int color, int shift, String text) {
         int value = 0;
-        if (text != null && !text.isEmpty() && text.length() <= 2 && HEX.matcher(text).matches()) {
+        if (text != null
+                && !text.isEmpty()
+                && text.length() <= 2
+                && HEX.matcher(text).matches()) {
             value = Integer.parseInt(text, 16);
         }
         return (color & ~(0xFF << shift)) | (value << shift);

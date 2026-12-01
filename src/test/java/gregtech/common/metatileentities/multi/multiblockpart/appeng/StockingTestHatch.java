@@ -1,23 +1,22 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
-import gregtech.api.util.world.DummyWorld;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEFluidSlot;
-
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import static gregtech.api.util.GTUtility.gregtechId;
 
 import appeng.api.networking.security.IActionSource;
 import appeng.api.storage.IMEMonitor;
 import appeng.api.storage.data.IAEFluidStack;
-
-import static gregtech.api.util.GTUtility.gregtechId;
+import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
+import gregtech.api.util.world.DummyWorld;
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEFluidSlot;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 final class StockingTestHatch extends MetaTileEntityMEStockingHatch {
 
-    final StockingTestStorage<IAEFluidStack> storage = new StockingTestStorage<>(
-            (a, b) -> a.copy().setStackSize(1).getFluidStack()
-                    .isFluidEqual(b.copy().setStackSize(1).getFluidStack()));
+    final StockingTestStorage<IAEFluidStack> storage = new StockingTestStorage<>((a, b) -> a.copy()
+            .setStackSize(1)
+            .getFluidStack()
+            .isFluidEqual(b.copy().setStackSize(1).getFluidStack()));
     boolean connected = true;
     boolean monitorAvailable = true;
     long tick;

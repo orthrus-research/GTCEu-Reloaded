@@ -1,19 +1,7 @@
 package gregtech.common.metatileentities.steam.boiler;
 
-import gregtech.BootstrapExtension;
-import gregtech.api.metatileentity.MetaTileEntityHolder;
-import gregtech.api.mui.GTGuiTheme;
-import gregtech.api.mui.sync.GTFluidSyncHandler;
-import gregtech.api.unification.material.Materials;
-import gregtech.api.util.world.DummyWorld;
-import gregtech.common.items.MetaItems;
-import gregtech.common.mui.widget.GTFluidSlot;
-
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidUtil;
-import net.minecraftforge.fluids.IFluidTank;
-import net.minecraftforge.fluids.capability.IFluidHandlerItem;
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.screen.ModularPanel;
@@ -23,19 +11,28 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.ProgressWidget;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
-
+import gregtech.BootstrapExtension;
+import gregtech.api.metatileentity.MetaTileEntityHolder;
+import gregtech.api.mui.GTGuiTheme;
+import gregtech.api.mui.sync.GTFluidSyncHandler;
+import gregtech.api.unification.material.Materials;
+import gregtech.api.util.world.DummyWorld;
+import gregtech.common.items.MetaItems;
+import gregtech.common.mui.widget.GTFluidSlot;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.IFluidTank;
+import net.minecraftforge.fluids.capability.IFluidHandlerItem;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Each steam boiler, bronze and steel, keeps the screen it had, on ModularUI 2 in the theme of its pressure: the
@@ -47,18 +44,19 @@ import static org.junit.jupiter.api.Assertions.*;
 class SteamBoilerScreenTest {
 
     static Stream<SteamBoiler> boilers() {
-        return Stream.of(false, true).flatMap(steel -> Stream.of(
-                place(new SteamCoalBoiler(gregtechId("screen_test_coal_" + steel), steel)),
-                place(new SteamLavaBoiler(gregtechId("screen_test_lava_" + steel), steel)),
-                place(new SteamSolarBoiler(gregtechId("screen_test_solar_" + steel), steel))));
+        return Stream.of(false, true)
+                .flatMap(steel -> Stream.of(
+                        place(new SteamCoalBoiler(gregtechId("screen_test_coal_" + steel), steel)),
+                        place(new SteamLavaBoiler(gregtechId("screen_test_lava_" + steel), steel)),
+                        place(new SteamSolarBoiler(gregtechId("screen_test_solar_" + steel), steel))));
     }
 
     @ParameterizedTest
     @MethodSource("boilers")
     void keepsItsScreen(SteamBoiler boiler) {
         assertSame(boiler.isHighPressure ? GTGuiTheme.STEEL : GTGuiTheme.BRONZE, boiler.getUITheme());
-        ModularPanel panel = boiler.buildUI(null, new PanelSyncManager(new ModularSyncManager(false), true),
-                new UISettings());
+        ModularPanel panel =
+                boiler.buildUI(null, new PanelSyncManager(new ModularSyncManager(false), true), new UISettings());
         List<IWidget> widgets = new ArrayList<>();
         collect(panel, widgets);
 
@@ -84,9 +82,8 @@ class SteamBoilerScreenTest {
         List<ModularSlot> fuel = new ArrayList<>();
         for (ItemSlot widget : ofType(widgets, ItemSlot.class)) {
             if (!widget.isSynced()) player++;
-            else if (widget.getSlot().getItemHandler() == boiler.getImportItems() ||
-                    widget.getSlot().getItemHandler() == boiler.getExportItems())
-                fuel.add(widget.getSlot());
+            else if (widget.getSlot().getItemHandler() == boiler.getImportItems()
+                    || widget.getSlot().getItemHandler() == boiler.getExportItems()) fuel.add(widget.getSlot());
             else containers.add(widget.getSlot());
         }
         assertEquals(36, player);

@@ -5,10 +5,8 @@ import gregtech.integration.probe.ProbeContext;
 import gregtech.integration.probe.ProbeInfoProducer;
 import gregtech.integration.probe.ProbeLine;
 import gregtech.integration.probe.ProbeText;
-
-import net.minecraft.block.state.IBlockState;
-
 import java.util.List;
+import net.minecraft.block.state.IBlockState;
 
 /** A lamp's settings that differ from a plain lamp's. */
 public class LampProbeInfo implements ProbeInfoProducer {

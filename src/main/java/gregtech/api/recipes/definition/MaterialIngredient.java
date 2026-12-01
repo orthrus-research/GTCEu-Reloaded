@@ -5,15 +5,13 @@ import gregtech.api.recipes.ingredients.GTRecipeOreInput;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.util.GTUtility;
-
+import java.util.Objects;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.oredict.OreDictionary;
 
-import java.util.Objects;
-
 /** Live ore membership restricted to a qualified material identity. */
-public record MaterialIngredient(OrePrefix prefix, ResourceLocation material, int amount, boolean consumable,
-                                 NbtPolicy nbt)
+public record MaterialIngredient(
+        OrePrefix prefix, ResourceLocation material, int amount, boolean consumable, NbtPolicy nbt)
         implements ItemInput {
 
     public MaterialIngredient {
@@ -33,9 +31,8 @@ public record MaterialIngredient(OrePrefix prefix, ResourceLocation material, in
     @Override
     public GTRecipeInput compile() {
         if (amount <= 0 || !OreDictionary.doesOreNameExist(oreName()))
-            throw new IllegalArgumentException(
-                    "Material ingredient must have a positive amount and a registered ore: " +
-                            material + " / " + oreName());
+            throw new IllegalArgumentException("Material ingredient must have a positive amount and a registered ore: "
+                    + material + " / " + oreName());
         GTRecipeInput input = new GTRecipeOreInput(oreName(), material, amount);
         if (nbt != NbtPolicy.any()) input = input.setNBTMatchingCondition(new PolicyNbtMatcher(nbt), null);
         return consumable ? input : input.setNonConsumable();

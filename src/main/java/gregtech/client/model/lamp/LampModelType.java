@@ -2,12 +2,10 @@ package gregtech.client.model.lamp;
 
 import gregtech.api.util.GTUtility;
 import gregtech.client.model.BorderlessLampBakedModel;
-
+import java.util.Objects;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.util.ResourceLocation;
-
-import java.util.Objects;
 
 /**
  * Type of the lamp model. Provides name for resolving and generating model names,
@@ -84,8 +82,6 @@ public abstract class LampModelType {
 
     @Override
     public String toString() {
-        return "LampModelType{" +
-                "modelName='" + modelName + '\'' +
-                '}';
+        return "LampModelType{" + "modelName='" + modelName + '\'' + '}';
     }
 }

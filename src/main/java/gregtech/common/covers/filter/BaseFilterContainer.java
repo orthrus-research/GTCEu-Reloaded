@@ -1,16 +1,5 @@
 package gregtech.common.covers.filter;
 
-import gregtech.api.cover.CoverWithUI;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.util.IDirtyNotifiable;
-import gregtech.api.util.ItemStackHashStrategy;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.math.MathHelper;
-import net.minecraftforge.items.ItemStackHandler;
-
 import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
@@ -23,11 +12,19 @@ import com.cleanroommc.modularui.value.sync.SyncHandlers;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.cover.CoverWithUI;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.util.IDirtyNotifiable;
+import gregtech.api.util.ItemStackHashStrategy;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.items.ItemStackHandler;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public abstract class BaseFilterContainer extends ItemStackHandler {
 
@@ -47,8 +44,7 @@ public abstract class BaseFilterContainer extends ItemStackHandler {
     }
 
     public MatchResult match(Object toMatch) {
-        if (!hasFilter())
-            return MatchResult.create(true, toMatch, -1);
+        if (!hasFilter()) return MatchResult.create(true, toMatch, -1);
 
         return getFilter().match(toMatch);
     }
@@ -87,8 +83,7 @@ public abstract class BaseFilterContainer extends ItemStackHandler {
 
     @Override
     public void setStackInSlot(int slot, @NotNull ItemStack stack) {
-        if (ItemStack.areItemStacksEqual(stack, getFilterStack()))
-            return;
+        if (ItemStack.areItemStacksEqual(stack, getFilterStack())) return;
 
         super.setStackInSlot(slot, stack);
         setFilter(BaseFilter.getFilterFromStack(getFilterStack()));
@@ -127,8 +122,9 @@ public abstract class BaseFilterContainer extends ItemStackHandler {
     }
 
     public int getMaxTransferSize() {
-        return !showGlobalTransferLimitSlider() && hasFilter() ? currentFilter.getMaxTransferSize() :
-                this.maxTransferSize;
+        return !showGlobalTransferLimitSlider() && hasFilter()
+                ? currentFilter.getMaxTransferSize()
+                : this.maxTransferSize;
     }
 
     public void setMaxTransferSize(int maxTransferSize) {
@@ -200,8 +196,7 @@ public abstract class BaseFilterContainer extends ItemStackHandler {
     public void deserializeNBT(NBTTagCompound nbt) {
         super.deserializeNBT(nbt.getCompoundTag("FilterInventory"));
         setFilter(BaseFilter.getFilterFromStack(getFilterStack()));
-        if (nbt.hasKey("TransferStackSize"))
-            this.transferSize = nbt.getInteger("TransferStackSize");
+        if (nbt.hasKey("TransferStackSize")) this.transferSize = nbt.getInteger("TransferStackSize");
     }
 
     /** Uses Cleanroom MUI */
@@ -227,8 +222,10 @@ public abstract class BaseFilterContainer extends ItemStackHandler {
         });
         ItemStackHashStrategy strategy = ItemStackHashStrategy.comparingItemDamageCount();
 
-        return Flow.row().coverChildrenHeight()
-                .marginBottom(2).widthRel(1f)
+        return Flow.row()
+                .coverChildrenHeight()
+                .marginBottom(2)
+                .widthRel(1f)
                 .child(new ItemSlot()
                         .slot(SyncHandlers.itemSlot(this, 0)
                                 .filter(this::isItemValid)
@@ -245,11 +242,17 @@ public abstract class BaseFilterContainer extends ItemStackHandler {
                                         manager.callSyncedAction(updateAction, packetBuffer -> {});
                                     }
                                 }))
-                        .size(18).marginRight(2)
-                        .background(GTGuiTextures.SLOT, GTGuiTextures.FILTER_SLOT_OVERLAY.asIcon().size(16)))
+                        .size(18)
+                        .marginRight(2)
+                        .background(
+                                GTGuiTextures.SLOT,
+                                GTGuiTextures.FILTER_SLOT_OVERLAY.asIcon().size(16)))
                 .child(new ButtonWidget<>()
-                        .background(GTGuiTextures.MC_BUTTON, GTGuiTextures.FILTER_SETTINGS_OVERLAY.asIcon().size(16))
-                        .hoverBackground(GuiTextures.MC_BUTTON_HOVERED,
+                        .background(
+                                GTGuiTextures.MC_BUTTON,
+                                GTGuiTextures.FILTER_SETTINGS_OVERLAY.asIcon().size(16))
+                        .hoverBackground(
+                                GuiTextures.MC_BUTTON_HOVERED,
                                 GTGuiTextures.FILTER_SETTINGS_OVERLAY.asIcon().size(16))
                         .setEnabledIf(w -> hasFilter())
                         .onMousePressed(i -> {
@@ -266,8 +269,11 @@ public abstract class BaseFilterContainer extends ItemStackHandler {
                 .child(getFilterKey()
                         .color(CoverWithUI.UI_TEXT_COLOR)
                         .shadow(false)
-                        .alignment(Alignment.CenterRight).asWidget()
-                        .left(36).right(0).height(18));
+                        .alignment(Alignment.CenterRight)
+                        .asWidget()
+                        .left(36)
+                        .right(0)
+                        .height(18));
     }
 
     public void writeInitialSyncData(PacketBuffer packetBuffer) {

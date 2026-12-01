@@ -1,9 +1,7 @@
 package gregtech.api.configuration;
 
 import gregtech.common.pipelike.fluidpipe.tile.TileEntityFluidPipeTickable;
-
 import net.minecraftforge.fluids.FluidTank;
-
 import org.jetbrains.annotations.Nullable;
 
 final class PipeTestFluidPipe extends TileEntityFluidPipeTickable {

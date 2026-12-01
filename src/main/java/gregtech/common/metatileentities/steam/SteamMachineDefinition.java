@@ -1,5 +1,7 @@
 package gregtech.common.metatileentities.steam;
 
+import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.SteamTexture;
 import gregtech.api.recipes.RecipeMap;
@@ -7,14 +9,10 @@ import gregtech.api.recipes.ui.RecipeMapLayout;
 import gregtech.api.recipes.ui.RecipeMapUI;
 import gregtech.client.particle.IMachineParticleEffect;
 import gregtech.client.renderer.ICubeRenderer;
-
-import com.cleanroommc.modularui.drawable.UITexture;
-import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Objects;
 import java.util.function.DoubleSupplier;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What sets one {@link SimpleSteamMachine} apart from another: its recipe map, front overlay, casing, screen and
@@ -84,12 +82,19 @@ public final class SteamMachineDefinition {
         UITexture slot = GTGuiTextures.SLOT_STEAM.get(highPressure);
         RecipeMapLayout layout = new RecipeMapLayout(RecipeMapUI.WIDTH, RecipeMapUI.HEIGHT);
         for (int i = 0; i < inputOverlays.length; i++) {
-            layout.slot(false, false, i, FIRST_INPUT_X - i * SLOT_SIZE, SLOT_Y, slot,
-                    inputOverlays[i].get(highPressure));
+            layout.slot(
+                    false, false, i, FIRST_INPUT_X - i * SLOT_SIZE, SLOT_Y, slot, inputOverlays[i].get(highPressure));
         }
 
-        layout.progressBar(progressX, progressY, progressWidth, progressHeight, progressBar.get(highPressure),
-                progressDirection, progress, recipeMap);
+        layout.progressBar(
+                progressX,
+                progressY,
+                progressWidth,
+                progressHeight,
+                progressBar.get(highPressure),
+                progressDirection,
+                progress,
+                recipeMap);
         if (image != null) {
             layout.image(imageX, imageY, imageWidth, imageHeight, image.get(highPressure));
         }
@@ -156,8 +161,8 @@ public final class SteamMachineDefinition {
         }
 
         /** The progress bar, whose texture holds the empty bar above the full one, filling in its direction. */
-        public @NotNull Builder progressBar(@NotNull SteamTexture texture, @NotNull Direction direction, int x, int y,
-                                            int width, int height) {
+        public @NotNull Builder progressBar(
+                @NotNull SteamTexture texture, @NotNull Direction direction, int x, int y, int width, int height) {
             this.progressBar = texture;
             this.progressDirection = direction;
             this.progressX = x;

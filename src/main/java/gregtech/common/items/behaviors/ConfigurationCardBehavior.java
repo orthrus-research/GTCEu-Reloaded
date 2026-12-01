@@ -10,7 +10,7 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.util.GTLog;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -24,19 +24,26 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants.NBT;
 
-import java.util.List;
-
 public final class ConfigurationCardBehavior implements IItemBehaviour {
 
     @Override
-    public EnumActionResult onItemUseFirst(EntityPlayer player, World world, BlockPos pos, EnumFacing side,
-                                           float hitX, float hitY, float hitZ, EnumHand hand) {
+    public EnumActionResult onItemUseFirst(
+            EntityPlayer player,
+            World world,
+            BlockPos pos,
+            EnumFacing side,
+            float hitX,
+            float hitY,
+            float hitZ,
+            EnumHand hand) {
         if (hand != EnumHand.MAIN_HAND) return EnumActionResult.PASS;
         if (world.isRemote) return EnumActionResult.SUCCESS;
         ItemStack stack = player.getHeldItem(hand);
-        ConfigurationContext context = new ConfigurationContext(world,
-                (target, face) -> !player.isSpectator() && world.isBlockModifiable(player, target) &&
-                        player.canPlayerEdit(target, face, stack));
+        ConfigurationContext context = new ConfigurationContext(
+                world,
+                (target, face) -> !player.isSpectator()
+                        && world.isBlockModifiable(player, target)
+                        && player.canPlayerEdit(target, face, stack));
         if (!context.canEdit(pos, side)) return message(player, "denied", false);
         TileEntity tile = context.loadedTile(pos);
         ConfigurationAdapter adapter;
@@ -66,7 +73,8 @@ public final class ConfigurationCardBehavior implements IItemBehaviour {
                 NBTTagCompound clipboard = ConfigurationClipboard.capture(kind, adapter, holder);
                 ConfigurationClipboard.prepare(clipboard, kind, adapter, holder, context, transaction);
                 // Copy replaces the complete card payload only after validating the new source.
-                NBTTagCompound itemData = stack.hasTagCompound() ? stack.getTagCompound().copy() : new NBTTagCompound();
+                NBTTagCompound itemData =
+                        stack.hasTagCompound() ? stack.getTagCompound().copy() : new NBTTagCompound();
                 itemData.setTag(ConfigurationClipboard.ITEM_KEY, clipboard);
                 stack.setTagCompound(itemData);
                 return message(player, "copied", true);
@@ -75,8 +83,13 @@ public final class ConfigurationCardBehavior implements IItemBehaviour {
             if (itemData == null || !itemData.hasKey(ConfigurationClipboard.ITEM_KEY, NBT.TAG_COMPOUND)) {
                 return message(player, "empty", false);
             }
-            ConfigurationClipboard.prepare(itemData.getCompoundTag(ConfigurationClipboard.ITEM_KEY), kind, adapter,
-                    holder, context, transaction);
+            ConfigurationClipboard.prepare(
+                    itemData.getCompoundTag(ConfigurationClipboard.ITEM_KEY),
+                    kind,
+                    adapter,
+                    holder,
+                    context,
+                    transaction);
             boolean applied = transaction.execute();
             return message(player, applied ? "pasted" : "failed", applied);
         } catch (IllegalArgumentException invalid) {
@@ -98,8 +111,8 @@ public final class ConfigurationCardBehavior implements IItemBehaviour {
         lines.add(I18n.format("gregtech.configuration_card.settings"));
         lines.add(I18n.format("gregtech.configuration_card.covers"));
         lines.add(I18n.format("gregtech.configuration_card.filters"));
-        if (stack.hasTagCompound() &&
-                stack.getTagCompound().hasKey(ConfigurationClipboard.ITEM_KEY, NBT.TAG_COMPOUND)) {
+        if (stack.hasTagCompound()
+                && stack.getTagCompound().hasKey(ConfigurationClipboard.ITEM_KEY, NBT.TAG_COMPOUND)) {
             lines.add(I18n.format("gregtech.configuration_card.stored"));
         }
     }

@@ -1,11 +1,9 @@
 package gregtech.api.util.virtualregistry;
 
+import java.util.Locale;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.INBTSerializable;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Locale;
 
 public abstract class VirtualEntry implements INBTSerializable<NBTTagCompound> {
 
@@ -67,8 +65,7 @@ public abstract class VirtualEntry implements INBTSerializable<NBTTagCompound> {
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof VirtualEntry other)) return false;
-        return this.getType() == other.getType() &&
-                this.color == other.color;
+        return this.getType() == other.getType() && this.color == other.color;
     }
 
     /** Hashes the fields equals compares here; subclasses that compare more stay consistent with it. */
@@ -82,8 +79,7 @@ public abstract class VirtualEntry implements INBTSerializable<NBTTagCompound> {
         var tag = new NBTTagCompound();
         tag.setString(COLOR_KEY, this.colorStr);
 
-        if (description != null && !description.isEmpty())
-            tag.setString(DESC_KEY, this.description);
+        if (description != null && !description.isEmpty()) tag.setString(DESC_KEY, this.description);
 
         return tag;
     }
@@ -92,7 +88,6 @@ public abstract class VirtualEntry implements INBTSerializable<NBTTagCompound> {
     public void deserializeNBT(NBTTagCompound nbt) {
         setColor(nbt.getString(COLOR_KEY));
 
-        if (nbt.hasKey(DESC_KEY))
-            setDescription(nbt.getString(DESC_KEY));
+        if (nbt.hasKey(DESC_KEY)) setDescription(nbt.getString(DESC_KEY));
     }
 }

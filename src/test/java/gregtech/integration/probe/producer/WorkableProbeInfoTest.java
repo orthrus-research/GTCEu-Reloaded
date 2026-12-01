@@ -1,18 +1,16 @@
 package gregtech.integration.probe.producer;
 
-import gregtech.integration.probe.PlainProbeRenderer;
-import gregtech.integration.probe.ProbeLine;
-import gregtech.integration.probe.ProbeProgress;
-
-import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import gregtech.integration.probe.PlainProbeRenderer;
+import gregtech.integration.probe.ProbeLine;
+import gregtech.integration.probe.ProbeProgress;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import org.junit.jupiter.api.Test;
 
 public class WorkableProbeInfoTest {
 
@@ -48,7 +46,8 @@ public class WorkableProbeInfoTest {
     public void computationShowsOnlyComputationUnits() {
         List<ProbeLine> lines = produce(true, true, 5, 30);
 
-        assertEquals(List.of("bar 5/30 CWU | [gregtech.waila.progress_computation: 5L, 30L]"),
+        assertEquals(
+                List.of("bar 5/30 CWU | [gregtech.waila.progress_computation: 5L, 30L]"),
                 PlainProbeRenderer.render(lines));
         assertEquals(0xFF00D4CE, bar(lines).color());
         assertFalse(bar(lines).grouped());

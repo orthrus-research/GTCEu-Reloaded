@@ -10,8 +10,11 @@ import gregtech.api.unification.material.properties.PropertyKey;
 public class SoftToolAddition {
 
     public static final Material[] softMaterials = new Material[] {
-            Materials.Wood, Materials.Rubber, Materials.Polyethylene,
-            Materials.Polytetrafluoroethylene, Materials.Polybenzimidazole
+        Materials.Wood,
+        Materials.Rubber,
+        Materials.Polyethylene,
+        Materials.Polytetrafluoroethylene,
+        Materials.Polybenzimidazole
     };
 
     public static void register() {
@@ -23,15 +26,18 @@ public class SoftToolAddition {
                 material.getProperties().ensureSet(PropertyKey.EXTRATOOL);
                 ExtraToolProperty extraToolProperty = material.getProperty(PropertyKey.EXTRATOOL);
 
-                extraToolProperty.setOverrideProperty(ToolClasses.SOFT_MALLET,
+                extraToolProperty.setOverrideProperty(
+                        ToolClasses.SOFT_MALLET,
                         ExtraToolProperty.Builder.of(4F, 1F, 48, 1).build());
             } else {
                 material.getProperties().ensureSet(PropertyKey.EXTRATOOL);
                 ExtraToolProperty extraToolProperty = material.getProperty(PropertyKey.EXTRATOOL);
 
-                extraToolProperty.setOverrideProperty(ToolClasses.SOFT_MALLET,
+                extraToolProperty.setOverrideProperty(
+                        ToolClasses.SOFT_MALLET,
                         ExtraToolProperty.Builder.of(4F, 1F, 128 * (1 << i), 1).build());
-                extraToolProperty.setOverrideProperty(ToolClasses.PLUNGER,
+                extraToolProperty.setOverrideProperty(
+                        ToolClasses.PLUNGER,
                         ExtraToolProperty.Builder.of(4F, 0F, 128 * (1 << i), 1).build());
             }
         }

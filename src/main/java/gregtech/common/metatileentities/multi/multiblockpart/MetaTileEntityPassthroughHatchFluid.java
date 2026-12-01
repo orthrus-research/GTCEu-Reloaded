@@ -1,5 +1,7 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import com.cleanroommc.modularui.api.drawable.IDrawable;
+import com.cleanroommc.modularui.api.widget.IWidget;
 import gregtech.api.capability.impl.FilteredFluidHandler;
 import gregtech.api.capability.impl.FluidHandlerProxy;
 import gregtech.api.capability.impl.FluidTankList;
@@ -9,16 +11,12 @@ import gregtech.api.mui.GTGuiTextures;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
 import gregtech.common.mui.widget.GTFluidSlot;
-
 import net.minecraft.client.resources.I18n;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.api.widget.IWidget;
 import org.jetbrains.annotations.NotNull;
 
 public class MetaTileEntityPassthroughHatchFluid extends MetaTileEntityPassthroughHatch<IFluidHandler> {
@@ -71,8 +69,7 @@ public class MetaTileEntityPassthroughHatchFluid extends MetaTileEntityPassthrou
 
     @Override
     protected IWidget createSlotWidget(int index) {
-        return new GTFluidSlot().syncHandler(fluidTankList.getTankAt(index))
-                .background(GTGuiTextures.FLUID_SLOT);
+        return new GTFluidSlot().syncHandler(fluidTankList.getTankAt(index)).background(GTGuiTextures.FLUID_SLOT);
     }
 
     @Override

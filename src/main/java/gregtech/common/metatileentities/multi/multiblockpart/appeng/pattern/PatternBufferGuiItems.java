@@ -2,7 +2,6 @@ package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.NotNull;
 
 /** Native container slots mutate their backing stacks directly; only this UI adapter exposes that contract. */

@@ -1,21 +1,18 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.capability.IRecipeInputViewProvider;
 import gregtech.api.capability.RecipeInputView;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraftforge.items.ItemStackHandler;
-
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.items.ItemStackHandler;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class RecipeInputViewSelectionTest {
 
@@ -54,7 +51,8 @@ class RecipeInputViewSelectionTest {
         assertFalse(selection.isSelectionCurrent(view.getItems(), view.getFluids(), views));
         selection.select(view, views.revision);
         provider.revision++;
-        assertFalse(selection.isSelectionCurrent(view.getItems(), view.getFluids(), views),
+        assertFalse(
+                selection.isSelectionCurrent(view.getItems(), view.getFluids(), views),
                 "The provider's revision is taken when the view is selected");
         selection.select(view, views.revision);
         views.valid = false;

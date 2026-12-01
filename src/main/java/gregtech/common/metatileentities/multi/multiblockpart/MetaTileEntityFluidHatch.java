@@ -1,5 +1,21 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.network.NetworkUtils;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.utils.Color;
+import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.RichTextWidget;
+import com.cleanroommc.modularui.widgets.ToggleButton;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IControllable;
@@ -23,7 +39,9 @@ import gregtech.api.mui.widget.GhostCircuitSlotWidget;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
 import gregtech.common.mui.widget.GTFluidSlot;
-
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -38,33 +56,11 @@ import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.network.NetworkUtils;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.utils.Color;
-import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.RichTextWidget;
-import com.cleanroommc.modularui.widgets.ToggleButton;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
 public class MetaTileEntityFluidHatch extends MetaTileEntityMultiblockNotifiablePart
-                                      implements IMultiblockAbilityPart<IFluidTank>, IControllable,
-                                      IGhostSlotConfigurable {
+        implements IMultiblockAbilityPart<IFluidTank>, IControllable, IGhostSlotConfigurable {
 
     public static final int INITIAL_INVENTORY_SIZE = 8000;
 
@@ -75,6 +71,7 @@ public class MetaTileEntityFluidHatch extends MetaTileEntityMultiblockNotifiable
 
     // export hatch-only fields
     protected boolean locked;
+
     @Nullable
     protected FluidStack lockedFluid;
 
@@ -138,8 +135,8 @@ public class MetaTileEntityFluidHatch extends MetaTileEntityMultiblockNotifiable
         }
         if (isExportHatch) {
             this.locked = data.getBoolean("IsLocked");
-            this.lockedFluid = this.locked ? FluidStack.loadFluidStackFromNBT(data.getCompoundTag("LockedFluid")) :
-                    null;
+            this.lockedFluid =
+                    this.locked ? FluidStack.loadFluidStackFromNBT(data.getCompoundTag("LockedFluid")) : null;
         } else {
             this.circuitInventory.read(data);
         }
@@ -223,8 +220,8 @@ public class MetaTileEntityFluidHatch extends MetaTileEntityMultiblockNotifiable
         if (shouldRenderOverlay()) {
             SimpleOverlayRenderer renderer = isExportHatch ? Textures.PIPE_OUT_OVERLAY : Textures.PIPE_IN_OVERLAY;
             renderer.renderSided(getFrontFacing(), renderState, translation, pipeline);
-            SimpleOverlayRenderer overlay = isExportHatch ? Textures.FLUID_HATCH_OUTPUT_OVERLAY :
-                    Textures.FLUID_HATCH_INPUT_OVERLAY;
+            SimpleOverlayRenderer overlay =
+                    isExportHatch ? Textures.FLUID_HATCH_OUTPUT_OVERLAY : Textures.FLUID_HATCH_INPUT_OVERLAY;
             overlay.renderSided(getFrontFacing(), renderState, translation, pipeline);
         }
     }
@@ -245,8 +242,9 @@ public class MetaTileEntityFluidHatch extends MetaTileEntityMultiblockNotifiable
 
     @Override
     protected IItemHandlerModifiable createImportItemHandler() {
-        return new FilteredItemHandler(this, 1).setFillPredicate(
-                FilteredItemHandler.getCapabilityFilter(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY));
+        return new FilteredItemHandler(this, 1)
+                .setFillPredicate(
+                        FilteredItemHandler.getCapabilityFilter(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY));
     }
 
     @Override
@@ -256,15 +254,15 @@ public class MetaTileEntityFluidHatch extends MetaTileEntityMultiblockNotifiable
 
     @Override
     public @NotNull List<MultiblockAbility<?>> getAbilities() {
-        return isExportHatch ?
-                Collections.singletonList(MultiblockAbility.EXPORT_FLUIDS) :
-                Arrays.asList(MultiblockAbility.IMPORT_FLUIDS, MultiblockAbility.IMPORT_ITEMS);
+        return isExportHatch
+                ? Collections.singletonList(MultiblockAbility.EXPORT_FLUIDS)
+                : Arrays.asList(MultiblockAbility.IMPORT_FLUIDS, MultiblockAbility.IMPORT_ITEMS);
     }
 
     @Override
     public void registerAbilities(@NotNull AbilityInstances abilityInstances) {
-        if (abilityInstances.isKey(MultiblockAbility.EXPORT_FLUIDS) ||
-                abilityInstances.isKey(MultiblockAbility.IMPORT_FLUIDS)) {
+        if (abilityInstances.isKey(MultiblockAbility.EXPORT_FLUIDS)
+                || abilityInstances.isKey(MultiblockAbility.IMPORT_FLUIDS)) {
             abilityInstances.add(this.fluidTank);
         } else if (abilityInstances.isKey(MultiblockAbility.IMPORT_ITEMS)) {
             abilityInstances.add(this.circuitInventory);
@@ -278,48 +276,57 @@ public class MetaTileEntityFluidHatch extends MetaTileEntityMultiblockNotifiable
 
     @Override
     public ModularPanel buildUI(PosGuiData guiData, PanelSyncManager guiSyncManager, UISettings settings) {
-        var fluidSyncHandler = GTFluidSlot.sync(fluidTank)
-                .showAmountOnSlot(false)
-                .accessibility(true, !isExportHatch);
+        var fluidSyncHandler =
+                GTFluidSlot.sync(fluidTank).showAmountOnSlot(false).accessibility(true, !isExportHatch);
 
         if (isExportHatch) {
-            fluidSyncHandler.handleLocking(() -> this.lockedFluid, fluidStack -> {
-                setLocked(fluidStack != null);
-                this.lockedFluid = fluidStack;
-                this.fluidTank.onContentsChanged();
-                markDirty();
-            }, this::setLocked, this::isLocked);
+            fluidSyncHandler.handleLocking(
+                    () -> this.lockedFluid,
+                    fluidStack -> {
+                        setLocked(fluidStack != null);
+                        this.lockedFluid = fluidStack;
+                        this.fluidTank.onContentsChanged();
+                        markDirty();
+                    },
+                    this::setLocked,
+                    this::isLocked);
         }
 
         return GTGuis.createPanel(this, 176, 166)
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(6, 6))
 
                 // export specific
-                .childIf(isExportHatch, new ItemSlot()
-                        .pos(90, 44)
-                        .background(GTGuiTextures.SLOT, GTGuiTextures.OUT_SLOT_OVERLAY)
-                        .slot(new ModularSlot(exportItems, 0)
-                                .accessibility(false, true)))
-                .childIf(isExportHatch, new ToggleButton()
-                        .pos(7, 63)
-                        .overlay(GTGuiTextures.BUTTON_LOCK)
-                        .value(new BooleanSyncValue(this::isLocked, fluidSyncHandler::lockFluid))
-                        .addTooltip(true, IKey.lang("gregtech.gui.fluid_lock.tooltip.enabled"))
-                        .addTooltip(false, IKey.lang("gregtech.gui.fluid_lock.tooltip.disabled")))
+                .childIf(
+                        isExportHatch,
+                        new ItemSlot()
+                                .pos(90, 44)
+                                .background(GTGuiTextures.SLOT, GTGuiTextures.OUT_SLOT_OVERLAY)
+                                .slot(new ModularSlot(exportItems, 0).accessibility(false, true)))
+                .childIf(
+                        isExportHatch,
+                        new ToggleButton()
+                                .pos(7, 63)
+                                .overlay(GTGuiTextures.BUTTON_LOCK)
+                                .value(new BooleanSyncValue(this::isLocked, fluidSyncHandler::lockFluid))
+                                .addTooltip(true, IKey.lang("gregtech.gui.fluid_lock.tooltip.enabled"))
+                                .addTooltip(false, IKey.lang("gregtech.gui.fluid_lock.tooltip.disabled")))
 
                 // import specific
-                .childIf(!isExportHatch, GTGuiTextures.TANK_ICON.asWidget()
-                        .pos(91, 36)
-                        .size(14, 15))
-                .childIf(!isExportHatch, new ItemSlot()
-                        .pos(90, 53)
-                        .background(GTGuiTextures.SLOT, GTGuiTextures.OUT_SLOT_OVERLAY)
-                        .slot(new ModularSlot(exportItems, 0)
-                                .accessibility(false, true)))
-                .childIf(!isExportHatch, new GhostCircuitSlotWidget()
-                        .slot(circuitInventory, 0)
-                        .background(GTGuiTextures.SLOT, GTGuiTextures.INT_CIRCUIT_OVERLAY)
-                        .pos(124, 62))
+                .childIf(
+                        !isExportHatch,
+                        GTGuiTextures.TANK_ICON.asWidget().pos(91, 36).size(14, 15))
+                .childIf(
+                        !isExportHatch,
+                        new ItemSlot()
+                                .pos(90, 53)
+                                .background(GTGuiTextures.SLOT, GTGuiTextures.OUT_SLOT_OVERLAY)
+                                .slot(new ModularSlot(exportItems, 0).accessibility(false, true)))
+                .childIf(
+                        !isExportHatch,
+                        new GhostCircuitSlotWidget()
+                                .slot(circuitInventory, 0)
+                                .background(GTGuiTextures.SLOT, GTGuiTextures.INT_CIRCUIT_OVERLAY)
+                                .pos(124, 62))
 
                 // common ui
                 // todo split up these lines into their own widgets and use a scrolling text widget for the name
@@ -368,24 +375,20 @@ public class MetaTileEntityFluidHatch extends MetaTileEntityMultiblockNotifiable
     @Override
     public void addToMultiBlock(MultiblockControllerBase controllerBase) {
         super.addToMultiBlock(controllerBase);
-        if (hasGhostCircuitInventory())
-            this.circuitInventory.addNotifiableMetaTileEntity(controllerBase);
+        if (hasGhostCircuitInventory()) this.circuitInventory.addNotifiableMetaTileEntity(controllerBase);
     }
 
     @Override
     public void removeFromMultiBlock(MultiblockControllerBase controllerBase) {
         super.removeFromMultiBlock(controllerBase);
-        if (hasGhostCircuitInventory())
-            this.circuitInventory.removeNotifiableMetaTileEntity(controllerBase);
+        if (hasGhostCircuitInventory()) this.circuitInventory.removeNotifiableMetaTileEntity(controllerBase);
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
-        if (this.isExportHatch)
-            tooltip.add(I18n.format("gregtech.machine.fluid_hatch.export.tooltip"));
-        else
-            tooltip.add(I18n.format("gregtech.machine.fluid_hatch.import.tooltip"));
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
+        if (this.isExportHatch) tooltip.add(I18n.format("gregtech.machine.fluid_hatch.export.tooltip"));
+        else tooltip.add(I18n.format("gregtech.machine.fluid_hatch.import.tooltip"));
         tooltip.add(I18n.format("gregtech.universal.tooltip.fluid_storage_capacity", getInventorySize()));
         tooltip.add(I18n.format("gregtech.universal.enabled"));
     }
@@ -430,8 +433,8 @@ public class MetaTileEntityFluidHatch extends MetaTileEntityMultiblockNotifiable
             if (doFill && locked && lockedFluid == null) {
                 lockedFluid = resource.copy();
                 lockedFluid.amount = 1;
-                writeCustomData(GregtechDataCodes.LOCK_FILL,
-                        buffer -> NetworkUtils.writeFluidStack(buffer, lockedFluid));
+                writeCustomData(
+                        GregtechDataCodes.LOCK_FILL, buffer -> NetworkUtils.writeFluidStack(buffer, lockedFluid));
             }
             return accepted;
         }

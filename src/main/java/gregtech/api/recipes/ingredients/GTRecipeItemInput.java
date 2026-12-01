@@ -1,18 +1,15 @@
 package gregtech.api.recipes.ingredients;
 
 import gregtech.api.GTValues;
-
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.NonNullList;
-
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.NonNullList;
 
 public class GTRecipeItemInput extends GTRecipeInput {
 
@@ -20,11 +17,11 @@ public class GTRecipeItemInput extends GTRecipeInput {
     private final List<ItemToMetaList> itemList = new ObjectArrayList<>();
 
     public GTRecipeItemInput(ItemStack stack) {
-        this(new ItemStack[] { stack }, stack.getCount());
+        this(new ItemStack[] {stack}, stack.getCount());
     }
 
     public GTRecipeItemInput(ItemStack stack, int amount) {
-        this(new ItemStack[] { stack }, amount);
+        this(new ItemStack[] {stack}, amount);
     }
 
     public GTRecipeItemInput(GTRecipeInput input) {
@@ -74,11 +71,13 @@ public class GTRecipeItemInput extends GTRecipeInput {
                 this.itemList.add(new ItemToMetaList(is));
             }
         }
-        this.inputStacks = lst.stream().map(is -> {
-            is = is.copy();
-            is.setCount(this.amount);
-            return is;
-        }).toArray(ItemStack[]::new);
+        this.inputStacks = lst.stream()
+                .map(is -> {
+                    is = is.copy();
+                    is.setCount(this.amount);
+                    return is;
+                })
+                .toArray(ItemStack[]::new);
     }
 
     @Override
@@ -122,8 +121,8 @@ public class GTRecipeItemInput extends GTRecipeInput {
                         } else {
                             List<TagToStack> tagMaps = tagList.tagToStack;
                             for (TagToStack tagMapping : tagMaps) {
-                                if ((inputNBT == null && tagMapping.tag == null) ||
-                                        (inputNBT != null && inputNBT.equals(tagMapping.tag))) {
+                                if ((inputNBT == null && tagMapping.tag == null)
+                                        || (inputNBT != null && inputNBT.equals(tagMapping.tag))) {
                                     return tagMapping.stack.areCapsCompatible(input);
                                 }
                             }
@@ -180,9 +179,8 @@ public class GTRecipeItemInput extends GTRecipeInput {
 
         if (this.inputStacks.length != other.inputStacks.length) return false;
         for (int i = 0; i < this.inputStacks.length; i++) {
-            if (!ItemStack.areItemsEqual(this.inputStacks[i], other.inputStacks[i]) ||
-                    !ItemStack.areItemStackTagsEqual(this.inputStacks[i], other.inputStacks[i]))
-                return false;
+            if (!ItemStack.areItemsEqual(this.inputStacks[i], other.inputStacks[i])
+                    || !ItemStack.areItemStackTagsEqual(this.inputStacks[i], other.inputStacks[i])) return false;
         }
         return true;
     }
@@ -195,9 +193,11 @@ public class GTRecipeItemInput extends GTRecipeInput {
             case 1:
                 return amount + "x" + toStringWithoutQuantity(this.inputStacks[0]);
             default:
-                return amount + "x[" + Arrays.stream(this.inputStacks)
-                        .map(GTRecipeItemInput::toStringWithoutQuantity)
-                        .collect(Collectors.joining("|")) + "]";
+                return amount + "x["
+                        + Arrays.stream(this.inputStacks)
+                                .map(GTRecipeItemInput::toStringWithoutQuantity)
+                                .collect(Collectors.joining("|"))
+                        + "]";
         }
     }
 

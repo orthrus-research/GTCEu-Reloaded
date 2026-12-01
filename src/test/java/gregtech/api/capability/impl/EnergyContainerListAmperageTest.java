@@ -1,14 +1,11 @@
 package gregtech.api.capability.impl;
 
-import gregtech.api.capability.IEnergyContainer;
-
-import net.minecraft.util.EnumFacing;
-
-import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import gregtech.api.capability.IEnergyContainer;
+import java.util.Arrays;
+import net.minecraft.util.EnumFacing;
+import org.junit.jupiter.api.Test;
 
 public class EnergyContainerListAmperageTest {
 

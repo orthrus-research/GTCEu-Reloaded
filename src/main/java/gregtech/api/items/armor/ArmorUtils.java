@@ -6,7 +6,12 @@ import gregtech.api.config.GTConfig;
 import gregtech.api.config.GTConfigView;
 import gregtech.api.util.ItemStackHashStrategy;
 import gregtech.core.sound.GTSoundEvents;
-
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.entity.EntityLivingBase;
@@ -25,16 +30,8 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
-
-import java.text.DecimalFormat;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 public class ArmorUtils {
 
@@ -44,8 +41,10 @@ public class ArmorUtils {
      */
     public static void removeArmorNightVision(@NotNull EntityLivingBase entity) {
         PotionEffect effect = entity.getActivePotionEffect(MobEffects.NIGHT_VISION);
-        if (effect != null && effect.getIsAmbient() && !effect.doesShowParticles() &&
-                effect.getDuration() > LONGEST_POTION_DURATION) {
+        if (effect != null
+                && effect.getIsAmbient()
+                && !effect.doesShowParticles()
+                && effect.getDuration() > LONGEST_POTION_DURATION) {
             entity.removePotionEffect(MobEffects.NIGHT_VISION);
         }
     }
@@ -71,8 +70,8 @@ public class ArmorUtils {
     public static boolean isPossibleToCharge(ItemStack chargeable) {
         IElectricItem container = chargeable.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
         if (container != null) {
-            return container.getCharge() < container.getMaxCharge() &&
-                    (container.getCharge() + container.getTransferLimit()) <= container.getMaxCharge();
+            return container.getCharge() < container.getMaxCharge()
+                    && (container.getCharge() + container.getTransferLimit()) <= container.getMaxCharge();
         }
         return false;
     }
@@ -137,8 +136,8 @@ public class ArmorUtils {
     public static void spawnParticle(World world, EntityPlayer player, EnumParticleTypes type, double speedY) {
         if (type != null && SIDE.isClient()) {
             Vec3d forward = player.getForward();
-            world.spawnParticle(type, player.posX - forward.x, player.posY + 0.5D, player.posZ - forward.z, 0.0D,
-                    speedY, 0.0D);
+            world.spawnParticle(
+                    type, player.posX - forward.x, player.posY + 0.5D, player.posZ - forward.z, 0.0D, speedY, 0.0D);
         }
     }
 
@@ -165,8 +164,12 @@ public class ArmorUtils {
     @SuppressWarnings("deprecation")
     public static void resetPlayerFloatingTime(EntityPlayer player) {
         if (player instanceof EntityPlayerMP) {
-            ObfuscationReflectionHelper.setPrivateValue(NetHandlerPlayServer.class,
-                    ((EntityPlayerMP) player).connection, 0, "field_147365_f", "floatingTickCount");
+            ObfuscationReflectionHelper.setPrivateValue(
+                    NetHandlerPlayServer.class,
+                    ((EntityPlayerMP) player).connection,
+                    0,
+                    "field_147365_f",
+                    "floatingTickCount");
         }
     }
 
@@ -198,8 +201,10 @@ public class ArmorUtils {
 
             // Use this method to add stats for compat with TFC, who overrides addStats(int amount, float saturation)
             // for their food and does nothing
-            player.getFoodStats().addStats(
-                    new ItemFood(foodItem.getHealAmount(food), saturation, foodItem.isWolfsFavoriteMeat()), food);
+            player.getFoodStats()
+                    .addStats(
+                            new ItemFood(foodItem.getHealAmount(food), saturation, foodItem.isWolfsFavoriteMeat()),
+                            food);
 
             return new ActionResult<>(EnumActionResult.SUCCESS, food);
         } else {
@@ -214,8 +219,8 @@ public class ArmorUtils {
      * @return Formated list
      */
     public static List<ItemStack> format(List<ItemStack> input) {
-        Object2IntMap<ItemStack> items = new Object2IntOpenCustomHashMap<>(
-                ItemStackHashStrategy.comparingAllButCount());
+        Object2IntMap<ItemStack> items =
+                new Object2IntOpenCustomHashMap<>(ItemStackHashStrategy.comparingAllButCount());
         List<ItemStack> output = new ArrayList<>();
         for (ItemStack itemStack : input) {
             if (items.containsKey(itemStack)) {
@@ -266,8 +271,8 @@ public class ArmorUtils {
         public void draw() {
             for (int i = 0; i < stringAmount; i++) {
                 Pair<Integer, Integer> coords = this.getStringCoord(i);
-                mc.ingameGUI.drawString(mc.fontRenderer, stringList.get(i), coords.getLeft(), coords.getRight(),
-                        0xFFFFFF);
+                mc.ingameGUI.drawString(
+                        mc.fontRenderer, stringList.get(i), coords.getLeft(), coords.getRight(), 0xFFFFFF);
             }
         }
 

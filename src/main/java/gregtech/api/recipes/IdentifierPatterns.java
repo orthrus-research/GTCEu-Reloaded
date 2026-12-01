@@ -1,8 +1,7 @@
 package gregtech.api.recipes;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.util.regex.Pattern;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Compiled once: {@link String#matches} compiles its pattern on every call, and these checks run per condition and

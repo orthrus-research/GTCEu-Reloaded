@@ -1,7 +1,6 @@
 package gregtech.api.capability.impl;
 
 import gregtech.api.recipes.conditions.RecipeConditionSet;
-
 import net.minecraft.nbt.NBTTagCompound;
 
 /**
@@ -63,8 +62,9 @@ final class RecipeConditionState {
      * @param awaitingOutputs whether that recipe had finished and only waited for output space
      */
     void readFromNBT(NBTTagCompound tag, boolean running, boolean awaitingOutputs) {
-        this.active = running && tag.hasKey(NBT_KEY) ? RecipeConditionSet.deserialize(tag.getTag(NBT_KEY)) :
-                RecipeConditionSet.EMPTY;
+        this.active = running && tag.hasKey(NBT_KEY)
+                ? RecipeConditionSet.deserialize(tag.getTag(NBT_KEY))
+                : RecipeConditionSet.EMPTY;
         this.paused = !awaitingOutputs && !active.isEmpty();
     }
 }

@@ -1,9 +1,7 @@
 package gregtech.api.modules;
 
 import gregtech.api.util.GTUtility;
-
 import net.minecraft.util.ResourceLocation;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

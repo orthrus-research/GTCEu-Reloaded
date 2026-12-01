@@ -1,28 +1,25 @@
 package gregtech.integration.jei.basic;
 
+import com.google.common.collect.ImmutableList;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.properties.PropertyKey;
 import gregtech.api.unification.ore.OrePrefix;
-
+import java.util.ArrayList;
+import java.util.List;
+import mezz.jei.api.ingredients.IIngredients;
+import mezz.jei.api.ingredients.VanillaTypes;
+import mezz.jei.api.recipe.IRecipeWrapper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
-
-import com.google.common.collect.ImmutableList;
-import mezz.jei.api.ingredients.IIngredients;
-import mezz.jei.api.ingredients.VanillaTypes;
-import mezz.jei.api.recipe.IRecipeWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class MaterialTree implements IRecipeWrapper {
 
-    private final static ImmutableList<OrePrefix> PREFIXES = ImmutableList.of(
+    private static final ImmutableList<OrePrefix> PREFIXES = ImmutableList.of(
             OrePrefix.dustTiny,
             OrePrefix.dust,
             OrePrefix.dustSmall,

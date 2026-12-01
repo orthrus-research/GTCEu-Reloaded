@@ -1,10 +1,11 @@
 package gregtech.api.items.armor;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.Multimap;
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.items.metaitem.stats.IEnchantabilityHelper;
 import gregtech.api.items.metaitem.stats.IItemComponent;
 import gregtech.common.creativetab.GTCreativeTabs;
-
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.enchantment.Enchantment;
@@ -22,14 +23,11 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.ISpecialArmor;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.google.common.base.Preconditions;
-import com.google.common.collect.Multimap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class ArmorMetaItem<T extends ArmorMetaItem<?>.ArmorMetaValueItem> extends MetaItem<T>
-                          implements IArmorItem, ISpecialArmor, IEnchantabilityHelper {
+        implements IArmorItem, ISpecialArmor, IEnchantabilityHelper {
 
     public ArmorMetaItem() {
         super((short) 0);
@@ -50,8 +48,8 @@ public class ArmorMetaItem<T extends ArmorMetaItem<?>.ArmorMetaValueItem> extend
 
     @NotNull
     @Override
-    public Multimap<String, AttributeModifier> getAttributeModifiers(@NotNull EntityEquipmentSlot slot,
-                                                                     @NotNull ItemStack stack) {
+    public Multimap<String, AttributeModifier> getAttributeModifiers(
+            @NotNull EntityEquipmentSlot slot, @NotNull ItemStack stack) {
         Multimap<String, AttributeModifier> multimap = super.getAttributeModifiers(slot, stack);
         IArmorLogic armorLogic = getArmorLogic(stack);
         multimap.putAll(armorLogic.getAttributeModifiers(slot, stack));
@@ -59,8 +57,8 @@ public class ArmorMetaItem<T extends ArmorMetaItem<?>.ArmorMetaValueItem> extend
     }
 
     @Override
-    public ArmorProperties getProperties(EntityLivingBase player, @NotNull ItemStack armor, DamageSource source,
-                                         double damage, int slot) {
+    public ArmorProperties getProperties(
+            EntityLivingBase player, @NotNull ItemStack armor, DamageSource source, double damage, int slot) {
         IArmorLogic armorLogic = getArmorLogic(armor);
         if (armorLogic instanceof ISpecialArmorLogic) {
             return ((ISpecialArmorLogic) armorLogic).getProperties(player, armor, source, damage, getSlotByIndex(slot));
@@ -78,19 +76,19 @@ public class ArmorMetaItem<T extends ArmorMetaItem<?>.ArmorMetaValueItem> extend
     }
 
     @Override
-    public void damageArmor(EntityLivingBase entity, @NotNull ItemStack stack, DamageSource source, int damage,
-                            int slot) {
+    public void damageArmor(
+            EntityLivingBase entity, @NotNull ItemStack stack, DamageSource source, int damage, int slot) {
         IArmorLogic armorLogic = getArmorLogic(stack);
         armorLogic.damageArmor(entity, stack, source, damage, getSlotByIndex(slot));
     }
 
     @Override
-    public boolean handleUnblockableDamage(EntityLivingBase entity, @NotNull ItemStack armor, DamageSource source,
-                                           double damage, int slot) {
+    public boolean handleUnblockableDamage(
+            EntityLivingBase entity, @NotNull ItemStack armor, DamageSource source, double damage, int slot) {
         IArmorLogic armorLogic = getArmorLogic(armor);
         if (armorLogic instanceof ISpecialArmorLogic) {
-            return ((ISpecialArmorLogic) armorLogic).handleUnblockableDamage(entity, armor, source, damage,
-                    getSlotByIndex(slot));
+            return ((ISpecialArmorLogic) armorLogic)
+                    .handleUnblockableDamage(entity, armor, source, damage, getSlotByIndex(slot));
         }
         return false;
     }
@@ -102,11 +100,10 @@ public class ArmorMetaItem<T extends ArmorMetaItem<?>.ArmorMetaValueItem> extend
     }
 
     @Override
-    public boolean isValidArmor(@NotNull ItemStack stack, @NotNull EntityEquipmentSlot armorType,
-                                @NotNull Entity entity) {
+    public boolean isValidArmor(
+            @NotNull ItemStack stack, @NotNull EntityEquipmentSlot armorType, @NotNull Entity entity) {
         IArmorLogic armorLogic = getArmorLogic(stack);
-        return super.isValidArmor(stack, armorType, entity) &&
-                armorLogic.isValidArmor(stack, entity, armorType);
+        return super.isValidArmor(stack, armorType, entity) && armorLogic.isValidArmor(stack, entity, armorType);
     }
 
     @Nullable
@@ -118,8 +115,8 @@ public class ArmorMetaItem<T extends ArmorMetaItem<?>.ArmorMetaValueItem> extend
 
     @Nullable
     @Override
-    public String getArmorTexture(@NotNull ItemStack stack, @NotNull Entity entity, @NotNull EntityEquipmentSlot slot,
-                                  @NotNull String type) {
+    public String getArmorTexture(
+            @NotNull ItemStack stack, @NotNull Entity entity, @NotNull EntityEquipmentSlot slot, @NotNull String type) {
         IArmorLogic armorLogic = getArmorLogic(stack);
         return armorLogic.getArmorTexture(stack, entity, slot, type);
     }
@@ -127,8 +124,11 @@ public class ArmorMetaItem<T extends ArmorMetaItem<?>.ArmorMetaValueItem> extend
     @Nullable
     @Override
     @SideOnly(Side.CLIENT)
-    public ModelBiped getArmorModel(@NotNull EntityLivingBase entityLiving, @NotNull ItemStack itemStack,
-                                    @NotNull EntityEquipmentSlot armorSlot, @NotNull ModelBiped _default) {
+    public ModelBiped getArmorModel(
+            @NotNull EntityLivingBase entityLiving,
+            @NotNull ItemStack itemStack,
+            @NotNull EntityEquipmentSlot armorSlot,
+            @NotNull ModelBiped _default) {
         IArmorLogic armorLogic = getArmorLogic(itemStack);
         return armorLogic.getArmorModel(entityLiving, itemStack, armorSlot, _default);
     }
@@ -146,8 +146,11 @@ public class ArmorMetaItem<T extends ArmorMetaItem<?>.ArmorMetaValueItem> extend
     }
 
     @Override
-    public void renderHelmetOverlay(@NotNull ItemStack stack, @NotNull EntityPlayer player,
-                                    @NotNull ScaledResolution resolution, float partialTicks) {
+    public void renderHelmetOverlay(
+            @NotNull ItemStack stack,
+            @NotNull EntityPlayer player,
+            @NotNull ScaledResolution resolution,
+            float partialTicks) {
         IArmorLogic armorLogic = getArmorLogic(stack);
         armorLogic.renderHelmetOverlay(stack, player, resolution, partialTicks);
     }

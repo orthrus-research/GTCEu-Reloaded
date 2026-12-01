@@ -1,12 +1,15 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import appeng.api.storage.data.IAEFluidStack;
+import appeng.api.storage.data.IItemList;
+import appeng.fluids.util.AEFluidStack;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.*;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
 import gregtech.common.inventory.appeng.SerializableFluidList;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -14,19 +17,13 @@ import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidTank;
-
-import appeng.api.storage.data.IAEFluidStack;
-import appeng.api.storage.data.IItemList;
-import appeng.fluids.util.AEFluidStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
 public class MetaTileEntityMEOutputHatch extends MetaTileEntityMEOutputPart<IAEFluidStack, SerializableFluidList>
-                                         implements IMultiblockAbilityPart<IFluidTank> {
+        implements IMultiblockAbilityPart<IFluidTank> {
 
-    public final static String FLUID_BUFFER_TAG = "FluidBuffer";
+    public static final String FLUID_BUFFER_TAG = "FluidBuffer";
 
     public MetaTileEntityMEOutputHatch(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId, MEStackType.FLUIDS, FLUID_BUFFER_TAG);
@@ -53,8 +50,8 @@ public class MetaTileEntityMEOutputHatch extends MetaTileEntityMEOutputPart<IAEF
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.fluid_hatch.export.tooltip"));
         tooltip.add(I18n.format("gregtech.machine.me.fluid_export.tooltip"));
@@ -74,10 +71,10 @@ public class MetaTileEntityMEOutputHatch extends MetaTileEntityMEOutputPart<IAEF
     }
 
     private static class InaccessibleInfiniteTank extends InaccessibleInfiniteHandler<IAEFluidStack>
-                                                  implements IFluidTank {
+            implements IFluidTank {
 
-        public InaccessibleInfiniteTank(MetaTileEntity holder, IItemList<IAEFluidStack> internalBuffer,
-                                        MetaTileEntity mte) {
+        public InaccessibleInfiniteTank(
+                MetaTileEntity holder, IItemList<IAEFluidStack> internalBuffer, MetaTileEntity mte) {
             super(holder, internalBuffer, mte);
         }
 

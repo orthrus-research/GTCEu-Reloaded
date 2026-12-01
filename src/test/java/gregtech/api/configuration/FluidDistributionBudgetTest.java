@@ -1,5 +1,7 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.BootstrapExtension;
 import gregtech.api.GTValues;
 import gregtech.api.unification.material.Materials;
@@ -7,7 +9,7 @@ import gregtech.api.unification.material.properties.FluidPipeProperties;
 import gregtech.common.pipelike.fluidpipe.BlockFluidPipe;
 import gregtech.common.pipelike.fluidpipe.FluidPipeType;
 import gregtech.common.pipelike.fluidpipe.tile.TileEntityFluidPipeTickable;
-
+import java.lang.reflect.Method;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -17,13 +19,8 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
-import java.lang.reflect.Method;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(BootstrapExtension.class)
 public class FluidDistributionBudgetTest {
@@ -41,8 +38,8 @@ public class FluidDistributionBudgetTest {
 
         Fixture(int throughput, int[] capacities, int supply, int firstActualLimit) {
             BlockFluidPipe block = new BlockFluidPipe(FluidPipeType.NORMAL, Materials.Copper.getRegistry());
-            block.addPipeMaterial(Materials.Copper,
-                    new FluidPipeProperties(1000, throughput, true, false, false, false));
+            block.addPipeMaterial(
+                    Materials.Copper, new FluidPipeProperties(1000, throughput, true, false, false, false));
             world.put(pos, pipe, block.getDefaultState());
             pipe.setPipeData(block, FluidPipeType.NORMAL, Materials.Copper);
             targets = new FluidTank[capacities.length];
@@ -65,8 +62,9 @@ public class FluidDistributionBudgetTest {
                     @Override
                     @SuppressWarnings("unchecked")
                     public <T> T getCapability(Capability<T> capability, EnumFacing side) {
-                        return capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY ? (T) target :
-                                super.getCapability(capability, side);
+                        return capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY
+                                ? (T) target
+                                : super.getCapability(capability, side);
                     }
                 };
                 world.put(pos.offset(facing), neighbor, Blocks.CHEST.getDefaultState());
@@ -85,8 +83,8 @@ public class FluidDistributionBudgetTest {
             GTValues.RNG.setSeed(seed);
             FluidTank source = pipe.getFluidTanks()[0];
             int before = source.getFluidAmount();
-            Method method = TileEntityFluidPipeTickable.class.getDeclaredMethod("distributeFluid", int.class,
-                    FluidTank.class, FluidStack.class);
+            Method method = TileEntityFluidPipeTickable.class.getDeclaredMethod(
+                    "distributeFluid", int.class, FluidTank.class, FluidStack.class);
             method.setAccessible(true);
             method.invoke(pipe, 0, source, source.getFluid());
             int received = 0;
@@ -98,8 +96,8 @@ public class FluidDistributionBudgetTest {
 
     @Test
     void partialAndRefusedActualFillsReturnTheRemainder() throws Exception {
-        for (int limit : new int[] { 0, 1 }) {
-            Fixture fixture = new Fixture(1, new int[] { 120, 120 }, 120, limit);
+        for (int limit : new int[] {0, 1}) {
+            Fixture fixture = new Fixture(1, new int[] {120, 120}, 120, limit);
             int delivered = fixture.distribute(0);
             assertEquals(30 + limit, delivered);
             assertEquals(limit, fixture.targets[0].getFluidAmount());
@@ -110,7 +108,7 @@ public class FluidDistributionBudgetTest {
     @Test
     void originalRoundingTraceConservesInEveryRotation() throws Exception {
         for (int start = 0; start < 6; start++) {
-            Fixture f = new Fixture(1000, new int[] { 1, 1, 2 }, 2);
+            Fixture f = new Fixture(1000, new int[] {1, 1, 2}, 2);
             assertEquals(2, f.distribute(start), "rotation " + start);
         }
     }
@@ -118,10 +116,11 @@ public class FluidDistributionBudgetTest {
     @Test
     void distributionMustRespectPerPassBudgetWithRounding() throws Exception {
         for (int start = 0; start < 6; start++) {
-            Fixture f = new Fixture(1, new int[] { 1, 1, 1, 1, 1, 120 }, 120);
+            Fixture f = new Fixture(1, new int[] {1, 1, 1, 1, 1, 120}, 120);
             int budget = f.pipe.getCapacityPerTank() / 2;
             int transferred = f.distribute(start);
-            assertTrue(transferred <= budget,
+            assertTrue(
+                    transferred <= budget,
                     "rotation " + start + " transferred " + transferred + " over budget " + budget);
         }
     }
@@ -129,13 +128,14 @@ public class FluidDistributionBudgetTest {
     @Test
     void conservationAndBudgetHoldAcrossFanoutsAndVolumes() throws Exception {
         for (int count = 1; count <= 6; count++) {
-            for (int supply : new int[] { 1, 2, 59, 60, 61, 120 }) {
+            for (int supply : new int[] {1, 2, 59, 60, 61, 120}) {
                 for (int start = 0; start < 6; start++) {
                     int[] capacities = new int[count];
                     for (int i = 0; i < count; i++) capacities[i] = i == count - 1 ? 120 : 1;
                     Fixture f = new Fixture(1, capacities, supply);
                     int transferred = f.distribute(start);
-                    assertTrue(transferred <= Math.min(supply, f.pipe.getCapacityPerTank() / 2),
+                    assertTrue(
+                            transferred <= Math.min(supply, f.pipe.getCapacityPerTank() / 2),
                             "fanout=" + count + " supply=" + supply + " rotation=" + start);
                 }
             }

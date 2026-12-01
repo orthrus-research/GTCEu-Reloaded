@@ -1,7 +1,16 @@
 package gregtech.client.utils;
 
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.widget.IWidget;
+import com.cleanroommc.modularui.drawable.GuiDraw;
+import com.cleanroommc.modularui.drawable.UITexture;
+import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerGhostIngredientSlot;
+import com.cleanroommc.modularui.theme.SlotTheme;
+import com.cleanroommc.modularui.theme.WidgetThemeEntry;
+import com.cleanroommc.modularui.utils.Color;
 import gregtech.api.util.JEIUtil;
-
+import java.awt.image.BufferedImage;
+import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.ScaledResolution;
@@ -24,23 +33,11 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.widget.IWidget;
-import com.cleanroommc.modularui.drawable.GuiDraw;
-import com.cleanroommc.modularui.drawable.UITexture;
-import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerGhostIngredientSlot;
-import com.cleanroommc.modularui.theme.SlotTheme;
-import com.cleanroommc.modularui.theme.WidgetThemeEntry;
-import com.cleanroommc.modularui.utils.Color;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.EXTFramebufferObject;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
-
-import java.awt.image.BufferedImage;
-import java.util.*;
 
 @SideOnly(Side.CLIENT)
 public class RenderUtil {
@@ -61,7 +58,7 @@ public class RenderUtil {
         int[] currentTopFrame = scissorFrameStack.isEmpty() ? null : scissorFrameStack.peek();
         if (currentTopFrame == null) {
             Minecraft minecraft = Minecraft.getMinecraft();
-            return new int[] { 0, 0, minecraft.displayWidth, minecraft.displayHeight };
+            return new int[] {0, 0, minecraft.displayWidth, minecraft.displayHeight};
         }
         return currentTopFrame;
     }
@@ -90,7 +87,7 @@ public class RenderUtil {
                 if (scissorFrameStack.isEmpty()) {
                     GL11.glEnable(GL11.GL_SCISSOR_TEST);
                 }
-                scissorFrameStack.push(new int[] { newX, newY, newWidth, newHeight });
+                scissorFrameStack.push(new int[] {newX, newY, newWidth, newHeight});
                 pushedFrame = true;
             }
         }
@@ -98,7 +95,7 @@ public class RenderUtil {
             if (scissorFrameStack.isEmpty()) {
                 GL11.glEnable(GL11.GL_SCISSOR_TEST);
             }
-            scissorFrameStack.push(new int[] { parentX, parentY, parentWidth, parentHeight });
+            scissorFrameStack.push(new int[] {parentX, parentY, parentWidth, parentHeight});
         }
     }
 
@@ -120,8 +117,8 @@ public class RenderUtil {
         // translate upper-left to bottom-left
         // another mod may replace the in-game GUI; fall back to a fresh resolution then
         Minecraft mc = Minecraft.getMinecraft();
-        ScaledResolution r = mc.ingameGUI instanceof GuiIngameForge forgeGui ? forgeGui.getResolution() :
-                new ScaledResolution(mc);
+        ScaledResolution r =
+                mc.ingameGUI instanceof GuiIngameForge forgeGui ? forgeGui.getResolution() : new ScaledResolution(mc);
         int s = r == null ? 1 : r.getScaleFactor();
         int translatedY = r == null ? 0 : (r.getScaledHeight() - y - h);
         GL11.glScissor(x * s, translatedY * s, w * s, h * s);
@@ -132,7 +129,7 @@ public class RenderUtil {
      * if you want to do the similar things in Gui(2D) not World(3D), plz consider using the
      * {@link #useScissor(int, int, int, int, Runnable)}
      * that you don't need to draw mask to build a rect mask easily.
-     * 
+     *
      * @param mask             draw mask
      * @param renderInMask     rendering in the mask
      * @param shouldRenderMask should mask be rendered too
@@ -187,7 +184,9 @@ public class RenderUtil {
     }
 
     public static void moveToFace(double x, double y, double z, EnumFacing face) {
-        GlStateManager.translate(x + 0.5 + face.getXOffset() * 0.5, y + 0.5 + face.getYOffset() * 0.5,
+        GlStateManager.translate(
+                x + 0.5 + face.getXOffset() * 0.5,
+                y + 0.5 + face.getYOffset() * 0.5,
                 z + 0.5 + face.getZOffset() * 0.5);
     }
 
@@ -202,8 +201,13 @@ public class RenderUtil {
             case DOWN:
                 GlStateManager.scale(1.0f, -1.0f, 1.0f);
                 GlStateManager.rotate(-90.0f, 1.0f, 0.0f, 0.0f);
-                GlStateManager.rotate(spin == EnumFacing.EAST ? 90 :
-                        spin == EnumFacing.NORTH ? 180 : spin == EnumFacing.WEST ? -90 : 0, 0, 0, 1);
+                GlStateManager.rotate(
+                        spin == EnumFacing.EAST
+                                ? 90
+                                : spin == EnumFacing.NORTH ? 180 : spin == EnumFacing.WEST ? -90 : 0,
+                        0,
+                        0,
+                        1);
                 break;
             case EAST:
                 GlStateManager.scale(-1.0f, -1.0f, -1.0f);
@@ -247,8 +251,8 @@ public class RenderUtil {
             return;
         }
 
-        BufferedImage bufferedImage = new BufferedImage(iconWidth, iconHeight * frameCount,
-                BufferedImage.TYPE_4BYTE_ABGR);
+        BufferedImage bufferedImage =
+                new BufferedImage(iconWidth, iconHeight * frameCount, BufferedImage.TYPE_4BYTE_ABGR);
         for (int i = 0; i < frameCount; i++) {
             int[][] frameTextureData = textureAtlasSprite.getFrameTextureData(i);
             int[] largestMipMapTextureData = frameTextureData[0];
@@ -265,7 +269,7 @@ public class RenderUtil {
     /***
      * avoid z-fighting. not familiar with the CCL, its a trick.
      * //TODO could DisableDepthMask in the CCL?
-     * 
+     *
      * @param translation origin
      * @param side        facing
      * @param layer       level
@@ -336,8 +340,8 @@ public class RenderUtil {
         GlStateManager.color(1, 1, 1, 1);
     }
 
-    public static void renderGradientRect(float x, float y, float width, float height, float z, int startColor,
-                                          int endColor, boolean horizontal) {
+    public static void renderGradientRect(
+            float x, float y, float width, float height, float z, int startColor, int endColor, boolean horizontal) {
         float startAlpha = (float) (startColor >> 24 & 255) / 255.0F;
         float startRed = (float) (startColor >> 16 & 255) / 255.0F;
         float startGreen = (float) (startColor >> 8 & 255) / 255.0F;
@@ -349,23 +353,39 @@ public class RenderUtil {
         GlStateManager.disableTexture2D();
         GlStateManager.enableBlend();
         GlStateManager.disableAlpha();
-        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+        GlStateManager.tryBlendFuncSeparate(
+                GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE,
                 GlStateManager.DestFactor.ZERO);
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
         buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
         if (horizontal) {
-            buffer.pos(x + width, y, z).color(endRed, endGreen, endBlue, endAlpha).endVertex();
-            buffer.pos(x, y, z).color(startRed, startGreen, startBlue, startAlpha).endVertex();
-            buffer.pos(x, y + height, z).color(startRed, startGreen, startBlue, startAlpha).endVertex();
+            buffer.pos(x + width, y, z)
+                    .color(endRed, endGreen, endBlue, endAlpha)
+                    .endVertex();
+            buffer.pos(x, y, z)
+                    .color(startRed, startGreen, startBlue, startAlpha)
+                    .endVertex();
+            buffer.pos(x, y + height, z)
+                    .color(startRed, startGreen, startBlue, startAlpha)
+                    .endVertex();
         } else {
-            buffer.pos(x + width, y, z).color(startRed, startGreen, startBlue, startAlpha).endVertex();
-            buffer.pos(x, y, z).color(startRed, startGreen, startBlue, startAlpha).endVertex();
-            buffer.pos(x, y + height, z).color(endRed, endGreen, endBlue, endAlpha).endVertex();
+            buffer.pos(x + width, y, z)
+                    .color(startRed, startGreen, startBlue, startAlpha)
+                    .endVertex();
+            buffer.pos(x, y, z)
+                    .color(startRed, startGreen, startBlue, startAlpha)
+                    .endVertex();
+            buffer.pos(x, y + height, z)
+                    .color(endRed, endGreen, endBlue, endAlpha)
+                    .endVertex();
         }
-        buffer.pos(x + width, y + height, z).color(endRed, endGreen, endBlue, endAlpha).endVertex();
+        buffer.pos(x + width, y + height, z)
+                .color(endRed, endGreen, endBlue, endAlpha)
+                .endVertex();
         tessellator.draw();
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.disableBlend();
@@ -373,8 +393,8 @@ public class RenderUtil {
         GlStateManager.enableTexture2D();
     }
 
-    public static void renderText(float x, float y, float z, float scale, int color, final String renderedText,
-                                  boolean centered) {
+    public static void renderText(
+            float x, float y, float z, float scale, int color, final String renderedText, boolean centered) {
         GlStateManager.pushMatrix();
         final FontRenderer fr = Minecraft.getMinecraft().fontRenderer;
         final int width = fr.getStringWidth(renderedText);
@@ -397,8 +417,8 @@ public class RenderUtil {
         RenderHelper.disableStandardItemLighting();
     }
 
-    public static void renderFluidOverLay(float x, float y, float width, float height, float z, FluidStack fluidStack,
-                                          float alpha) {
+    public static void renderFluidOverLay(
+            float x, float y, float width, float height, float z, FluidStack fluidStack, float alpha) {
         if (fluidStack != null) {
             int color = fluidStack.getFluid().getColor(fluidStack);
             float r = (color >> 16 & 255) / 255.0f;
@@ -406,8 +426,8 @@ public class RenderUtil {
             float b = (color & 255) / 255.0f;
             TextureAtlasSprite sprite = getTexture(fluidStack.getFluid().getStill(fluidStack));
             GlStateManager.enableBlend();
-            GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA,
-                    GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            GlStateManager.blendFunc(
+                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             GlStateManager.disableAlpha();
             // GlStateManager.disableLighting();
             Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
@@ -419,7 +439,10 @@ public class RenderUtil {
             double vMin = sprite.getMinV(), vMax = sprite.getInterpolatedV(height * 16D);
             buf.pos(x, y, z).tex(uMin, vMin).color(r, g, b, alpha).endVertex();
             buf.pos(x, y + height, z).tex(uMin, vMax).color(r, g, b, alpha).endVertex();
-            buf.pos(x + width, y + height, z).tex(uMax, vMax).color(r, g, b, alpha).endVertex();
+            buf.pos(x + width, y + height, z)
+                    .tex(uMax, vMax)
+                    .color(r, g, b, alpha)
+                    .endVertex();
             buf.pos(x + width, y, z).tex(uMax, vMin).color(r, g, b, alpha).endVertex();
             tess.draw();
 
@@ -446,15 +469,18 @@ public class RenderUtil {
         tessellator.draw();
     }
 
-    public static void renderLineChart(List<Long> data, long max, float x, float y, float width, float height,
-                                       float lineWidth, int color) {
+    public static void renderLineChart(
+            List<Long> data, long max, float x, float y, float width, float height, float lineWidth, int color) {
         float durX = data.size() > 1 ? width / (data.size() - 1) : 0;
         float hY = max > 0 ? height / max : 0;
 
         GlStateManager.disableTexture2D();
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_DST_ALPHA);
-        GlStateManager.color(((color >> 16) & 0xFF) / 255f, ((color >> 8) & 0xFF) / 255f, (color & 0xFF) / 255f,
+        GlStateManager.color(
+                ((color >> 16) & 0xFF) / 255f,
+                ((color >> 8) & 0xFF) / 255f,
+                (color & 0xFF) / 255f,
                 ((color >> 24) & 0xFF) / 255f);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder bufferbuilder = tessellator.getBuffer();
@@ -493,7 +519,10 @@ public class RenderUtil {
         GlStateManager.disableTexture2D();
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_DST_ALPHA);
-        GlStateManager.color(((color >> 16) & 0xFF) / 255f, ((color >> 8) & 0xFF) / 255f, (color & 0xFF) / 255f,
+        GlStateManager.color(
+                ((color >> 16) & 0xFF) / 255f,
+                ((color >> 8) & 0xFF) / 255f,
+                (color & 0xFF) / 255f,
                 ((color >> 24) & 0xFF) / 255f);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder bufferbuilder = tessellator.getBuffer();
@@ -516,8 +545,8 @@ public class RenderUtil {
         GlStateManager.color(1, 1, 1, 1);
     }
 
-    public static void drawFluidTexture(double xCoord, double yCoord, TextureAtlasSprite textureSprite, int maskTop,
-                                        int maskRight, double zLevel) {
+    public static void drawFluidTexture(
+            double xCoord, double yCoord, TextureAtlasSprite textureSprite, int maskTop, int maskRight, double zLevel) {
         double uMin = textureSprite.getMinU();
         double uMax = textureSprite.getMaxU();
         double vMin = textureSprite.getMinV();
@@ -530,13 +559,15 @@ public class RenderUtil {
         buffer.begin(7, DefaultVertexFormats.POSITION_TEX);
         buffer.pos(xCoord, yCoord + 16, zLevel).tex(uMin, vMax).endVertex();
         buffer.pos(xCoord + 16 - maskRight, yCoord + 16, zLevel).tex(uMax, vMax).endVertex();
-        buffer.pos(xCoord + 16 - maskRight, yCoord + maskTop, zLevel).tex(uMax, vMin).endVertex();
+        buffer.pos(xCoord + 16 - maskRight, yCoord + maskTop, zLevel)
+                .tex(uMax, vMin)
+                .endVertex();
         buffer.pos(xCoord, yCoord + maskTop, zLevel).tex(uMin, vMin).endVertex();
         tessellator.draw();
     }
 
-    public static void drawFluidForGui(FluidStack contents, int tankCapacity, int startX, int startY, int widthT,
-                                       int heightT) {
+    public static void drawFluidForGui(
+            FluidStack contents, int tankCapacity, int startX, int startY, int widthT, int heightT) {
         widthT--;
         heightT--;
         Fluid fluid = contents.getFluid();
@@ -603,10 +634,8 @@ public class RenderUtil {
     }
 
     public static int getFluidColor(FluidStack fluidStack) {
-        if (fluidStack.getFluid() == FluidRegistry.WATER)
-            return 0x3094CF;
-        else if (fluidStack.getFluid() == FluidRegistry.LAVA)
-            return 0xFFD700;
+        if (fluidStack.getFluid() == FluidRegistry.WATER) return 0x3094CF;
+        else if (fluidStack.getFluid() == FluidRegistry.LAVA) return 0xFFD700;
         return fluidStack.getFluid().getColor(fluidStack);
     }
 
@@ -622,15 +651,22 @@ public class RenderUtil {
         // Hook DepthBuffer
         OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, fbo.framebufferObject);
         if (fbo.isStencilEnabled()) {
-            OpenGlHelper.glFramebufferRenderbuffer(OpenGlHelper.GL_FRAMEBUFFER,
-                    EXTFramebufferObject.GL_DEPTH_ATTACHMENT_EXT, OpenGlHelper.GL_RENDERBUFFER,
+            OpenGlHelper.glFramebufferRenderbuffer(
+                    OpenGlHelper.GL_FRAMEBUFFER,
+                    EXTFramebufferObject.GL_DEPTH_ATTACHMENT_EXT,
+                    OpenGlHelper.GL_RENDERBUFFER,
                     depthBuffer);
-            OpenGlHelper.glFramebufferRenderbuffer(OpenGlHelper.GL_FRAMEBUFFER,
-                    EXTFramebufferObject.GL_STENCIL_ATTACHMENT_EXT, OpenGlHelper.GL_RENDERBUFFER,
+            OpenGlHelper.glFramebufferRenderbuffer(
+                    OpenGlHelper.GL_FRAMEBUFFER,
+                    EXTFramebufferObject.GL_STENCIL_ATTACHMENT_EXT,
+                    OpenGlHelper.GL_RENDERBUFFER,
                     depthBuffer);
         } else {
-            OpenGlHelper.glFramebufferRenderbuffer(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_DEPTH_ATTACHMENT,
-                    OpenGlHelper.GL_RENDERBUFFER, depthBuffer);
+            OpenGlHelper.glFramebufferRenderbuffer(
+                    OpenGlHelper.GL_FRAMEBUFFER,
+                    OpenGlHelper.GL_DEPTH_ATTACHMENT,
+                    OpenGlHelper.GL_RENDERBUFFER,
+                    depthBuffer);
         }
     }
 
@@ -638,11 +674,11 @@ public class RenderUtil {
         // Hook DepthTexture
         OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, fbo.framebufferObject);
         if (fbo.isStencilEnabled()) {
-            OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, GL30.GL_DEPTH_STENCIL_ATTACHMENT,
-                    GL11.GL_TEXTURE_2D, depthTexture, 0);
+            OpenGlHelper.glFramebufferTexture2D(
+                    OpenGlHelper.GL_FRAMEBUFFER, GL30.GL_DEPTH_STENCIL_ATTACHMENT, GL11.GL_TEXTURE_2D, depthTexture, 0);
         } else {
-            OpenGlHelper.glFramebufferTexture2D(OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_DEPTH_ATTACHMENT,
-                    GL11.GL_TEXTURE_2D, depthTexture, 0);
+            OpenGlHelper.glFramebufferTexture2D(
+                    OpenGlHelper.GL_FRAMEBUFFER, OpenGlHelper.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, depthTexture, 0);
         }
     }
 
@@ -667,7 +703,7 @@ public class RenderUtil {
         UnpackedBakedQuad.Builder builder = new UnpackedBakedQuad.Builder(format) {
 
             @Override
-            public void put(int element, float @NotNull... data) {
+            public void put(int element, float @NotNull ... data) {
                 if (this.getVertexFormat().getElement(element) == DefaultVertexFormats.TEX_2S)
                     super.put(element, 480.0f / 0xFFFF, 480.0f / 0xFFFF);
                 else super.put(element, data);
@@ -743,17 +779,16 @@ public class RenderUtil {
         }
     }
 
-    public static <
-            T extends IWidget & RecipeViewerGhostIngredientSlot<?>> void drawJEIGhostSlotOverlay(@NotNull T jeiGhostIngredientSlot) {
+    public static <T extends IWidget & RecipeViewerGhostIngredientSlot<?>> void drawJEIGhostSlotOverlay(
+            @NotNull T jeiGhostIngredientSlot) {
         GlStateManager.colorMask(true, true, true, false);
         jeiGhostIngredientSlot.drawHighlight(jeiGhostIngredientSlot.getArea(), jeiGhostIngredientSlot.isHovering());
         GlStateManager.colorMask(true, true, true, true);
     }
 
     @SuppressWarnings("UnusedReturnValue")
-    public static <
-            T extends IWidget & RecipeViewerGhostIngredientSlot<?>> boolean handleJEIGhostSlotOverlay(@NotNull T jeiGhostIngredientSlot,
-                                                                                                      @NotNull WidgetThemeEntry<?> themeEntry) {
+    public static <T extends IWidget & RecipeViewerGhostIngredientSlot<?>> boolean handleJEIGhostSlotOverlay(
+            @NotNull T jeiGhostIngredientSlot, @NotNull WidgetThemeEntry<?> themeEntry) {
         if (JEIUtil.hoveringOverIngredient(jeiGhostIngredientSlot)) {
             drawJEIGhostSlotOverlay(jeiGhostIngredientSlot);
             return true;

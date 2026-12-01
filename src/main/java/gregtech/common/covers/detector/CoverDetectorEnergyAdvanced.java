@@ -1,22 +1,5 @@
 package gregtech.common.covers.detector;
 
-import gregtech.api.cover.CoverDefinition;
-import gregtech.api.cover.CoverWithUI;
-import gregtech.api.cover.CoverableView;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.RedstoneUtil;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.common.mui.widget.GTTextFieldWidget;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-
 import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -30,6 +13,21 @@ import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverWithUI;
+import gregtech.api.cover.CoverableView;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.RedstoneUtil;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.mui.widget.GTTextFieldWidget;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
 import org.jetbrains.annotations.NotNull;
 
 public class CoverDetectorEnergyAdvanced extends CoverDetectorEnergy implements CoverWithUI {
@@ -42,20 +40,26 @@ public class CoverDetectorEnergyAdvanced extends CoverDetectorEnergy implements 
     private int outputAmount = 0;
     private boolean usePercent = false;
 
-    public CoverDetectorEnergyAdvanced(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                                       @NotNull EnumFacing attachedSide) {
+    public CoverDetectorEnergyAdvanced(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
     }
 
     @Override
-    public void renderCover(@NotNull CCRenderState renderState, @NotNull Matrix4 translation,
-                            IVertexOperation[] pipeline, @NotNull Cuboid6 plateBox, @NotNull BlockRenderLayer layer) {
+    public void renderCover(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            IVertexOperation[] pipeline,
+            @NotNull Cuboid6 plateBox,
+            @NotNull BlockRenderLayer layer) {
         Textures.DETECTOR_ENERGY_ADVANCED.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
     }
 
     @Override
-    public @NotNull EnumActionResult onScrewdriverClick(@NotNull EntityPlayer playerIn, @NotNull EnumHand hand,
-                                                        @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onScrewdriverClick(
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         if (!getWorld().isRemote) {
             openUI((EntityPlayerMP) playerIn);
         }
@@ -72,14 +76,14 @@ public class CoverDetectorEnergyAdvanced extends CoverDetectorEnergy implements 
         if (usePercent) {
             if (energyCapacity > 0) {
                 float ratio = (float) storedEnergy / energyCapacity;
-                this.outputAmount = RedstoneUtil.computeLatchedRedstoneBetweenValues(ratio * 100, this.maxValue,
-                        this.minValue, isInverted(), this.outputAmount);
+                this.outputAmount = RedstoneUtil.computeLatchedRedstoneBetweenValues(
+                        ratio * 100, this.maxValue, this.minValue, isInverted(), this.outputAmount);
             } else {
                 this.outputAmount = isInverted() ? 0 : 15;
             }
         } else {
-            this.outputAmount = RedstoneUtil.computeLatchedRedstoneBetweenValues(storedEnergy,
-                    this.maxValue, this.minValue, isInverted(), this.outputAmount);
+            this.outputAmount = RedstoneUtil.computeLatchedRedstoneBetweenValues(
+                    storedEnergy, this.maxValue, this.minValue, isInverted(), this.outputAmount);
         }
         setRedstoneSignalOutput(outputAmount);
     }
@@ -94,17 +98,24 @@ public class CoverDetectorEnergyAdvanced extends CoverDetectorEnergy implements 
                         .top(28)
                         .margin(10, 0)
                         .coverChildrenHeight()
-                        .child(createMinMaxRow("cover.advanced_energy_detector.min",
-                                this::getMinValue, this::setMinValue,
-                                this::getPostFix, this::updateWidget))
-                        .child(createMinMaxRow("cover.advanced_energy_detector.max",
-                                this::getMaxValue, this::setMaxValue,
-                                this::getPostFix, this::updateWidget))
+                        .child(createMinMaxRow(
+                                "cover.advanced_energy_detector.min",
+                                this::getMinValue,
+                                this::setMinValue,
+                                this::getPostFix,
+                                this::updateWidget))
+                        .child(createMinMaxRow(
+                                "cover.advanced_energy_detector.max",
+                                this::getMaxValue,
+                                this::setMaxValue,
+                                this::getPostFix,
+                                this::updateWidget))
                         .child(Flow.row()
                                 .name("mode row")
                                 .coverChildrenHeight()
                                 .marginBottom(5)
-                                .child(IKey.lang("cover.advanced_energy_detector.modes_label").asWidget()
+                                .child(IKey.lang("cover.advanced_energy_detector.modes_label")
+                                        .asWidget()
                                         .size(72, 18))
                                 .child(new ToggleButton()
                                         .name("mode button")
@@ -112,14 +123,19 @@ public class CoverDetectorEnergyAdvanced extends CoverDetectorEnergy implements 
                                         .size(72, 18)
                                         .addTooltipLine(IKey.lang("cover.advanced_energy_detector.modes_tooltip"))
                                         .value(new BooleanSyncValue(this::isUsePercent, this::setUsePercent))
-                                        .overlay(true, IKey.lang("cover.advanced_energy_detector.mode_percent")
-                                                .style(IKey.WHITE))
-                                        .overlay(false, IKey.lang("cover.advanced_energy_detector.mode_eu")
-                                                .style(IKey.WHITE))))
+                                        .overlay(
+                                                true,
+                                                IKey.lang("cover.advanced_energy_detector.mode_percent")
+                                                        .style(IKey.WHITE))
+                                        .overlay(
+                                                false,
+                                                IKey.lang("cover.advanced_energy_detector.mode_eu")
+                                                        .style(IKey.WHITE))))
                         .child(Flow.row()
                                 .name("inverted row")
                                 .coverChildrenHeight()
-                                .child(IKey.lang("cover.generic.advanced_detector.invert_label").asWidget()
+                                .child(IKey.lang("cover.generic.advanced_detector.invert_label")
+                                        .asWidget()
                                         .size(72, 18))
                                 .child(new ToggleButton()
                                         .name("inverted button")
@@ -127,10 +143,14 @@ public class CoverDetectorEnergyAdvanced extends CoverDetectorEnergy implements 
                                         .size(72, 18)
                                         .addTooltipLine(IKey.lang("cover.advanced_energy_detector.invert_tooltip"))
                                         .value(new BooleanSyncValue(this::isInverted, this::setInverted))
-                                        .overlay(true, IKey.lang("cover.advanced_energy_detector.inverted")
-                                                .style(IKey.WHITE))
-                                        .overlay(false, IKey.lang("cover.advanced_energy_detector.normal")
-                                                .style(IKey.WHITE)))))
+                                        .overlay(
+                                                true,
+                                                IKey.lang("cover.advanced_energy_detector.inverted")
+                                                        .style(IKey.WHITE))
+                                        .overlay(
+                                                false,
+                                                IKey.lang("cover.advanced_energy_detector.normal")
+                                                        .style(IKey.WHITE)))))
                 .bindPlayerInventory();
     }
 
@@ -148,13 +168,11 @@ public class CoverDetectorEnergyAdvanced extends CoverDetectorEnergy implements 
     }
 
     private void setMinValue(long val) {
-        this.minValue = clamp(val,
-                0, this.maxValue - 1);
+        this.minValue = clamp(val, 0, this.maxValue - 1);
     }
 
     private void setMaxValue(long val) {
-        this.maxValue = clamp(val,
-                this.minValue + 1, usePercent ? 100 : Long.MAX_VALUE);
+        this.maxValue = clamp(val, this.minValue + 1, usePercent ? 100 : Long.MAX_VALUE);
     }
 
     private boolean isUsePercent() {

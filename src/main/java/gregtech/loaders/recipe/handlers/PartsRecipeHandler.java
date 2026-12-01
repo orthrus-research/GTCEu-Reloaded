@@ -1,5 +1,12 @@
 package gregtech.loaders.recipe.handlers;
 
+import static gregtech.api.GTValues.*;
+import static gregtech.api.recipes.RecipeMaps.BENDER_RECIPES;
+import static gregtech.api.recipes.RecipeMaps.LATHE_RECIPES;
+import static gregtech.api.unification.material.info.MaterialFlags.*;
+import static gregtech.api.unification.ore.OrePrefix.*;
+import static gregtech.api.util.DyeUtil.determineDyeColor;
+
 import gregtech.api.recipes.ModHandler;
 import gregtech.api.recipes.RecipeBuilder;
 import gregtech.api.recipes.RecipeMaps;
@@ -18,16 +25,8 @@ import gregtech.api.util.GTUtility;
 import gregtech.common.ConfigHolder;
 import gregtech.common.items.MetaItems;
 import gregtech.common.items.behaviors.AbstractMaterialPartBehavior;
-
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
-
-import static gregtech.api.GTValues.*;
-import static gregtech.api.recipes.RecipeMaps.BENDER_RECIPES;
-import static gregtech.api.recipes.RecipeMaps.LATHE_RECIPES;
-import static gregtech.api.unification.material.info.MaterialFlags.*;
-import static gregtech.api.unification.ore.OrePrefix.*;
-import static gregtech.api.util.DyeUtil.determineDyeColor;
 
 public class PartsRecipeHandler {
 
@@ -61,7 +60,8 @@ public class PartsRecipeHandler {
         ItemStack ingotStack = OreDictUnifier.get(OrePrefix.ingot, material);
         int workingTier = material.getWorkingTier();
 
-        RecipeMaps.CUTTER_RECIPES.recipeBuilder()
+        RecipeMaps.CUTTER_RECIPES
+                .recipeBuilder()
                 .input(OrePrefix.screw, material)
                 .outputs(boltStack)
                 .duration(20)
@@ -69,7 +69,8 @@ public class PartsRecipeHandler {
                 .buildAndRegister();
 
         if (!boltStack.isEmpty() && !ingotStack.isEmpty()) {
-            RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+            RecipeMaps.EXTRUDER_RECIPES
+                    .recipeBuilder()
                     .input(OrePrefix.ingot, material)
                     .notConsumable(MetaItems.SHAPE_EXTRUDER_BOLT)
                     .outputs(GTUtility.copy(8, boltStack))
@@ -78,7 +79,8 @@ public class PartsRecipeHandler {
                     .buildAndRegister();
 
             if (material.hasFlag(NO_SMASHING)) {
-                RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+                RecipeMaps.EXTRUDER_RECIPES
+                        .recipeBuilder()
                         .input(OrePrefix.dust, material)
                         .notConsumable(MetaItems.SHAPE_EXTRUDER_BOLT)
                         .outputs(GTUtility.copy(8, boltStack))
@@ -89,11 +91,13 @@ public class PartsRecipeHandler {
         }
 
         if (material.hasFluid() && material.getProperty(PropertyKey.FLUID).solidifiesFrom() != null) {
-            RecipeMaps.FLUID_SOLIDFICATION_RECIPES.recipeBuilder()
+            RecipeMaps.FLUID_SOLIDFICATION_RECIPES
+                    .recipeBuilder()
                     .notConsumable(MetaItems.SHAPE_MOLD_BOLT)
                     .fluidInputs(material.getProperty(PropertyKey.FLUID).solidifiesFrom(L / 8))
                     .output(boltPrefix, material)
-                    .EUt(GTUtility.scaleVoltage(VA[MV], workingTier)).duration(2)
+                    .EUt(GTUtility.scaleVoltage(VA[MV], workingTier))
+                    .duration(2)
                     .buildAndRegister();
         }
     }
@@ -102,7 +106,8 @@ public class PartsRecipeHandler {
         ItemStack screwStack = OreDictUnifier.get(screwPrefix, material);
         int workingTier = material.getWorkingTier();
 
-        RecipeMaps.LATHE_RECIPES.recipeBuilder()
+        RecipeMaps.LATHE_RECIPES
+                .recipeBuilder()
                 .input(OrePrefix.bolt, material)
                 .outputs(screwStack)
                 .duration((int) Math.max(1, material.getMass() / 8L))
@@ -110,9 +115,13 @@ public class PartsRecipeHandler {
                 .buildAndRegister();
 
         if (workingTier <= HV) {
-            ModHandler.addShapedRecipe(ModHandler.materialRecipeName(material, String.format("screw_%s", material)),
-                    screwStack, "fX", "X ",
-                    'X', new UnificationEntry(OrePrefix.bolt, material));
+            ModHandler.addShapedRecipe(
+                    ModHandler.materialRecipeName(material, String.format("screw_%s", material)),
+                    screwStack,
+                    "fX",
+                    "X ",
+                    'X',
+                    new UnificationEntry(OrePrefix.bolt, material));
         }
     }
 
@@ -120,12 +129,16 @@ public class PartsRecipeHandler {
         int workingTier = material.getWorkingTier();
 
         if (!material.hasFlag(NO_SMASHING) && workingTier <= HV) {
-            ModHandler.addShapedRecipe(ModHandler.materialRecipeName(material, String.format("foil_%s", material)),
+            ModHandler.addShapedRecipe(
+                    ModHandler.materialRecipeName(material, String.format("foil_%s", material)),
                     OreDictUnifier.get(foilPrefix, material, 2),
-                    "hP ", 'P', new UnificationEntry(plate, material));
+                    "hP ",
+                    'P',
+                    new UnificationEntry(plate, material));
         }
 
-        RecipeMaps.BENDER_RECIPES.recipeBuilder()
+        RecipeMaps.BENDER_RECIPES
+                .recipeBuilder()
                 .input(plate, material)
                 .output(foilPrefix, material, 4)
                 .duration((int) material.getMass())
@@ -133,7 +146,8 @@ public class PartsRecipeHandler {
                 .circuitMeta(1)
                 .buildAndRegister();
 
-        RecipeMaps.BENDER_RECIPES.recipeBuilder()
+        RecipeMaps.BENDER_RECIPES
+                .recipeBuilder()
                 .input(ingot, material)
                 .output(foilPrefix, material, 4)
                 .duration((int) material.getMass())
@@ -142,7 +156,8 @@ public class PartsRecipeHandler {
                 .buildAndRegister();
 
         if (material.hasFlag(NO_SMASHING)) {
-            RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+            RecipeMaps.EXTRUDER_RECIPES
+                    .recipeBuilder()
                     .input(ingot, material)
                     .notConsumable(MetaItems.SHAPE_EXTRUDER_FOIL)
                     .output(foilPrefix, material, 4)
@@ -150,7 +165,8 @@ public class PartsRecipeHandler {
                     .EUt(GTUtility.scaleVoltage(24, workingTier))
                     .buildAndRegister();
 
-            RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+            RecipeMaps.EXTRUDER_RECIPES
+                    .recipeBuilder()
                     .input(dust, material)
                     .notConsumable(MetaItems.SHAPE_EXTRUDER_FOIL)
                     .output(foilPrefix, material, 4)
@@ -167,10 +183,12 @@ public class PartsRecipeHandler {
             ModHandler.addShapelessRecipe(
                     ModHandler.materialRecipeName(material, String.format("fine_wire_%s", material)),
                     OreDictUnifier.get(fineWirePrefix, material),
-                    'x', new UnificationEntry(OrePrefix.foil, material));
+                    'x',
+                    new UnificationEntry(OrePrefix.foil, material));
 
         if (material.hasProperty(PropertyKey.WIRE)) {
-            RecipeMaps.WIREMILL_RECIPES.recipeBuilder()
+            RecipeMaps.WIREMILL_RECIPES
+                    .recipeBuilder()
                     .input(OrePrefix.wireGtSingle, material)
                     .circuitMeta(1)
                     .output(fineWirePrefix, material, 4)
@@ -179,7 +197,8 @@ public class PartsRecipeHandler {
                     .buildAndRegister();
         }
 
-        RecipeMaps.WIREMILL_RECIPES.recipeBuilder()
+        RecipeMaps.WIREMILL_RECIPES
+                .recipeBuilder()
                 .input(OrePrefix.ingot, material)
                 .circuitMeta(3)
                 .output(fineWirePrefix, material, 8)
@@ -194,7 +213,8 @@ public class PartsRecipeHandler {
         ItemStack stack = OreDictUnifier.get(gearPrefix, material);
         if (gearPrefix == OrePrefix.gear && material.hasProperty(PropertyKey.INGOT)) {
             long voltageMultiplier = getVoltageMultiplier(material);
-            RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+            RecipeMaps.EXTRUDER_RECIPES
+                    .recipeBuilder()
                     .input(OrePrefix.ingot, material, 4)
                     .notConsumable(MetaItems.SHAPE_EXTRUDER_GEAR)
                     .outputs(OreDictUnifier.get(gearPrefix, material))
@@ -202,7 +222,8 @@ public class PartsRecipeHandler {
                     .EUt(GTUtility.scaleVoltage(8 * voltageMultiplier, workingTier))
                     .buildAndRegister();
 
-            RecipeMaps.ALLOY_SMELTER_RECIPES.recipeBuilder()
+            RecipeMaps.ALLOY_SMELTER_RECIPES
+                    .recipeBuilder()
                     .input(OrePrefix.ingot, material, 8)
                     .notConsumable(MetaItems.SHAPE_MOLD_GEAR)
                     .outputs(OreDictUnifier.get(gearPrefix, material))
@@ -211,7 +232,8 @@ public class PartsRecipeHandler {
                     .buildAndRegister();
 
             if (material.hasFlag(NO_SMASHING)) {
-                RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+                RecipeMaps.EXTRUDER_RECIPES
+                        .recipeBuilder()
                         .input(OrePrefix.dust, material, 4)
                         .notConsumable(MetaItems.SHAPE_EXTRUDER_GEAR)
                         .outputs(OreDictUnifier.get(gearPrefix, material))
@@ -223,10 +245,10 @@ public class PartsRecipeHandler {
 
         if (material.hasFluid() && material.getProperty(PropertyKey.FLUID).solidifiesFrom() != null) {
             boolean isSmall = gearPrefix == OrePrefix.gearSmall;
-            RecipeMaps.FLUID_SOLIDFICATION_RECIPES.recipeBuilder()
+            RecipeMaps.FLUID_SOLIDFICATION_RECIPES
+                    .recipeBuilder()
                     .notConsumable(isSmall ? MetaItems.SHAPE_MOLD_GEAR_SMALL : MetaItems.SHAPE_MOLD_GEAR)
-                    .fluidInputs(
-                            material.getProperty(PropertyKey.FLUID).solidifiesFrom(L * (isSmall ? 1 : 4)))
+                    .fluidInputs(material.getProperty(PropertyKey.FLUID).solidifiesFrom(L * (isSmall ? 1 : 4)))
                     .outputs(stack)
                     .duration(isSmall ? 20 : 100)
                     .EUt(GTUtility.scaleVoltage(VA[ULV], workingTier))
@@ -239,11 +261,17 @@ public class PartsRecipeHandler {
                     ModHandler.addShapedRecipe(
                             ModHandler.materialRecipeName(material, String.format("small_gear_%s", material)),
                             OreDictUnifier.get(gearSmall, material),
-                            " R ", "hPx", " R ", 'R', new UnificationEntry(stick, material), 'P',
+                            " R ",
+                            "hPx",
+                            " R ",
+                            'R',
+                            new UnificationEntry(stick, material),
+                            'P',
                             new UnificationEntry(plate, material));
                 }
 
-                RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+                RecipeMaps.EXTRUDER_RECIPES
+                        .recipeBuilder()
                         .input(OrePrefix.ingot, material)
                         .notConsumable(MetaItems.SHAPE_EXTRUDER_GEAR_SMALL)
                         .outputs(stack)
@@ -251,7 +279,8 @@ public class PartsRecipeHandler {
                         .EUt(GTUtility.scaleVoltage(material.getBlastTemperature() >= 2800 ? 256 : 64, workingTier))
                         .buildAndRegister();
 
-                RecipeMaps.ALLOY_SMELTER_RECIPES.recipeBuilder()
+                RecipeMaps.ALLOY_SMELTER_RECIPES
+                        .recipeBuilder()
                         .input(ingot, material, 2)
                         .notConsumable(MetaItems.SHAPE_MOLD_GEAR_SMALL.getStackForm())
                         .output(gearSmall, material)
@@ -260,7 +289,8 @@ public class PartsRecipeHandler {
                         .buildAndRegister();
 
                 if (material.hasFlag(NO_SMASHING)) {
-                    RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+                    RecipeMaps.EXTRUDER_RECIPES
+                            .recipeBuilder()
                             .input(OrePrefix.dust, material)
                             .notConsumable(MetaItems.SHAPE_EXTRUDER_GEAR_SMALL)
                             .outputs(stack)
@@ -269,11 +299,16 @@ public class PartsRecipeHandler {
                             .buildAndRegister();
                 }
             } else if (workingTier <= HV) {
-                ModHandler.addShapedRecipe(ModHandler.materialRecipeName(material, String.format("gear_%s", material)),
+                ModHandler.addShapedRecipe(
+                        ModHandler.materialRecipeName(material, String.format("gear_%s", material)),
                         stack,
-                        "RPR", "PwP", "RPR",
-                        'P', new UnificationEntry(OrePrefix.plate, material),
-                        'R', new UnificationEntry(OrePrefix.stick, material));
+                        "RPR",
+                        "PwP",
+                        "RPR",
+                        'P',
+                        new UnificationEntry(OrePrefix.plate, material),
+                        'R',
+                        new UnificationEntry(OrePrefix.stick, material));
             }
         }
     }
@@ -282,7 +317,8 @@ public class PartsRecipeHandler {
         ItemStack stack = OreDictUnifier.get(lensPrefix, material);
         int workingTier = material.getWorkingTier();
 
-        LATHE_RECIPES.recipeBuilder()
+        LATHE_RECIPES
+                .recipeBuilder()
                 .input(plate, material)
                 .output(lens, material)
                 .output(dustSmall, material)
@@ -291,7 +327,8 @@ public class PartsRecipeHandler {
                 .buildAndRegister();
 
         if (!OreDictUnifier.get(gemExquisite, material).isEmpty()) {
-            LATHE_RECIPES.recipeBuilder()
+            LATHE_RECIPES
+                    .recipeBuilder()
                     .input(gemExquisite, material)
                     .output(lens, material)
                     .output(dust, material, 2)
@@ -319,7 +356,8 @@ public class PartsRecipeHandler {
 
     public static void processPlate(OrePrefix platePrefix, Material material, DustProperty property) {
         if (material.hasFluid() && material.getProperty(PropertyKey.FLUID).solidifiesFrom() != null) {
-            RecipeMaps.FLUID_SOLIDFICATION_RECIPES.recipeBuilder()
+            RecipeMaps.FLUID_SOLIDFICATION_RECIPES
+                    .recipeBuilder()
                     .notConsumable(MetaItems.SHAPE_MOLD_PLATE)
                     .fluidInputs(material.getProperty(PropertyKey.FLUID).solidifiesFrom(L))
                     .outputs(OreDictUnifier.get(platePrefix, material))
@@ -337,10 +375,15 @@ public class PartsRecipeHandler {
                 ModHandler.addShapedRecipe(
                         ModHandler.materialRecipeName(material, String.format("plate_double_%s", material)),
                         OreDictUnifier.get(doublePrefix, material),
-                        "h", "P", "P", 'P', new UnificationEntry(plate, material));
+                        "h",
+                        "P",
+                        "P",
+                        'P',
+                        new UnificationEntry(plate, material));
             }
 
-            BENDER_RECIPES.recipeBuilder()
+            BENDER_RECIPES
+                    .recipeBuilder()
                     .input(plate, material, 2)
                     .output(doublePrefix, material)
                     .circuitMeta(2)
@@ -348,7 +391,8 @@ public class PartsRecipeHandler {
                     .EUt(GTUtility.scaleVoltage(96, workingTier))
                     .buildAndRegister();
 
-            BENDER_RECIPES.recipeBuilder()
+            BENDER_RECIPES
+                    .recipeBuilder()
                     .input(ingot, material, 2)
                     .circuitMeta(2)
                     .output(doublePrefix, material)
@@ -361,7 +405,8 @@ public class PartsRecipeHandler {
     public static void processPlateDense(OrePrefix orePrefix, Material material, DustProperty property) {
         int workingTier = material.getWorkingTier();
 
-        RecipeMaps.BENDER_RECIPES.recipeBuilder()
+        RecipeMaps.BENDER_RECIPES
+                .recipeBuilder()
                 .input(OrePrefix.plate, material, 9)
                 .circuitMeta(9)
                 .output(orePrefix, material)
@@ -370,7 +415,8 @@ public class PartsRecipeHandler {
                 .buildAndRegister();
 
         if (material.hasProperty(PropertyKey.INGOT)) {
-            RecipeMaps.BENDER_RECIPES.recipeBuilder()
+            RecipeMaps.BENDER_RECIPES
+                    .recipeBuilder()
                     .input(OrePrefix.ingot, material, 9)
                     .circuitMeta(9)
                     .output(orePrefix, material)
@@ -383,7 +429,8 @@ public class PartsRecipeHandler {
     public static void processRing(OrePrefix ringPrefix, Material material, IngotProperty property) {
         int workingTier = material.getWorkingTier();
 
-        RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+        RecipeMaps.EXTRUDER_RECIPES
+                .recipeBuilder()
                 .input(OrePrefix.ingot, material)
                 .notConsumable(MetaItems.SHAPE_EXTRUDER_RING)
                 .outputs(OreDictUnifier.get(ringPrefix, material, 4))
@@ -393,13 +440,17 @@ public class PartsRecipeHandler {
 
         if (!material.hasFlag(NO_SMASHING)) {
             if (workingTier <= HV) {
-                ModHandler.addShapedRecipe(ModHandler.materialRecipeName(material, String.format("ring_%s", material)),
+                ModHandler.addShapedRecipe(
+                        ModHandler.materialRecipeName(material, String.format("ring_%s", material)),
                         OreDictUnifier.get(ringPrefix, material),
-                        "h ", " X",
-                        'X', new UnificationEntry(OrePrefix.stick, material));
+                        "h ",
+                        " X",
+                        'X',
+                        new UnificationEntry(OrePrefix.stick, material));
             }
         } else {
-            RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+            RecipeMaps.EXTRUDER_RECIPES
+                    .recipeBuilder()
                     .input(OrePrefix.dust, material)
                     .notConsumable(MetaItems.SHAPE_EXTRUDER_RING)
                     .outputs(OreDictUnifier.get(ringPrefix, material, 4))
@@ -409,7 +460,8 @@ public class PartsRecipeHandler {
         }
 
         if (material.hasFluid() && material.getProperty(PropertyKey.FLUID).solidifiesFrom() != null) {
-            RecipeMaps.FLUID_SOLIDFICATION_RECIPES.recipeBuilder()
+            RecipeMaps.FLUID_SOLIDFICATION_RECIPES
+                    .recipeBuilder()
                     .notConsumable(MetaItems.SHAPE_MOLD_RING)
                     .fluidInputs(material.getProperty(PropertyKey.FLUID).solidifiesFrom(L / 4))
                     .output(ringPrefix, material)
@@ -426,10 +478,14 @@ public class PartsRecipeHandler {
             ModHandler.addShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("spring_small_%s", material)),
                     OreDictUnifier.get(springSmall, material),
-                    " s ", "fRx", 'R', new UnificationEntry(stick, material));
+                    " s ",
+                    "fRx",
+                    'R',
+                    new UnificationEntry(stick, material));
         }
 
-        BENDER_RECIPES.recipeBuilder()
+        BENDER_RECIPES
+                .recipeBuilder()
                 .input(stick, material)
                 .output(springSmall, material, 2)
                 .circuitMeta(1)
@@ -441,7 +497,8 @@ public class PartsRecipeHandler {
     public static void processSpring(OrePrefix springPrefix, Material material, IngotProperty property) {
         int workingTier = material.getWorkingTier();
 
-        RecipeMaps.BENDER_RECIPES.recipeBuilder()
+        RecipeMaps.BENDER_RECIPES
+                .recipeBuilder()
                 .input(stickLong, material)
                 .outputs(OreDictUnifier.get(OrePrefix.spring, material))
                 .circuitMeta(1)
@@ -450,9 +507,14 @@ public class PartsRecipeHandler {
                 .buildAndRegister();
 
         if (workingTier <= HV) {
-            ModHandler.addShapedRecipe(ModHandler.materialRecipeName(material, String.format("spring_%s", material)),
+            ModHandler.addShapedRecipe(
+                    ModHandler.materialRecipeName(material, String.format("spring_%s", material)),
                     OreDictUnifier.get(spring, material),
-                    " s ", "fRx", " R ", 'R', new UnificationEntry(stickLong, material));
+                    " s ",
+                    "fRx",
+                    " R ",
+                    'R',
+                    new UnificationEntry(stickLong, material));
         }
     }
 
@@ -461,16 +523,23 @@ public class PartsRecipeHandler {
         int workingTier = material.getWorkingTier();
 
         if (workingTier <= HV) {
-            ModHandler.addShapedRecipe(ModHandler.materialRecipeName(material, String.format("rotor_%s", material)),
+            ModHandler.addShapedRecipe(
+                    ModHandler.materialRecipeName(material, String.format("rotor_%s", material)),
                     stack,
-                    "ChC", "SRf", "CdC",
-                    'C', new UnificationEntry(plate, material),
-                    'S', new UnificationEntry(screw, material),
-                    'R', new UnificationEntry(ring, material));
+                    "ChC",
+                    "SRf",
+                    "CdC",
+                    'C',
+                    new UnificationEntry(plate, material),
+                    'S',
+                    new UnificationEntry(screw, material),
+                    'R',
+                    new UnificationEntry(ring, material));
         }
 
         if (material.hasFluid() && material.getProperty(PropertyKey.FLUID).solidifiesFrom() != null) {
-            RecipeMaps.FLUID_SOLIDFICATION_RECIPES.recipeBuilder()
+            RecipeMaps.FLUID_SOLIDFICATION_RECIPES
+                    .recipeBuilder()
                     .notConsumable(MetaItems.SHAPE_MOLD_ROTOR)
                     .fluidInputs(material.getProperty(PropertyKey.FLUID).solidifiesFrom(L * 4))
                     .outputs(GTUtility.copy(stack))
@@ -479,7 +548,8 @@ public class PartsRecipeHandler {
                     .buildAndRegister();
         }
 
-        RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+        RecipeMaps.EXTRUDER_RECIPES
+                .recipeBuilder()
                 .input(ingot, material, 4)
                 .notConsumable(MetaItems.SHAPE_EXTRUDER_ROTOR)
                 .outputs(GTUtility.copy(stack))
@@ -488,7 +558,8 @@ public class PartsRecipeHandler {
                 .buildAndRegister();
 
         if (material.hasFlag(NO_SMASHING)) {
-            RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+            RecipeMaps.EXTRUDER_RECIPES
+                    .recipeBuilder()
                     .input(dust, material, 4)
                     .notConsumable(MetaItems.SHAPE_EXTRUDER_ROTOR)
                     .outputs(GTUtility.copy(stack))
@@ -502,7 +573,8 @@ public class PartsRecipeHandler {
         int workingTier = material.getWorkingTier();
 
         if (material.hasProperty(PropertyKey.GEM) || material.hasProperty(PropertyKey.INGOT)) {
-            RecipeBuilder<?> builder = RecipeMaps.LATHE_RECIPES.recipeBuilder()
+            RecipeBuilder<?> builder = RecipeMaps.LATHE_RECIPES
+                    .recipeBuilder()
                     .input(material.hasProperty(PropertyKey.GEM) ? OrePrefix.gem : OrePrefix.ingot, material)
                     .duration((int) Math.max(material.getMass() * 2, 1))
                     .EUt(GTUtility.scaleVoltage(16, workingTier));
@@ -518,7 +590,8 @@ public class PartsRecipeHandler {
 
         if (material.hasFlag(GENERATE_BOLT_SCREW)) {
             ItemStack boltStack = OreDictUnifier.get(OrePrefix.bolt, material);
-            RecipeMaps.CUTTER_RECIPES.recipeBuilder()
+            RecipeMaps.CUTTER_RECIPES
+                    .recipeBuilder()
                     .input(stickPrefix, material)
                     .outputs(GTUtility.copy(4, boltStack))
                     .duration((int) Math.max(material.getMass() * 2L, 1L))
@@ -529,13 +602,16 @@ public class PartsRecipeHandler {
                 ModHandler.addShapedRecipe(
                         ModHandler.materialRecipeName(material, String.format("bolt_saw_%s", material)),
                         GTUtility.copy(2, boltStack),
-                        "s ", " X",
-                        'X', new UnificationEntry(OrePrefix.stick, material));
+                        "s ",
+                        " X",
+                        'X',
+                        new UnificationEntry(OrePrefix.stick, material));
             }
         }
 
         if (material.hasFluid() && material.getProperty(PropertyKey.FLUID).solidifiesFrom() != null) {
-            RecipeMaps.FLUID_SOLIDFICATION_RECIPES.recipeBuilder()
+            RecipeMaps.FLUID_SOLIDFICATION_RECIPES
+                    .recipeBuilder()
                     .notConsumable(MetaItems.SHAPE_MOLD_ROD)
                     .fluidInputs(material.getProperty(PropertyKey.FLUID).solidifiesFrom(L / 2))
                     .output(stickPrefix, material)
@@ -550,7 +626,8 @@ public class PartsRecipeHandler {
         ItemStack stickStack = OreDictUnifier.get(OrePrefix.stick, material);
         int workingTier = material.getWorkingTier();
 
-        RecipeMaps.CUTTER_RECIPES.recipeBuilder()
+        RecipeMaps.CUTTER_RECIPES
+                .recipeBuilder()
                 .input(longStickPrefix, material)
                 .outputs(GTUtility.copy(2, stickStack))
                 .duration((int) Math.max(material.getMass(), 1L))
@@ -561,7 +638,10 @@ public class PartsRecipeHandler {
             ModHandler.addShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("stick_long_%s", material)),
                     GTUtility.copy(2, stickStack),
-                    "s", "X", 'X', new UnificationEntry(OrePrefix.stickLong, material));
+                    "s",
+                    "X",
+                    'X',
+                    new UnificationEntry(OrePrefix.stickLong, material));
 
             if (material.hasProperty(PropertyKey.GEM)) {
                 ModHandler.addShapedRecipe(
@@ -569,23 +649,28 @@ public class PartsRecipeHandler {
                         stickStack,
                         "sf",
                         "G ",
-                        'G', new UnificationEntry(OrePrefix.gemFlawless, material));
+                        'G',
+                        new UnificationEntry(OrePrefix.gemFlawless, material));
 
                 ModHandler.addShapedRecipe(
                         ModHandler.materialRecipeName(material, String.format("stick_long_gem_exquisite_%s", material)),
                         GTUtility.copy(2, stickStack),
-                        "sf", "G ",
-                        'G', new UnificationEntry(OrePrefix.gemExquisite, material));
-
+                        "sf",
+                        "G ",
+                        'G',
+                        new UnificationEntry(OrePrefix.gemExquisite, material));
             }
 
             ModHandler.addShapedRecipe(
-                    ModHandler.materialRecipeName(material, String.format("stick_long_stick_%s", material)), stack,
+                    ModHandler.materialRecipeName(material, String.format("stick_long_stick_%s", material)),
+                    stack,
                     "ShS",
-                    'S', new UnificationEntry(OrePrefix.stick, material));
+                    'S',
+                    new UnificationEntry(OrePrefix.stick, material));
         }
 
-        RecipeMaps.FORGE_HAMMER_RECIPES.recipeBuilder()
+        RecipeMaps.FORGE_HAMMER_RECIPES
+                .recipeBuilder()
                 .input(OrePrefix.stick, material, 2)
                 .outputs(stack)
                 .duration((int) Math.max(material.getMass(), 1L))
@@ -593,7 +678,8 @@ public class PartsRecipeHandler {
                 .buildAndRegister();
 
         if (material.hasProperty(PropertyKey.INGOT)) {
-            RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+            RecipeMaps.EXTRUDER_RECIPES
+                    .recipeBuilder()
                     .input(OrePrefix.ingot, material)
                     .notConsumable(MetaItems.SHAPE_EXTRUDER_ROD_LONG)
                     .outputs(stack)
@@ -602,7 +688,8 @@ public class PartsRecipeHandler {
                     .buildAndRegister();
 
             if (material.hasFlag(NO_SMASHING)) {
-                RecipeMaps.EXTRUDER_RECIPES.recipeBuilder()
+                RecipeMaps.EXTRUDER_RECIPES
+                        .recipeBuilder()
                         .input(OrePrefix.dust, material)
                         .notConsumable(MetaItems.SHAPE_EXTRUDER_ROD_LONG)
                         .outputs(stack)
@@ -613,7 +700,8 @@ public class PartsRecipeHandler {
         }
 
         if (material.hasFluid() && material.getProperty(PropertyKey.FLUID).solidifiesFrom() != null) {
-            RecipeMaps.FLUID_SOLIDFICATION_RECIPES.recipeBuilder()
+            RecipeMaps.FLUID_SOLIDFICATION_RECIPES
+                    .recipeBuilder()
                     .notConsumable(MetaItems.SHAPE_MOLD_ROD_LONG)
                     .fluidInputs(material.getProperty(PropertyKey.FLUID).solidifiesFrom(L))
                     .output(longStickPrefix, material)
@@ -628,7 +716,8 @@ public class PartsRecipeHandler {
         AbstractMaterialPartBehavior.setPartMaterial(rotorStack, material);
         int workingTier = material.getWorkingTier();
 
-        RecipeMaps.ASSEMBLER_RECIPES.recipeBuilder()
+        RecipeMaps.ASSEMBLER_RECIPES
+                .recipeBuilder()
                 .input(OrePrefix.turbineBlade, material, 8)
                 .input(OrePrefix.stickLong, Materials.Magnalium)
                 .outputs(rotorStack)
@@ -637,7 +726,8 @@ public class PartsRecipeHandler {
                 .buildAndRegister();
 
         boolean hasDoublePlate = OrePrefix.plateDouble.doGenerateItem(material);
-        RecipeMaps.FORMING_PRESS_RECIPES.recipeBuilder()
+        RecipeMaps.FORMING_PRESS_RECIPES
+                .recipeBuilder()
                 .input(hasDoublePlate ? OrePrefix.plateDouble : OrePrefix.plate, material, hasDoublePlate ? 5 : 10)
                 .input(OrePrefix.screw, material, 2)
                 .outputs(OreDictUnifier.get(toolPrefix, material))
@@ -649,9 +739,13 @@ public class PartsRecipeHandler {
             ModHandler.addShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("turbine_blade_%s", material)),
                     OreDictUnifier.get(toolPrefix, material),
-                    "PPP", "SPS", "fPd",
-                    'P', new UnificationEntry(OrePrefix.plateDouble, material),
-                    'S', new UnificationEntry(OrePrefix.screw, material));
+                    "PPP",
+                    "SPS",
+                    "fPd",
+                    'P',
+                    new UnificationEntry(OrePrefix.plateDouble, material),
+                    'S',
+                    new UnificationEntry(OrePrefix.screw, material));
         }
     }
 
@@ -660,17 +754,24 @@ public class PartsRecipeHandler {
 
         if (!material.hasFlag(NO_SMASHING) && workingTier <= HV) {
 
-            ModHandler.addShapedRecipe(ModHandler.materialRecipeName(material, String.format("round_%s", material)),
+            ModHandler.addShapedRecipe(
+                    ModHandler.materialRecipeName(material, String.format("round_%s", material)),
                     OreDictUnifier.get(round, material),
-                    "fN", "Nh", 'N', new UnificationEntry(nugget, material));
+                    "fN",
+                    "Nh",
+                    'N',
+                    new UnificationEntry(nugget, material));
 
             ModHandler.addShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("round_from_ingot_%s", material)),
                     OreDictUnifier.get(round, material, 4),
-                    "fIh", 'I', new UnificationEntry(ingot, material));
+                    "fIh",
+                    'I',
+                    new UnificationEntry(ingot, material));
         }
 
-        LATHE_RECIPES.recipeBuilder()
+        LATHE_RECIPES
+                .recipeBuilder()
                 .input(nugget, material)
                 .output(round, material)
                 .duration(100)
@@ -678,7 +779,8 @@ public class PartsRecipeHandler {
                 .buildAndRegister();
 
         if (material.hasFluid() && material.getProperty(PropertyKey.FLUID).solidifiesFrom() != null) {
-            RecipeMaps.FLUID_SOLIDFICATION_RECIPES.recipeBuilder()
+            RecipeMaps.FLUID_SOLIDFICATION_RECIPES
+                    .recipeBuilder()
                     .notConsumable(MetaItems.SHAPE_MOLD_ROUND)
                     .fluidInputs(material.getProperty(PropertyKey.FLUID).solidifiesFrom(L / 9))
                     .output(roundPrefix, material)
