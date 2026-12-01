@@ -41,6 +41,12 @@ on Temurin 26.0.2.1+1. `wb run ci.run project=gtceur` runs them from a clean clo
 (`commit=worktree` runs the uncommitted working tree), and the pre-push hook that
 `wb run ci.hook project=gtceur` installs refuses a push whose tree has not passed them.
 
+On a pull request into `main` the same jobs run as the `wb/gate` check. It waits until an
+organization owner or a member of the research team authorises the pull request's current commit,
+by commenting `/wb check <commit>` with the commit's full id; the check says which line to post.
+The jobs then run in a throwaway sandbox by `main`'s own `actions.toml`, so a pull request cannot
+change what it is judged by. A new push needs a new comment naming the new commit.
+
 `./gradlew spotlessApply` applies the formatting. Follow [CODESTYLE.md](CODESTYLE.md) and
 `.editorconfig`. A change to machines, pipes, recipes or saves also needs a check in a development
 client (`./gradlew runClient`) or a pack that exercises it; say in the pull request what was run.
