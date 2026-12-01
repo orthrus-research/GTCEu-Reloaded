@@ -110,20 +110,6 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = targetJavaFeature
 }
-tasks.named('compileJava', JavaCompile) {
-    // CleanMix lists its Mixins in the order javac received the sources, which follows the file
-    // system's directory order; sorted, the archive is the same on every OS.
-    doLast {
-        def table = destinationDirectory.file('cleanmix_version_compatibility.json').get().asFile
-        if (table.isFile()) {
-            def entries = new groovy.json.JsonSlurper().parse(table) as Map
-            def lines = entries.keySet().sort().collect { name ->
-                "  ${groovy.json.JsonOutput.toJson(name)}: ${groovy.json.JsonOutput.toJson(entries[name])}"
-            }
-            table.setText("{\n${lines.join(',\n')}\n}", 'UTF-8')
-        }
-    }
-}
 // CleanMix's shadow/overwrite member mappings, merged by the convention's compile options, join the loader mappings
 // so the production JAR uses both sets.
 def mixinMappings = set.mixinMappings()
