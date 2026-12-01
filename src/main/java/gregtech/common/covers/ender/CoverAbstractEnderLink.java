@@ -13,7 +13,6 @@ import gregtech.api.util.virtualregistry.VirtualEnderRegistry;
 import gregtech.api.util.virtualregistry.VirtualEntry;
 import gregtech.common.mui.widget.GTTextFieldWidget;
 import gregtech.common.mui.widget.InteractableText;
-import gregtech.integration.ftb.utility.FTBTeamHelper;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -108,8 +107,7 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
     }
 
     protected boolean canAccess(UUID other) {
-        return this.playerUUID == null || this.playerUUID.equals(other) ||
-                FTBTeamHelper.isSameTeam(this.playerUUID, other);
+        return this.playerUUID == null || this.playerUUID.equals(other);
     }
 
     @Override
