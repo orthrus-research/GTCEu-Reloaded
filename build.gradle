@@ -31,9 +31,11 @@ repositories {
         forRepository { maven { url = 'https://www.cursemaven.com' } }
         filter { includeGroup 'curse.maven' }
     }
-    maven { url = 'https://maven.blamejared.com' }
-    maven { url = 'https://maven.gtceu.com' }
-    maven { url = 'https://nexus.gtnewhorizons.com/repository/public/' }
+    // AE2 Unofficial Extended Life is published only to GTCEu's Maven.
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.gtceu.com' } }
+        filter { includeGroup 'appeng' }
+    }
 }
 // Local game/tooling inputs are not dependencies of the published mod. Neither is the loader with Minecraft, but an
 // addon's own build supplies it, so the consumer check below compiles against it too.
