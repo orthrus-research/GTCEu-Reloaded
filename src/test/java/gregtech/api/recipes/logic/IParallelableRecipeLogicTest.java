@@ -29,7 +29,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 
-import org.hamcrest.MatcherAssert;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -39,7 +38,11 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
-import static org.hamcrest.CoreMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(GameStateExtension.class)
 public class IParallelableRecipeLogicTest {
@@ -229,24 +232,22 @@ public class IParallelableRecipeLogicTest {
                 EBF);
 
         // Check if the correct number of parallels were done
-        MatcherAssert.assertThat(parallelRecipe.getParallel(), is(4));
+        assertEquals(4, parallelRecipe.getParallel());
 
         // Check that the EUt of the recipe was multiplied correctly
-        MatcherAssert.assertThat(parallelRecipe.getEUt(), is(120L));
+        assertEquals(120L, parallelRecipe.getEUt());
 
         // Check if the recipe duration was not modified
-        MatcherAssert.assertThat(parallelRecipe.getDuration(), is(100));
+        assertEquals(100, parallelRecipe.getDuration());
 
         // Check the recipe outputs
-        MatcherAssert.assertThat(parallelRecipe.getOutputs().isEmpty(), is(false));
+        assertFalse(parallelRecipe.getOutputs().isEmpty());
 
-        MatcherAssert.assertThat(
-                hashStrategy.equals(new ItemStack(Blocks.STONE, 4), parallelRecipe.getOutputs().get(0)), is(true));
+        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 4), parallelRecipe.getOutputs().get(0)));
 
         // Check the recipe inputs
-        MatcherAssert.assertThat(parallelRecipe.getInputs().get(0).getAmount(), is(4));
-        MatcherAssert.assertThat(parallelRecipe.getInputs().get(0).acceptsStack(new ItemStack(Blocks.COBBLESTONE)),
-                is(true));
+        assertEquals(4, parallelRecipe.getInputs().get(0).getAmount());
+        assertTrue(parallelRecipe.getInputs().get(0).acceptsStack(new ItemStack(Blocks.COBBLESTONE)));
     }
 
     @Test
@@ -283,22 +284,21 @@ public class IParallelableRecipeLogicTest {
                 EBF);
 
         // Check if the correct number of parallels were done
-        MatcherAssert.assertThat(parallelRecipe.getParallel(), is(2));
+        assertEquals(2, parallelRecipe.getParallel());
 
         // Check that the EUt of the recipe was multiplied correctly
-        MatcherAssert.assertThat(parallelRecipe.getEUt(), is(60L));
+        assertEquals(60L, parallelRecipe.getEUt());
 
         // Check if the recipe duration was not modified
-        MatcherAssert.assertThat(parallelRecipe.getDuration(), is(100));
+        assertEquals(100, parallelRecipe.getDuration());
 
         // Check the recipe outputs
-        MatcherAssert.assertThat(parallelRecipe.getOutputs().isEmpty(), is(false));
+        assertFalse(parallelRecipe.getOutputs().isEmpty());
 
-        MatcherAssert.assertThat(
-                hashStrategy.equals(new ItemStack(Blocks.STONE, 2), parallelRecipe.getOutputs().get(0)), is(true));
+        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 2), parallelRecipe.getOutputs().get(0)));
 
         // Check the recipe inputs
-        MatcherAssert.assertThat(parallelRecipe.getInputs().get(0).getAmount(), is(2));
+        assertEquals(2, parallelRecipe.getInputs().get(0).getAmount());
     }
 
     @Test
@@ -339,19 +339,18 @@ public class IParallelableRecipeLogicTest {
                 EBF);
 
         // Check if the correct number of parallels were done
-        MatcherAssert.assertThat(parallelRecipe.getParallel(), is(4));
+        assertEquals(4, parallelRecipe.getParallel());
 
         // Check that the EUt of the recipe was multiplied correctly
-        MatcherAssert.assertThat(parallelRecipe.getEUt(), is(1920L));
+        assertEquals(1920L, parallelRecipe.getEUt());
 
         // Check if the recipe duration was not modified
-        MatcherAssert.assertThat(parallelRecipe.getDuration(), is(10));
+        assertEquals(10, parallelRecipe.getDuration());
 
         // Check the recipe outputs
-        MatcherAssert.assertThat(parallelRecipe.getFluidOutputs().isEmpty(), is(false));
+        assertFalse(parallelRecipe.getFluidOutputs().isEmpty());
 
-        MatcherAssert.assertThat(Materials.Gasoline.getFluid(44000).equals(parallelRecipe.getFluidOutputs().get(0)),
-                is(true));
+        assertTrue(Materials.Gasoline.getFluid(44000).equals(parallelRecipe.getFluidOutputs().get(0)));
     }
 
     @Test
@@ -392,19 +391,18 @@ public class IParallelableRecipeLogicTest {
                 EBF);
 
         // Check if the correct number of parallels were done
-        MatcherAssert.assertThat(parallelRecipe.getParallel(), is(2));
+        assertEquals(2, parallelRecipe.getParallel());
 
         // Check that the EUt of the recipe was multiplied correctly
-        MatcherAssert.assertThat(parallelRecipe.getEUt(), is(960L));
+        assertEquals(960L, parallelRecipe.getEUt());
 
         // Check if the recipe duration was not modified
-        MatcherAssert.assertThat(parallelRecipe.getDuration(), is(10));
+        assertEquals(10, parallelRecipe.getDuration());
 
         // Check the recipe outputs
-        MatcherAssert.assertThat(parallelRecipe.getFluidOutputs().isEmpty(), is(false));
+        assertFalse(parallelRecipe.getFluidOutputs().isEmpty());
 
-        MatcherAssert.assertThat(Materials.Gasoline.getFluid(22000).equals(parallelRecipe.getFluidOutputs().get(0)),
-                is(true));
+        assertTrue(Materials.Gasoline.getFluid(22000).equals(parallelRecipe.getFluidOutputs().get(0)));
     }
 
     @Test
@@ -438,19 +436,18 @@ public class IParallelableRecipeLogicTest {
                 exportItemBus.getExportItems(), parallelLimit, 120, EBF);
 
         // Check if the correct number of parallels were done
-        MatcherAssert.assertThat(parallelRecipe.getParallel(), is(4));
+        assertEquals(4, parallelRecipe.getParallel());
 
         // Check that the EUt of the recipe was not modified
-        MatcherAssert.assertThat(parallelRecipe.getEUt(), is(30L));
+        assertEquals(30L, parallelRecipe.getEUt());
 
         // Check if the recipe duration was multiplied correctly
-        MatcherAssert.assertThat(parallelRecipe.getDuration(), is(400));
+        assertEquals(400, parallelRecipe.getDuration());
 
         // Check the recipe outputs
-        MatcherAssert.assertThat(parallelRecipe.getOutputs().isEmpty(), is(false));
+        assertFalse(parallelRecipe.getOutputs().isEmpty());
 
-        MatcherAssert.assertThat(
-                hashStrategy.equals(new ItemStack(Blocks.STONE, 4), parallelRecipe.getOutputs().get(0)), is(true));
+        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 4), parallelRecipe.getOutputs().get(0)));
     }
 
     @Test
@@ -484,19 +481,18 @@ public class IParallelableRecipeLogicTest {
                 exportItemBus.getExportItems(), parallelLimit, 120, EBF);
 
         // Check if the correct number of parallels were done
-        MatcherAssert.assertThat(parallelRecipe.getParallel(), is(2));
+        assertEquals(2, parallelRecipe.getParallel());
 
         // Check that the EUt of the recipe was not modified
-        MatcherAssert.assertThat(parallelRecipe.getEUt(), is(30L));
+        assertEquals(30L, parallelRecipe.getEUt());
 
         // Check if the recipe duration was multiplied correctly
-        MatcherAssert.assertThat(parallelRecipe.getDuration(), is(200));
+        assertEquals(200, parallelRecipe.getDuration());
 
         // Check the recipe outputs
-        MatcherAssert.assertThat(parallelRecipe.getOutputs().isEmpty(), is(false));
+        assertFalse(parallelRecipe.getOutputs().isEmpty());
 
-        MatcherAssert.assertThat(
-                hashStrategy.equals(new ItemStack(Blocks.STONE, 2), parallelRecipe.getOutputs().get(0)), is(true));
+        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 2), parallelRecipe.getOutputs().get(0)));
     }
 
     // An end-to-end test for finding parallel recipes
@@ -562,16 +558,15 @@ public class IParallelableRecipeLogicTest {
                 exportFluidBus.getExportFluids(), 128, parallelLimit);
 
         // Check that the EUt of the recipe was multiplied correctly
-        MatcherAssert.assertThat(outputRecipe.getEUt(), is(120L));
+        assertEquals(120L, outputRecipe.getEUt());
 
         // Check if the recipe duration was not modified
-        MatcherAssert.assertThat(outputRecipe.getDuration(), is(100));
+        assertEquals(100, outputRecipe.getDuration());
 
         // Check the recipe outputs
-        MatcherAssert.assertThat(outputRecipe.getOutputs().isEmpty(), is(false));
+        assertFalse(outputRecipe.getOutputs().isEmpty());
 
-        MatcherAssert.assertThat(hashStrategy.equals(new ItemStack(Blocks.STONE, 4), outputRecipe.getOutputs().get(0)),
-                is(true));
+        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 4), outputRecipe.getOutputs().get(0)));
     }
 
     // An end-to-end test for finding parallel recipes
@@ -636,7 +631,7 @@ public class IParallelableRecipeLogicTest {
                 importFluidBus.getImportFluids(), exportItemBus.getExportItems(),
                 exportFluidBus.getExportFluids(), 32, parallelLimit);
 
-        MatcherAssert.assertThat(outputRecipe, nullValue());
+        assertNull(outputRecipe);
     }
 
     // An end-to-end test for finding parallel recipes
@@ -704,7 +699,7 @@ public class IParallelableRecipeLogicTest {
                 importFluidBus.getImportFluids(), exportItemBus.getExportItems(),
                 exportFluidBus.getExportFluids(), Integer.MAX_VALUE, parallelLimit);
 
-        MatcherAssert.assertThat(outputRecipe, nullValue());
+        assertNull(outputRecipe);
     }
 
     @Test
@@ -742,8 +737,8 @@ public class IParallelableRecipeLogicTest {
                 exportItemBus.getExportItems(), exportFluidBus.getExportFluids(), parallelLimit, Integer.MAX_VALUE,
                 EBF);
 
-        MatcherAssert.assertThat(parallelRecipe, notNullValue());
-        MatcherAssert.assertThat(parallelRecipe.getParallel(), is(1));
+        assertNotNull(parallelRecipe);
+        assertEquals(1, parallelRecipe.getParallel());
     }
 
     @Test
@@ -808,16 +803,15 @@ public class IParallelableRecipeLogicTest {
                 exportFluidBus.getExportFluids(), 128, parallelLimit);
 
         // Check that the EUt of the recipe was not modified
-        MatcherAssert.assertThat(outputRecipe.getEUt(), is(1L));
+        assertEquals(1L, outputRecipe.getEUt());
 
         // Check if the recipe duration was multiplied correctly
-        MatcherAssert.assertThat(outputRecipe.getDuration(), is(50));
+        assertEquals(50, outputRecipe.getDuration());
 
         // Check the recipe outputs
-        MatcherAssert.assertThat(outputRecipe.getOutputs().isEmpty(), is(false));
+        assertFalse(outputRecipe.getOutputs().isEmpty());
 
-        MatcherAssert.assertThat(hashStrategy.equals(new ItemStack(Blocks.STONE, 4), outputRecipe.getOutputs().get(0)),
-                is(true));
+        assertTrue(hashStrategy.equals(new ItemStack(Blocks.STONE, 4), outputRecipe.getOutputs().get(0)));
     }
 
     private static class ParallelableTestLogic implements IParallelableRecipeLogic {

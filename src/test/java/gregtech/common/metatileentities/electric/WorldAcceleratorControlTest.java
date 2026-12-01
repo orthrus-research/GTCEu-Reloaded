@@ -4,11 +4,11 @@ import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.util.GTUtility;
 
-import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import static org.hamcrest.CoreMatchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class WorldAcceleratorControlTest {
 
@@ -21,13 +21,13 @@ public class WorldAcceleratorControlTest {
     public void setWorkingEnabledControlsTheMachine() {
         var accelerator = new MetaTileEntityWorldAccelerator(GTUtility.gregtechId("test_world_accelerator"),
                 GTValues.LV);
-        MatcherAssert.assertThat(accelerator.isWorkingEnabled(), is(true));
+        assertTrue(accelerator.isWorkingEnabled());
 
         accelerator.setWorkingEnabled(false);
-        MatcherAssert.assertThat(accelerator.isWorkingEnabled(), is(false));
+        assertFalse(accelerator.isWorkingEnabled());
 
         accelerator.setWorkingEnabled(true);
-        MatcherAssert.assertThat(accelerator.isWorkingEnabled(), is(true));
+        assertTrue(accelerator.isWorkingEnabled());
     }
 
     @Test
@@ -36,9 +36,9 @@ public class WorldAcceleratorControlTest {
                 GTValues.LV);
 
         accelerator.setWorkingEnabled(!accelerator.isWorkingEnabled());
-        MatcherAssert.assertThat(accelerator.isWorkingEnabled(), is(false));
+        assertFalse(accelerator.isWorkingEnabled());
 
         accelerator.setWorkingEnabled(!accelerator.isWorkingEnabled());
-        MatcherAssert.assertThat(accelerator.isWorkingEnabled(), is(true));
+        assertTrue(accelerator.isWorkingEnabled());
     }
 }

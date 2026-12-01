@@ -4,11 +4,10 @@ import gregtech.Bootstrap;
 
 import net.minecraft.client.resources.I18n;
 
-import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import static org.hamcrest.CoreMatchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class I18nTest {
 
@@ -19,7 +18,7 @@ public class I18nTest {
 
     @Test
     public void testI18n() {
-        MatcherAssert.assertThat(I18n.format("sus"), is("sus"));
-        MatcherAssert.assertThat(I18n.format("sus", "Sus"), is("sus"));
+        assertEquals("sus", I18n.format("sus"));
+        assertEquals("sus", I18n.format("sus", "Sus"));
     }
 }

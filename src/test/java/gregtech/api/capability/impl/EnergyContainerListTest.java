@@ -7,7 +7,6 @@ import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 
 import net.minecraft.util.ResourceLocation;
 
-import org.hamcrest.MatcherAssert;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -16,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static gregtech.api.GTValues.*;
-import static org.hamcrest.CoreMatchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class EnergyContainerListTest {
 
@@ -164,7 +163,7 @@ public class EnergyContainerListTest {
     }
 
     private static void check(@NotNull EnergyContainerList list, long inputVoltage, long inputAmperage) {
-        MatcherAssert.assertThat(list.getInputVoltage(), is(inputVoltage));
-        MatcherAssert.assertThat(list.getInputAmperage(), is(inputAmperage));
+        assertEquals(inputVoltage, list.getInputVoltage());
+        assertEquals(inputAmperage, list.getInputAmperage());
     }
 }

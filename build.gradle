@@ -58,7 +58,6 @@ dependencies {
     developmentOnly('mezz:jei:4.36.1:dev') { transitive = false }
     compileOnly deobf('curse.maven:top-245211:2667280')
     testImplementation 'org.junit.jupiter:junit-jupiter:6.0.3'
-    testImplementation 'org.hamcrest:hamcrest:2.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 apply from: 'dependencies.gradle'

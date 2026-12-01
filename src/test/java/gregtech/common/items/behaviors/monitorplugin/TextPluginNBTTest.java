@@ -4,8 +4,7 @@ import net.minecraft.nbt.NBTTagCompound;
 
 import org.junit.jupiter.api.Test;
 
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class TextPluginNBTTest {
 
@@ -16,9 +15,9 @@ public class TextPluginNBTTest {
         data.setIntArray("color", new int[] { 0xFF112233, 0xFF445566 });
         plugin.readFromNBT(data);
 
-        assertThat(plugin.colors.length, is(plugin.texts.length));
-        assertThat(plugin.colors[1], is(0xFF445566));
-        assertThat(plugin.colors[15], is(0xFFFFFFFF));
+        assertEquals(plugin.texts.length, plugin.colors.length);
+        assertEquals(0xFF445566, plugin.colors[1]);
+        assertEquals(0xFFFFFFFF, plugin.colors[15]);
     }
 
     @Test
@@ -28,6 +27,6 @@ public class TextPluginNBTTest {
         data.setIntArray("color", new int[20]);
         plugin.readFromNBT(data);
 
-        assertThat(plugin.colors.length, is(plugin.texts.length));
+        assertEquals(plugin.texts.length, plugin.colors.length);
     }
 }

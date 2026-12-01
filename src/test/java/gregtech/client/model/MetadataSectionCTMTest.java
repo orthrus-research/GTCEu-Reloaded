@@ -4,10 +4,9 @@ import gregtech.client.model.customtexture.MetadataSectionCTM;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Test;
 
-import static org.hamcrest.CoreMatchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class MetadataSectionCTMTest {
 
@@ -19,14 +18,14 @@ public class MetadataSectionCTMTest {
     @Test
     public void lightObjectSetsBlockAndSkyLightSeparately() {
         MetadataSectionCTM meta = parse("{\"gregtech\":true,\"extra\":{\"light\":{\"block\":15,\"sky\":3}}}");
-        MatcherAssert.assertThat(meta.blockLight, is(15));
-        MatcherAssert.assertThat(meta.skyLight, is(3));
+        assertEquals(15, meta.blockLight);
+        assertEquals(3, meta.skyLight);
     }
 
     @Test
     public void lightNumberSetsBoth() {
         MetadataSectionCTM meta = parse("{\"gregtech\":true,\"extra\":{\"light\":7}}");
-        MatcherAssert.assertThat(meta.blockLight, is(7));
-        MatcherAssert.assertThat(meta.skyLight, is(7));
+        assertEquals(7, meta.blockLight);
+        assertEquals(7, meta.skyLight);
     }
 }

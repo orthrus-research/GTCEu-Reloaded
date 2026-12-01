@@ -4,13 +4,15 @@ import gregtech.api.recipes.chance.ChanceEntry;
 import gregtech.api.recipes.chance.boost.ChanceBoostFunction;
 
 import com.google.common.collect.ImmutableList;
-import org.hamcrest.CoreMatchers;
-import org.hamcrest.MatcherAssert;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 public class ChancedOutputLogicTest {
 
@@ -28,10 +30,10 @@ public class ChancedOutputLogicTest {
 
     private static <I, T extends ChancedOutput<I>> void listsMatch(@NotNull List<T> original,
                                                                    @Nullable List<T> rolled) {
-        MatcherAssert.assertThat(rolled, CoreMatchers.notNullValue());
-        MatcherAssert.assertThat(rolled.size(), CoreMatchers.is(original.size()));
+        assertNotNull(rolled);
+        assertEquals(original.size(), rolled.size());
         for (int i = 0; i < original.size(); i++) {
-            MatcherAssert.assertThat(rolled.get(i).getIngredient(), CoreMatchers.is(original.get(i).getIngredient()));
+            assertEquals(original.get(i).getIngredient(), rolled.get(i).getIngredient());
         }
     }
 
@@ -54,7 +56,7 @@ public class ChancedOutputLogicTest {
                 new TestChancedOutput("c", 0));
 
         List<TestChancedOutput> list = ChancedOutputLogic.AND.roll(chanceEntries, ChanceBoostFunction.NONE, 0, 0);
-        MatcherAssert.assertThat(list, CoreMatchers.nullValue());
+        assertNull(list);
 
         chanceEntries = ImmutableList.of(
                 new TestChancedOutput("a", ChancedOutputLogic.getMaxChancedValue()),
@@ -73,9 +75,9 @@ public class ChancedOutputLogicTest {
                 new TestChancedOutput("c", ChancedOutputLogic.getMaxChancedValue()));
 
         List<TestChancedOutput> list = ChancedOutputLogic.XOR.roll(chanceEntries, ChanceBoostFunction.NONE, 0, 0);
-        MatcherAssert.assertThat(list, CoreMatchers.notNullValue());
-        MatcherAssert.assertThat(list.size(), CoreMatchers.is(1));
-        MatcherAssert.assertThat(list.get(0).getIngredient(), CoreMatchers.is(chanceEntries.get(0).getIngredient()));
+        assertNotNull(list);
+        assertEquals(1, list.size());
+        assertEquals(chanceEntries.get(0).getIngredient(), list.get(0).getIngredient());
     }
 
     @Test
@@ -86,6 +88,6 @@ public class ChancedOutputLogicTest {
                 new TestChancedOutput("c", ChancedOutputLogic.getMaxChancedValue()));
 
         List<TestChancedOutput> list = ChancedOutputLogic.NONE.roll(chanceEntries, ChanceBoostFunction.NONE, 0, 0);
-        MatcherAssert.assertThat(list, CoreMatchers.nullValue());
+        assertNull(list);
     }
 }

@@ -9,14 +9,13 @@ import gregtech.common.covers.filter.oreglob.impl.OreGlobParser;
 import gregtech.common.covers.filter.oreglob.node.OreGlobNode;
 import gregtech.common.covers.filter.oreglob.node.OreGlobNodes;
 
-import org.hamcrest.Description;
-import org.hamcrest.TypeSafeMatcher;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static gregtech.common.covers.filter.oreglob.node.OreGlobNodes.*;
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class OreGlobTest {
 
@@ -272,7 +271,7 @@ public class OreGlobTest {
     private static OreGlob compile(String expression, boolean caseSensitive) {
         long t = System.nanoTime();
         OreGlobCompileResult result = new OreGlobParser(expression, !caseSensitive).compile();
-        assertThat(result.hasError(), is(false));
+        assertFalse(result.hasError());
 
         if (LOG) {
             System.out.println("Compiled expression in " + ((System.nanoTime() - t) / 1_000_000_000.0) + " sec");
@@ -285,77 +284,22 @@ public class OreGlobTest {
     }
 
     private static void assertMatch(OreGlob expr, String input, boolean expectedResult) {
-        assertThat(input, new TypeSafeMatcher<>(String.class) {
-
-            @Override
-            public void describeTo(Description description) {
-                description.appendText("input '")
-                        .appendText(input).appendText("' ")
-                        .appendText(expectedResult ? "matches" : "doesn't match").appendText(" expression:\n")
-                        .appendText(expr.toString()).appendText("\n");
-            }
-
-            @Override
-            protected void describeMismatchSafely(String item, Description mismatchDescription) {
-                mismatchDescription.appendText("Match result of input '")
-                        .appendText(input).appendText("' didn't match the expected result of ")
-                        .appendValue(expectedResult);
-            }
-
-            @Override
-            protected boolean matchesSafely(String item) {
-                return expr.matches(item) == expectedResult;
-            }
-        });
+        assertEquals(expectedResult, expr.matches(input), () -> "input '" + input + "' " +
+                (expectedResult ? "matches" : "doesn't match") + " expression:\n" + expr);
     }
 
     private static void assertCompile(String expression, OreGlobNode result) {
         OreGlob glob = compile(expression);
-        assertThat(glob, new TypeSafeMatcher<>(OreGlob.class) {
-
-            @Override
-            public void describeTo(Description description) {
-                description.appendText("Compilation result of expression '")
-                        .appendText(expression)
-                        .appendText("' is equal to:\n")
-                        .appendText(new NodeOreGlob(result).toString());
-            }
-
-            @Override
-            protected void describeMismatchSafely(OreGlob item, Description mismatchDescription) {
-                mismatchDescription.appendText("It was:\n")
-                        .appendText(item.toString());
-            }
-
-            @Override
-            protected boolean matchesSafely(OreGlob item) {
-                if (item instanceof ImpossibleOreGlob) return OreGlobNodes.nothing().isStructurallyEqualTo(result);
-                if (item instanceof NodeOreGlob) return ((NodeOreGlob) item).getRoot().isStructurallyEqualTo(result);
-                return false;
-            }
-        });
+        boolean same = glob instanceof ImpossibleOreGlob ? OreGlobNodes.nothing().isStructurallyEqualTo(result) :
+                glob instanceof NodeOreGlob node && node.getRoot().isStructurallyEqualTo(result);
+        assertTrue(same, () -> "Compilation result of expression '" + expression + "' is equal to:\n" +
+                new NodeOreGlob(result) + "\nIt was:\n" + glob);
     }
 
     private static void assertReport(String expression, boolean error) {
         OreGlobCompileResult result = new OreGlobParser(expression, true).compile();
-        assertThat(result, new TypeSafeMatcher<>(OreGlobCompileResult.class) {
-
-            @Override
-            public void describeTo(Description description) {
-                description.appendText(expression);
-            }
-
-            @Override
-            protected void describeMismatchSafely(OreGlobCompileResult item, Description mismatchDescription) {
-                mismatchDescription.appendText("Compiling expression '")
-                        .appendText(expression).appendText("' was supposed to fail.....................");
-            }
-
-            @Override
-            protected boolean matchesSafely(OreGlobCompileResult item) {
-                return error ? item.hasError() : item.getReports().length > 0;
-            }
-        });
+        assertTrue(error ? result.hasError() : result.getReports().length > 0,
+                () -> "Compiling expression '" + expression + "' was supposed to fail");
         if (!LOG) return;
         System.out.println("Compilation errors for expression '" + expression + "':");
         for (OreGlobCompileResult.Report report : result.getReports()) {

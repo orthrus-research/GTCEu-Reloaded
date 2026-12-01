@@ -9,9 +9,8 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.greaterThan;
-import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class SingleBlockGeneratorTest {
 
@@ -29,7 +28,7 @@ public class SingleBlockGeneratorTest {
         generator.generate(new Random(7), (x, y, z, withRandom) -> positions.add(List.of(x, y, z)));
 
         // a random walk that never steps back places its blocks at more than one position
-        assertThat(positions.size(), greaterThan(1));
+        assertTrue(positions.size() > 1);
     }
 
     @Test
@@ -46,7 +45,7 @@ public class SingleBlockGeneratorTest {
         for (int seed = 0; seed < 200; seed++) {
             Set<List<Integer>> positions = new HashSet<>();
             generator.generate(new Random(seed), (x, y, z, withRandom) -> positions.add(List.of(x, y, z)));
-            assertThat("seed " + seed, positions.size(), is(3));
+            assertEquals(3, positions.size(), "seed " + seed);
         }
     }
 }

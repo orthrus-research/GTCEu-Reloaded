@@ -6,9 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Random;
 
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.greaterThan;
-import static org.hamcrest.Matchers.lessThan;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class EllipsoidGeneratorTest {
 
@@ -33,15 +31,15 @@ public class EllipsoidGeneratorTest {
     public void Test_Large_Radius_Fills_Its_Volume() {
         // radii 50, 25, 50: an ellipsoid of about 4/3 * pi * 50 * 25 * 50 = 261,800 blocks
         int blocks = countBlocks(50);
-        assertThat(blocks, greaterThan(200_000));
-        assertThat(blocks, lessThan(300_000));
+        assertTrue(blocks > 200_000);
+        assertTrue(blocks < 300_000);
     }
 
     @Test
     public void Test_Small_Radius_Is_Unchanged_In_Scale() {
         // radii 10, 5, 10: about 2,094 blocks
         int blocks = countBlocks(10);
-        assertThat(blocks, greaterThan(1_200));
-        assertThat(blocks, lessThan(2_400));
+        assertTrue(blocks > 1_200);
+        assertTrue(blocks < 2_400);
     }
 }

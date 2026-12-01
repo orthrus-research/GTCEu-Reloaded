@@ -1,11 +1,10 @@
 package gregtech.api.util;
 
-import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
 
-import static org.hamcrest.CoreMatchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class CompactNumberFormatTest {
 
@@ -15,27 +14,27 @@ public class CompactNumberFormatTest {
 
     @Test
     public void belowThePrecisionThresholdPrintsTheWholeNumber() {
-        MatcherAssert.assertThat(compact(0, 7), is("0"));
-        MatcherAssert.assertThat(compact(9_999_999, 7), is("9999999"));
+        assertEquals("0", compact(0, 7));
+        assertEquals("9999999", compact(9_999_999, 7));
     }
 
     @Test
     public void fractionFollowsTheIntegerPart() {
-        MatcherAssert.assertThat(compact(12_345_678, 7), is("12.3456M"));
-        MatcherAssert.assertThat(compact(123_456_789, 7), is("123.4567M"));
-        MatcherAssert.assertThat(compact(1_234_567_890, 7), is("1.2345G"));
-        MatcherAssert.assertThat(compact(-12_345_678, 7), is("-12.3456M"));
+        assertEquals("12.3456M", compact(12_345_678, 7));
+        assertEquals("123.4567M", compact(123_456_789, 7));
+        assertEquals("1.2345G", compact(1_234_567_890, 7));
+        assertEquals("-12.3456M", compact(-12_345_678, 7));
     }
 
     @Test
     public void leadingZerosOfTheFractionAreKept() {
-        MatcherAssert.assertThat(compact(10_050_000, 7), is("10.0500M"));
-        MatcherAssert.assertThat(compact(1_000_000_123L, 7), is("1.0000G"));
+        assertEquals("10.0500M", compact(10_050_000, 7));
+        assertEquals("1.0000G", compact(1_000_000_123L, 7));
     }
 
     @Test
     public void valuesAboveTheLongRangeKeepTheirSuffix() {
         BigInteger value = new BigInteger("123456789012345678901234");
-        MatcherAssert.assertThat(TextFormattingUtil.formatBigIntToCompactString(value, 7), is("123.4567Z"));
+        assertEquals("123.4567Z", TextFormattingUtil.formatBigIntToCompactString(value, 7));
     }
 }

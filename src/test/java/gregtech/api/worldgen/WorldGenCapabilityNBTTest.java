@@ -4,10 +4,9 @@ import gregtech.api.worldgen.generator.GTWorldGenCapability;
 
 import net.minecraft.nbt.NBTTagCompound;
 
-import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Test;
 
-import static org.hamcrest.CoreMatchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class WorldGenCapabilityNBTTest {
 
@@ -19,8 +18,8 @@ public class WorldGenCapabilityNBTTest {
         GTWorldGenCapability loaded = new GTWorldGenCapability();
         loaded.readFromNBT(original.writeToNBT());
 
-        MatcherAssert.assertThat(loaded.getMaxHeight(), is(100));
-        MatcherAssert.assertThat(loaded.getMaxBottomHeight(), is(60));
+        assertEquals(100, loaded.getMaxHeight());
+        assertEquals(60, loaded.getMaxBottomHeight());
     }
 
     @Test
@@ -29,6 +28,6 @@ public class WorldGenCapabilityNBTTest {
         tag.setInteger("H", 80);
         GTWorldGenCapability loaded = new GTWorldGenCapability();
         loaded.readFromNBT(tag);
-        MatcherAssert.assertThat(loaded.getMaxBottomHeight(), is(80));
+        assertEquals(80, loaded.getMaxBottomHeight());
     }
 }

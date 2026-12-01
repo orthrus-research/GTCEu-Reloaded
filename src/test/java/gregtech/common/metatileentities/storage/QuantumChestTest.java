@@ -18,9 +18,10 @@ import org.junit.jupiter.api.Test;
 import static gregtech.api.util.GTStringUtils.itemStackToString;
 import static gregtech.api.util.GTTransferUtils.insertItem;
 import static gregtech.api.util.GTUtility.gregtechId;
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.CoreMatchers.notNullValue;
-import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class QuantumChestTest {
 
@@ -39,7 +40,7 @@ public class QuantumChestTest {
     @Test
     public void Test_Valid() {
         for (var quantumChest : createInstances()) {
-            assertThat(quantumChest, notNullValue());
+            assertNotNull(quantumChest);
         }
     }
 
@@ -53,37 +54,37 @@ public class QuantumChestTest {
 
             ItemStack stack = insertItem(combinedInventory, GRAVEL.copy(), true);
             String reason = String.format("%s should be Empty!", itemStackToString(stack));
-            assertThat(reason, stack.isEmpty());
+            assertTrue(stack.isEmpty(), reason);
 
             insertItem(combinedInventory, GRAVEL.copy(), false);
             int expected = 64;
             stack = exportItems.getStackInSlot(0);
             reason = String.format("Got %d in the export slot when it should be %d",
                     exportItems.getStackInSlot(0).getCount(), expected);
-            assertThat(reason, stack.getCount(), is(expected));
+            assertEquals(expected, stack.getCount(), reason);
 
             stack = insertItem(combinedInventory, GRAVEL.copy(), true);
             reason = String.format("%s should be Empty!", itemStackToString(stack));
-            assertThat(reason, stack.isEmpty());
+            assertTrue(stack.isEmpty(), reason);
 
             insertItem(combinedInventory, GRAVEL.copy(), false);
             stack = virtualInventory.getStackInSlot(0);
             reason = String.format("Got %d in the virtualized inventory when it should be %d", stack.getCount(),
                     expected);
-            assertThat(reason, stack.getCount(), is(expected));
+            assertEquals(expected, stack.getCount(), reason);
 
             stack = importItems.insertItem(0, SAND.copy(), true);
             reason = String.format("%s should not be Empty!", itemStackToString(stack));
-            assertThat(reason, !stack.isEmpty());
+            assertFalse(stack.isEmpty(), reason);
 
             stack = importItems.insertItem(0, SAND.copy(), false);
             reason = String.format("%s should be Sand!", itemStackToString(stack));
-            assertThat(reason, !stack.isEmpty() && stack.isItemEqual(SAND));
+            assertTrue(!stack.isEmpty() && stack.isItemEqual(SAND), reason);
 
             stack = virtualInventory.getStackInSlot(0);
             reason = String.format("Got %d in the virtualized inventory when it should be %d", stack.getCount(),
                     expected);
-            assertThat(reason, stack.getCount(), is(expected));
+            assertEquals(expected, stack.getCount(), reason);
         }
     }
 
@@ -100,13 +101,13 @@ public class QuantumChestTest {
             String reason = String.format(
                     "The combined count using the chest's handler and the export slot got %d, should've been %d",
                     exportCount, expected);
-            assertThat(reason, exportCount, is(expected));
+            assertEquals(expected, exportCount, reason);
 
             expected = 192;
             int virtualizedAmount = itemInventory.getStackInSlot(0).getCount();
             reason = String.format("The virtualized amount in the chest's handler got %d, should've been %d",
                     exportCount, expected);
-            assertThat(reason, virtualizedAmount, is(expected));
+            assertEquals(expected, virtualizedAmount, reason);
         }
     }
 
@@ -126,7 +127,7 @@ public class QuantumChestTest {
             String reason = "The virtualized stack is not the same as the export slot!";
             boolean isEqual = ItemStack.areItemsEqual(export, quantumChest.virtualItemStack) &&
                     export.getMetadata() == quantumChest.virtualItemStack.getMetadata();
-            assertThat(reason, isEqual, is(true));
+            assertTrue(isEqual, reason);
         }
     }
 
@@ -145,9 +146,9 @@ public class QuantumChestTest {
             ItemStack virtualized = itemInventory.getStackInSlot(0);
             ItemStack export = exportItems.getStackInSlot(0);
 
-            assertThat("Virtualized amount is wrong!", virtualized.getCount(), is(64 * 15));
-            assertThat("Export slot is empty!", export.getCount() == 64 && !export.isEmpty());
-            assertThat("Import slot has an item in it!", importItems.getStackInSlot(0).isEmpty());
+            assertEquals(64 * 15, virtualized.getCount(), "Virtualized amount is wrong!");
+            assertTrue(export.getCount() == 64 && !export.isEmpty(), "Export slot is empty!");
+            assertTrue(importItems.getStackInSlot(0).isEmpty(), "Import slot has an item in it!");
         }
     }
 
@@ -161,13 +162,13 @@ public class QuantumChestTest {
             quantumChest.update();
             ItemStack stack = importItems.getStackInSlot(0);
 
-            assertThat(String.format("%s should be Empty!", itemStackToString(stack)), stack.isEmpty());
-            assertThat("Virtual stack should be empty!", quantumChest.virtualItemStack.isEmpty());
-            assertThat("Export slot was not filled!", !exportItems.getStackInSlot(0).isEmpty());
+            assertTrue(stack.isEmpty(), String.format("%s should be Empty!", itemStackToString(stack)));
+            assertTrue(quantumChest.virtualItemStack.isEmpty(), "Virtual stack should be empty!");
+            assertFalse(exportItems.getStackInSlot(0).isEmpty(), "Export slot was not filled!");
 
             importItems.insertItem(0, GRAVEL.copy(), false);
             quantumChest.update();
-            assertThat("Virtual stack should not be empty!", !quantumChest.virtualItemStack.isEmpty());
+            assertFalse(quantumChest.virtualItemStack.isEmpty(), "Virtual stack should not be empty!");
         }
     }
 
@@ -182,7 +183,7 @@ public class QuantumChestTest {
             int remainder = insertItem(quantumChest.getImportItems(), SAND.copy(), true).getCount();
             quantumChest.update();
             String reason = String.format("Remainder should be exactly %d, but was %d!", 32, remainder);
-            assertThat(reason, remainder, is(32));
+            assertEquals(32, remainder, reason);
         }
     }
 
@@ -198,17 +199,17 @@ public class QuantumChestTest {
             long transferred = quantumChest.getTier() == GTValues.UHV ? quantumChest.itemsStoredInside + 64 :
                     quantumChest.itemsStoredInside;
 
-            assertThat(String.format("%s voided %s too early!", quantumChest.getMetaFullName(), stack),
-                    transferred == quantumChest.maxStoredItems);
+            assertTrue(transferred == quantumChest.maxStoredItems,
+                    String.format("%s voided %s too early!", quantumChest.getMetaFullName(), stack));
 
             quantumChest.setVoiding(true);
             ItemStack remainder = insertItem(quantumChest.getItemInventory(), stack, false);
-            assertThat(String.format("%s was not voided!", remainder), remainder.isEmpty());
+            assertTrue(remainder.isEmpty(), String.format("%s was not voided!", remainder));
 
             stack = SAND.copy();
             stack.setCount(Integer.MAX_VALUE);
             remainder = insertItem(quantumChest.getItemInventory(), stack, false);
-            assertThat("Quantum Chest voided the wrong item!", remainder.getCount(), is(stack.getCount()));
+            assertEquals(stack.getCount(), remainder.getCount(), "Quantum Chest voided the wrong item!");
         }
     }
 
@@ -220,9 +221,9 @@ public class QuantumChestTest {
             quantumChest.setVoiding(true);
 
             IItemHandler importItems = quantumChest.getImportItems();
-            assertThat("A different item was accepted while the output slot was empty",
-                    importItems.isItemValid(0, SAND.copy()), is(false));
-            assertThat("The stored item was refused", importItems.isItemValid(0, GRAVEL.copy()), is(true));
+            assertFalse(importItems.isItemValid(0, SAND.copy()),
+                    "A different item was accepted while the output slot was empty");
+            assertTrue(importItems.isItemValid(0, GRAVEL.copy()), "The stored item was refused");
         }
     }
 
@@ -236,7 +237,7 @@ public class QuantumChestTest {
 
             String reason = String.format("Quantum chest failed to insert %d items into export slot, actually was %d!",
                     expected, extractedCount);
-            assertThat(reason, extractedCount, is(expected));
+            assertEquals(expected, extractedCount, reason);
 
             quantumChest.getExportItems().extractItem(0, 64, false);
             quantumChest.update();
@@ -244,13 +245,13 @@ public class QuantumChestTest {
 
             expected = 128;
             reason = String.format("Virtualized count is %d, should be %d!", extractedCount, expected);
-            assertThat(reason, extractedCount, is(expected));
+            assertEquals(expected, extractedCount, reason);
 
             expected = 192;
             extractedCount = testAllSlots(quantumChest.getCombinedInventory(), true);
 
             reason = String.format("Extracted %d items, should've extracted %d!", extractedCount, expected);
-            assertThat(reason, extractedCount, is(expected));
+            assertEquals(expected, extractedCount, reason);
         }
     }
 

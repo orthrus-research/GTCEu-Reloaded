@@ -27,9 +27,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import static gregtech.api.recipes.logic.ParallelLogic.doParallelRecipes;
 import static gregtech.api.util.GTUtility.gregtechId;
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @ExtendWith(GameStateExtension.class)
 public class ParallelLogicTest {
@@ -71,7 +70,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.getMaxRecipeMultiplier(recipe, importItemBus.getImportItems(),
                 importFluidBus.getImportFluids(), parallelLimit);
 
-        assertThat(itemRatio, is(3));
+        assertEquals(3, itemRatio);
     }
 
     @Test
@@ -102,7 +101,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.getMaxRecipeMultiplier(recipe, importItemBus.getImportItems(),
                 importFluidBus.getImportFluids(), parallelLimit);
 
-        assertThat(itemRatio, is(2));
+        assertEquals(2, itemRatio);
     }
 
     @Test
@@ -133,7 +132,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.getMaxRecipeMultiplier(recipe, importItemBus.getImportItems(),
                 importFluidBus.getImportFluids(), parallelLimit);
 
-        assertThat(itemRatio, is(0));
+        assertEquals(0, itemRatio);
     }
 
     @Test
@@ -164,7 +163,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.getMaxRecipeMultiplier(recipe, importItemBus.getImportItems(),
                 importFluidBus.getImportFluids(), parallelLimit);
 
-        assertThat(itemRatio, is(0));
+        assertEquals(0, itemRatio);
     }
 
     @Test
@@ -195,7 +194,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.getMaxRecipeMultiplier(recipe, importItemBus.getImportItems(),
                 importFluidBus.getImportFluids(), parallelLimit);
 
-        assertThat(itemRatio, is(0));
+        assertEquals(0, itemRatio);
     }
 
     @Test
@@ -226,7 +225,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.limitParallelByItems(recipe,
                 new OverlayedItemHandler(exportItemBus.getExportItems()), parallelLimit);
 
-        assertThat(itemRatio, is(4));
+        assertEquals(4, itemRatio);
     }
 
     @Test
@@ -261,7 +260,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.limitParallelByItems(recipe,
                 new OverlayedItemHandler(exportItemBus.getExportItems()), parallelLimit);
 
-        assertThat(itemRatio, is(2));
+        assertEquals(2, itemRatio);
     }
 
     @Test
@@ -296,7 +295,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.limitParallelByItems(recipe,
                 new OverlayedItemHandler(exportItemBus.getExportItems()), parallelLimit);
 
-        assertThat(itemRatio, is(4));
+        assertEquals(4, itemRatio);
     }
 
     @Test
@@ -333,7 +332,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.limitParallelByItems(recipe,
                 new OverlayedItemHandler(exportItemBus.getExportItems()), parallelLimit);
 
-        assertThat(itemRatio, is(0));
+        assertEquals(0, itemRatio);
     }
 
     @Test
@@ -362,7 +361,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.limitParallelByFluids(recipe,
                 new OverlayedFluidHandler(exportFluidBus.getExportFluids()), parallelLimit);
 
-        assertThat(itemRatio, is(4));
+        assertEquals(4, itemRatio);
     }
 
     @Test
@@ -393,7 +392,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.limitParallelByFluids(recipe,
                 new OverlayedFluidHandler(exportFluidBus.getExportFluids()), parallelLimit);
 
-        assertThat(itemRatio, is(2));
+        assertEquals(2, itemRatio);
     }
 
     @Test
@@ -424,7 +423,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.limitParallelByFluids(recipe,
                 new OverlayedFluidHandler(exportFluidBus.getExportFluids()), parallelLimit);
 
-        assertThat(itemRatio, is(0));
+        assertEquals(0, itemRatio);
     }
 
     @Test
@@ -455,7 +454,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.getMaxRatioItem(GTHashMaps.fromItemHandler(importItemBus.getImportItems()),
                 recipe, parallelLimit);
 
-        assertThat(itemRatio, is(2));
+        assertEquals(2, itemRatio);
 
         // Test = max limit
         importItemBus.getImportItems().insertItem(0, new ItemStack(Blocks.COBBLESTONE, 2), false);
@@ -463,7 +462,7 @@ public class ParallelLogicTest {
         int secondItemRatio = ParallelLogic.getMaxRatioItem(GTHashMaps.fromItemHandler(importItemBus.getImportItems()),
                 recipe, parallelLimit);
 
-        assertThat(secondItemRatio, is(parallelLimit));
+        assertEquals(parallelLimit, secondItemRatio);
 
         // Test > max limit
         importItemBus.getImportItems().insertItem(0, new ItemStack(Blocks.COBBLESTONE, 2), false);
@@ -471,7 +470,7 @@ public class ParallelLogicTest {
         int thirdItemRatio = ParallelLogic.getMaxRatioItem(GTHashMaps.fromItemHandler(importItemBus.getImportItems()),
                 recipe, parallelLimit);
 
-        assertThat(thirdItemRatio, is(parallelLimit));
+        assertEquals(parallelLimit, thirdItemRatio);
     }
 
     @Test
@@ -502,7 +501,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.getMaxRatioItem(GTHashMaps.fromItemHandler(importItemBus.getImportItems()),
                 recipe, parallelLimit);
 
-        assertThat(itemRatio, is(4));
+        assertEquals(4, itemRatio);
     }
 
     @Test
@@ -531,7 +530,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.getMaxRatioItem(GTHashMaps.fromItemHandler(importItemBus.getImportItems()),
                 recipe, parallelLimit);
 
-        assertThat(itemRatio, is(parallelLimit));
+        assertEquals(parallelLimit, itemRatio);
     }
 
     @Test
@@ -561,7 +560,7 @@ public class ParallelLogicTest {
         int itemRatioFailure = ParallelLogic.getMaxRatioItem(GTHashMaps.fromItemHandler(importItemBus.getImportItems()),
                 recipe, parallelLimit);
 
-        assertThat(itemRatioFailure, is(0));
+        assertEquals(0, itemRatioFailure);
 
         // Test Parallel Limit by Non-consumed item amounts
         // Add one more stone to meet the recipe NC amount
@@ -570,7 +569,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.getMaxRatioItem(GTHashMaps.fromItemHandler(importItemBus.getImportItems()),
                 recipe, parallelLimit);
 
-        assertThat(itemRatio, is(parallelLimit));
+        assertEquals(parallelLimit, itemRatio);
 
         // Test Parallel Limit for > max
         importItemBus.getImportItems().insertItem(1, new ItemStack(Blocks.STONE, 6), false);
@@ -578,7 +577,7 @@ public class ParallelLogicTest {
         int secondItemRatio = ParallelLogic.getMaxRatioItem(GTHashMaps.fromItemHandler(importItemBus.getImportItems()),
                 recipe, parallelLimit);
 
-        assertThat(secondItemRatio, is(parallelLimit));
+        assertEquals(parallelLimit, secondItemRatio);
     }
 
     @Test
@@ -606,7 +605,7 @@ public class ParallelLogicTest {
         int itemRatio = ParallelLogic.getMaxRatioItem(GTHashMaps.fromItemHandler(importItemBus.getImportItems()),
                 recipe, parallelLimit);
 
-        assertThat(itemRatio, is(0));
+        assertEquals(0, itemRatio);
     }
 
     @Test
@@ -637,7 +636,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatioFailure, is(0));
+        assertEquals(0, fluidRatioFailure);
 
         // Test Parallel Limit with > min, < max parallels
         importFluidBus.getImportFluids().fill(Materials.Water.getFluid(2500), true);
@@ -645,7 +644,7 @@ public class ParallelLogicTest {
         int fluidRatio = ParallelLogic.getMaxRatioFluid(GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatio, is(3));
+        assertEquals(3, fluidRatio);
 
         // Test Parallel Limit with > max parallels
         importFluidBus.getImportFluids().fill(Materials.Water.getFluid(2500), true);
@@ -654,7 +653,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(secondFluidRatio, is(parallelLimit));
+        assertEquals(parallelLimit, secondFluidRatio);
     }
 
     @Test
@@ -686,7 +685,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatioFailure, is(0));
+        assertEquals(0, fluidRatioFailure);
 
         // Test Parallel Limit with > min, < max parallels
         importFluidBus.getImportFluids().fill(Materials.Water.getFluid(1501), true);
@@ -694,7 +693,7 @@ public class ParallelLogicTest {
         int fluidRatio = ParallelLogic.getMaxRatioFluid(GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatio, is(2));
+        assertEquals(2, fluidRatio);
 
         // Test Parallel Limit Exactly equal inputs
         importFluidBus.getImportFluids().fill(Materials.Water.getFluid(2000), true);
@@ -703,7 +702,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatioExact, is(parallelLimit));
+        assertEquals(parallelLimit, fluidRatioExact);
 
         // Test Parallel Limit with > max parallels
         importFluidBus.getImportFluids().fill(Materials.Water.getFluid(2500), true);
@@ -712,7 +711,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(secondFluidRatio, is(parallelLimit));
+        assertEquals(parallelLimit, secondFluidRatio);
     }
 
     @Test
@@ -744,7 +743,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatioFailure, is(0));
+        assertEquals(0, fluidRatioFailure);
 
         // Test Parallel Limit with > min, < max parallels
         importFluidBus.getImportFluids().fill(Materials.Water.getFluid(1000), true);
@@ -756,7 +755,7 @@ public class ParallelLogicTest {
         int fluidRatio = ParallelLogic.getMaxRatioFluid(GTHashMaps.fromFluidHandler(tankHandler),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatio, is(2));
+        assertEquals(2, fluidRatio);
 
         // Test Parallel Limit Exactly equal inputs
         importFluidBus.getImportFluids().fill(Materials.Water.getFluid(2000), true);
@@ -764,7 +763,7 @@ public class ParallelLogicTest {
         int fluidRatioExact = ParallelLogic.getMaxRatioFluid(GTHashMaps.fromFluidHandler(tankHandler),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatioExact, is(parallelLimit));
+        assertEquals(parallelLimit, fluidRatioExact);
 
         // Test Parallel Limit with > max parallels
         importFluidBus.getImportFluids().fill(Materials.Water.getFluid(2500), true);
@@ -772,7 +771,7 @@ public class ParallelLogicTest {
         int secondFluidRatio = ParallelLogic.getMaxRatioFluid(GTHashMaps.fromFluidHandler(tankHandler),
                 recipe, parallelLimit);
 
-        assertThat(secondFluidRatio, is(parallelLimit));
+        assertEquals(parallelLimit, secondFluidRatio);
     }
 
     @Test
@@ -803,7 +802,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatioFailure, is(0));
+        assertEquals(0, fluidRatioFailure);
 
         // Test Parallel Limit Exactly equal inputs
         importFluidBus.getImportFluids().fill(Materials.Acetone.getFluid(4), true);
@@ -812,7 +811,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatioExact, is(parallelLimit));
+        assertEquals(parallelLimit, fluidRatioExact);
 
         // Test Parallel Limit with > max parallels
         importFluidBus.getImportFluids().fill(Materials.Acetone.getFluid(2500), true);
@@ -821,7 +820,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(secondFluidRatio, is(parallelLimit));
+        assertEquals(parallelLimit, secondFluidRatio);
     }
 
     @Test
@@ -852,7 +851,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatioFailure, is(0));
+        assertEquals(0, fluidRatioFailure);
 
         // Test Parallel Limit Exactly equal inputs
         importFluidBus.getImportFluids().fill(Materials.Acetone.getFluid(500), true);
@@ -861,7 +860,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(fluidRatioExact, is(parallelLimit));
+        assertEquals(parallelLimit, fluidRatioExact);
 
         // Test Parallel Limit with > max parallels
         importFluidBus.getImportFluids().fill(Materials.Acetone.getFluid(2500), true);
@@ -870,7 +869,7 @@ public class ParallelLogicTest {
                 GTHashMaps.fromFluidHandler(importFluidBus.getImportFluids()),
                 recipe, parallelLimit);
 
-        assertThat(secondFluidRatio, is(parallelLimit));
+        assertEquals(parallelLimit, secondFluidRatio);
     }
 
     @Test
@@ -899,12 +898,12 @@ public class ParallelLogicTest {
                 macerator.getImportFluids(), macerator.getExportItems(), macerator.getExportFluids(), parallelAmount,
                 GTValues.V[GTValues.EV], macerator);
 
-        assertThat(testMaceratorRecipe, notNullValue());
+        assertNotNull(testMaceratorRecipe);
 
         // 2 is the default EUt value assigned to macerator recipes when not specified
-        assertThat(testMaceratorRecipe.getEUt(), is(2L * parallelAmount));
+        assertEquals(2L * parallelAmount, testMaceratorRecipe.getEUt());
 
         // 150 is the default duration value assigned to macerator recipes when not specified
-        assertThat(testMaceratorRecipe.getDuration(), is(150));
+        assertEquals(150, testMaceratorRecipe.getDuration());
     }
 }
