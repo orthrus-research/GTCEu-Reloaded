@@ -1,16 +1,39 @@
 pluginManagement {
     def prop = { String n -> providers.gradleProperty(n).orNull }
     def json = new groovy.json.JsonSlurper()
-    String dir = prop('set.dir')
-    if (dir == null) {
+    // The set: -Pset.dir (a relative path is this folder's), else a Workbench worktree's .set read from set.home, else
+    // the public Set at the revision set.pin names, cloned once into the Gradle user home. set.base reads the same.
+    File dir = null
+    if (prop('set.dir') != null) {
+        dir = new File(prop('set.dir'))
+        if (!dir.absolute) dir = new File(settingsDir, prop('set.dir'))
+    } else {
         File mark = null
         for (File d = settingsDir; d != null && mark == null; d = d.parentFile) { File f = new File(d, '.set'); if (f.file) mark = f }
-        if (mark == null || prop('set.home') == null) throw new GradleException('No set for this folder: run wb work sync, or pass -Pset.dir=<clone of the Set>')
-        dir = prop('set.home') + '/' + json.parse(mark).set
+        if (mark != null && prop('set.home') != null) dir = new File(prop('set.home'), json.parse(mark).set as String)
+    }
+    if (dir == null) {
+        File pinFile = new File(settingsDir, 'set.pin')
+        if (!pinFile.file) throw new GradleException('No set for this folder: commit a set.pin, pass -Pset.dir=<clone of the Set>, or run wb work sync')
+        def pin = json.parse(pinFile)
+        dir = new File(gradle.gradleUserHomeDir, "caches/orthrus-set/${pin.set}")
+        if (!new File(dir, 'set.json').file) {
+            File part = new File(dir.path + '.part')
+            part.deleteDir()
+            part.parentFile.mkdirs()
+            [['git', 'clone', '--quiet', '--no-checkout', pin.url as String, part.path],
+             ['git', '-C', part.path, 'checkout', '--quiet', '--detach', pin.set as String]].each { command ->
+                def process = new ProcessBuilder(command).redirectErrorStream(true).start()
+                String output = process.inputStream.text
+                if (process.waitFor() != 0) throw new GradleException("${command.join(' ')} failed: ${output}")
+            }
+            if (!part.renameTo(dir)) throw new GradleException("Cannot move ${part} to ${dir}")
+        }
     }
     def set = json.parse(new File(dir, 'set.json'))
-    if (set.platform.logic == null && !new File(dir, 'build-logic').directory) throw new GradleException("The set at ${dir} names no build logic yet: land the Set's build-logic, then wb work sync")
-    if (new File(dir, 'build-logic').directory) includeBuild(dir + '/build-logic')
+    File logic = new File(dir, 'build-logic')
+    if (set.platform.logic == null && !logic.directory) throw new GradleException("The set at ${dir} names no build logic yet: land the Set's build-logic, then wb work sync")
+    if (logic.directory) includeBuild(logic.path)
     else repositories { maven { url = prop('set.plugins') } }
     repositories { set.platform.plugin_repositories.each { r -> maven { url = r } }; gradlePluginPortal() }
     resolutionStrategy.eachPlugin {
