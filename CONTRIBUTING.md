@@ -42,8 +42,9 @@ included), and the pre-push hook refuses a push whose tree has not passed them. 
 moves only by landing (`wb land`), which records its commit and the SHA-256 of its JARs in the Set.
 
 `./gradlew spotlessApply` applies the formatting. Follow [CODESTYLE.md](CODESTYLE.md) and
-`.editorconfig`. A change to machines, pipes, recipes or saves also needs a check in a development
-client (`./gradlew runClient`) or a pack that exercises it; say in the pull request what was run.
+`.editorconfig`. A change to machines, pipes, recipes or saves also needs a check in a game that exercises it,
+such as a pack built with the JAR or a Workbench session (`wb play gtceur:check`); say in the pull request what
+was run.
 
 ## Commits and documentation
 
