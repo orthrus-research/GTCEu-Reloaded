@@ -1,11 +1,10 @@
-# Builds and tests every pull request and every push to main without Workbench or secrets, on Linux and Windows. The
+# Builds and tests every push and every pull request from a fork without Workbench or secrets, on Linux and Windows. The
 # set comes from set.pin, and the files it names from the public mirror, each checked by its SHA-256. Workbench's gate
 # remains the record of what lands; this is the same two checks, run where anyone can see them.
 name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 permissions:
@@ -18,6 +17,8 @@ concurrency:
 jobs:
   check:
     name: Check (${{ matrix.os }})
+    # A pull request from a branch of this repository was already checked by its push.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       fail-fast: false
       matrix:
