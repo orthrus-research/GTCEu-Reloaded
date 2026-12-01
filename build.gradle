@@ -118,31 +118,15 @@ tasks.named('reobfJar') {
     map.setFrom(mixinMappings)
 }
 processResources {
-    inputs.property('packagedTextLineEndings', 'LF')
     def values = [modid: modId, modname: modName, version: project.version, mcversion: minecraftVersion]
     inputs.properties(values)
     filesMatching('mcmod.info') { expand(values) }
-    // Archives must not depend on the checkout's line-ending convention.
-    filesMatching(['**/*.json', '**/*.lang', '**/*.mcmeta', '**/*.cfg', '**/*.info',
-                   '**/*.properties', '**/*.frag', '**/*.vert']) {
-        filter(org.apache.tools.ant.filters.FixCrLfFilter,
-            eol: org.apache.tools.ant.filters.FixCrLfFilter.CrLf.newInstance('lf'),
-            tab: org.apache.tools.ant.filters.FixCrLfFilter.AddAsisRemove.newInstance('asis'),
-            eof: org.apache.tools.ant.filters.FixCrLfFilter.AddAsisRemove.newInstance('asis'), fixlast: false)
-    }
 }
 jar {
-    inputs.property('packagedTextLineEndings', 'LF')
     manifest.attributes('ModType': 'CRL', 'FMLAT': 'gregtech_at.cfg',
         'MixinConnector': 'gregtech.mixins.GregTechMixinConnector',
         'Implementation-Title': modName, 'Implementation-Version': project.version)
-    from(['LICENSE', 'NOTICE.md']) {
-        into 'META-INF'
-        filter(org.apache.tools.ant.filters.FixCrLfFilter,
-            eol: org.apache.tools.ant.filters.FixCrLfFilter.CrLf.newInstance('lf'),
-            tab: org.apache.tools.ant.filters.FixCrLfFilter.AddAsisRemove.newInstance('asis'),
-            eof: org.apache.tools.ant.filters.FixCrLfFilter.AddAsisRemove.newInstance('asis'), fixlast: false)
-    }
+    from(['LICENSE', 'NOTICE.md']) { into 'META-INF' }
 }
 test {
     useJUnitPlatform()
