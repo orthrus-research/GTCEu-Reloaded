@@ -87,23 +87,20 @@ The 3.0 build requires JDK 26 and uses CleanroomGradle. Product code and tests t
 Java 26; Java 8 and the standalone Forge development runtime are no longer supported.
 See [release validation](docs/pre-delivery-qualification.md) for the tested artifact and runtime.
 
-The build reads the set: [orthrus-set](https://github.com/orthrus-research/orthrus-set)'s `set.json` names the
-platform (the JDK, Cleanroom, CleanroomGradle), the OrthLib files this mod compiles against and the ModularUI and
-CodeChickenLib releases, each by SHA-256. In a Workbench worktree the folder's `.set` says which revision and
-`./gradlew build` just works. In a plain clone, clone the Set and OrthLib beside it and pass them
-([docs/emissive-rendering.md](docs/emissive-rendering.md#getting-orthlib)):
-
 ```sh
-git clone https://github.com/orthrus-research/orthrus-set.git
-git clone https://github.com/orthrus-research/OrthLib.git
 git clone --branch feat/render-interface-release https://github.com/orthrus-research/GTCEu-Reloaded.git
-python orthrus-set/tools/checkout.py orthlib
-(cd OrthLib && ./gradlew rootBuild)
 cd GTCEu-Reloaded
-./gradlew build -Pset.dir=../orthrus-set -Pset.with.orthlib=../OrthLib
+./gradlew build
 ```
 
-A plain-clone build is a development build: its bytes are not checked against the set.
+The build reads the set: `set.pin` names the revision of [orthrus-set](https://github.com/orthrus-research/orthrus-set)
+it builds against, and `settings.gradle` clones it once into the Gradle user home. The set names the platform (the
+JDK, Cleanroom, CleanroomGradle), the OrthLib files this mod compiles against and the ModularUI and CodeChickenLib
+releases, each by SHA-256. OrthLib's files come from https://maven.orthrus.cc/store/ and are kept only at those
+hashes. In a Workbench worktree the folder's `.set` comes first.
+
+To build against your own OrthLib build, pass `-Pset.with.orthlib=<its folder>`; a build made that way is a
+development build, whose bytes are not checked against the set.
 
 The build writes the mod JAR to `build/libs`. [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks a
 change must pass.
