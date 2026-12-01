@@ -1,5 +1,5 @@
-// Export the exact supported MUI pair for native qualification and verify both build classpaths against the hashes
-// the set records for its third entries.
+// Export the exact supported MUI pair for native qualification and verify that both build classpaths resolve the
+// files the set records for its third entries (setVerify checks those files' hashes before any compile).
 configurations {
     codeChickenLibRuntime { canBeConsumed = false; transitive = false }
     modularUiRuntime { canBeConsumed = false; transitive = false }
@@ -30,14 +30,9 @@ tasks.register('verifyRuntimeBaseline') {
              sha256: java.security.MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString()]
         }
         def runtime = record(configurations.modularUiRuntime.singleFile)
+        // setVerify has already checked these files against the hashes the set records for its third entries.
         def ccl = record(configurations.codeChickenLibRuntime.singleFile)
-        if (ccl.sha256 != codeChickenLibRuntimeSha256) {
-            throw new GradleException('CodeChickenLib artifact identity differs from the declared baseline')
-        }
         def development = record(configurations.modularUiDevelopment.singleFile)
-        if (runtime.sha256 != modularUiRuntimeSha256 || development.sha256 != modularUiDevelopmentSha256) {
-            throw new GradleException('ModularUI artifact identity differs from the declared baseline')
-        }
         def classpaths = [:]
         ['compileClasspath', 'testRuntimeClasspath'].each { name ->
             def cclArtifacts = configurations[name].resolvedConfiguration.resolvedArtifacts.findAll {
