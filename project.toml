@@ -56,3 +56,16 @@ members = ["gtceur:mod@both", "orthlib:mod@both", "modularui@both", "codechicken
 runtime = "cleanroom"
 base = "cubature:standalone"
 place = { "fugue@both" = "+Fugue-0.25.5.jar" }
+
+# The game GTCEuR's server and client cost is measured in: the check launch with the shipping stack added, Cubature on
+# both sides with OrthLib's adapter, and Quadrature on the client (it brings its distant-terrain switch through its own
+# [launch.member]). Riven is left out so terrain generation stays out of the figures. It starts from Cubature's
+# shipping world, the standalone world on the JVM profile players run, so timed figures describe what ships; session
+# controls are those of [launch.check].
+[launch.bench]
+members = ["gtceur:mod@both", "cubature:mod@both", "orthlib:mod@both", "orthlib:cubature-adapter@both",
+           "quadrature:mod@client", "modularui@both", "codechickenlib@both", "fugue@both", "scalar@both",
+           "wbdrive@client"]
+runtime = "cleanroom"
+base = "cubature:shipping"
+place = { "fugue@both" = "+Fugue-0.25.5.jar" }
