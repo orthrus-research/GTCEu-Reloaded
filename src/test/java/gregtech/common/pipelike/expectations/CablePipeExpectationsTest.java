@@ -105,6 +105,19 @@ class CablePipeExpectationsTest {
             assertTrue(lost >= shortest, route + " lost " + lost + ", less than the shortest route's " + shortest);
             assertEquals(c[4], lost, "volts lost " + route + " (the shortest route costs " + shortest + ")");
         }
+
+        // a larger mesh: 32 cables along one side would cost 32 volts of 512, and the route taken costs them all
+        PipeBed bed = named.make().get();
+        for (int z = 0; z < 32; z++) {
+            for (int x = 0; x < 32; x++) bed.cable(ORIGIN.add(x, 0, z), voltage, AMPERAGE, LOSS);
+        }
+        EnergyLoad far = bed.attach(ORIGIN.add(31, 0, 0), EnumFacing.UP, new EnergyLoad(voltage, 1));
+        bed.open(ORIGIN, EnumFacing.UP);
+        IEnergyContainer face = bed.face(ORIGIN, EnumFacing.UP, GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER);
+        assertNotNull(face);
+        bed.tick();
+        assertEquals(0, face.acceptEnergyFromNetwork(EnumFacing.UP, voltage, 1), "nothing is taken");
+        assertEquals(0, far.packets, "the machine along the side of a 32 by 32 mesh gets nothing");
     }
 
     @ParameterizedTest
