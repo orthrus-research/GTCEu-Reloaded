@@ -88,7 +88,7 @@ Java 26; Java 8 and the standalone Forge development runtime are no longer suppo
 See [release validation](docs/pre-delivery-qualification.md) for the tested artifact and runtime.
 
 ```sh
-git clone --branch feat/render-interface-release https://github.com/orthrus-research/GTCEu-Reloaded.git
+git clone https://github.com/orthrus-research/GTCEu-Reloaded.git
 cd GTCEu-Reloaded
 ./gradlew build
 ```
