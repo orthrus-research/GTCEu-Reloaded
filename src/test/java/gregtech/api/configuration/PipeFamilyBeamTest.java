@@ -144,6 +144,23 @@ public class PipeFamilyBeamTest {
         assertTrue(pipe.isActive(), "The task leaves an unloaded pipe, and its chunk, alone");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"laser", "optical"})
+    void anUpdatePacketAnotherModSendsIsReadForWhatItIs(String family) {
+        ConfigurationTestWorld server = new ConfigurationTestWorld();
+        TileEntityBeamPipe<?, ?, ?> lit = line(server, family)[0];
+        lit.setActive(true, 100);
+        ConfigurationTestWorld client = new ConfigurationTestWorld();
+        TileEntityBeamPipe<?, ?, ?> shown = line(client, family)[0];
+
+        // a packet without GregTech's data
+        shown.onDataPacket(null, new SPacketUpdateTileEntity(shown.getPos(), 0, new NBTTagCompound()));
+        assertFalse(shown.isActive());
+        // the tile's own update tag, sent in an update packet as some mods do
+        shown.onDataPacket(null, new SPacketUpdateTileEntity(shown.getPos(), 0, lit.getUpdateTag()));
+        assertTrue(shown.isActive());
+    }
+
     @Test
     void eachFamilyAnnouncesItsLitStateUnderItsOwnDataCode() {
         ConfigurationTestWorld world = new ConfigurationTestWorld();

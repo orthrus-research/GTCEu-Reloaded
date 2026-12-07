@@ -15,6 +15,7 @@ import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.Constants;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -89,7 +90,14 @@ public abstract class SyncedTileEntityBase extends BlockStateTileEntity implemen
     @Override
     public final void onDataPacket(@NotNull NetworkManager net, @NotNull SPacketUpdateTileEntity pkt) {
         NBTTagCompound updateTag = pkt.getNbtCompound();
-        PacketDataList.forEachEncoded(updateTag.getByteArray("d"), (dataId, data) -> {
+        // another mod may send this tile's update tag, which getUpdateTag marks as a tile's, or a tag without our data
+        if (updateTag.hasKey("id", Constants.NBT.TAG_STRING)) {
+            handleUpdateTag(updateTag);
+            return;
+        }
+        byte[] updates = updateTag.getByteArray("d");
+        if (updates.length == 0) return;
+        PacketDataList.forEachEncoded(updates, (dataId, data) -> {
             ISyncedTileEntity.addCode(dataId, this);
             receiveCustomData(dataId, data);
             ISyncedTileEntity.checkData(data);
