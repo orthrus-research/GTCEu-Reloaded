@@ -14,10 +14,10 @@ class ControlledRegistryAdmissionTest {
     }
 
     @Test
-    void frozenRegistryRejectsRegistration() {
+    void frozenRegistrySkipsRegistration() {
         var registry = new GTControlledRegistry<String, Object>(8);
         assertTrue(registry.isFrozen());
-        assertThrows(IllegalStateException.class, () -> registry.register(1, "early", new Object()));
+        registry.register(1, "early", new Object());
         assertNull(registry.getObject("early"));
         assertNull(registry.getObjectById(1));
 
@@ -25,7 +25,7 @@ class ControlledRegistryAdmissionTest {
         var accepted = new Object();
         registry.register(1, "accepted", accepted);
         registry.freeze();
-        assertThrows(IllegalStateException.class, () -> registry.register(2, "late", new Object()));
+        registry.register(2, "late", new Object());
         assertSame(accepted, registry.getObjectById(1));
         assertNull(registry.getObject("late"));
         assertEquals(1, registry.getKeys().size());
@@ -37,7 +37,9 @@ class ControlledRegistryAdmissionTest {
         assertFalse(registry.isFrozen());
         registry.register(1, "first", new Object());
         registry.freeze();
-        assertThrows(IllegalStateException.class, () -> registry.register(2, "second", new Object()));
+        registry.register(2, "second", new Object());
+        assertNull(registry.getObject("second"));
+        assertNull(registry.getObjectById(2));
     }
 
     @Test

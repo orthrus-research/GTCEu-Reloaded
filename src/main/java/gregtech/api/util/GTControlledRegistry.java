@@ -68,8 +68,14 @@ public class GTControlledRegistry<K, V> extends RegistryNamespaced<K, V> {
 
     public void register(int id, @NotNull K key, @NotNull V value) {
         if (frozen) {
-            throw new IllegalStateException(
-                    String.format("Tried to register %s (%s) with id %d, but the registry is frozen!", value, key, id));
+            // a late registration has no block, item or saved id to go with it: leave it out rather than end the game
+            GTLog.logger.error(
+                    "Skipped {} ({}) with id {}: it was registered after its registry froze, outside its registration"
+                            + " phase",
+                    value,
+                    key,
+                    id);
+            return;
         }
         if (id < 0 || id >= maxId) {
             throw new IndexOutOfBoundsException("Id is out of range: " + id);
