@@ -132,8 +132,9 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
     }
 
     private boolean update() {
-        // a broken or replaced cable stops; otherwise its task would heat or burn whatever is at pos now
-        if (isInvalid()) {
+        // a broken, replaced or unloaded cable stops; otherwise its task would heat or burn whatever is at pos now, or
+        // load its chunk again (its next load schedules the task anew)
+        if (!isScheduledWorkLive()) {
             isTicking = false;
             return false;
         }

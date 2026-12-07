@@ -184,7 +184,8 @@ public abstract class TileEntityBeamPipe<
 
     /** Counts a tick of the pipe's lit duration and turns it off when that ends; false ends the task. */
     public boolean queueDisconnect() {
-        if (isInvalid()) {
+        // an unloaded pipe's next load schedules the task anew from its saved lit state
+        if (!isScheduledWorkLive()) {
             disconnectScheduled = false;
             return false;
         }

@@ -586,6 +586,15 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         return !isInvalid();
     }
 
+    /**
+     * Whether a task scheduled for this pipe may still act: the pipe is neither broken nor replaced, and its chunk is
+     * loaded. A chunk unload does not invalidate its tiles, and a task acting on an unloaded pipe would load its chunk
+     * again.
+     */
+    protected boolean isScheduledWorkLive() {
+        return !isInvalid() && world != null && world.isBlockLoaded(pos) && world.getTileEntity(pos) == this;
+    }
+
     @Override
     public boolean shouldRefresh(
             @NotNull World world, @NotNull BlockPos pos, IBlockState oldState, IBlockState newSate) {

@@ -130,6 +130,20 @@ public class PipeFamilyBeamTest {
         assertNull(pipe.getUpdatePacket());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"laser", "optical"})
+    void anUnloadedPipeIsLeftAloneUntilItLoadsAgain(String family) {
+        ConfigurationTestWorld world = new ConfigurationTestWorld();
+        TileEntityBeamPipe<?, ?, ?> pipe = line(world, family)[0];
+        pipe.setActive(true, 100);
+        // a chunk unload does not invalidate its tiles; the test world fails any read of an unloaded position
+        world.unloaded.add(pipe.getPos());
+        pipe.onChunkUnload();
+
+        tick(world, 200);
+        assertTrue(pipe.isActive(), "The task leaves an unloaded pipe, and its chunk, alone");
+    }
+
     @Test
     void eachFamilyAnnouncesItsLitStateUnderItsOwnDataCode() {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
