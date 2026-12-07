@@ -43,13 +43,14 @@ public final class GTDataFixers {
         migrateMTERegistries();
     }
 
-    private static void registerWalkers(@NotNull CompoundDataFixer fixer) {
+    // package-private for the tests that run saved data through the fixes as the game does
+    static void registerWalkers(@NotNull CompoundDataFixer fixer) {
         fixer.registerVanillaWalker(FixTypes.BLOCK_ENTITY, ITEM_STACK_WALKER);
         fixer.registerVanillaWalker(FixTypes.ENTITY, ITEM_STACK_WALKER);
         fixer.registerVanillaWalker(FixTypes.PLAYER, ITEM_STACK_WALKER);
     }
 
-    private static void registerFixes(@NotNull CompoundDataFixer forgeFixer) {
+    static void registerFixes(@NotNull CompoundDataFixer forgeFixer) {
         LOGGER.info("GT data version is: {}", GTDataVersion.currentVersion());
         ModFixs fixer =
                 forgeFixer.init(GTValues.MODID, GTDataVersion.currentVersion().ordinal());

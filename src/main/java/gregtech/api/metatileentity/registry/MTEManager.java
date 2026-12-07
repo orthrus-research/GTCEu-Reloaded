@@ -49,6 +49,15 @@ public final class MTEManager {
     }
 
     /**
+     * @param modid the modid of the registry
+     * @return the registry associated with the modid, or {@code null} when that mod made none: saved data can name a
+     *         mod that is no longer installed
+     */
+    public @Nullable MTERegistry findRegistry(@NotNull String modid) {
+        return registryMap.get(modid);
+    }
+
+    /**
      * Create an MTE Registry
      *
      * @param modid the modid for the registry

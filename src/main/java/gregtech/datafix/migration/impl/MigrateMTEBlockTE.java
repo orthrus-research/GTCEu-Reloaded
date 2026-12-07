@@ -121,8 +121,9 @@ public class MigrateMTEBlockTE implements IFixableData {
                     continue;
                 }
 
-                MTERegistry registry = GregTechAPI.mteManager.getRegistry(mteID.getNamespace());
-                MetaTileEntity mte = registry.getObject(mteID);
+                // a machine of a mod that is no longer installed keeps its block and its data
+                MTERegistry registry = GregTechAPI.mteManager.findRegistry(mteID.getNamespace());
+                MetaTileEntity mte = registry == null ? null : registry.getObject(mteID);
                 if (mte == null) {
                     continue;
                 }
