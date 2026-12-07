@@ -102,7 +102,7 @@ public class SimpleOrientedCubeRenderer implements ICubeRenderer {
                 BlockRenderLayer.CUTOUT_MIPPED);
         if (spritesEmissive.containsKey(CubeSide.FRONT))
             Textures.renderEmissiveFace(
-                    renderState, translation, lightPipeline, frontFacing, bounds, sprites.get(CubeSide.FRONT));
+                    renderState, translation, lightPipeline, frontFacing, bounds, spritesEmissive.get(CubeSide.FRONT));
 
         // Back
         Textures.renderFace(
@@ -120,7 +120,7 @@ public class SimpleOrientedCubeRenderer implements ICubeRenderer {
                     lightPipeline,
                     frontFacing.getOpposite(),
                     bounds,
-                    sprites.get(CubeSide.BACK));
+                    spritesEmissive.get(CubeSide.BACK));
 
         // Left
         // best guess in this weird case
@@ -135,7 +135,7 @@ public class SimpleOrientedCubeRenderer implements ICubeRenderer {
                 BlockRenderLayer.CUTOUT_MIPPED);
         if (spritesEmissive.containsKey(CubeSide.LEFT))
             Textures.renderEmissiveFace(
-                    renderState, translation, lightPipeline, left, bounds, sprites.get(CubeSide.LEFT));
+                    renderState, translation, lightPipeline, left, bounds, spritesEmissive.get(CubeSide.LEFT));
 
         // Right
         Textures.renderFace(
@@ -148,7 +148,12 @@ public class SimpleOrientedCubeRenderer implements ICubeRenderer {
                 BlockRenderLayer.CUTOUT_MIPPED);
         if (spritesEmissive.containsKey(CubeSide.RIGHT))
             Textures.renderEmissiveFace(
-                    renderState, translation, lightPipeline, left.getOpposite(), bounds, sprites.get(CubeSide.RIGHT));
+                    renderState,
+                    translation,
+                    lightPipeline,
+                    left.getOpposite(),
+                    bounds,
+                    spritesEmissive.get(CubeSide.RIGHT));
 
         // Up
         // best guess in this weird case
@@ -162,7 +167,8 @@ public class SimpleOrientedCubeRenderer implements ICubeRenderer {
                 sprites.get(CubeSide.TOP),
                 BlockRenderLayer.CUTOUT_MIPPED);
         if (spritesEmissive.containsKey(CubeSide.TOP))
-            Textures.renderEmissiveFace(renderState, translation, lightPipeline, up, bounds, sprites.get(CubeSide.TOP));
+            Textures.renderEmissiveFace(
+                    renderState, translation, lightPipeline, up, bounds, spritesEmissive.get(CubeSide.TOP));
 
         // Down
         Textures.renderFace(
@@ -175,6 +181,11 @@ public class SimpleOrientedCubeRenderer implements ICubeRenderer {
                 BlockRenderLayer.CUTOUT_MIPPED);
         if (spritesEmissive.containsKey(CubeSide.BOTTOM))
             Textures.renderEmissiveFace(
-                    renderState, translation, lightPipeline, up.getOpposite(), bounds, sprites.get(CubeSide.BOTTOM));
+                    renderState,
+                    translation,
+                    lightPipeline,
+                    up.getOpposite(),
+                    bounds,
+                    spritesEmissive.get(CubeSide.BOTTOM));
     }
 }
