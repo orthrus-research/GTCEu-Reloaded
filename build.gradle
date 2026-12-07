@@ -139,6 +139,12 @@ test {
     classpath += configurations._cleanroomUserdevNatives
     jvmArgs '--enable-native-access=ALL-UNNAMED'
     testLogging { events 'failed', 'skipped'; exceptionFormat = 'full' }
+    // The opt-in pipe scale experiments (PipeScaleExperiments) time networks the usual test heap cannot hold, and are
+    // never up to date: they measure.
+    if (System.getenv('GTCEUR_PIPE_SCALE') == '1') {
+        maxHeapSize = '6g'
+        outputs.upToDateWhen { false }
+    }
 }
 spotless {
     // com.palantir.java-format adds palantir-java-format to this target; it lays out the code, orders the imports and
