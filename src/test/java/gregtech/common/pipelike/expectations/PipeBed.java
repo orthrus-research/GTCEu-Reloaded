@@ -1,0 +1,99 @@
+package gregtech.common.pipelike.expectations;
+
+import java.util.Map;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.common.capabilities.Capability;
+
+/**
+ * A world with pipes in it, described without naming a pipe class. Expectations and scale experiments are written
+ * against this interface and against the capabilities another mod sees on a pipe's face, so they hold for any pipe
+ * implementation that can stand behind a bed. {@link CurrentPipeBed} is the bed for today's implementation.
+ */
+interface PipeBed {
+
+    /** A fluid pipe: {@code channels} is how many different fluids it carries at once (1, 4 or 9). */
+    void fluidPipe(BlockPos pos, int channels);
+
+    /** An item pipe: its rating is {@code stacksPerSecond} stacks of 64 items a second. */
+    void itemPipe(BlockPos pos, float stacksPerSecond);
+
+    /** A cable rated for {@code voltage} and {@code amperage}, losing {@code lossPerBlock} volts a block. */
+    void cable(BlockPos pos, long voltage, int amperage, int lossPerBlock);
+
+    /** The same conductor without insulation: overheated it burns, where a cable first loses its insulation. */
+    void wire(BlockPos pos, long voltage, int amperage, int lossPerBlock);
+
+    /** Puts a foreign tile, such as a machine or a tank of another mod, into the world. */
+    void endpoint(BlockPos pos, TileEntity tile);
+
+    /** Opens the pipe's face towards whatever stands on that side, as a player joining a pipe to a machine does. */
+    void open(BlockPos pipe, EnumFacing side);
+
+    /** What another mod gets when it asks the pipe at {@code pipe} for a capability on {@code side}. */
+    <T> T face(BlockPos pipe, EnumFacing side, Capability<T> capability);
+
+    /** Removes the pipe, as breaking its block does. */
+    void breakPipe(BlockPos pos);
+
+    /**
+     * Whether the pipe placed at {@code pos} still stands as placed: not broken, burned or stripped of insulation. A
+     * bed need not carry on with what the game puts in a pipe's place, so nothing is expected of that position after.
+     */
+    boolean intact(BlockPos pos);
+
+    /** Degrees the cable at {@code pos} stands above its resting temperature. */
+    int cableHeat(BlockPos pos);
+
+    /** Runs one world tick: time advances, {@link Ticked} endpoints see the new tick, then every pipe ticks. */
+    void tick();
+
+    long time();
+
+    /** Fluid a fluid pipe passes in one tick on one channel, in litres. */
+    int fluidRating(BlockPos pipe);
+
+    /** Fluid held inside all fluid pipes of the bed, in litres. */
+    long fluidHeld();
+
+    /** Items an item pipe passes in one second. */
+    int itemRating(BlockPos pipe);
+
+    /** The saved form of every pipe network of the bed, one entry per pipe family. */
+    Map<String, NBTTagCompound> saveNetworks();
+
+    /** Counters of the implementation behind the bed, for experiments only; an expectation never reads them. */
+    Map<String, Long> internals();
+
+    /** An endpoint that needs to know when a new tick starts, for example to reset what it accepts per tick. */
+    interface Ticked {
+
+        void newTick(long tick);
+    }
+
+    /** Places {@code count} fluid pipes in a row from {@code from} towards {@code direction}. */
+    default void fluidLine(BlockPos from, EnumFacing direction, int count, int channels) {
+        for (int i = 0; i < count; i++) fluidPipe(from.offset(direction, i), channels);
+    }
+
+    default void itemLine(BlockPos from, EnumFacing direction, int count, float stacksPerSecond) {
+        for (int i = 0; i < count; i++) itemPipe(from.offset(direction, i), stacksPerSecond);
+    }
+
+    default void wireLine(BlockPos from, EnumFacing direction, int count, long voltage, int amperage, int loss) {
+        for (int i = 0; i < count; i++) wire(from.offset(direction, i), voltage, amperage, loss);
+    }
+
+    default void cableLine(BlockPos from, EnumFacing direction, int count, long voltage, int amperage, int loss) {
+        for (int i = 0; i < count; i++) cable(from.offset(direction, i), voltage, amperage, loss);
+    }
+
+    /** Puts {@code tile} beside the pipe on {@code side} and opens the pipe's face to it. */
+    default <E extends TileEntity> E attach(BlockPos pipe, EnumFacing side, E tile) {
+        endpoint(pipe.offset(side), tile);
+        open(pipe, side);
+        return tile;
+    }
+}
