@@ -2,8 +2,8 @@
 
 Artifact: `gtceu-reloaded-3.0.0-reloaded.1-alpha.1.jar`, 12,221,370 bytes.
 SHA-256: `505577d9a6c90d347bb1447a4d4b3b8bd0ad9f971ab8798ae6b7094b37395ece`.
-Built from `b33254ee3` on `feat/render-interface-release` and named by set revision `b7ef0a5a2`;
-validated December 7, 2026.
+Built from `b33254ee3` on `feat/render-interface-release` and first named by set revision `b7ef0a5a2`;
+`set.pin` names a later revision, `9954ed719`, which names the same bytes. Validated December 7, 2026.
 
 Its companion files are the development JAR `gtceu-reloaded-3.0.0-reloaded.1-alpha.1-mcp.jar`
 (12,092,539 bytes, `65b8bd15167fcb6fee4220079bdb53ed6aeb1e1a3e8a8ea9399ac3565aa5b479`) and the
@@ -24,8 +24,8 @@ GTCEu addon, existing pack or legacy save.
 | OrthLib | 0.5.0 or later; tested with `orthlib-0.5.0.jar` (436,890 bytes), SHA-256 `4c30bebf7c523a77fbd2bcc2fe7a146a339da77704df3774014b4db9b524bebc` |
 | CodeChickenLib | 3.3.10, Modrinth release `CBqIvJQ2`; SHA-256 `bd27374119e728569d6b8e7f493db70869cf8f915f10089b421df76b6a349b34` |
 | ModularUI | 3.1.6; SHA-256 `4c16829c70b322aab735e73f53608fcabbf1d14956d5365c0c2b911c4d4dca54` |
-| Groovy authoring | GroovyScript 1.5.0; SHA-256 `9f7edb9f4b668059b7517afc0cd872a65ea9014772862d9110347331e25b63c4`; optional for Java-only consumers |
-| HEI reload | Repaired 4.36.1; SHA-256 `af38fd9a883f629a4be16a3eac14b95ec5d9b3bb91802b994b8cc7ae19361d6d` |
+| Groovy authoring | GroovyScript 1.5.0; SHA-256 `9f7edb9f4b668059b7517afc0cd872a65ea9014772862d9110347331e25b63c4`; optional for Java-only consumers; carried forward, not loaded in this artifact's game tests |
+| HEI reload | Repaired 4.36.1; SHA-256 `af38fd9a883f629a4be16a3eac14b95ec5d9b3bb91802b994b8cc7ae19361d6d`; carried forward, not loaded in this artifact's game tests |
 | Client support | Fugue 0.25.5 and Scalar Legacy 1.0.1 |
 
 Unpatched HEI 4.36.1 can stall during asynchronous Groovy reload. Use the exact repaired
@@ -37,10 +37,10 @@ Its distribution must accompany any release advertising asynchronous HEI reload 
 
 | Area | Result | Coverage |
 | --- | --- | --- |
-| Build and artifact | Pass | The JUnit suite (1,455 tests and 44 parameterized tests in 378 classes), formatting, definition boundaries, mixin mappings, publication metadata and reobfuscation on Java 26; the 16 unit tests of the game-test tools; publication rules (Java 26 production JAR, agreeing versions). |
-| Registration and recipe lifecycle | Pass (unit suite) | Java and Groovy providers, secondary indexes, grouped publication, and create/remove/replace/disable/re-enable are exercised by the JUnit suite above. The earlier in-game matrix was not rerun for this artifact. |
+| Build and artifact | Pass | The full JUnit suite, formatting, definition boundaries, mixin mappings, publication metadata and reobfuscation on Java 26; the 16 unit tests of the game-test tools; publication rules (Java 26 production JAR, agreeing versions). |
+| Registration and recipe lifecycle | Pass (unit tests) | Unit tests in the JUnit suite above cover native and Groovy registration and recipe mutation. The earlier in-game matrix was not rerun for this artifact. |
 | Persistence | Pass | `server` game test, 23 of 23 checks: on a dedicated server, six machines placed by command keep their identity across a save and restart, a named machine keeps its name across a second save and reload, and none of the three server runs logs an error. Unit tests cover saved-chunk upgrades from data version 3. |
-| Upgrade from `main` | Pass | `upgrade` game test, 18 of 18 checks: a world saved by `main` (`b8429f7ea`) loads under a Turkish locale; a machine id written with a dotless i gets its name back, a machine of a removed mod keeps its block, every chunk upgrades without an exception, and neither server logs an error. |
+| Upgrade from `main` | Pass | `upgrade` game test, 18 of 18 checks: a world saved by `main` (`b8429f7ea`) loads under a Turkish locale. `main` saves in the default locale (it cannot start under a Turkish one), and the test then writes into that save a machine id spelled with a dotless i and the id of a removed mod. The id with a dotless i gets its name back, a machine of a removed mod keeps its block, every chunk upgrades without an exception, and neither server logs an error. |
 | Gameplay and UI | Pass | `client` game test, 18 of 18 checks: a client joins a dedicated server and opens the ModularUI screens of an electric machine, a steam machine, a super chest, the crafting station and a multiblock controller. At night, the creative chest's emissive top measured a 95th-percentile luma of 201 against 27 for a plain hull (required margin 40). |
 | Networking | Pass | `clients` game test, 16 of 16 checks: two separate client JVMs on one dedicated server; one leaves and joins again, and both keep opening machine screens. |
 | Authoring capabilities | Carried forward | The [migration guide](ct-migration.md) maps CT responsibilities to native Java/Groovy APIs. |
