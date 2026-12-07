@@ -84,6 +84,20 @@ public class GTFluidSyncHandler extends SyncHandler {
         }
     }
 
+    /**
+     * The fluid a client's recipe-viewer drop locks a tank to: one millibucket of the dropped fluid in an empty tank,
+     * one of what the tank holds, its data too, when it holds that fluid, and nothing when it holds another. A client
+     * names only the fluid; the amount and data it sends are not stored.
+     *
+     * @param dropped the fluid the client dropped
+     * @param held    what the tank holds
+     * @return the fluid to lock to, or null to refuse the drop
+     */
+    static @Nullable FluidStack lockFromViewer(@NotNull FluidStack dropped, @Nullable FluidStack held) {
+        if (GTUtility.isEmpty(held)) return new FluidStack(dropped.getFluid(), 1);
+        return held.getFluid() == dropped.getFluid() ? GTUtility.copy(1, held) : null;
+    }
+
     public void lockFluid(boolean locked) {
         if (!canLockFluid()) return;
         this.lockHandler.accept(locked);
@@ -324,7 +338,10 @@ public class GTFluidSyncHandler extends SyncHandler {
         } else if (id == LOCK_FLUID) {
             // a fluid dropped from a recipe viewer; it locks only a tank that is not locked yet
             FluidStack fluid = NetworkUtils.readFluidStack(buf);
-            if (!isPhantom() && !GTUtility.isEmpty(fluid)) lockFluid(fluid);
+            if (!isPhantom() && !GTUtility.isEmpty(fluid)) {
+                FluidStack lock = lockFromViewer(fluid, getFluid());
+                if (lock != null) lockFluid(lock);
+            }
         }
     }
 
