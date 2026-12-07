@@ -82,6 +82,34 @@ class FluidPipeExpectationsTest {
         }
     }
 
+    /**
+     * A tap in the middle of a line fed from both ends, each feed offering half the rating so the tap's pipe is asked
+     * for exactly its rating. Fed from one end the same line delivers all of it. Where two flows meet, what today's
+     * pipes deliver over a hundred seconds lies between two thirds and all of it: each pipe passes fluid on at a moment
+     * drawn by chance when it is placed, and the line's contents rise and fall over long stretches rather than
+     * settling. So a range is pinned: never more than was offered, and no less than half.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aTapFedFromBothSidesGetsMostOfWhatIsOfferedNotAlwaysAll(PipeBeds.Named named) {
+        int length = 65;
+        PipeBed bed = named.make().get();
+        bed.fluidLine(ORIGIN, EnumFacing.EAST, length, 1);
+        int offered = bed.fluidRating(ORIGIN) / 2;
+        bed.attach(ORIGIN, EnumFacing.WEST, new FluidFeed(EnumFacing.EAST, FluidRegistry.WATER, offered, false));
+        bed.attach(
+                ORIGIN.east(length - 1),
+                EnumFacing.EAST,
+                new FluidFeed(EnumFacing.WEST, FluidRegistry.WATER, offered, false));
+        FluidTap tap = bed.attach(ORIGIN.east(length / 2), EnumFacing.SOUTH, new FluidTap(Integer.MAX_VALUE, null));
+        run(bed, 4000);
+        long before = tap.received;
+        run(bed, MEASURED);
+        double perTick = (tap.received - before) / (double) MEASURED;
+        assertTrue(perTick <= 2 * offered * 1.01, "the tap got " + perTick + " a tick of " + 2 * offered + " offered");
+        assertTrue(perTick >= offered, "the tap got " + perTick + " a tick, under half of " + 2 * offered);
+    }
+
     @ParameterizedTest
     @MethodSource("beds")
     void aLineThatCannotEmptyStopsTakingFluid(PipeBeds.Named bed) {

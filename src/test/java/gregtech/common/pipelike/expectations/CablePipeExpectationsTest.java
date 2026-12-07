@@ -72,6 +72,41 @@ class CablePipeExpectationsTest {
         assertEquals(0, load.packets);
     }
 
+    /**
+     * Where cables form a mesh there are many routes to a machine, and the loss is that of the route the network
+     * settles on. A machine can rely on losing no less than the shortest route costs. Today's network does not take the
+     * shortest route: it follows one winding route through the mesh, so a machine three cables from its generator can
+     * lose seventeen volts, and one far enough across a mesh gets nothing. The figures below are today's; a network
+     * that finds the shortest route changes them, and that is a change to name when it is made.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void acrossAMeshAPacketLosesWhatTheRouteTakenCostsNotTheShortest(PipeBeds.Named named) {
+        long voltage = 512;
+        int side = 8;
+        // generator x, z; machine x, z; volts lost today
+        int[][] cases = {{1, 0, 3, 0, 17}, {1, 1, 3, 1, 5}, {0, 0, 7, 0, 42}, {0, 0, 7, 7, 47}, {7, 7, 6, 7, 2}};
+        for (int[] c : cases) {
+            PipeBed bed = named.make().get();
+            for (int z = 0; z < side; z++) {
+                for (int x = 0; x < side; x++) bed.cable(ORIGIN.add(x, 0, z), voltage, AMPERAGE, LOSS);
+            }
+            BlockPos generator = ORIGIN.add(c[0], 0, c[1]);
+            EnergyLoad load = bed.attach(ORIGIN.add(c[2], 0, c[3]), EnumFacing.UP, new EnergyLoad(voltage, 1));
+            bed.open(generator, EnumFacing.UP);
+            IEnergyContainer face =
+                    bed.face(generator, EnumFacing.UP, GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER);
+            assertNotNull(face);
+            bed.tick();
+            String route = "from " + c[0] + "," + c[1] + " to " + c[2] + "," + c[3];
+            assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.UP, voltage, 1), route);
+            long lost = voltage - load.lowestVoltage;
+            int shortest = (Math.abs(c[0] - c[2]) + Math.abs(c[1] - c[3]) + 1) * LOSS;
+            assertTrue(lost >= shortest, route + " lost " + lost + ", less than the shortest route's " + shortest);
+            assertEquals(c[4], lost, "volts lost " + route + " (the shortest route costs " + shortest + ")");
+        }
+    }
+
     @ParameterizedTest
     @MethodSource("beds")
     void theAnswerIsTheAmperesMachinesTookNearestFirst(PipeBeds.Named named) {
