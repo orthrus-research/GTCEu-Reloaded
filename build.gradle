@@ -12,7 +12,7 @@ base.archivesName = modArchivesBaseName
 // The platform (the JDK, Cleanroom) comes from the set; set.cleanroom sets cleanroom_version from it.
 def targetJavaFeature = set.platform().java as int
 // OrthLib's oldest version this mod runs with: its own floor, the version it declares to the loader.
-def orthlibFloor = '0.5.0-dev'
+def orthlibFloor = '0.5.0'
 set.since('orthlib', orthlibFloor)
 def modularUiVersion = set.thirdVersion('modularui')
 java {

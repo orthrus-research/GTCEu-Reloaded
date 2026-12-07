@@ -61,7 +61,7 @@ scripts, rebuild affected addons and test a copied world before adopting it.
 | Java | 26 | Required; qualified on Temurin 26.0.2.1 |
 | CodeChickenLib | 3.3.10 | Required; build and runtime use the same pinned release |
 | ModularUI | 3.1.6 | Required |
-| OrthLib | 0.5.0-dev or later | Required; emissive textures and bloom reach renderers through its render interface ([docs/emissive-rendering.md](docs/emissive-rendering.md)) |
+| OrthLib | 0.5.0 or later | Required; emissive textures and bloom reach renderers through its render interface ([docs/emissive-rendering.md](docs/emissive-rendering.md)) |
 | CleanMix | Supplied by Cleanroom | No separate MixinBooter installation |
 | Applied Energistics 2 Unofficial Extended Life | Built against 0.56.4 | Optional: ME parts and pattern buffers |
 | HEI, The One Probe, HWYLA, GroovyScript, Forestry | | Optional integrations; pack configuration uses native Java and Groovy |

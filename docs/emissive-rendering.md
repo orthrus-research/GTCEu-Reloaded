@@ -10,7 +10,7 @@ no bloom pass, framebuffer, shader program or depth texture, and makes no GL cal
 
 ## Getting OrthLib
 
-OrthLib is a required dependency at runtime (`required-after:orthlib@[0.5.0-dev,)`): install its release JAR next to
+OrthLib is a required dependency at runtime (`required-after:orthlib@[0.5.0,)`): install its release JAR next to
 GTCEu: Reloaded.
 
 OrthLib is not yet published to a Maven repository. The Set names its commit and the SHA-256 of the two JARs its
