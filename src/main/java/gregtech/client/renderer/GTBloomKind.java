@@ -68,13 +68,44 @@ public enum GTBloomKind {
      * @return the contribution, which its owner closes when the geometry goes away
      */
     public EmissiveContribution contribute(ContributionShape shape, EmissiveSource source) {
+        return contribute(shape, source, System.nanoTime());
+    }
+
+    private EmissiveContribution contribute(ContributionShape shape, EmissiveSource source, long now) {
         this.contributions.removeIf(contribution -> !contribution.isLive());
-        EmissiveContribution contribution = new EmissiveContribution(this, shape, source);
+        EmissiveContribution contribution = new EmissiveContribution(this, shape, source, now);
         contribution.attach(this.kind);
         if (contribution.isLive()) {
             this.contributions.add(contribution);
         }
         return contribution;
+    }
+
+    /** How long a refused or retired contribution waits before its geometry is submitted again. */
+    static final long RESUBMIT_INTERVAL_NANOS = 1_000_000_000L;
+
+    /**
+     * Keeps an owner's geometry submitted: answers {@code current} while it is live, and otherwise submits the geometry
+     * again, at most once a {@linkplain #RESUBMIT_INTERVAL_NANOS second}, so that geometry the render interface refused
+     * or retired is drawn again once it takes it. Client thread.
+     *
+     * @param current the owner's contribution, or null before its first
+     * @param shape   the source's vertex layout, primitive and blend
+     * @param source  the geometry, for a new submission
+     * @return the owner's contribution now, which it closes when the geometry goes away
+     */
+    public EmissiveContribution keep(
+            @Nullable EmissiveContribution current, ContributionShape shape, EmissiveSource source) {
+        return keep(current, shape, source, System.nanoTime());
+    }
+
+    EmissiveContribution keep(
+            @Nullable EmissiveContribution current, ContributionShape shape, EmissiveSource source, long now) {
+        if (current != null && (current.isLive() || now - current.madeAt() < RESUBMIT_INTERVAL_NANOS)) {
+            return current;
+        }
+        if (current != null) current.close();
+        return contribute(shape, source, now);
     }
 
     void forget(EmissiveContribution contribution) {

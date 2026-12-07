@@ -183,6 +183,26 @@ class EmissiveLayerTest {
     }
 
     @Test
+    void retiredGeometryIsSubmittedAgainAfterAWhile() {
+        EmissiveContribution first = GTBloomKind.FUSION_REACTOR.keep(null, QUADS, SOURCE, 0);
+        assertTrue(first.isLive());
+        assertSame(first, GTBloomKind.FUSION_REACTOR.keep(first, QUADS, SOURCE, 5));
+
+        // as when OrthLib retires it, because its source threw or the render interface was full
+        first.detach();
+        assertSame(
+                first,
+                GTBloomKind.FUSION_REACTOR.keep(first, QUADS, SOURCE, GTBloomKind.RESUBMIT_INTERVAL_NANOS - 1),
+                "a retired contribution waits before it is submitted again");
+        EmissiveContribution again =
+                GTBloomKind.FUSION_REACTOR.keep(first, QUADS, SOURCE, GTBloomKind.RESUBMIT_INTERVAL_NANOS);
+        assertNotSame(first, again);
+        assertTrue(again.isLive());
+        assertEquals(1, this.host.snapshot().contributions().size());
+        again.close();
+    }
+
+    @Test
     void contributionsFollowTheirKindsSettings() {
         double strength = ConfigHolder.client.shader.fusionBloom.strength;
         try {

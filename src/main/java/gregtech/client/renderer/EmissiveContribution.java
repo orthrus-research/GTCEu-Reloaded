@@ -25,14 +25,21 @@ public final class EmissiveContribution {
     private final GTBloomKind kind;
     private final ContributionShape shape;
     private final EmissiveSource source;
+    private final long madeAt;
 
     @Nullable
     private Contribution<EmissiveSource> lease;
 
-    EmissiveContribution(GTBloomKind kind, ContributionShape shape, EmissiveSource source) {
+    EmissiveContribution(GTBloomKind kind, ContributionShape shape, EmissiveSource source, long madeAt) {
         this.kind = kind;
         this.shape = shape;
         this.source = source;
+        this.madeAt = madeAt;
+    }
+
+    /** @return when it was submitted, by {@link System#nanoTime()} */
+    long madeAt() {
+        return this.madeAt;
     }
 
     /** @return whether a renderer may still draw the geometry: false once closed or retired */

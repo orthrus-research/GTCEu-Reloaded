@@ -83,7 +83,7 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
     private long heat = 0; // defined in TileEntityFusionReactor but serialized in FusionRecipeLogic
     private int fusionRingColor = NO_COLOR;
 
-    // The ring, submitted as emissive geometry once the reactor first works in view; closed when it goes away.
+    // The ring, submitted as emissive geometry while the reactor works in view; closed when it goes away.
     @SideOnly(Side.CLIENT)
     private EmissiveContribution fusionRing;
 
@@ -531,8 +531,10 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
     @Override
     @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(double x, double y, double z, float partialTicks) {
-        if (this.hasFusionRingColor() && this.fusionRing == null) {
-            this.fusionRing = GTBloomKind.FUSION_REACTOR.contribute(FusionRingSource.SHAPE, new FusionRingSource(this));
+        if (this.hasFusionRingColor() && (this.fusionRing == null || !this.fusionRing.isLive())) {
+            // submitted again when the render interface refused or retired it
+            this.fusionRing = GTBloomKind.FUSION_REACTOR.keep(
+                    this.fusionRing, FusionRingSource.SHAPE, new FusionRingSource(this));
         }
     }
 

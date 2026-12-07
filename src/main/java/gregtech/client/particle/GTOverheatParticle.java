@@ -154,8 +154,6 @@ public class GTOverheatParticle extends GTParticle implements EmissiveSource {
     protected float alpha = 0;
     protected int color = blackBodyColors[0];
 
-    private boolean contributed;
-
     @Nullable
     private EmissiveContribution contribution;
 
@@ -204,9 +202,9 @@ public class GTOverheatParticle extends GTParticle implements EmissiveSource {
         }
 
         // The glow of an uninsulated cable is emissive geometry, submitted on the client tick
-        if (!insulated && !contributed) {
-            contributed = true;
-            contribution = GTBloomKind.HEAT_EFFECT.contribute(SHAPE, this);
+        if (!insulated) {
+            // submitted again when the render interface refused or retired it
+            contribution = GTBloomKind.HEAT_EFFECT.keep(contribution, SHAPE, this);
         }
 
         if (temperature > 400 && GTValues.RNG.nextFloat() < 0.04) {
