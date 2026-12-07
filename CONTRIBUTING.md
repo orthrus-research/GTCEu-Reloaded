@@ -41,6 +41,12 @@ on the set's Gradle and JDK. `wb check` in a worktree runs them from a clean clo
 included), and the pre-push hook refuses a push whose tree has not passed them. This project's set-named branch
 moves only by landing (`wb land`), which records its commit and the SHA-256 of its JARs in the Set.
 
+On a pull request into `main` the same jobs run as the `wb/gate` check. It waits until an
+organization owner or a member of the research team authorises the pull request's current commit,
+by commenting `/wb check <commit>` with the commit's full id; the check says which line to post.
+The jobs then run in a throwaway sandbox by `main`'s own `actions.toml`, so a pull request cannot
+change what it is judged by. A new push needs a new comment naming the new commit.
+
 `./gradlew spotlessApply` applies the formatting. Follow [CODESTYLE.md](CODESTYLE.md) and
 `.editorconfig`. A change to machines, pipes, recipes or saves also needs a check in a game that exercises it,
 such as a pack built with the JAR or a Workbench session (`wb play gtceur:check`); say in the pull request what
