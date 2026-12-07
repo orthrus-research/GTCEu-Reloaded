@@ -26,3 +26,6 @@ hs_err_pid*
 
 # Workbench's local folder (launch files, evidence)
 .local/
+
+# Python bytecode of the tools
+__pycache__/

@@ -2,7 +2,7 @@
 # and JDKs ({gradle}); a push needs the gate's checks passed, and this project's set-named branch moves only by
 # landing. OrthLib, ModularUI and CodeChickenLib reach the build as the files the set names, checked by SHA-256.
 schema = 1
-gate = ["format", "build"]
+gate = ["format", "build", "tools"]
 
 [project]
 name = "gtceur"
@@ -37,6 +37,13 @@ inputs = [
 ]
 steps = [["{gradle}", "spotlessCheck", "--console=plain"]]
 
+[checks.tools]
+description = "The game tests' own unit tests (tools/test_*.py), under {python}"
+inputs = ["tools/*.py", "project.toml"]
+steps = [
+  { name = "unittest", run = ["{python}", "-B", "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"] },
+]
+
 [checks.build]
 description = "Build and test on Java 26, with the definition boundary, mixin mapping, publication metadata and runtime baseline checks"
 locks = ["gradle"]
@@ -56,3 +63,38 @@ members = ["gtceur:mod@both", "orthlib:mod@both", "modularui@both", "codechicken
 runtime = "cleanroom"
 base = "cubature:standalone"
 place = { "fugue@both" = "+Fugue-0.25.5.jar" }
+
+
+# The game tests (tools/game_test.py), each a driver of this launch that starts its own server and clients from the
+# instance's receipt on copies in the session folder, prints one line per check, keeps its logs, screenshots and
+# results-<scenario>.json there and exits 1 when a check fails. The client tests start their clients on a hidden
+# desktop; the server and upgrade tests start none:
+#   wb play gtceur:check --driver client --desktop hidden   (and clients)
+#   wb play gtceur:check --driver server                    (and upgrade)
+# The upgrade loads a world saved by main's build, the mod JAR named below by SHA-256: main at b8429f7ea, built by
+# wb check in a worktree of main that holds this project.toml (with [uses] and the format check left out), which
+# puts it in the Store.
+[launch.check.drivers.server]
+summary = "a dedicated server: start, place machines, save, restart and reload twice, check them"
+command = ["{python}", "{root}/tools/game_test.py", "server"]
+cwd = "{root}"
+
+[launch.check.drivers.client]
+summary = "a client joins the server, opens the main ModularUI machine screens and checks emissive rendering at night"
+command = ["{python}", "{root}/tools/game_test.py", "client"]
+cwd = "{root}"
+
+[launch.check.drivers.clients]
+summary = "two clients on one server; the second leaves and joins again while the first stays"
+command = ["{python}", "{root}/tools/game_test.py", "clients"]
+cwd = "{root}"
+
+[launch.check.drivers.upgrade]
+summary = "a world saved by main in a Turkish locale, with a machine of a removed mod, loaded by this build"
+command = ["{python}", "{root}/tools/game_test.py", "upgrade", "--base-jar-sha256", "fb44886ca15e7dd5074d11a2850b045c1c7a06d882f6a2863567f0d0ca7ddf8b"]
+cwd = "{root}"
+
+[launch.check.drivers.all]
+summary = "every game test in turn: server, client, clients and upgrade"
+command = ["{python}", "{root}/tools/game_test.py", "all", "--base-jar-sha256", "fb44886ca15e7dd5074d11a2850b045c1c7a06d882f6a2863567f0d0ca7ddf8b"]
+cwd = "{root}"
