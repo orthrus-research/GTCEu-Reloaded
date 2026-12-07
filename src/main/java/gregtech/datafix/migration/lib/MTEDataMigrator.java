@@ -9,8 +9,11 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.Short2ShortMap;
 import it.unimi.dsi.fastutil.shorts.Short2ShortOpenHashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.datafix.FixTypes;
@@ -44,6 +47,7 @@ public final class MTEDataMigrator extends AbstractMTEMigrator {
     private final Object2ObjectMap<ResourceLocation, ResourceLocation> nameMap = new Object2ObjectOpenHashMap<>();
     private final Map<String, Short2ShortMap> itemBlockMeta = new Object2ObjectOpenHashMap<>();
     private final Map<ResourceLocation, Consumer<NBTTagCompound>> mteMigrators = new Object2ObjectOpenHashMap<>();
+    private final List<Function<ResourceLocation, @Nullable ResourceLocation>> nameFixes = new ArrayList<>();
 
     /**
      * This data migrator will first attempt to migrate the registries over in case forge runs this before GT does the
@@ -104,9 +108,24 @@ public final class MTEDataMigrator extends AbstractMTEMigrator {
         mappings.put((short) preMeta, (short) postMeta);
     }
 
+    /**
+     * Migrate every MTE registry name a rule changes, for names no list can hold
+     *
+     * @param fix the new registry name for a name it changes, otherwise {@code null}
+     */
+    public void migrateMTENames(@NotNull Function<@NotNull ResourceLocation, @Nullable ResourceLocation> fix) {
+        nameFixes.add(fix);
+    }
+
     @Override
     public @Nullable ResourceLocation fixMTEid(@NotNull ResourceLocation original) {
-        return nameMap.get(original);
+        ResourceLocation named = nameMap.get(original);
+        if (named != null) return named;
+        for (Function<ResourceLocation, ResourceLocation> fix : nameFixes) {
+            ResourceLocation fixed = fix.apply(original);
+            if (fixed != null && !fixed.equals(original)) return fixed;
+        }
+        return null;
     }
 
     @Override

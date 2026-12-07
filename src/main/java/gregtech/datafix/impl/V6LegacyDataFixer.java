@@ -24,7 +24,8 @@ import org.jetbrains.annotations.Nullable;
  * Rewrites, once, machine and cover data that loading used to convert from older formats every time: tank item
  * slots, quantum tank partial voiding, power substation banks, maintenance hatch tape, creative chest items, cover
  * filters and fluid regulator amounts. Machine fixes are chosen by class, so they also reach addon subclasses that
- * inherited the old conversions; cover fixes run on the covers of every machine and pipe.
+ * inherited the old conversions; cover fixes run on the covers of every machine and pipe. Machines saved in a Turkish or
+ * Azerbaijani locale, whose names were lowercased with a dotless {@code ı} for {@code I}, get their names back.
  * <p>
  * Item stacks are not converted: the datafixers do not reach the inventories most of them are kept in, so the few
  * item-data conversions stay where the item data is read.
@@ -48,7 +49,20 @@ public final class V6LegacyDataFixer {
                 dataMigrator.migrateMTEData(machine.metaTileEntityId, fix);
             }
         }
+        dataMigrator.migrateMTENames(V6LegacyDataFixer::fixLocaleLowerCase);
         fixer.registerFix(FixTypes.CHUNK, new MigrateCoverData(dataMigrator.fixVersion(), V6LegacyDataFixer::fixCover));
+    }
+
+    /**
+     * Names such as {@code hull.iv} were made with the default locale's lowercase, which in Turkish and Azerbaijani turns
+     * {@code I} into a dotless {@code ı}; they are now made with the root locale's.
+     *
+     * @param saved a saved machine's registry name
+     * @return its name now, or null when it is one of today's
+     */
+    public static @Nullable ResourceLocation fixLocaleLowerCase(@NotNull ResourceLocation saved) {
+        if (!GTValues.MODID.equals(saved.getNamespace()) || saved.getPath().indexOf('\u0131') < 0) return null;
+        return new ResourceLocation(saved.getNamespace(), saved.getPath().replace('\u0131', 'i'));
     }
 
     /**

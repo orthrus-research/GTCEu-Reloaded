@@ -48,6 +48,30 @@ class SavedChunkUpgradeTest {
     }
 
     @Test
+    void machineNamedInATurkishLocaleGetsItsNameBack() {
+        // made with "IV".toLowerCase() in a Turkish locale
+        NBTTagCompound chunk = chunk(3, machineTile("gregtech:hull.\u0131v", 1, 64, 1));
+        chunk.getCompoundTag("Level")
+                .getTagList("TileEntities", 10)
+                .appendTag(machineTile("gregtech:transformer.hi_amp.u\u0131v", 2, 64, 1));
+
+        NBTTagList tiles =
+                fixer().process(FixTypes.CHUNK, chunk).getCompoundTag("Level").getTagList("TileEntities", 10);
+
+        assertEquals("gregtech:hull.iv", tiles.getCompoundTagAt(0).getString("MetaId"));
+        assertEquals(
+                "gregtech:transformer.hi_amp.uiv", tiles.getCompoundTagAt(1).getString("MetaId"));
+    }
+
+    @Test
+    void anotherModsDotlessNameIsLeftToThatMod() {
+        NBTTagCompound chunk = chunk(3, machineTile("addon:press.\u0131v", 1, 64, 1));
+        NBTTagList tiles =
+                fixer().process(FixTypes.CHUNK, chunk).getCompoundTag("Level").getTagList("TileEntities", 10);
+        assertEquals("addon:press.\u0131v", tiles.getCompoundTagAt(0).getString("MetaId"));
+    }
+
+    @Test
     void currentChunkIsNotFixedAgain() {
         NBTTagCompound chunk =
                 chunk(GTDataVersion.currentVersion().ordinal(), machineTile("removedaddon:press", 0, 0, 0));
