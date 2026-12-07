@@ -29,8 +29,8 @@ names together with the candidate.
 
 Game checks can run in a Workbench session of the `check` launch in `project.toml`: GTCEuR with its
 required mods on a local creative server and client, driven through the server console and the
-drive agent. Such a session supplements the gates below; it does not replace a full pack or
-dedicated-server run.
+drive agent. Its drivers run the dedicated-server, client, two-client and upgrade tests that supply
+the gate evidence below; they do not replace a full pack run.
 
 ## Required pack capabilities
 
@@ -76,6 +76,19 @@ publication covers declared state; arbitrary external side effects cannot be rol
    known limits and a gate-by-gate evidence receipt. A newer build requires refreshed evidence.
 
 The [validation report](pre-delivery-qualification.md) records the current outcomes and limits.
+
+### Evidence for gates 5 to 8
+
+For `gtceu-reloaded-3.0.0-reloaded.1-alpha.1.jar`, SHA-256
+`505577d9a6c90d347bb1447a4d4b3b8bd0ad9f971ab8798ae6b7094b37395ece`, with OrthLib 0.5.0, December 7, 2026.
+The game tests are the `check` launch's drivers in `project.toml`; the validation report says how to rerun them.
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| 5. Persistence | Pass | `server` game test (23 checks): machines keep their identity and name across saves and restarts of a dedicated server. `upgrade` game test (18 checks): a world saved by `main` loads under a Turkish locale, with ids written with a dotless i renamed and a removed mod's machine leaving its chunk loadable. JUnit covers saved-chunk upgrades from data version 3. Pipe, fluid, energy and player-data persistence is not rerun in game for this artifact. |
+| 6. Gameplay and networking | Pass | `client` game test (18 checks): a client on a dedicated server opens five machines' ModularUI screens, and an emissive texture renders lit at night. `clients` game test (16 checks): two separate clients, one reconnecting, keep opening screens. Recipe logic is covered by the JUnit suite; in-game processing, crafting and HEI are not rerun for this artifact. |
+| 7. Performance | Not rerun | The November 6 measurements are of an earlier artifact. This release makes no performance claim. |
+| 8. Delivery | Pending approval | The bytes, their supported versions, migration notes, known limits and this receipt are ready; the GitHub release and OrthLib 0.5.0's publication wait for approval. |
 
 ## Optional compatibility
 
