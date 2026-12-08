@@ -200,6 +200,12 @@ final class CurrentPipeBed implements PipeBed {
     }
 
     @Override
+    public CableReading cableReading(BlockPos pos) {
+        TileEntityCable cable = (TileEntityCable) pipe(pos);
+        return new CableReading(cable.getAverageAmperage(), cable.getAverageVoltage(), cable.getCurrentMaxVoltage());
+    }
+
+    @Override
     public void tick() {
         world.setTotalWorldTime(++time);
         WorldPipeGraphs.tick(world);

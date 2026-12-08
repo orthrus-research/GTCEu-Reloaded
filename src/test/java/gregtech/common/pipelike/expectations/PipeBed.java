@@ -26,7 +26,13 @@ interface PipeBed {
          * cables among equals. Before, it was whichever winding way the network's walk happened to take. Machines are
          * also served in the order of what their routes lose, where before it was the order the walk met them.
          */
-        LEAST_COST_ROUTES
+        LEAST_COST_ROUTES,
+        /**
+         * What a cable reads of amperes and volts is the average over the last twenty ticks, whenever it is read.
+         * Before, a reading also depended on when that cable had last been read or crossed: left alone for more than
+         * a tick, it could go on showing current that had stopped over a second ago.
+         */
+        READINGS_ARE_TRUE_AVERAGES
     }
 
     /** The named revisions this bed's pipes have; none for the pipes as they were. */
@@ -74,6 +80,18 @@ interface PipeBed {
 
     /** Degrees the cable at {@code pos} stands above its resting temperature. */
     int cableHeat(BlockPos pos);
+
+    /**
+     * What a meter held to a cable shows, and what a bare wire's shock is worked out from.
+     *
+     * @param amperes the amperes that crossed the cable, averaged over the last second
+     * @param volts   the voltages of the packets that crossed it, each as it was at this cable, summed, averaged over
+     *                the last second
+     * @param peak    the highest voltage a packet had at this cable in this tick so far
+     */
+    record CableReading(double amperes, double volts, long peak) {}
+
+    CableReading cableReading(BlockPos pos);
 
     /** Runs one world tick: time advances, {@link Ticked} endpoints see the new tick, then every pipe ticks. */
     void tick();

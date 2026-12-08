@@ -279,4 +279,187 @@ class CablePipeExpectationsTest {
         }
         for (int i = 0; i < 3; i++) assertEquals(0, bed.cableHeat(ORIGIN.east(i)), "no heat at the rating");
     }
+
+    /**
+     * A line fed from both ends: every tick two packets of one ampere cross it eastwards from 32 volts and one crosses
+     * it westwards from 24. Each cable counts the amperes that crossed it and, for each packet, the voltage that packet
+     * still had there, so along the line the amperes read the same and the volts differ from cable to cable.
+     */
+    private static final class TwoWayLine {
+
+        static final int LENGTH = 10;
+        static final long EAST_VOLTAGE = 32;
+        static final long WEST_VOLTAGE = 24;
+
+        final PipeBed bed;
+        final IEnergyContainer west;
+        final IEnergyContainer east;
+
+        TwoWayLine(PipeBed bed) {
+            this.bed = bed;
+            bed.cableLine(ORIGIN, EnumFacing.EAST, LENGTH, EAST_VOLTAGE, AMPERAGE, LOSS);
+            // the machine at the west end refuses what the west generator offers, and so is fed only from the east
+            bed.attach(ORIGIN, EnumFacing.UP, new EnergyLoad(16, 1));
+            bed.attach(ORIGIN.east(LENGTH - 1), EnumFacing.UP, new EnergyLoad(EAST_VOLTAGE, 2));
+            west = entry(bed);
+            bed.open(ORIGIN.east(LENGTH - 1), EnumFacing.EAST);
+            east = bed.face(ORIGIN.east(LENGTH - 1), EnumFacing.EAST, GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER);
+            assertNotNull(east);
+        }
+
+        void tickAndCarry() {
+            bed.tick();
+            carry();
+        }
+
+        void carry() {
+            assertEquals(1, west.acceptEnergyFromNetwork(EnumFacing.WEST, EAST_VOLTAGE, 1));
+            assertEquals(1, west.acceptEnergyFromNetwork(EnumFacing.WEST, EAST_VOLTAGE, 1));
+            assertEquals(1, east.acceptEnergyFromNetwork(EnumFacing.EAST, WEST_VOLTAGE, 1));
+        }
+
+        /** The volts the cable {@code i} cables east of the first counts in a tick: both ways' packets, as they are there. */
+        static long voltsPerTick(int i) {
+            return 2 * eastwardsAt(i) + westwardsAt(i);
+        }
+
+        static long eastwardsAt(int i) {
+            return EAST_VOLTAGE - (long) LOSS * (i + 1);
+        }
+
+        static long westwardsAt(int i) {
+            return WEST_VOLTAGE - (long) LOSS * (LENGTH - i);
+        }
+
+        void assertReadings(double ticksOfFlow, boolean flowedThisTick, String when) {
+            for (int i = 0; i < LENGTH; i++) {
+                PipeBed.CableReading reading = bed.cableReading(ORIGIN.east(i));
+                String cable = "cable " + i + " " + when;
+                assertEquals(3 * ticksOfFlow / 20, reading.amperes(), 1e-9, "amperes at " + cable);
+                assertEquals(voltsPerTick(i) * ticksOfFlow / 20, reading.volts(), 1e-9, "volts at " + cable);
+                assertEquals(
+                        flowedThisTick ? Math.max(eastwardsAt(i), westwardsAt(i)) : 0,
+                        reading.peak(),
+                        "peak voltage at " + cable);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("beds")
+    void everyCableReadsTheAmperesThatCrossedItAndTheVoltageTheyHadThere(PipeBeds.Named named) {
+        TwoWayLine line = new TwoWayLine(named.make().get());
+        for (int tick = 1; tick <= 5; tick++) line.tickAndCarry();
+        line.assertReadings(5, true, "after five ticks");
+        for (int tick = 6; tick <= 30; tick++) line.tickAndCarry();
+        line.assertReadings(20, true, "in steady flow");
+        line.bed.tick();
+        line.assertReadings(19, false, "a tick after the flow stopped");
+    }
+
+    /** A cable's readings are its own: joining, cutting or loading another part of the network does not disturb them. */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void whatACableReadsIsNotDisturbedByChangesElsewhereOnTheNetwork(PipeBeds.Named named) {
+        TwoWayLine line = new TwoWayLine(named.make().get());
+        PipeBed bed = line.bed;
+        BlockPos spur = ORIGIN.east(4).north();
+        for (int tick = 1; tick <= 30; tick++) line.tickAndCarry();
+        bed.cableLine(spur, EnumFacing.NORTH, 3, TwoWayLine.EAST_VOLTAGE, AMPERAGE, LOSS);
+        line.assertReadings(20, true, "after a spur was joined to the line");
+        line.tickAndCarry();
+        bed.breakPipe(spur.north());
+        line.assertReadings(20, true, "after the spur was cut");
+        line.tickAndCarry();
+        bed.attach(ORIGIN.east(6), EnumFacing.UP, new EnergyLoad(1, 1));
+        line.assertReadings(20, true, "after a machine was put on the line");
+        line.tickAndCarry();
+        bed.breakPipe(spur);
+        line.assertReadings(20, true, "after the spur was taken away");
+        for (int tick = 0; tick < 5; tick++) line.tickAndCarry();
+        line.assertReadings(20, true, "five ticks on");
+    }
+
+    /**
+     * A burst of four amperes in one tick, and then nothing. Read every tick, a cable shows a fifth of an ampere for a
+     * second and then none. The cables as they were keep the burst in a ring of twenty ticks that only moves on when
+     * the cable is read or crossed, and that clears the wrong ticks when it moves on by more than one: a cable looked
+     * at once ten ticks after the burst still shows it twenty-five ticks after. With
+     * {@link PipeBed.Revision#READINGS_ARE_TRUE_AVERAGES} a reading does not depend on when the cable was last
+     * looked at.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aBurstIsReadForASecondOnACableThatIsWatched(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        boolean trueAverages = bed.revisions().contains(PipeBed.Revision.READINGS_ARE_TRUE_AVERAGES);
+        bed.cableLine(ORIGIN, EnumFacing.EAST, 6, VOLTAGE, AMPERAGE, LOSS);
+        bed.attach(ORIGIN.east(5), EnumFacing.EAST, new EnergyLoad(VOLTAGE, 4));
+        IEnergyContainer face = entry(bed);
+        BlockPos watched = ORIGIN.east(1);
+        BlockPos seldomRead = ORIGIN.east(3);
+        for (int tick = 0; tick < 30; tick++) bed.tick();
+        assertEquals(4, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 4));
+        for (int after = 0; after < 25; after++) {
+            assertEquals(after < 20 ? 0.2 : 0, bed.cableReading(watched).amperes(), 1e-9, after + " ticks after");
+            if (after == 10) assertEquals(0.2, bed.cableReading(seldomRead).amperes(), 1e-9, "ten ticks after");
+            bed.tick();
+        }
+        assertEquals(0, bed.cableReading(watched).amperes(), 1e-9, "the watched cable, 25 ticks after");
+        assertEquals(
+                trueAverages ? 0 : 0.2,
+                bed.cableReading(seldomRead).amperes(),
+                1e-9,
+                "the cable read once in between, 25 ticks after");
+    }
+
+    /**
+     * Every packet that takes the amperes a cable carried this tick past its rating heats it, by forty degrees for
+     * each ampere the tick's total then stands over: two amperes over in one packet is eighty degrees, the same two
+     * amperes over in two packets is forty and then eighty.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void eachPacketPastTheRatingHeatsByWhatTheTicksTotalIsThenOver(PipeBeds.Named named) {
+        for (boolean inOnePacket : new boolean[] {true, false}) {
+            PipeBed bed = named.make().get();
+            bed.cableLine(ORIGIN, EnumFacing.EAST, 5, VOLTAGE, 2, LOSS);
+            bed.attach(ORIGIN.east(4), EnumFacing.EAST, new EnergyLoad(VOLTAGE, 4));
+            IEnergyContainer face = entry(bed);
+            bed.tick();
+            if (inOnePacket) {
+                assertEquals(4, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 4));
+            } else {
+                for (int i = 0; i < 4; i++) assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 1));
+            }
+            bed.tick();
+            for (int i = 0; i < 5; i++) {
+                assertEquals(
+                        inOnePacket ? 80 : 120,
+                        bed.cableHeat(ORIGIN.east(i)),
+                        "heat of cable " + i + (inOnePacket ? " after one packet" : " after four packets"));
+            }
+        }
+    }
+
+    /** The amperes a cable carried this tick still count against its rating after the network changes elsewhere. */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void amperesOfTheTickStillCountAfterTheNetworkChangesElsewhere(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.cableLine(ORIGIN, EnumFacing.EAST, 5, VOLTAGE, 2, LOSS);
+        BlockPos spur = ORIGIN.east(2).north();
+        bed.cableLine(spur, EnumFacing.NORTH, 3, VOLTAGE, 2, LOSS);
+        bed.attach(ORIGIN.east(4), EnumFacing.EAST, new EnergyLoad(VOLTAGE, 4));
+        IEnergyContainer face = entry(bed);
+        bed.tick();
+        assertEquals(2, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 2), "at the rating");
+        bed.breakPipe(spur.north());
+        assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 1), "one ampere over");
+        bed.breakPipe(spur);
+        assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 1), "two amperes over");
+        bed.tick();
+        for (int i = 0; i < 5; i++) assertEquals(120, bed.cableHeat(ORIGIN.east(i)), "heat of cable " + i);
+        assertEquals(0, bed.cableHeat(spur.north(2)), "the cut-off spur carried nothing");
+    }
 }
