@@ -877,4 +877,25 @@ class PipeGraphTest {
         assertFalse(run.ended(), "the pipes are as they were");
         assertEquals(10, fresh.get(0, NO_BOUND).pipes);
     }
+
+    @Test
+    void searchesNobodyAsksForAreDroppedAndMadeAgainWhenAsked() {
+        PipeGraph graph = line(10, 1);
+        RouteSearch used = graph.routes(graph.at(0, 0, 0));
+        used.lastUsed = 50;
+        RouteSearch idle = graph.routes(graph.at(9, 0, 0));
+        idle.lastUsed = 20;
+        assertEquals(0, graph.forgetSearchesUnusedSince(20), "one used at the tick named is kept");
+        assertEquals(1, graph.forgetSearchesUnusedSince(21));
+        assertSame(used, graph.routes(graph.at(0, 0, 0)));
+        RouteSearch again = graph.routes(graph.at(9, 0, 0));
+        assertNotSame(idle, again);
+        assertEquals(1, again.get(0, NO_BOUND).pipes, "and finds what the dropped one found");
+
+        // a search a change has made stale is dropped however lately it was used
+        again.lastUsed = 50;
+        graph.renew(graph.at(5, 0, 0));
+        assertEquals(2, graph.forgetSearchesUnusedSince(0));
+        assertEquals(0, graph.forgetSearchesUnusedSince(Long.MAX_VALUE), "nothing is left to drop");
+    }
 }

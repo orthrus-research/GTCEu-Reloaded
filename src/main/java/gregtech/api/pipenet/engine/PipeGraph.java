@@ -217,6 +217,26 @@ public final class PipeGraph {
         nodes.values().forEach(action);
     }
 
+    /**
+     * Drops every search that was last used before {@code tick} or that a change has made stale, for an owner that
+     * calls this now and then. A search is as large as the part of its group it has reached, and one that nobody
+     * asks for again would otherwise be kept for as long as its pipe stands. A search dropped is made again when it
+     * is next asked for.
+     *
+     * @return how many searches were dropped
+     */
+    public int forgetSearchesUnusedSince(long tick) {
+        int dropped = 0;
+        for (PipeNode node : nodes.values()) {
+            RouteSearch search = node.search;
+            if (search != null && (search.lastUsed < tick || search.stale())) {
+                node.search = null;
+                dropped++;
+            }
+        }
+        return dropped;
+    }
+
     /** Drops the search of a pipe, for an owner that sees it has not been used for long. */
     public void forget(PipeNode node) {
         node.search = null;

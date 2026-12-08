@@ -20,6 +20,8 @@ public final class WorldPipeGraphs extends WorldSavedData {
     private static final String DATA_ID_BASE = "gregtech.pipe_graphs";
     /** How often, in ticks, every pipe looks again at what stands at its open faces. */
     public static final int ENDPOINT_CHECK_TICKS = 200;
+    /** How long, in ticks, the routes from a pipe are kept after they were last asked for. */
+    public static final int SEARCH_KEEP_TICKS = 1200;
 
     private final Map<Class<?>, PipeGraph> graphs = new IdentityHashMap<>();
 
@@ -53,17 +55,30 @@ public final class WorldPipeGraphs extends WorldSavedData {
 
     /**
      * To be called once a tick for a world: every {@value #ENDPOINT_CHECK_TICKS} ticks each pipe looks again at what
-     * stands at its open faces, which finds what appeared there without the pipe being told.
+     * stands at its open faces, which finds what appeared there without the pipe being told, and the routes that no
+     * pipe has asked for in the last {@value #SEARCH_KEEP_TICKS} ticks are dropped.
      */
     public static void tick(World world) {
-        if (world.getTotalWorldTime() % ENDPOINT_CHECK_TICKS != 0) return;
+        long now = world.getTotalWorldTime();
+        if (now % ENDPOINT_CHECK_TICKS != 0) return;
         WorldPipeGraphs graphs = of(world, false);
         if (graphs == null) return;
         for (PipeGraph graph : graphs.graphs.values()) {
             graph.forEach(node -> {
                 if (node.payload instanceof TileEntityPipeBase<?, ?> pipe) pipe.checkEndpoints();
             });
+            graph.forgetSearchesUnusedSince(now - SEARCH_KEEP_TICKS);
         }
+    }
+
+    /**
+     * To be called when a world is unloaded: its graphs start empty again. The data a graph hangs on outlives a
+     * dimension that is unloaded while the server runs, and the pipes of a world that goes away are not each told to
+     * leave.
+     */
+    public static void unload(World world) {
+        WorldPipeGraphs graphs = of(world, false);
+        if (graphs != null) graphs.graphs.replaceAll((pipeTypeClass, old) -> new PipeGraph());
     }
 
     @Override
