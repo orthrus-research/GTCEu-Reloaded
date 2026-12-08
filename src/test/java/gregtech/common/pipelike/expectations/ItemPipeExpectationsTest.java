@@ -311,6 +311,45 @@ class ItemPipeExpectationsTest {
     }
 
     /**
+     * A line crossed from either end, with one filter in the middle that looks at what leaves its pipe: it stops the
+     * items that come to it from its own pipe's side and lets by those that come the other way.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aFilterOnALineCrossedFromEitherEndLooksAtWhatLeavesItsOwnPipe(PipeBeds.Named named) {
+        for (boolean filterLooksEast : new boolean[] {true, false}) {
+            PipeBed bed = named.make().get();
+            bed.itemLine(ORIGIN, EnumFacing.EAST, 9, RATE);
+            ItemBin westBin = bed.attach(ORIGIN, EnumFacing.UP, new ItemBin(1));
+            ItemBin eastBin = bed.attach(ORIGIN.east(8), EnumFacing.UP, new ItemBin(1));
+            bed.itemFilter(
+                    ORIGIN.east(filterLooksEast ? 2 : 6),
+                    filterLooksEast ? EnumFacing.EAST : EnumFacing.WEST,
+                    FilterWay.OUT_OF_PIPE,
+                    ItemPipeExpectationsTest::isCobble);
+            IItemHandler west = entry(bed);
+            bed.open(ORIGIN.east(8), EnumFacing.EAST);
+            IItemHandler east =
+                    bed.face(ORIGIN.east(8), EnumFacing.EAST, CapabilityItemHandler.ITEM_HANDLER_CAPABILITY);
+            bed.tick();
+            for (boolean fromWest : new boolean[] {true, false}) {
+                IItemHandler face = fromWest ? west : east;
+                ItemBin near = fromWest ? westBin : eastBin;
+                ItemBin far = fromWest ? eastBin : westBin;
+                long nearHad = near.received;
+                long farHad = far.received;
+                boolean stopped = fromWest == filterLooksEast;
+                String when = (fromWest ? "from the west" : "from the east") + ", the filter looking "
+                        + (filterLooksEast ? "east" : "west");
+                assertEquals(stopped ? 4 : 3, face.insertItem(0, dirt(5), false).getCount(), "dirt " + when);
+                assertEquals(nearHad + 1, near.received, when);
+                assertEquals(farHad + (stopped ? 0 : 1), far.received, when);
+                assertEquals(3, face.insertItem(0, cobble(5), false).getCount(), "cobble passes " + when);
+            }
+        }
+    }
+
+    /**
      * A filter fitted after items have been passing takes effect with the next insert, on a pipe in the middle of a
      * line as on one that an inventory stands at, and so does taking it off the way it looks.
      */
@@ -418,14 +457,19 @@ class ItemPipeExpectationsTest {
     }
 
     /**
-     * An inventory may change the network while it is taking items, here by breaking a pipe further along. The insert
-     * comes to an end without making or losing an item, and the next insert sees the network as it then is.
+     * An inventory may change the network while it is taking items, here by breaking a pipe further along. No item is
+     * made or lost, the inventories this side of the gap get theirs in the same insert, and the next insert does not
+     * cross. With {@link PipeBed.Revision#CALLS_FOLLOW_CHANGES_MADE_DURING_THEM} a stack going to the first inventory
+     * that takes it goes on only where the pipes still lead; the network as it was goes on down the routes it had when
+     * the insert began, across the gap. A stack shared evenly goes, on both, to the inventories reached when the
+     * insert began.
      */
     @ParameterizedTest
     @MethodSource("beds")
     void anInventoryThatBreaksAPipeWhileTakingItemsNeitherMakesNorLosesAny(PipeBeds.Named named) {
         for (Sharing sharing : Sharing.values()) {
             PipeBed bed = named.make().get();
+            boolean atOnce = bed.revisions().contains(PipeBed.Revision.CALLS_FOLLOW_CHANGES_MADE_DURING_THEM);
             bed.itemLine(ORIGIN, EnumFacing.EAST, 8, RATE);
             ItemBin near = bed.attach(ORIGIN.east(1), EnumFacing.UP, new ItemBin(2));
             ItemBin middle = bed.attach(ORIGIN.east(3), EnumFacing.UP, new ItemBin(2));
@@ -438,11 +482,80 @@ class ItemPipeExpectationsTest {
             bed.tick();
             int back = face.insertItem(0, cobble(12), false).getCount();
             assertEquals(12, near.received + middle.received + far.received + back, "none made or lost: " + sharing);
-            long farHad = far.received;
+            assertEquals(2, near.received, "the nearest takes its share: " + sharing);
+            assertEquals(2, middle.received, "and the next this side of the gap, in the same insert: " + sharing);
+            long acrossTheGap = switch (sharing) {
+                case FIRST_THAT_TAKES -> atOnce ? 0 : 8;
+                case EVENLY_EACH_TIME -> 8;
+                case EVENLY_OVER_TIME -> 4;
+            };
+            assertEquals(acrossTheGap, far.received, "what went on beyond the pipe broken meanwhile: " + sharing);
             back += face.insertItem(0, cobble(12), false).getCount();
-            assertEquals(farHad, far.received, "nothing crosses the gap on the next insert: " + sharing);
+            assertEquals(acrossTheGap, far.received, "nothing crosses the gap on the next insert: " + sharing);
             assertEquals(24, near.received + middle.received + far.received + back, "none made or lost: " + sharing);
         }
+    }
+
+    /**
+     * A pipe takes nothing in through a face that is blocked, from a pipe or from a machine. Items still leave it by
+     * that face, to a pipe as to an inventory, so a blocked face makes a line one-way.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aPipeTakesNothingInThroughABlockedFaceButItemsLeaveByIt(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.itemLine(ORIGIN, EnumFacing.EAST, 6, RATE);
+        ItemBin westEnd = bed.attach(ORIGIN, EnumFacing.UP, new ItemBin(3));
+        ItemBin beforeIt = bed.attach(ORIGIN.east(2), EnumFacing.UP, new ItemBin(2));
+        ItemBin eastEnd = bed.attach(ORIGIN.east(5), EnumFacing.UP, new ItemBin(3));
+        bed.block(ORIGIN.east(3), EnumFacing.WEST);
+        IItemHandler west = entry(bed);
+        bed.open(ORIGIN.east(5), EnumFacing.EAST);
+        IItemHandler east = bed.face(ORIGIN.east(5), EnumFacing.EAST, CapabilityItemHandler.ITEM_HANDLER_CAPABILITY);
+        bed.tick();
+        // going east: the inventories this side of the blocked face take, and nothing passes it
+        assertEquals(5, west.insertItem(0, cobble(10), false).getCount(), "the rest finds no way on and comes back");
+        assertEquals(List.of(3L, 2L, 0L), List.of(westEnd.received, beforeIt.received, eastEnd.received));
+        // going west: the same face is left by, and the line carries
+        assertEquals(12, east.insertItem(0, cobble(20), false).getCount());
+        assertEquals(
+                List.of(6L, 4L, 3L),
+                List.of(westEnd.received, beforeIt.received, eastEnd.received),
+                "items come out through the blocked face to the inventories beyond");
+    }
+
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aBlockedFaceTakesNothingFromAMachineButStillDeliversToAnInventory(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.itemLine(ORIGIN, EnumFacing.EAST, 4, RATE);
+        ItemBin bin = bed.attach(ORIGIN.east(3), EnumFacing.EAST, new ItemBin(64));
+        bed.block(ORIGIN.east(3), EnumFacing.EAST);
+        IItemHandler face = entry(bed);
+        bed.tick();
+        assertTrue(face.insertItem(0, cobble(5), false).isEmpty(), "an inventory at a blocked face is delivered to");
+        assertEquals(5, bin.received);
+        bed.block(ORIGIN, EnumFacing.WEST);
+        assertEquals(5, face.insertItem(0, cobble(5), false).getCount(), "a blocked face takes nothing put into it");
+        assertEquals(5, bin.received);
+    }
+
+    /** Paint is for telling pipes apart: pipes painted different colours carry items to one another. */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void pipesPaintedDifferentColoursStillCarryItemsToOneAnother(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.itemLine(ORIGIN, EnumFacing.EAST, 6, RATE);
+        ItemBin bin = bed.attach(ORIGIN.east(5), EnumFacing.EAST, new ItemBin(64));
+        IItemHandler face = entry(bed);
+        bed.tick();
+        bed.paint(ORIGIN.east(2), 0xFF0000);
+        bed.paint(ORIGIN.east(3), 0x0000FF);
+        assertTrue(face.insertItem(0, cobble(5), false).isEmpty());
+        assertEquals(5, bin.received);
+        for (int tick = 0; tick <= 200; tick++) bed.tick();
+        assertTrue(face.insertItem(0, cobble(5), false).isEmpty(), "and ten seconds later");
+        assertEquals(10, bin.received);
     }
 
     /**

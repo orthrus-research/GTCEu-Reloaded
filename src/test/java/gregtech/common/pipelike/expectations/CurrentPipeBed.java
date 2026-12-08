@@ -99,7 +99,10 @@ final class CurrentPipeBed implements PipeBed {
     @Override
     public Set<Revision> revisions() {
         return onGraph
-                ? EnumSet.of(Revision.LEAST_COST_ROUTES, Revision.READINGS_ARE_TRUE_AVERAGES)
+                ? EnumSet.of(
+                        Revision.LEAST_COST_ROUTES,
+                        Revision.READINGS_ARE_TRUE_AVERAGES,
+                        Revision.CALLS_FOLLOW_CHANGES_MADE_DURING_THEM)
                 : EnumSet.noneOf(Revision.class);
     }
 
@@ -192,6 +195,16 @@ final class CurrentPipeBed implements PipeBed {
     @Override
     public void close(BlockPos pipe, EnumFacing side) {
         pipe(pipe).setConnection(side, false, false);
+    }
+
+    @Override
+    public void block(BlockPos pipe, EnumFacing side) {
+        pipe(pipe).setFaceBlocked(side, true);
+    }
+
+    @Override
+    public void paint(BlockPos pipe, int colour) {
+        pipe(pipe).setPaintingColor(colour);
     }
 
     @Override

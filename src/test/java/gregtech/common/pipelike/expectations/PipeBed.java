@@ -24,11 +24,13 @@ interface PipeBed {
      */
     enum Revision {
         /**
-         * Where pipes form a mesh, a route is the cheapest one: for cables the one that loses least, with the fewest
-         * cables among equals. Before, it was whichever winding way the network's walk happened to take. Machines are
-         * also served in the order of what their routes lose, where before it was the order the walk met them; of
-         * machines whose routes lose the same and cross as many cables, the one whose cable stands at the lesser
-         * position (x, then y, then z) is served first, and on one cable the one at the lesser face.
+         * Where pipes form a mesh, a route is the cheapest one: for cables the one that loses least, for item pipes
+         * the least reluctant, with the fewest pipes among equals. Before, cables took whichever winding way the
+         * network's walk happened to take, and item pipes the way with the fewest pipes however reluctant. Machines
+         * and inventories are also served in the order of what their routes cost, where before, among equals, it was
+         * the order the walk met them; of those whose routes cost the same and cross as many pipes, the one whose
+         * pipe stands at the lesser position (x, then y, then z) is served first, and on one pipe the one at the
+         * lesser face.
          */
         LEAST_COST_ROUTES,
         /**
@@ -36,7 +38,14 @@ interface PipeBed {
          * Before, a reading also depended on when that cable had last been read or crossed: left alone for more than
          * a tick, it could go on showing current that had stopped over a second ago.
          */
-        READINGS_ARE_TRUE_AVERAGES
+        READINGS_ARE_TRUE_AVERAGES,
+        /**
+         * When a machine or an inventory changes the network while taking its share of what one call offers, the rest
+         * of that call follows the routes as they are after the change. Before, it went on down the routes as they
+         * were when the call began, and so could deliver across a gap made during it. Sharing a stack evenly among
+         * inventories is as it was: the inventories are those reached when the insert began.
+         */
+        CALLS_FOLLOW_CHANGES_MADE_DURING_THEM
     }
 
     /** The named revisions this bed's pipes have; none for the pipes as they were. */
@@ -72,6 +81,15 @@ interface PipeBed {
 
     /** Closes the pipe's face, as a player's wrench does. A cover fitted to the face stays. */
     void close(BlockPos pipe, EnumFacing side);
+
+    /**
+     * Blocks the pipe's face, as a player's wrench does while sneaking: the face stays open, and the pipe takes
+     * nothing in through it.
+     */
+    void block(BlockPos pipe, EnumFacing side);
+
+    /** Paints the pipe a colour, as a spray can does. */
+    void paint(BlockPos pipe, int colour);
 
     /** What another mod gets when it asks the pipe at {@code pipe} for a capability on {@code side}. */
     <T> T face(BlockPos pipe, EnumFacing side, Capability<T> capability);

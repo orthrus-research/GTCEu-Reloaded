@@ -233,6 +233,8 @@ final class PipeProbes {
         long packets;
         long lowestVoltage = Long.MAX_VALUE;
         long overvoltages;
+        /** Run each time amperes are taken, before they are counted: for a machine that acts on taking. */
+        Runnable whenTaking = () -> {};
 
         EnergyLoad(long voltage, long amperes) {
             this.voltage = voltage;
@@ -267,6 +269,7 @@ final class PipeProbes {
             }
             long accepted = Math.min(packetAmperes, room);
             if (accepted <= 0) return 0;
+            whenTaking.run();
             room -= accepted;
             packets += accepted;
             received += accepted * packetVoltage;

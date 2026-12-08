@@ -493,6 +493,53 @@ class CablePipeExpectationsTest {
     }
 
     /**
+     * A machine may change the network while it takes its share of a packet, here by breaking a cable further along.
+     * With {@link PipeBed.Revision#CALLS_FOLLOW_CHANGES_MADE_DURING_THEM} the rest of the packet goes only where the
+     * cables still lead; the network as it was goes on down the routes it had when the call began, and so feeds the
+     * machine beyond the gap once more. Either way the next packet does not cross.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aMachineThatBreaksACableWhileTakingPowerCutsOffWhatLiesBeyond(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        boolean atOnce = bed.revisions().contains(PipeBed.Revision.CALLS_FOLLOW_CHANGES_MADE_DURING_THEM);
+        bed.cableLine(ORIGIN, EnumFacing.EAST, 8, VOLTAGE, AMPERAGE, LOSS);
+        EnergyLoad near = bed.attach(ORIGIN.east(1), EnumFacing.UP, new EnergyLoad(VOLTAGE, 1));
+        EnergyLoad middle = bed.attach(ORIGIN.east(3), EnumFacing.UP, new EnergyLoad(VOLTAGE, 1));
+        EnergyLoad far = bed.attach(ORIGIN.east(7), EnumFacing.EAST, new EnergyLoad(VOLTAGE, 1));
+        near.whenTaking = () -> {
+            if (bed.intact(ORIGIN.east(5))) bed.breakPipe(ORIGIN.east(5));
+        };
+        IEnergyContainer face = entry(bed);
+        bed.tick();
+        assertEquals(atOnce ? 2 : 3, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 3));
+        assertEquals(1, near.packets);
+        assertEquals(1, middle.packets, "the machine this side of the gap is fed in the same call");
+        assertEquals(atOnce ? 0 : 1, far.packets);
+        bed.tick();
+        assertEquals(2, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 3), "the next packet stops at the gap");
+        assertEquals(atOnce ? 0 : 1, far.packets);
+    }
+
+    /** Paint is for telling cables apart: cables painted different colours carry power to one another. */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void cablesPaintedDifferentColoursStillCarryPowerToOneAnother(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.cableLine(ORIGIN, EnumFacing.EAST, 6, VOLTAGE, AMPERAGE, LOSS);
+        EnergyLoad load = bed.attach(ORIGIN.east(5), EnumFacing.EAST, new EnergyLoad(VOLTAGE, 1));
+        IEnergyContainer face = entry(bed);
+        bed.tick();
+        bed.paint(ORIGIN.east(2), 0xFF0000);
+        bed.paint(ORIGIN.east(3), 0x0000FF);
+        assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 1));
+        assertEquals(1, load.packets);
+        for (int tick = 0; tick <= 200; tick++) bed.tick();
+        assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 1), "and ten seconds later");
+        assertEquals(2, load.packets);
+    }
+
+    /**
      * Two machines as near a generator as each other, one down a branch to the west and one down a branch to the
      * north, and power for one. Whichever was built first, the same machine is served every tick. With
      * {@link PipeBed.Revision#LEAST_COST_ROUTES} it is the one whose cable stands at the lesser position, here the

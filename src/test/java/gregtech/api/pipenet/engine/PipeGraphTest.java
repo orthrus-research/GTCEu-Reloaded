@@ -177,6 +177,7 @@ class PipeGraphTest {
                         0, pipes.get(path.get(i)).blocked & (1 << (face ^ 1)), when + ": no blocked face is entered");
             }
             assertEquals(found.cost(), cost, when + ": the path's weights add up to the route's cost");
+            checkJunctionFaces(route, path, when);
         }
         List<Found> expected = slowRoutes(pipes, source);
         expected.sort(ANY_FIXED_ORDER);
@@ -193,6 +194,35 @@ class PipeGraphTest {
             assertEquals(pathOf(plain.get(r)), pathOf(routes.get(r)), when + ": runs change no route's way");
         }
         return routes;
+    }
+
+    /**
+     * Checks, junction by junction from the far end of a route back, that the face each is said to be entered by and
+     * the face the one before it is said to be left by are the faces the route's way really crosses there, whichever
+     * way a run between the two is crossed.
+     */
+    private static void checkJunctionFaces(Route route, List<At> path, String when) {
+        RouteSearch search = route.search();
+        int index = path.size() - 1;
+        for (int place = route.end(); search.before(place) >= 0; place = search.before(place)) {
+            assertEquals(path.get(index), at(search.pipe(place)), when + ": the junctions lie on the path in order");
+            At entered = path.get(index);
+            assertEquals(
+                    path.get(index - 1),
+                    entered.to(search.enteredBy(place)),
+                    when + ": a junction is entered by the face towards the pipe before it");
+            int back = index
+                    - 1
+                    - (search.run(place) == null ? 0 : search.run(place).length());
+            At left = path.get(back);
+            assertEquals(left, at(search.pipe(search.before(place))), when + ": a run lies between two junctions");
+            assertEquals(
+                    path.get(back + 1),
+                    left.to(search.leftBy(place)),
+                    when + ": a junction is left by the face towards the pipe after it");
+            index = back;
+        }
+        assertEquals(0, index, when + ": the junctions end at the source");
     }
 
     /** The kind as the graph is told it: nothing said for the usual kind, as an owner with one kind of pipe would. */
