@@ -198,6 +198,8 @@ public final class PipeGraph {
         endRunsAround(node);
         node.kind = kind;
         changed(node);
+        // a junction beside this pipe may be one for being of another kind, and no more now, or the other way about
+        touchJoined(node);
     }
 
     /** Makes a pipe a junction for as long as it is in the graph, whatever its joins. Routes do not depend on it. */

@@ -278,8 +278,8 @@ class CablePipeExpectationsTest {
         static final long WEST_VOLTAGE = 24;
 
         final PipeBed bed;
-        final IEnergyContainer west;
-        final IEnergyContainer east;
+        IEnergyContainer west;
+        IEnergyContainer east;
 
         TwoWayLine(PipeBed bed) {
             this.bed = bed;
@@ -287,8 +287,13 @@ class CablePipeExpectationsTest {
             // the machine at the west end refuses what the west generator offers, and so is fed only from the east
             bed.attach(ORIGIN, EnumFacing.UP, new EnergyLoad(16, 1));
             bed.attach(ORIGIN.east(LENGTH - 1), EnumFacing.UP, new EnergyLoad(EAST_VOLTAGE, 2));
-            west = entry(bed);
             bed.open(ORIGIN.east(LENGTH - 1), EnumFacing.EAST);
+            askForFaces();
+        }
+
+        /** Asks the two end cables for the faces the generators emit into, as a generator does when it emits. */
+        void askForFaces() {
+            west = entry(bed);
             east = bed.face(ORIGIN.east(LENGTH - 1), EnumFacing.EAST, GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER);
             assertNotNull(east);
         }
@@ -364,6 +369,80 @@ class CablePipeExpectationsTest {
         line.assertReadings(20, true, "after the spur was taken away");
         for (int tick = 0; tick < 5; tick++) line.tickAndCarry();
         line.assertReadings(20, true, "five ticks on");
+    }
+
+    /**
+     * A cover that ticks gives the pipe it is fitted to a new tile. The cable is the same cable: what it counted
+     * stays, and what crosses it afterwards is counted with it.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void whatACableReadsIsNotDisturbedByACoverBeingFittedToIt(PipeBeds.Named named) {
+        TwoWayLine line = new TwoWayLine(named.make().get());
+        PipeBed bed = line.bed;
+        for (int tick = 1; tick <= 30; tick++) line.tickAndCarry();
+        // the cable a generator feeds, one in the middle of the line, and the one the other generator feeds
+        bed.conveyor(ORIGIN, EnumFacing.NORTH, PipeBed.Sharing.FIRST_THAT_TAKES);
+        bed.conveyor(ORIGIN.east(4), EnumFacing.NORTH, PipeBed.Sharing.FIRST_THAT_TAKES);
+        bed.conveyor(ORIGIN.east(TwoWayLine.LENGTH - 1), EnumFacing.NORTH, PipeBed.Sharing.FIRST_THAT_TAKES);
+        line.askForFaces();
+        line.assertReadings(20, true, "after covers were fitted");
+        for (int tick = 0; tick < 5; tick++) line.tickAndCarry();
+        line.assertReadings(20, true, "five ticks on");
+        bed.tick();
+        line.assertReadings(19, false, "a tick after the flow stopped");
+    }
+
+    /**
+     * One generator feeds a machine on every cable of a long line, so the ways to them are together far longer than
+     * the line. Machines are switched off and on in turn, and every cable goes on reading the amperes of the machines
+     * beyond it that took power: what is kept for a way that carries nothing for a while may be let go of, and is
+     * worked out again when the way carries once more.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aGeneratorThatFeedsManyMachinesCountsEachPacketOnEveryCableOfItsWay(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        int machines = 256;
+        bed.cableLine(ORIGIN, EnumFacing.EAST, machines + 1, VOLTAGE, 1024, 0);
+        EnergyLoad[] loads = new EnergyLoad[machines + 1];
+        for (int i = 1; i <= machines; i++)
+            loads[i] = bed.attach(ORIGIN.east(i), EnumFacing.UP, new EnergyLoad(VOLTAGE, 1));
+        IEnergyContainer face = entry(bed);
+        // which machines are on in each stretch of ticks: all but the last; the first eight; those and the last; all
+        int[][] on = {{1, machines - 1}, {1, 8}, {1, 8, machines, machines}, {1, machines}};
+        int[] ticks = {25, 25, 3, 25};
+        for (int stretch = 0; stretch < on.length; stretch++) {
+            for (int i = 1; i <= machines; i++) {
+                boolean isOn = false;
+                for (int range = 0; range < on[stretch].length; range += 2) {
+                    isOn |= i >= on[stretch][range] && i <= on[stretch][range + 1];
+                }
+                loads[i].off = !isOn;
+            }
+            for (int tick = 0; tick < ticks[stretch]; tick++) {
+                bed.tick();
+                long before = 0;
+                for (int i = 1; i <= machines; i++) before += loads[i].packets;
+                long answered = face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, machines);
+                long after = 0;
+                for (int i = 1; i <= machines; i++) after += loads[i].packets;
+                assertEquals(after - before, answered, "the answer is what the machines took");
+            }
+            // every cable read the last twenty ticks of this stretch: the amperes of the machines on, from it onwards
+            if (ticks[stretch] < 20) continue;
+            int beyond = 0;
+            for (int i = machines; i >= 0; i--) {
+                if (i >= 1 && !loads[i].off) beyond++;
+                String cable = "cable " + i + " after stretch " + stretch;
+                assertEquals(beyond, bed.cableReading(ORIGIN.east(i)).amperes(), 1e-9, "amperes at " + cable);
+                assertEquals(
+                        beyond == 0 ? 0 : VOLTAGE,
+                        bed.cableReading(ORIGIN.east(i)).peak(),
+                        "peak at " + cable);
+                assertEquals(0, bed.cableHeat(ORIGIN.east(i)), "no heat at " + cable);
+            }
+        }
     }
 
     /**

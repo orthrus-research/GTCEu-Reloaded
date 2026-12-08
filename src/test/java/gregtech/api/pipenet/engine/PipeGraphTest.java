@@ -1123,6 +1123,29 @@ class PipeGraphTest {
         assertEquals(10, fresh.get(0, NO_BOUND).pipes);
     }
 
+    /**
+     * A pipe can be a junction only for being of another kind than one beside it. When that one changes kind, the
+     * junction may stop being one, though nothing about it changed and the search never entered its neighbour:
+     * whoever keeps something for the junctions of a route is told by the search going stale.
+     */
+    @Test
+    void aSearchIsMadeAnewWhenAPipeBesideAJunctionItHasReachedChangesKind() {
+        PipeGraph graph = new PipeGraph();
+        int along = (1 << 4) | (1 << 5);
+        PipeNode source = graph.add(0, 0, 0, 1 << 5, 0, PipeGraph.DEFAULT_MARK, 1);
+        PipeNode middle = graph.add(1, 0, 0, along, 0, PipeGraph.DEFAULT_MARK, 1);
+        // the far pipe lets nothing in from the west, so a search from the source never reaches it
+        PipeNode far = graph.add(2, 0, 0, along, 1 << 4, PipeGraph.DEFAULT_MARK, 1);
+        graph.add(3, 0, 0, 1 << 4, 0, PipeGraph.DEFAULT_MARK, 1);
+        graph.setKind(far, "other");
+        RouteSearch search = graph.routes(source);
+        assertNull(search.get(0, NO_BOUND), "there is nothing to reach");
+        assertEquals(2, search.explored(), "the source and the pipe beside it, a junction for its neighbour's kind");
+        assertFalse(search.stale());
+        graph.setKind(far, null);
+        assertTrue(search.stale(), "the junction it had reached may be one no longer");
+    }
+
     @Test
     void searchesNobodyAsksForAreDroppedAndMadeAgainWhenAsked() {
         PipeGraph graph = line(10, 1);

@@ -242,6 +242,8 @@ final class PipeProbes {
         long overvoltages;
         /** Run each time amperes are taken, before they are counted: for a machine that acts on taking. */
         Runnable whenTaking = () -> {};
+        /** Set for a machine that is switched off and takes nothing until it is switched on again. */
+        boolean off;
 
         EnergyLoad(long voltage, long amperes) {
             this.voltage = voltage;
@@ -274,7 +276,7 @@ final class PipeProbes {
                 overvoltages++;
                 return 0;
             }
-            long accepted = Math.min(packetAmperes, room);
+            long accepted = off ? 0 : Math.min(packetAmperes, room);
             if (accepted <= 0) return 0;
             whenTaking.run();
             room -= accepted;

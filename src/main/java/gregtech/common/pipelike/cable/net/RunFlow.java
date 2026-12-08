@@ -56,9 +56,7 @@ public final class RunFlow {
 
     /** Counts a packet that entered the run with {@code voltage}, by its first end if {@code along}. */
     void cross(long now, long amperes, long voltage, boolean along) {
-        FlowTally way = along ? forwards : backwards;
-        way.add(now, amperes, voltage, 1);
-        way.peak(now, voltage);
+        (along ? forwards : backwards).count(now, amperes, voltage);
     }
 
     /** What a packet that entered by the first end, or by the last, has lost when it has crossed the cable at a place. */

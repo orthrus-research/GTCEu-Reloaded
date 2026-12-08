@@ -12,6 +12,7 @@ import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.material.TileEntityMaterialPipeBase;
 import gregtech.api.pipenet.engine.PipeNode;
 import gregtech.api.pipenet.engine.Run;
+import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.unification.material.properties.WireProperties;
 import gregtech.api.util.TaskScheduler;
 import gregtech.api.util.TextFormattingUtil;
@@ -74,6 +75,13 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
     }
 
     @Override
+    public void transferDataFrom(IPipeTile<Insulation, WireProperties> tileEntity) {
+        super.transferDataFrom(tileEntity);
+        // the cable is the same one, so it goes on counting where the tile it takes the place of left off
+        if (tileEntity instanceof TileEntityCable cable) this.ownFlow = cable.ownFlow;
+    }
+
+    @Override
     public boolean canHaveBlockedFaces() {
         return false;
     }
@@ -97,22 +105,24 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
      */
     public boolean incrementAmperage(long amps, long voltage) {
         long now = getWorld().getTotalWorldTime();
-        FlowTally own = ownFlowBegun();
-        own.add(now, amps, voltage, 1);
-        own.peak(now, voltage);
-        long carried = own.amperesAt(now);
+        long carried = ownFlowBegun().count(now, amps, voltage);
         RunFlow run = runFlow(now, true);
         if (run != null) {
             // what this cable counts for itself adds to what its run counted for all its cables
             run.memberTallied(now, carried);
             carried += run.amperesAt(now);
         }
-        int dif = (int) (carried - getMaxAmperage());
-        if (dif > 0) {
-            applyHeat(dif * 40);
+        long over = carried - getMaxAmperage();
+        if (over > 0) {
+            heatBy(over);
             return true;
         }
         return false;
+    }
+
+    /** Heats this cable for a packet that took the amperes of the tick {@code over} past its rating. */
+    public void heatBy(long over) {
+        applyHeat((int) over * 40);
     }
 
     public void applyHeat(int amount) {
