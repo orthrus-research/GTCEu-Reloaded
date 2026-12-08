@@ -209,8 +209,7 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     public void setPaintingColor(int paintingColor) {
         this.paintingColor = paintingColor;
         if (!getWorld().isRemote) {
-            if (runsOnGraph()) graphNode();
-            else getPipeBlock().getWorldPipeNet(getWorld()).updateMark(getPos(), getCableMark());
+            if (!runsOnGraph()) getPipeBlock().getWorldPipeNet(getWorld()).updateMark(getPos(), getCableMark());
             writeCustomData(UPDATE_INSULATION_COLOR, buffer -> buffer.writeInt(paintingColor));
             markDirty();
         }
@@ -354,8 +353,8 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     }
 
     /**
-     * This pipe in its graph, entered if it was not yet there and told of the pipe's faces, colour and weight as they
-     * are now; cheap when nothing changed, so it is called wherever any of them may have. Null where pipes of this
+     * This pipe in its graph, entered if it was not yet there and told of the pipe's faces, weight, kind and covers as
+     * they are now; cheap when nothing changed, so it is called wherever any of them may have. Null where pipes of this
      * kind do not run on a graph, and for a tile that is not, or is no longer, the live one at its position.
      */
     public final @Nullable PipeNode graphNode() {
@@ -370,8 +369,15 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
             if (getWorld().getTileEntity(at) != this) return null;
             node = graph.at(at.getX(), at.getY(), at.getZ());
             if (node == null) {
+                // paint tells pipes apart to the eye and joins or parts none, so every pipe bears the same mark
                 node = graph.add(
-                        at.getX(), at.getY(), at.getZ(), connections, getBlockedConnections(), getCableMark(), 0);
+                        at.getX(),
+                        at.getY(),
+                        at.getZ(),
+                        connections,
+                        getBlockedConnections(),
+                        PipeGraph.DEFAULT_MARK,
+                        0);
             }
             node.payload = this;
             graphNode = node;
@@ -382,7 +388,6 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
             look = true;
         }
         graph.setBlocked(node, getBlockedConnections());
-        graph.setMark(node, getCableMark());
         graph.setWeight(node, graphWeight());
         graph.setKind(node, graphKind());
         graph.hold(node, coversShapeRoutes() && coverableImplementation.hasAnyCover());
