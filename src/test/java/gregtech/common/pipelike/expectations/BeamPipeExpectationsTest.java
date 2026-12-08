@@ -267,6 +267,121 @@ class BeamPipeExpectationsTest {
                 "and a pipe placed beside the line does not join it");
     }
 
+    /**
+     * A pipe placed where lines already open towards it joins every one of them, as placing a block does, so a laser
+     * pipe can come to stand at a corner or a fork after all. Power still goes only straight on from the face it
+     * entered by; the glow spreads over everything that is joined.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aLaserPipeJoinedRoundACornerStillCarriesOnlyStraightOn(PipeBeds.Named named) {
+        BlockPos corner = ORIGIN.east(2);
+        PipeBed bed = named.make().get();
+        bed.laserLine(ORIGIN, EnumFacing.EAST, 2);
+        bed.open(ORIGIN.east(1), EnumFacing.EAST);
+        bed.laserLine(corner.north(2), EnumFacing.SOUTH, 2);
+        bed.open(corner.north(), EnumFacing.SOUTH);
+        LaserSink west = bed.attach(ORIGIN, EnumFacing.WEST, new LaserSink(1));
+        LaserSink north = bed.attach(corner.north(2), EnumFacing.NORTH, new LaserSink(1));
+        bed.laserPipe(corner);
+        assertNotNull(bed.face(corner, EnumFacing.WEST, GregtechTileCapabilities.CAPABILITY_LASER));
+        assertNotNull(bed.face(corner, EnumFacing.NORTH, GregtechTileCapabilities.CAPABILITY_LASER), "a corner");
+        bed.tick();
+        assertFalse(Family.LASER.ask(bed, ORIGIN, EnumFacing.WEST), "nothing goes round it");
+        assertFalse(Family.LASER.ask(bed, corner.north(2), EnumFacing.NORTH));
+        assertEquals(0, west.packets + north.packets);
+        assertFalse(bed.lit(corner));
+
+        // the same with a longer line going on eastwards from the corner
+        bed = named.make().get();
+        bed.laserLine(ORIGIN, EnumFacing.EAST, 2);
+        bed.open(ORIGIN.east(1), EnumFacing.EAST);
+        bed.laserLine(corner.north(2), EnumFacing.SOUTH, 2);
+        bed.open(corner.north(), EnumFacing.SOUTH);
+        bed.laserLine(corner.east(), EnumFacing.EAST, 4);
+        bed.open(corner.east(), EnumFacing.WEST);
+        west = bed.attach(ORIGIN, EnumFacing.WEST, new LaserSink(1));
+        north = bed.attach(corner.north(2), EnumFacing.NORTH, new LaserSink(1));
+        LaserSink east = bed.attach(corner.east(4), EnumFacing.EAST, new LaserSink(1));
+        bed.laserPipe(corner);
+        bed.tick();
+        assertTrue(Family.LASER.ask(bed, ORIGIN, EnumFacing.WEST));
+        assertEquals(1, east.packets, "straight on to the east end");
+        assertEquals(0, north.packets, "though the north end is nearer");
+        assertTrue(Family.LASER.ask(bed, corner.east(4), EnumFacing.EAST));
+        assertEquals(1, west.packets);
+        assertFalse(Family.LASER.ask(bed, corner.north(2), EnumFacing.NORTH), "and from the side arm nowhere");
+        assertEquals(0, north.packets);
+        assertTrue(bed.lit(corner.north(2)) && bed.lit(corner.north()), "the side arm glows with the rest");
+        assertTrue(allLit(bed, ORIGIN, EnumFacing.EAST, 7));
+
+        // a machine at the side face of the corner pipe itself, where the pipe it was joined to has been broken
+        bed = named.make().get();
+        bed.laserLine(ORIGIN, EnumFacing.EAST, 2);
+        bed.open(ORIGIN.east(1), EnumFacing.EAST);
+        bed.laserPipe(corner.north());
+        bed.open(corner.north(), EnumFacing.SOUTH);
+        west = bed.attach(ORIGIN, EnumFacing.WEST, new LaserSink(1));
+        bed.laserPipe(corner);
+        bed.breakPipe(corner.north());
+        LaserSink side = new LaserSink(1);
+        bed.endpoint(corner.north(), side);
+        bed.tick();
+        assertNotNull(bed.face(corner, EnumFacing.NORTH, GregtechTileCapabilities.CAPABILITY_LASER));
+        assertFalse(Family.LASER.ask(bed, ORIGIN, EnumFacing.WEST), "in line, but at a face off the axis");
+        assertFalse(Family.LASER.ask(bed, corner, EnumFacing.NORTH));
+        assertEquals(0, west.packets + side.packets);
+
+        // two corners, so that the far machine stands at an east face again, but not straight on
+        BlockPos second = corner.north(2);
+        bed = named.make().get();
+        bed.laserLine(ORIGIN, EnumFacing.EAST, 2);
+        bed.open(ORIGIN.east(1), EnumFacing.EAST);
+        bed.laserPipe(corner.north());
+        bed.open(corner.north(), EnumFacing.SOUTH);
+        bed.open(corner.north(), EnumFacing.NORTH);
+        bed.laserLine(second.east(), EnumFacing.EAST, 2);
+        bed.open(second.east(), EnumFacing.WEST);
+        west = bed.attach(ORIGIN, EnumFacing.WEST, new LaserSink(1));
+        east = bed.attach(second.east(2), EnumFacing.EAST, new LaserSink(1));
+        bed.laserPipe(corner);
+        bed.laserPipe(second);
+        bed.tick();
+        assertNotNull(bed.face(second, EnumFacing.SOUTH, GregtechTileCapabilities.CAPABILITY_LASER));
+        assertNotNull(bed.face(second, EnumFacing.EAST, GregtechTileCapabilities.CAPABILITY_LASER));
+        assertFalse(Family.LASER.ask(bed, ORIGIN, EnumFacing.WEST), "an east face, reached round two corners");
+        assertFalse(Family.LASER.ask(bed, second.east(2), EnumFacing.EAST));
+        assertEquals(0, west.packets + east.packets);
+    }
+
+    /**
+     * An optical pipe placed where three lines open towards it joins all three. What is asked of one end is answered
+     * by the nearer of the other two, and where they are equally far by the one behind the earlier face of the fork.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void anOpticalPipeJoinedToThreeLinesAnswersWithTheNearerEnd(PipeBeds.Named named) {
+        for (int upArm : new int[] {2, 3, 4}) {
+            PipeBed bed = named.make().get();
+            bed.opticalLine(ORIGIN.east(), EnumFacing.EAST, 2);
+            bed.open(ORIGIN.east(), EnumFacing.WEST);
+            bed.opticalLine(ORIGIN.up(), EnumFacing.UP, upArm);
+            bed.open(ORIGIN.up(), EnumFacing.DOWN);
+            bed.opticalLine(ORIGIN.west(), EnumFacing.WEST, 3);
+            bed.open(ORIGIN.west(), EnumFacing.EAST);
+            ComputeSource up = bed.attach(ORIGIN.up(upArm), EnumFacing.UP, new ComputeSource(8));
+            ComputeSource west = bed.attach(ORIGIN.west(3), EnumFacing.WEST, new ComputeSource(8));
+            bed.attach(ORIGIN.east(2), EnumFacing.EAST, new ComputeSource(8));
+            bed.opticalPipe(ORIGIN);
+            bed.tick();
+            assertTrue(Family.OPTICAL.ask(bed, ORIGIN.east(2), EnumFacing.EAST));
+            // up comes before west in the order of faces
+            assertEquals(upArm <= 3 ? 1 : 0, up.requests, "an arm of " + upArm + " upwards, one of 3 westwards");
+            assertEquals(upArm <= 3 ? 0 : 1, west.requests);
+            assertTrue(bed.lit(ORIGIN.up(upArm)) && bed.lit(ORIGIN.west(3)), "every arm glows");
+        }
+    }
+
     @ParameterizedTest
     @MethodSource("beds")
     void anOpticalPipeJoinsNoMoreThanTwoNeighbours(PipeBeds.Named named) {
@@ -309,6 +424,14 @@ class BeamPipeExpectationsTest {
         assertTrue(Family.OPTICAL.ask(bed, ORIGIN.east(2), null));
         assertTrue(Family.OPTICAL.ask(bed, ORIGIN.east(3), null));
         assertEquals(2, east.requests);
+
+        bed = named.make().get();
+        bed.opticalPipe(ORIGIN);
+        ComputeSource above = bed.attach(ORIGIN, EnumFacing.UP, new ComputeSource(8));
+        ComputeSource beside = bed.attach(ORIGIN, EnumFacing.WEST, new ComputeSource(8));
+        assertTrue(Family.OPTICAL.ask(bed, ORIGIN, null));
+        assertEquals(1, above.requests, "of two machines at one pipe, the one at the earlier face");
+        assertEquals(0, beside.requests);
 
         bed = named.make().get();
         bed.laserLine(ORIGIN, EnumFacing.EAST, 4);
