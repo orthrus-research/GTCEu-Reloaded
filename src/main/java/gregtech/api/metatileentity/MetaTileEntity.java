@@ -1433,6 +1433,16 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
         return getHolder() != null && getHolder().isValid();
     }
 
+    /**
+     * @return whether the part of the world this machine stands in has unloaded, or is unloading, and the machine
+     *     has not loaded again. The game does not invalidate such a machine, so it still counts as
+     *     {@link #isValid() valid}, but the world no longer saves it: whatever is handed to it is lost, and the
+     *     machine that loads in its place is another object.
+     */
+    public boolean isUnloaded() {
+        return getHolder() instanceof NeighborCacheTileEntityBase tile && tile.isOwnPartUnloading();
+    }
+
     public void clearMachineInventory(@NotNull List<@NotNull ItemStack> itemBuffer) {
         clearInventory(itemBuffer, importItems);
         clearInventory(itemBuffer, exportItems);

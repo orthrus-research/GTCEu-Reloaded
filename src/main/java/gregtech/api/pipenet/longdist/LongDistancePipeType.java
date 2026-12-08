@@ -55,8 +55,16 @@ public abstract class LongDistancePipeType {
     }
 
     public boolean satisfiesMinLength(ILDEndpoint endpoint1, ILDEndpoint endpoint2) {
-        BlockPos p = endpoint2.pos();
-        return endpoint1 != endpoint2 && endpoint1.pos().getDistance(p.getX(), p.getY(), p.getZ()) >= getMinLength();
+        return endpoint1 != endpoint2 && satisfiesMinLength(endpoint1.pos(), endpoint2.pos());
+    }
+
+    /**
+     * @return whether endpoints at these two positions stand far enough apart to work; the endpoints themselves are
+     *     not needed, so one of them may stand in a part of the world that is not loaded
+     */
+    public boolean satisfiesMinLength(BlockPos endpoint1, BlockPos endpoint2) {
+        return !endpoint1.equals(endpoint2)
+                && endpoint1.getDistance(endpoint2.getX(), endpoint2.getY(), endpoint2.getZ()) >= getMinLength();
     }
 
     @NotNull

@@ -51,18 +51,30 @@ public class BlockLongDistancePipe extends Block implements ILDNetworkPart {
         BlockPos.PooledMutableBlockPos offsetPos = BlockPos.PooledMutableBlockPos.retain();
         for (EnumFacing facing : EnumFacing.VALUES) {
             offsetPos.setPos(pos).move(facing);
-            // a pipeline that runs on beside this block was built there, so that part of the world was saved; a
-            // part that was never made holds none and is not made to look
-            if (!LoadedWorld.loadSaved(worldIn, offsetPos)) continue;
+            if (!LoadedWorld.isLoaded(worldIn, offsetPos)) {
+                // the block beside stands in a part of the world that is not loaded: what the networks recorded
+                // says whether a pipeline runs on there, and nothing is loaded or made to look
+                LongDistanceNetwork recorded = LongDistanceNetwork.get(worldIn, offsetPos);
+                if (recorded == null || recorded.getPipeType() != getPipeType()) continue;
+                if (!recorded.isEndpoint(offsetPos)) {
+                    if (!networks.contains(recorded)) networks.add(recorded);
+                    continue;
+                }
+                // an endpoint joins a pipeline at its front or back only; it was saved where it was built, and
+                // its part of the world is loaded to see which way it faces
+                if (!LoadedWorld.loadSaved(worldIn, offsetPos)) continue;
+            }
             IBlockState neighborState = worldIn.getBlockState(offsetPos);
             ILDNetworkPart networkPart = ILDNetworkPart.tryGet(worldIn, offsetPos, neighborState);
             if (networkPart != null && networkPart.getPipeType() == getPipeType()) {
                 // neighbor is a valid pipe block
                 LongDistanceNetwork network = LongDistanceNetwork.get(worldIn, offsetPos);
                 if (network == null) {
-                    // if for some reason there is not a network at the neighbor, create one
+                    // if for some reason there is not a network at the neighbor, create one; the walk from the
+                    // neighbour finds this block and the networks around it
                     network = networkPart.getPipeType().createNetwork(worldIn);
                     network.recalculateNetwork(Collections.singleton(offsetPos.toImmutable()));
+                    offsetPos.release();
                     return;
                 }
                 if (!network.getPipeType().isValidPart(networkPart)) {
@@ -71,8 +83,9 @@ public class BlockLongDistancePipe extends Block implements ILDNetworkPart {
                 }
                 ILDEndpoint endpoint = ILDEndpoint.tryGet(worldIn, offsetPos);
                 // only count the network as connected if it's not an endpoint or the endpoints input or output face is
-                // connected
-                if (endpoint == null || endpoint.getFrontFacing().getAxis() == facing.getAxis()) {
+                // connected; a pipe that closes a ring meets the same network twice and joins it once
+                if ((endpoint == null || endpoint.getFrontFacing().getAxis() == facing.getAxis())
+                        && !networks.contains(network)) {
                     networks.add(network);
                 }
             }

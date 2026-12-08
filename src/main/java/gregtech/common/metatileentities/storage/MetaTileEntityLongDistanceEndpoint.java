@@ -149,6 +149,8 @@ public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
         this.ioType = GTUtility.enumByOrdinal(IOType.values(), data.getByte("Type"), IOType.NONE);
+        // an endpoint read from the world was placed before it was saved
+        this.placed = true;
     }
 
     @Override
@@ -169,17 +171,22 @@ public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
                 this.link = network.getOtherEndpoint(this);
             }
         } else if (!this.link.isValid()) {
+            // the other end was taken away or its part of the world unloaded. The network keeps the two paired
+            // while it is only unloaded, and hands out the endpoint that loads in its place once it has.
             this.link.invalidateLink();
             this.link = null;
             LongDistanceNetwork network = LongDistanceNetwork.get(getWorld(), getPos());
-            if (network != null) {
-                network.invalidateEndpoints();
-                if (network.isValid()) {
-                    this.link = network.getOtherEndpoint(this);
-                }
+            if (network != null && network.isValid()) {
+                this.link = network.getOtherEndpoint(this);
             }
         }
         return this.link;
+    }
+
+    /** An endpoint whose part of the world has unloaded is no longer the one the world saves, and links to nothing. */
+    @Override
+    public boolean isValid() {
+        return super.isValid() && !isUnloaded();
     }
 
     @Override
@@ -236,9 +243,9 @@ public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
         } else {
             textComponents.add(new TextComponentString("Network:"));
             textComponents.add(new TextComponentString(" - " + network.getTotalSize() + " pipes"));
-            ILDEndpoint in = network.getActiveInputIndex(), out = network.getActiveOutputIndex();
-            textComponents.add(new TextComponentString(" - input: " + (in == null ? "none" : in.pos())));
-            textComponents.add(new TextComponentString(" - output: " + (out == null ? "none" : out.pos())));
+            BlockPos in = network.getActiveInput(), out = network.getActiveOutput();
+            textComponents.add(new TextComponentString(" - input: " + (in == null ? "none" : in)));
+            textComponents.add(new TextComponentString(" - output: " + (out == null ? "none" : out)));
         }
         if (isInput()) {
             textComponents.add(new TextComponentString("Input endpoint"));

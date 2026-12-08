@@ -165,7 +165,7 @@ public abstract class NeighborCacheTileEntityBase extends SyncedTileEntityBase i
     }
 
     /** Whether this tile's own part of the world has unloaded, or is unloading, and the tile has not loaded again. */
-    protected final boolean isOwnPartUnloading() {
+    public final boolean isOwnPartUnloading() {
         return this.ownPartUnloading;
     }
 
