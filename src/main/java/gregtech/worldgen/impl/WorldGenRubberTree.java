@@ -16,6 +16,11 @@ public class WorldGenRubberTree extends WorldGenAbstractTree {
     public static final WorldGenRubberTree INSTANCE = new WorldGenRubberTree(false);
     public static final WorldGenRubberTree INSTANCE_NOTIFY = new WorldGenRubberTree(true);
 
+    /** How far to each side of its trunk the tallest tree looks and builds. */
+    public static final int REACH_SIDEWAYS = 2;
+    /** How far above the block its trunk starts in the tallest tree looks and builds: seven logs and leaves above. */
+    public static final int REACH_UP = 10;
+
     protected WorldGenRubberTree(boolean notify) {
         super(notify);
     }

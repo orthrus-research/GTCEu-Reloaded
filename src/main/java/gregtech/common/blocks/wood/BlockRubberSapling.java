@@ -37,12 +37,26 @@ public class BlockRubberSapling extends BlockBush implements IGrowable {
         return new BlockStateContainer(this, STAGE);
     }
 
+    /**
+     * Whether all a tree grown here would look at and build is loaded. A rubber tree reaches two blocks to each side
+     * and ten up, across the edge of a chunk or a cube: growing into a part that is not loaded would load it, or
+     * make it where it was never made.
+     */
+    static boolean treeFitsInWhatIsLoaded(World world, BlockPos pos) {
+        return world.isAreaLoaded(
+                pos.add(-WorldGenRubberTree.REACH_SIDEWAYS, -1, -WorldGenRubberTree.REACH_SIDEWAYS),
+                pos.add(
+                        WorldGenRubberTree.REACH_SIDEWAYS,
+                        WorldGenRubberTree.REACH_UP,
+                        WorldGenRubberTree.REACH_SIDEWAYS));
+    }
+
     @Override
     public void updateTick(
             @NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state, @NotNull Random rand) {
         if (!worldIn.isRemote) {
             super.updateTick(worldIn, pos, state, rand);
-            if (!worldIn.isAreaLoaded(pos, 1)) {
+            if (!treeFitsInWhatIsLoaded(worldIn, pos)) {
                 return;
             }
 
@@ -99,7 +113,7 @@ public class BlockRubberSapling extends BlockBush implements IGrowable {
 
     @Override
     public void grow(@NotNull World worldIn, @NotNull Random rand, @NotNull BlockPos pos, @NotNull IBlockState state) {
-        if (!TerrainGen.saplingGrowTree(worldIn, rand, pos)) {
+        if (!treeFitsInWhatIsLoaded(worldIn, pos) || !TerrainGen.saplingGrowTree(worldIn, rand, pos)) {
             return;
         }
 
