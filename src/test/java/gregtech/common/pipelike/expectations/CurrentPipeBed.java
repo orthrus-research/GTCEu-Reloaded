@@ -74,13 +74,7 @@ final class CurrentPipeBed implements PipeBed {
     private static BlockLaserPipe laserBlock;
     private static BlockOpticalPipe opticalBlock;
 
-    final PipeBedWorld world = new PipeBedWorld();
-
-    {
-        world.replaced = pos -> {
-            if (this.pipes.containsKey(pos)) breakPipe(pos);
-        };
-    }
+    final PipeBedWorld world;
 
     private final Map<BlockPos, TileEntityPipeBase<?, ?>> pipes = new HashMap<>();
     private final List<TileEntityFluidPipeTickable> fluidPipes = new ArrayList<>();
@@ -100,18 +94,17 @@ final class CurrentPipeBed implements PipeBed {
     }
 
     /**
-     * @param onGraph whether cables, item pipes, laser pipes and optical pipes find their routes on a pipe graph
-     *     instead of the old nets
+     * @param onGraph whether cables, item pipes, laser pipes and optical pipes find their routes on a pipe graph,
+     *     as they do in every world a server runs, instead of the old nets
      */
     CurrentPipeBed(boolean onGraph) {
         Bootstrap.perform();
         this.onGraph = onGraph;
-        if (onGraph) {
-            WorldPipeGraphs.enable(world, Insulation.class);
-            WorldPipeGraphs.enable(world, ItemPipeType.class);
-            WorldPipeGraphs.enable(world, LaserPipeType.class);
-            WorldPipeGraphs.enable(world, OpticalPipeType.class);
-        }
+        // only a world that keeps data has pipe graphs; in one that keeps none the pipes fall back on the old nets
+        this.world = new PipeBedWorld(onGraph);
+        world.replaced = pos -> {
+            if (this.pipes.containsKey(pos)) breakPipe(pos);
+        };
     }
 
     @Override

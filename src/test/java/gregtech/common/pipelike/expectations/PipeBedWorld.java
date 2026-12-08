@@ -10,6 +10,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 
 /**
@@ -29,6 +30,19 @@ final class PipeBedWorld extends DummyWorld {
      * here, so a cable that the game strips to its bare wire is gone from the bed where in the game it conducts on.
      */
     Consumer<BlockPos> replaced = pos -> {};
+
+    /** A world that keeps data, as a server's does, so that its pipes run on graphs. */
+    PipeBedWorld() {
+        this(true);
+    }
+
+    /**
+     * @param keepsData whether the world keeps data as a server's does; a world that keeps none, like the one a
+     *     preview is drawn from, has no pipe graphs
+     */
+    PipeBedWorld(boolean keepsData) {
+        if (keepsData) this.mapStorage = new MapStorage(null);
+    }
 
     void put(BlockPos pos, TileEntity tile, IBlockState state) {
         tiles.put(pos, tile);
