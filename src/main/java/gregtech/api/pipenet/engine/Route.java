@@ -22,7 +22,20 @@ public final class Route {
         this.pipes = pipes;
     }
 
-    /** The pipes of the route in order, from the pipe the search started at to {@link #target}. */
+    /**
+     * The route's last junction as a place in its search, from which {@link RouteSearch#pipe}, {@link RouteSearch#run}
+     * and {@link RouteSearch#before} read the route back to its source without building anything.
+     */
+    public int end() {
+        return slot;
+    }
+
+    /** The search this route was found by. */
+    public RouteSearch search() {
+        return search;
+    }
+
+    /** The pipes of the route in order, from the pipe the search started at to {@link #target}; built on every call. */
     public PipeNode[] path() {
         PipeNode[] path = new PipeNode[pipes];
         search.fillPath(slot, path);

@@ -6,13 +6,21 @@ import java.util.Arrays;
 
 /**
  * The routes from one pipe to the endpoints of its group, cheapest first: by cost, then by the number of pipes, then
- * in the order the search meets them, which depends only on the pipes and their faces. The search goes only as far
- * as it is asked to and picks up where it stopped, so a caller that is satisfied by the first few routes, or that
- * cannot use a route beyond some cost, never pays for the rest of the group.
+ * by where the pipe a route ends at stands (x, then y, then z), then by face. Where two ways to a pipe cost the same
+ * and cross as many pipes, the way taken is the one that enters it from the lesser position. So the routes, their
+ * order and the ways they take depend only on the pipes and their faces, not on the order anything was added or asked.
+ *
+ * <p>The search goes only as far as it is asked to and picks up where it stopped, so a caller that is satisfied by
+ * the first few routes, or that cannot use a route beyond some cost, never pays for the rest of the group. It steps
+ * from junction to junction, crossing each {@link Run} between them at once.
  *
  * <p>A search is good until its group changes. From then on it is {@link #stale()}: it still answers with the routes
  * it had found, so a caller part-way through them can finish, but it finds no more, and the graph hands out a new
  * search the next time it is asked. Routes found are never changed or taken back.
+ *
+ * <p>A junction a search has reached has a <em>place</em> in it, a number. A route is read back from its
+ * {@link Route#end()} with {@link #pipe}, {@link #run} and {@link #before}, junction by junction to the source,
+ * without anything being built for it.
  */
 public final class RouteSearch {
 
@@ -20,25 +28,33 @@ public final class RouteSearch {
     private final int epoch;
     private final PipeNode source;
 
-    /** Pipes the search has reached: their slot, by the pipe's number in the group. */
+    /** For each face, how the position on its far side ranks among the six, least first: the face a way enters by. */
+    private static final int[] RANK = {1, 4, 2, 3, 0, 5};
+
+    /** Junctions the search has reached: their slot, by the pipe's number in the group. */
     private final Int2IntOpenHashMap slotOf = new Int2IntOpenHashMap();
 
     private PipeNode[] node = new PipeNode[8];
     private long[] cost = new long[8];
     private int[] pipes = new int[8];
     private int[] parent = new int[8];
+    /** The run crossed from the parent to reach the junction, or null where the two are joined directly. */
+    private Run[] via = new Run[8];
+    /** Whether {@link #via} was crossed from its first end to its last. */
+    private boolean[] forwards = new boolean[8];
+    /** The face of the junction the way to it enters by. */
+    private byte[] entered = new byte[8];
+
     private boolean[] settled = new boolean[8];
     private int slots;
     private int settledCount;
 
-    /** A heap of reached pipes that are not settled, least first; an entry whose pipe has since improved is skipped. */
+    /** A heap of reached junctions not yet settled, least first; an entry whose junction has since improved is skipped. */
     private long[] heapCost = new long[8];
 
     private int[] heapPipes = new int[8];
-    private int[] heapOrder = new int[8];
     private int[] heapSlot = new int[8];
     private int heapSize;
-    private int pushed;
 
     private final ArrayList<Route> routes = new ArrayList<>();
 
@@ -50,8 +66,7 @@ public final class RouteSearch {
         this.epoch = group.epoch;
         this.source = source;
         this.slotOf.defaultReturnValue(-1);
-        int slot = reach(source, source.weight, 1, -1);
-        push(slot);
+        push(reach(source, source.weight, 1, -1, null, false, 0));
     }
 
     /** Whether the group has changed since this search began. */
@@ -71,12 +86,37 @@ public final class RouteSearch {
         return route.cost < bound ? route : null;
     }
 
-    /** How many pipes the search has settled so far. */
+    /** The junction at a place in this search. */
+    public PipeNode pipe(int place) {
+        return node[place];
+    }
+
+    /** The place of the junction the way to {@code place} comes from; -1 for the pipe the search started at. */
+    public int before(int place) {
+        return parent[place];
+    }
+
+    /** The run crossed between {@link #before} and {@code place}, or null where the two junctions are joined directly. */
+    public Run run(int place) {
+        return via[place];
+    }
+
+    /** Whether {@link #run} is crossed from its first pipe to its last on the way to {@code place}. */
+    public boolean forwards(int place) {
+        return forwards[place];
+    }
+
+    /** The weights of every pipe on the way to {@code place}, the junction there included. */
+    public long costAt(int place) {
+        return cost[place];
+    }
+
+    /** How many junctions the search has settled so far. */
     public int explored() {
         return settledCount;
     }
 
-    /** Settles pipes until a route is found; false when none is left to find under {@code bound}. */
+    /** Settles junctions until a route is found; false when none is left to find under {@code bound}. */
     private boolean advance(long bound) {
         int before = routes.size();
         while (heapSize > 0 && routes.size() == before) {
@@ -98,31 +138,59 @@ public final class RouteSearch {
                     }
                     continue;
                 }
-                if ((next.blocked & (1 << (face ^ 1))) != 0) continue;
-                long nextCost = entryCost + next.weight;
-                int nextPipes = entryPipes + 1;
+                Run run = null;
+                boolean along = false;
+                int enter = face ^ 1;
+                long nextCost = entryCost;
+                int nextPipes = entryPipes;
+                if (PipeGraph.inside(next)) {
+                    run = PipeGraph.runOf(next);
+                    if (run == null) continue;
+                    along = run.nodes[0] == next && (run.nodes.length > 1 || run.a == at);
+                    next = along ? run.b : run.a;
+                    // a run that comes back to where it left is never the cheapest way anywhere
+                    if (next == at) continue;
+                    enter = (along ? run.faceToB : run.faceToA) ^ 1;
+                    nextCost += run.cost;
+                    nextPipes += run.nodes.length;
+                }
+                if ((next.blocked & (1 << enter)) != 0) continue;
+                nextCost += next.weight;
+                nextPipes++;
                 int nextSlot = slotOf.get(next.index);
                 if (nextSlot < 0) {
-                    push(reach(next, nextCost, nextPipes, slot));
-                } else if (!settled[nextSlot]
-                        && (nextCost < cost[nextSlot] || (nextCost == cost[nextSlot] && nextPipes < pipes[nextSlot]))) {
-                    cost[nextSlot] = nextCost;
-                    pipes[nextSlot] = nextPipes;
-                    parent[nextSlot] = slot;
-                    push(nextSlot);
+                    push(reach(next, nextCost, nextPipes, slot, run, along, enter));
+                } else if (!settled[nextSlot]) {
+                    boolean better =
+                            nextCost < cost[nextSlot] || (nextCost == cost[nextSlot] && nextPipes < pipes[nextSlot]);
+                    boolean sameByLesserFace = nextCost == cost[nextSlot]
+                            && nextPipes == pipes[nextSlot]
+                            && RANK[enter] < RANK[entered[nextSlot]];
+                    if (better || sameByLesserFace) {
+                        cost[nextSlot] = nextCost;
+                        pipes[nextSlot] = nextPipes;
+                        parent[nextSlot] = slot;
+                        via[nextSlot] = run;
+                        forwards[nextSlot] = along;
+                        entered[nextSlot] = (byte) enter;
+                        if (better) push(nextSlot);
+                    }
                 }
             }
         }
         return routes.size() > before;
     }
 
-    private int reach(PipeNode pipe, long pipeCost, int pipeCount, int from) {
+    private int reach(PipeNode pipe, long pipeCost, int pipeCount, int from, Run run, boolean along, int enter) {
         if (slots == node.length) {
             int size = slots * 2;
             node = Arrays.copyOf(node, size);
             cost = Arrays.copyOf(cost, size);
             pipes = Arrays.copyOf(pipes, size);
             parent = Arrays.copyOf(parent, size);
+            via = Arrays.copyOf(via, size);
+            forwards = Arrays.copyOf(forwards, size);
+            entered = Arrays.copyOf(entered, size);
             settled = Arrays.copyOf(settled, size);
         }
         int slot = slots++;
@@ -130,13 +198,26 @@ public final class RouteSearch {
         cost[slot] = pipeCost;
         pipes[slot] = pipeCount;
         parent[slot] = from;
+        via[slot] = run;
+        forwards[slot] = along;
+        entered[slot] = (byte) enter;
         slotOf.put(pipe.index, slot);
         return slot;
     }
 
+    /** Fills {@code path} with every pipe on the way to {@code slot}, the pipes inside runs included. */
     void fillPath(int slot, PipeNode[] path) {
-        for (int i = path.length - 1; i >= 0; i--) {
-            path[i] = node[slot];
+        int i = path.length - 1;
+        while (slot >= 0) {
+            path[i--] = node[slot];
+            Run run = via[slot];
+            if (run != null) {
+                if (forwards[slot]) {
+                    for (int place = run.nodes.length - 1; place >= 0; place--) path[i--] = run.nodes[place];
+                } else {
+                    for (int place = 0; place < run.nodes.length; place++) path[i--] = run.nodes[place];
+                }
+            }
             slot = parent[slot];
         }
     }
@@ -146,20 +227,18 @@ public final class RouteSearch {
             int size = heapSize * 2;
             heapCost = Arrays.copyOf(heapCost, size);
             heapPipes = Arrays.copyOf(heapPipes, size);
-            heapOrder = Arrays.copyOf(heapOrder, size);
             heapSlot = Arrays.copyOf(heapSlot, size);
         }
         long entryCost = cost[slot];
         int entryPipes = pipes[slot];
-        int order = pushed++;
         int at = heapSize++;
         while (at > 0) {
             int up = (at - 1) >> 1;
-            if (!less(entryCost, entryPipes, order, up)) break;
+            if (!less(entryCost, entryPipes, slot, heapCost[up], heapPipes[up], heapSlot[up])) break;
             move(up, at);
             at = up;
         }
-        set(at, entryCost, entryPipes, order, slot);
+        set(at, entryCost, entryPipes, slot);
     }
 
     private void pop() {
@@ -167,43 +246,48 @@ public final class RouteSearch {
         if (last == 0) return;
         long entryCost = heapCost[last];
         int entryPipes = heapPipes[last];
-        int order = heapOrder[last];
         int slot = heapSlot[last];
         int at = 0;
         while (true) {
             int child = 2 * at + 1;
             if (child >= last) break;
-            if (child + 1 < last && less(heapCost[child + 1], heapPipes[child + 1], heapOrder[child + 1], child)) {
+            if (child + 1 < last
+                    && less(
+                            heapCost[child + 1],
+                            heapPipes[child + 1],
+                            heapSlot[child + 1],
+                            heapCost[child],
+                            heapPipes[child],
+                            heapSlot[child])) {
                 child++;
             }
-            if (!less(heapCost[child], heapPipes[child], heapOrder[child], entryCost, entryPipes, order)) break;
+            if (!less(heapCost[child], heapPipes[child], heapSlot[child], entryCost, entryPipes, slot)) break;
             move(child, at);
             at = child;
         }
-        set(at, entryCost, entryPipes, order, slot);
+        set(at, entryCost, entryPipes, slot);
     }
 
-    private boolean less(long aCost, int aPipes, int aOrder, int other) {
-        return less(aCost, aPipes, aOrder, heapCost[other], heapPipes[other], heapOrder[other]);
-    }
-
-    private static boolean less(long aCost, int aPipes, int aOrder, long bCost, int bPipes, int bOrder) {
+    /** Whether one heap entry comes before another: by cost, then pipes, then where its junction stands. */
+    private boolean less(long aCost, int aPipes, int aSlot, long bCost, int bPipes, int bSlot) {
         if (aCost != bCost) return aCost < bCost;
         if (aPipes != bPipes) return aPipes < bPipes;
-        return aOrder < bOrder;
+        PipeNode a = node[aSlot];
+        PipeNode b = node[bSlot];
+        if (a.x != b.x) return a.x < b.x;
+        if (a.y != b.y) return a.y < b.y;
+        return a.z < b.z;
     }
 
     private void move(int from, int to) {
         heapCost[to] = heapCost[from];
         heapPipes[to] = heapPipes[from];
-        heapOrder[to] = heapOrder[from];
         heapSlot[to] = heapSlot[from];
     }
 
-    private void set(int at, long entryCost, int entryPipes, int order, int slot) {
+    private void set(int at, long entryCost, int entryPipes, int slot) {
         heapCost[at] = entryCost;
         heapPipes[at] = entryPipes;
-        heapOrder[at] = order;
         heapSlot[at] = slot;
     }
 }

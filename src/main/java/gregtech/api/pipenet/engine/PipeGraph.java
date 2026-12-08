@@ -2,6 +2,7 @@ package gregtech.api.pipenet.engine;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -12,6 +13,10 @@ import java.util.function.Consumer;
  * the default. A route crosses joins, and enters no pipe through a face that pipe has blocked. Which pipes are joined
  * into one group is worked out when a route is first asked for, and again after a change; nothing is repaired in
  * place, so a change costs nothing until the next route is wanted.
+ *
+ * <p>A stretch of plain pipes between two junctions is a {@link Run}, crossed by a search in one step. Runs change
+ * nothing about which routes there are, what they cost or the way they take: they only make them cheaper to find and
+ * give the owner one place to keep what holds for every pipe of a stretch.
  *
  * <p>For one thread: the server's.
  */
@@ -29,6 +34,20 @@ public final class PipeGraph {
 
     private final HashMap<Position, PipeNode> nodes = new HashMap<>();
 
+    /** Whatever the owner keeps for the whole graph; the graph never reads it. */
+    public Object payload;
+
+    private Consumer<Run> runEnded;
+
+    /**
+     * Names what is to be told of every run that ends while it has a {@link Run#payload}, so that what was kept for
+     * the run can be handed on to its pipes. It is called before the change that ends the run is made, or right after;
+     * it must not change the graph.
+     */
+    public void onRunEnded(Consumer<Run> listener) {
+        this.runEnded = listener;
+    }
+
     /** Adds a pipe; throws when there is one at the position already. */
     public PipeNode add(int x, int y, int z, int open, int blocked, int mark, long weight) {
         if (weight < 0) throw new IllegalArgumentException("a pipe's weight cannot be negative: " + weight);
@@ -41,6 +60,7 @@ public final class PipeGraph {
         node.mark = mark;
         node.weight = weight;
         rejoin(node);
+        endRunsAround(node);
         return node;
     }
 
@@ -59,13 +79,13 @@ public final class PipeGraph {
         if (nodes.remove(new Position(node.x, node.y, node.z)) != node) {
             throw new IllegalStateException(node + " is not in this graph");
         }
+        endRunsAround(node);
         node.removed = true;
         changed(node);
         for (int face = 0; face < FACES; face++) {
             PipeNode other = node.joined[face];
             if (other == null) continue;
-            other.joined[face ^ 1] = null;
-            node.joined[face] = null;
+            unjoin(node, face, other);
             changed(other);
         }
     }
@@ -74,31 +94,56 @@ public final class PipeGraph {
     public void setOpen(PipeNode node, int open) {
         open &= ALL_FACES;
         if (node.open == open) return;
+        endRunsAround(node);
         node.open = open;
         // an endpoint is only met through an open face, so routes may end elsewhere now even if no join changed
         changed(node);
         rejoin(node);
+        endRunsAround(node);
     }
 
     /** Sets the faces nothing may enter a pipe through. */
     public void setBlocked(PipeNode node, int blocked) {
         blocked &= ALL_FACES;
         if (node.blocked == blocked) return;
+        endRunsAround(node);
         node.blocked = blocked;
         changed(node);
     }
 
     public void setMark(PipeNode node, int mark) {
         if (node.mark == mark) return;
+        endRunsAround(node);
         node.mark = mark;
         rejoin(node);
+        endRunsAround(node);
     }
 
     public void setWeight(PipeNode node, long weight) {
         if (weight < 0) throw new IllegalArgumentException("a pipe's weight cannot be negative: " + weight);
         if (node.weight == weight) return;
+        endRunsAround(node);
         node.weight = weight;
         changed(node);
+    }
+
+    /**
+     * Says what kind of pipe this is: anything with an {@code equals}, or null. Routes do not depend on it; it keeps
+     * pipes of different kinds out of one {@link Run}, so that what the owner keeps for a run holds for all its pipes.
+     */
+    public void setKind(PipeNode node, Object kind) {
+        if (Objects.equals(node.kind, kind)) return;
+        endRunsAround(node);
+        node.kind = kind;
+        changed(node);
+    }
+
+    /** Makes a pipe a junction for as long as it is in the graph, whatever its joins. Routes do not depend on it. */
+    public void pin(PipeNode node) {
+        if (node.pinned) return;
+        // a pipe that is a junction anyway stays what it was, and the runs beside it stand
+        if (inside(node)) endRunsAround(node);
+        node.pinned = true;
     }
 
     /** Says whether something outside the network takes what it carries at a face of a pipe. */
@@ -116,6 +161,8 @@ public final class PipeGraph {
      */
     public RouteSearch routes(PipeNode source) {
         if (source.removed) throw new IllegalStateException(source + " has been removed");
+        // a search starts at a junction; a pipe that takes something in is one already, having a face open to it
+        pin(source);
         PipeGroup group = source.group;
         if (group == null || group.stale) group = find(source);
         RouteSearch search = source.search;
@@ -148,6 +195,10 @@ public final class PipeGraph {
         node.search = null;
     }
 
+    /**
+     * Makes and breaks the joins of a pipe to match its faces and those of the pipes beside it. The caller ends the
+     * runs around the pipe before and after: before reaches the pipes it stops being joined to, after the new ones.
+     */
     private void rejoin(PipeNode node) {
         for (int face = 0; face < FACES; face++) {
             PipeNode other = nodes.get(new Position(node.x + DX[face], node.y + DY[face], node.z + DZ[face]));
@@ -160,14 +211,109 @@ public final class PipeGraph {
             if (join) {
                 node.joined[face] = other;
                 other.joined[face ^ 1] = node;
+                node.joins |= 1 << face;
+                other.joins |= 1 << (face ^ 1);
                 changed(other);
             } else {
-                node.joined[face] = null;
-                joined.joined[face ^ 1] = null;
+                unjoin(node, face, joined);
                 changed(joined);
             }
             changed(node);
         }
+    }
+
+    private static void unjoin(PipeNode node, int face, PipeNode other) {
+        node.joined[face] = null;
+        other.joined[face ^ 1] = null;
+        node.joins &= ~(1 << face);
+        other.joins &= ~(1 << (face ^ 1));
+    }
+
+    /**
+     * Whether a pipe is inside a run rather than a junction: joined to exactly two pipes and open nowhere else, with
+     * no blocked face, not pinned, and of the same kind as both pipes it is joined to. A face open to something that
+     * is not a pipe makes a junction whether or not anything takes from the network there, so an endpoint that comes
+     * or goes never changes a run.
+     */
+    static boolean inside(PipeNode node) {
+        int joins = node.joins;
+        if (node.pinned || node.blocked != 0 || node.open != joins || Integer.bitCount(joins) != 2) return false;
+        PipeNode one = node.joined[Integer.numberOfTrailingZeros(joins)];
+        PipeNode other = node.joined[31 - Integer.numberOfLeadingZeros(joins)];
+        return Objects.equals(node.kind, one.kind) && Objects.equals(node.kind, other.kind);
+    }
+
+    /**
+     * The run a pipe that is {@link #inside} is in, worked out if it was not known or had ended; null for a ring of
+     * nothing but such pipes, which no route can reach.
+     */
+    static Run runOf(PipeNode start) {
+        Run known = start.run;
+        if (known != null && !known.ended) return known;
+        // walk to one end
+        PipeNode first = start;
+        int face = Integer.numberOfTrailingZeros(start.joins);
+        for (PipeNode next = first.joined[face]; inside(next); next = first.joined[face]) {
+            if (next == start) return null;
+            face = Integer.numberOfTrailingZeros(next.joins & ~(1 << (face ^ 1)));
+            first = next;
+        }
+        PipeNode a = first.joined[face];
+        int faceToA = face;
+        // and from there to the other, counting the pipes
+        ArrayList<PipeNode> found = new ArrayList<>();
+        long cost = 0;
+        PipeNode at = first;
+        face = Integer.numberOfTrailingZeros(first.joins & ~(1 << faceToA));
+        while (true) {
+            found.add(at);
+            cost += at.weight;
+            PipeNode next = at.joined[face];
+            if (!inside(next)) break;
+            face = Integer.numberOfTrailingZeros(next.joins & ~(1 << (face ^ 1)));
+            at = next;
+        }
+        Run run = new Run(found.toArray(new PipeNode[0]), a, faceToA, at.joined[face], face, cost);
+        for (int place = 0; place < run.nodes.length; place++) {
+            PipeNode node = run.nodes[place];
+            if (node.run != null && !node.run.ended) {
+                throw new IllegalStateException(node + " is already in " + node.run + ", found again in " + run);
+            }
+            node.run = run;
+            node.place = place;
+        }
+        return run;
+    }
+
+    /**
+     * Ends the runs a change at {@code node} could alter: its own, and those of every pipe it is joined to and of the
+     * pipes joined to them. Whether a pipe is inside a run depends on itself and on the pipes it is joined to, and a
+     * run also ends where a junction beside it stops being one, so this reaches two joins out. Called before a change
+     * and, when the change can make new joins, after it as well.
+     */
+    private void endRunsAround(PipeNode node) {
+        endRunsAt(node);
+        for (int face = 0; face < FACES; face++) {
+            PipeNode other = node.joined[face];
+            if (other != null) endRunsAt(other);
+        }
+    }
+
+    private void endRunsAt(PipeNode node) {
+        end(node.run);
+        for (int face = 0; face < FACES; face++) {
+            PipeNode other = node.joined[face];
+            if (other != null) end(other.run);
+        }
+    }
+
+    private void end(Run run) {
+        if (run == null || run.ended) return;
+        run.ended = true;
+        // a search that crossed the run holds it; searches are found again, the routes themselves being as they were
+        PipeGroup group = run.nodes[0].group;
+        if (group != null) group.epoch++;
+        if (runEnded != null && run.payload != null) runEnded.accept(run);
     }
 
     private static void changed(PipeNode node) {

@@ -19,9 +19,20 @@ public final class PipeNode {
     int mark;
     long weight;
     boolean removed;
+    /** What kind of pipe this is to its owner; pipes of different kinds are never put in one run. */
+    Object kind;
+    /** Set for a pipe that must stay a junction whatever its joins, such as one routes are searched from. */
+    boolean pinned;
 
     /** The pipe joined to this one at each face, or null. */
     final PipeNode[] joined = new PipeNode[PipeGraph.FACES];
+    /** The faces a pipe is joined at. */
+    int joins;
+
+    /** The run this pipe was last found inside, which may have ended since; null for a junction. */
+    Run run;
+    /** This pipe's place in {@link #run}. */
+    int place;
 
     /** The connected group this pipe was last found in; null or stale until the next search from it. */
     PipeGroup group;
@@ -63,6 +74,22 @@ public final class PipeNode {
     /** The pipe joined to this one at {@code face}, or null. */
     public PipeNode joined(int face) {
         return joined[face];
+    }
+
+    /** What the owner said this pipe's kind is; null if it said nothing. */
+    public Object kind() {
+        return kind;
+    }
+
+    /** The run this pipe is inside, if one has been worked out and still stands; null otherwise, and for a junction. */
+    public Run run() {
+        Run in = run;
+        return in == null || in.ended ? null : in;
+    }
+
+    /** This pipe's place in {@link #run()}, counted from the run's first end. */
+    public int placeInRun() {
+        return place;
     }
 
     /** Whether the pipe has been taken out of its graph. */

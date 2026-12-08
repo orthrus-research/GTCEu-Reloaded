@@ -12,9 +12,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -41,6 +43,7 @@ class PipeGraphTest {
         int endpoints;
         int mark;
         long weight;
+        int kind;
 
         Spec copy() {
             Spec copy = new Spec();
@@ -49,6 +52,7 @@ class PipeGraphTest {
             copy.endpoints = endpoints;
             copy.mark = mark;
             copy.weight = weight;
+            copy.kind = kind;
             return copy;
         }
     }
@@ -115,6 +119,7 @@ class PipeGraphTest {
         for (At at : order) {
             Spec spec = pipes.get(at);
             PipeNode node = graph.add(at.x(), at.y(), at.z(), spec.open, spec.blocked, spec.mark, spec.weight);
+            graph.setKind(node, kindOf(spec));
             for (int face = 0; face < 6; face++) {
                 if ((spec.endpoints & (1 << face)) != 0) graph.setEndpoint(node, face, true);
             }
@@ -175,9 +180,82 @@ class PipeGraphTest {
         }
         List<Found> expected = slowRoutes(pipes, source);
         expected.sort(ANY_FIXED_ORDER);
-        got.sort(ANY_FIXED_ORDER);
-        assertEquals(expected, got, when + ": routes from " + source);
+        assertEquals(expected, got, when + ": routes from " + source + ", in the order that is promised");
+
+        // with every pipe made a junction there are no runs: the routes, their order and their ways must be the same
+        List<At> all = new ArrayList<>(pipes.keySet());
+        PipeGraph withoutRuns = build(pipes, all);
+        withoutRuns.forEach(withoutRuns::pin);
+        List<Route> plain = allRoutes(withoutRuns, source);
+        assertEquals(plain.size(), routes.size(), when);
+        for (int r = 0; r < routes.size(); r++) {
+            assertEquals(found(plain.get(r)), found(routes.get(r)), when + ": runs change no route");
+            assertEquals(pathOf(plain.get(r)), pathOf(routes.get(r)), when + ": runs change no route's way");
+        }
         return routes;
+    }
+
+    /** The kind as the graph is told it: nothing said for the usual kind, as an owner with one kind of pipe would. */
+    private static Object kindOf(Spec spec) {
+        return spec.kind == 0 ? null : "kind " + spec.kind;
+    }
+
+    private static At at(PipeNode node) {
+        return new At(node.x, node.y, node.z);
+    }
+
+    private static int joins(Map<At, Spec> pipes, At at) {
+        int joins = 0;
+        for (int face = 0; face < 6; face++) if (joined(pipes, at, face)) joins |= 1 << face;
+        return joins;
+    }
+
+    /** Whether a pipe may be inside a run, worked out from what is known of the pipes and not from the graph. */
+    private static boolean inside(Map<At, Spec> pipes, Set<At> pinned, At at) {
+        Spec spec = pipes.get(at);
+        int joins = joins(pipes, at);
+        if (pinned.contains(at) || spec.blocked != 0 || spec.open != joins || Integer.bitCount(joins) != 2) {
+            return false;
+        }
+        for (int face = 0; face < 6; face++) {
+            if ((joins & (1 << face)) != 0 && pipes.get(at.to(face)).kind != spec.kind) return false;
+        }
+        return true;
+    }
+
+    /** Checks every run that stands: its pipes may all be inside a run, follow one another, and end at junctions. */
+    private static int checkRuns(Map<At, Spec> pipes, PipeGraph graph, Set<At> pinned, String when) {
+        Set<Run> runs = new HashSet<>();
+        graph.forEach(node -> {
+            Run run = node.run();
+            if (run != null) {
+                assertSame(node, run.pipe(node.placeInRun()), when + ": a pipe knows its place in its run");
+                runs.add(run);
+            }
+        });
+        for (Run run : runs) {
+            if (run.payload == null) run.payload = "kept for " + run;
+            long cost = 0;
+            for (int place = 0; place < run.length(); place++) {
+                At here = at(run.pipe(place));
+                assertTrue(inside(pipes, pinned, here), when + ": " + here + " may not be inside a run");
+                cost += pipes.get(here).weight;
+                int beyond = 0;
+                for (int face = 0; face < 6; face++) {
+                    if (!joined(pipes, here, face)) continue;
+                    At next = here.to(face);
+                    boolean inRun = (place > 0 && next.equals(at(run.pipe(place - 1))))
+                            || (place < run.length() - 1 && next.equals(at(run.pipe(place + 1))));
+                    if (inRun) continue;
+                    beyond++;
+                    assertFalse(inside(pipes, pinned, next), when + ": " + run + " stops short of " + next);
+                }
+                int ends = (place == 0 ? 1 : 0) + (place == run.length() - 1 ? 1 : 0);
+                assertEquals(ends, beyond, when + ": the pipes of " + run + " follow one another");
+            }
+            assertEquals(cost, run.cost(), when + ": the cost of " + run);
+        }
+        return runs.size();
     }
 
     private static Map<At, Spec> random(Random random, int sx, int sy, int sz, double fill) {
@@ -200,24 +278,37 @@ class PipeGraphTest {
         spec.endpoints = random.nextInt(3) == 0 ? random.nextInt(64) : 0;
         spec.mark = random.nextInt(6) == 0 ? 1 + random.nextInt(2) : 0;
         spec.weight = random.nextInt(4);
+        spec.kind = random.nextInt(8) == 0 ? 1 : 0;
         return spec;
+    }
+
+    /** Closes, on some pipes, the faces no pipe is joined at, so that long plain stretches form. */
+    private static void tidy(Map<At, Spec> pipes, Random random, double share) {
+        for (At at : new ArrayList<>(pipes.keySet())) {
+            if (random.nextDouble() < share) pipes.get(at).open = joins(pipes, at);
+        }
     }
 
     @Test
     void routesMatchTheSlowSearchOnRandomNetworks() {
         Random random = new Random(20261207);
+        int runsSeen = 0;
         for (int round = 0; round < 300; round++) {
             Map<At, Spec> pipes = random(random, 5, 3, 5, 0.3 + random.nextDouble() * 0.6);
             if (pipes.isEmpty()) continue;
+            if (round % 3 != 0) tidy(pipes, random, round % 3 == 1 ? 0.6 : 0.95);
             List<At> order = new ArrayList<>(pipes.keySet());
             order.sort(Comparator.comparingInt(At::x).thenComparingInt(At::y).thenComparingInt(At::z));
             PipeGraph graph = build(pipes, order);
+            Set<At> pinned = new HashSet<>();
             List<At> shuffled = new ArrayList<>(order);
             Collections.shuffle(shuffled, random);
             PipeGraph other = build(pipes, shuffled);
             for (int i = 0; i < 6; i++) {
                 At source = order.get(random.nextInt(order.size()));
+                pinned.add(source);
                 List<Route> routes = checkRoutes(pipes, graph, source, "round " + round);
+                runsSeen += checkRuns(pipes, graph, pinned, "round " + round);
                 List<Route> again = allRoutes(other, source);
                 assertEquals(routes.size(), again.size());
                 for (int r = 0; r < routes.size(); r++) {
@@ -227,30 +318,72 @@ class PipeGraphTest {
                 }
             }
         }
+        assertTrue(runsSeen > 500, "the networks have runs to check: " + runsSeen);
     }
 
     @Test
     void aGraphThatIsEditedAnswersAsOneBuiltFromNothing() {
         Random random = new Random(7);
+        Set<Run> ended = new HashSet<>();
+        int runsSeen = 0;
         for (int round = 0; round < 40; round++) {
-            Map<At, Spec> pipes = random(random, 4, 3, 4, 0.5);
+            // every other round in a world two pipes wide, where lines are long and often cut and mended
+            int sx = round % 2 == 0 ? 4 : 10;
+            int sy = round % 2 == 0 ? 3 : 1;
+            int sz = round % 2 == 0 ? 4 : 2;
+            Map<At, Spec> pipes = random(random, sx, sy, sz, round % 2 == 0 ? 0.5 : 0.8);
+            tidy(pipes, random, 0.8);
             List<At> order = new ArrayList<>(pipes.keySet());
             PipeGraph graph = build(pipes, order);
+            Set<At> pinned = new HashSet<>();
+            graph.onRunEnded(run -> {
+                assertTrue(run.ended(), "the owner is told of a run that has ended");
+                assertNotNull(run.payload, "and only of one it kept something for");
+                assertTrue(ended.add(run), "once");
+            });
             for (int step = 0; step < 120; step++) {
-                At at = new At(random.nextInt(4), random.nextInt(3), random.nextInt(4));
+                At at = new At(random.nextInt(sx), random.nextInt(sy), random.nextInt(sz));
                 Spec spec = pipes.get(at);
                 PipeNode node = graph.at(at.x(), at.y(), at.z());
                 assertEquals(spec == null, node == null);
                 if (spec == null) {
                     spec = randomSpec(random);
                     spec.endpoints = 0;
+                    if (random.nextBoolean()) {
+                        // a pipe put in to carry a line on: open only where another pipe looks at it
+                        int towards = 0;
+                        for (int face = 0; face < 6; face++) {
+                            Spec other = pipes.get(at.to(face));
+                            if (other != null && (other.open & (1 << (face ^ 1))) != 0) towards |= 1 << face;
+                        }
+                        spec.open = towards;
+                        spec.blocked = 0;
+                    }
                     pipes.put(at, spec);
-                    graph.add(at.x(), at.y(), at.z(), spec.open, spec.blocked, spec.mark, spec.weight);
+                    node = graph.add(at.x(), at.y(), at.z(), spec.open, spec.blocked, spec.mark, spec.weight);
+                    graph.setKind(node, kindOf(spec));
                 } else {
-                    switch (random.nextInt(7)) {
+                    switch (random.nextInt(13)) {
                         case 0 -> {
                             pipes.remove(at);
+                            pinned.remove(at);
                             graph.remove(node);
+                        }
+                        case 7 -> {
+                            spec.kind = random.nextInt(2);
+                            graph.setKind(node, kindOf(spec));
+                        }
+                        case 8 -> {
+                            if (random.nextInt(4) == 0) {
+                                pinned.add(at);
+                                graph.pin(node);
+                            }
+                        }
+                        case 9, 10, 11, 12 -> {
+                            spec.open = joins(pipes, at);
+                            spec.blocked = 0;
+                            graph.setOpen(node, spec.open);
+                            graph.setBlocked(node, 0);
                         }
                         case 1 -> {
                             spec.open ^= 1 << random.nextInt(6);
@@ -281,9 +414,16 @@ class PipeGraphTest {
                 PipeGraph fresh = build(pipes, now);
                 assertEquals(pipes.size(), graph.size());
                 for (int i = 0; i < 3; i++) {
+                    // a search makes the pipe it starts at a junction for good, so mostly start at what is one already
                     At source = now.get(random.nextInt(now.size()));
+                    for (int tries = 0; tries < 8 && inside(pipes, pinned, source); tries++) {
+                        source = now.get(random.nextInt(now.size()));
+                    }
                     String when = "round " + round + " step " + step;
+                    checkRuns(pipes, graph, pinned, when + ", before asking");
+                    pinned.add(source);
                     List<Route> routes = checkRoutes(pipes, graph, source, when);
+                    runsSeen += checkRuns(pipes, graph, pinned, when);
                     List<Route> expected = allRoutes(fresh, source);
                     assertEquals(expected.size(), routes.size(), when);
                     for (int r = 0; r < routes.size(); r++) {
@@ -301,6 +441,8 @@ class PipeGraphTest {
                 }
             }
         }
+        assertTrue(runsSeen > 500, "the edited networks have runs to check: " + runsSeen);
+        assertTrue(ended.size() > 100, "and edits that end them: " + ended.size());
     }
 
     /** A line of pipes along x from 0, each open to both sides, the last one with an endpoint on its east face. */
@@ -322,9 +464,9 @@ class PipeGraphTest {
         RouteSearch search = graph.routes(graph.at(0, 0, 0));
         Route first = search.get(0, NO_BOUND);
         assertEquals(10, first.cost);
-        assertEquals(10, search.explored(), "the first route is found after ten pipes");
+        assertEquals(2, search.explored(), "the first route is found at the first junction after the source");
         assertNull(search.get(1, 20), "the second route costs 20, which is not under 20");
-        assertTrue(search.explored() <= 20, "a bound stops the search: " + search.explored());
+        assertEquals(2, search.explored(), "a bound stops the search");
         assertEquals(20, search.get(1, 21).cost);
         assertSame(first, search.get(0, NO_BOUND), "a route found stays the route at its place");
         assertSame(search, graph.routes(graph.at(0, 0, 0)), "nothing changed, so the search is kept");
@@ -411,5 +553,241 @@ class PipeGraphTest {
         Route route = graph.routes(graph.at(0, 0, 0)).get(0, NO_BOUND);
         assertEquals(2 * side - 1, route.pipes, "corner to corner by a shortest way");
         assertEquals(side * side, graph.groupSize(graph.at(0, 0, 0)));
+    }
+
+    @Test
+    void aLongPlainStretchIsCrossedInOneStep() {
+        PipeGraph graph = line(1000, 1);
+        RouteSearch search = graph.routes(graph.at(0, 0, 0));
+        Route route = search.get(0, NO_BOUND);
+        assertEquals(1000, route.cost);
+        assertEquals(1000, route.pipes);
+        assertEquals(2, search.explored(), "only the two ends are junctions");
+        Run run = search.run(route.end());
+        assertEquals(998, run.length());
+        assertEquals(998, run.cost());
+        assertTrue(search.forwards(route.end()));
+        assertEquals(0, search.before(route.end()));
+        assertEquals(-1, search.before(0));
+        assertSame(run, graph.at(500, 0, 0).run());
+        assertEquals(499, graph.at(500, 0, 0).placeInRun());
+        assertNull(graph.at(0, 0, 0).run(), "a junction is in no run");
+        PipeNode[] path = route.path();
+        for (int x = 0; x < 1000; x++) assertSame(graph.at(x, 0, 0), path[x]);
+
+        // from the other end the same run is crossed backwards
+        graph.setEndpoint(graph.at(0, 0, 0), 4, true);
+        RouteSearch back = graph.routes(graph.at(999, 0, 0));
+        Route home = back.get(1, NO_BOUND);
+        assertSame(graph.at(0, 0, 0), home.target);
+        assertSame(run, back.run(home.end()), "an endpoint that appears at a junction leaves the run standing");
+        assertFalse(back.forwards(home.end()));
+        path = home.path();
+        for (int x = 0; x < 1000; x++) assertSame(graph.at(999 - x, 0, 0), path[x]);
+    }
+
+    @Test
+    void aRunEndsWhenSomethingAtItChangesAndItsOwnerIsToldOnce() {
+        PipeGraph graph = line(100, 1);
+        List<Run> told = new ArrayList<>();
+        graph.onRunEnded(told::add);
+        PipeNode source = graph.at(0, 0, 0);
+        RouteSearch search = graph.routes(source);
+        Route route = search.get(0, NO_BOUND);
+        Run run = search.run(route.end());
+        run.payload = "kept";
+
+        PipeNode tapped = graph.at(40, 0, 0);
+        graph.setOpen(tapped, tapped.open() | 0b000010);
+        assertTrue(run.ended(), "a pipe of the run opened a face");
+        assertEquals(List.of(run), told);
+        assertTrue(search.stale());
+        assertEquals(98, run.length(), "an ended run keeps the pipes it had");
+        assertNull(graph.at(20, 0, 0).run(), "and none of them is in a run until one is worked out again");
+
+        search = graph.routes(source);
+        route = search.get(0, NO_BOUND);
+        assertEquals(100, route.pipes);
+        Run far = search.run(route.end());
+        Run near = search.run(search.before(route.end()));
+        assertEquals(58, far.length());
+        assertEquals(39, near.length());
+        assertSame(tapped, search.pipe(search.before(route.end())));
+        assertSame(near, graph.at(20, 0, 0).run());
+
+        // closing the face again makes the two one, and neither of them had anything kept for it
+        graph.setOpen(tapped, tapped.open() & ~0b000010);
+        assertTrue(far.ended() && near.ended());
+        assertEquals(List.of(run), told, "nothing was kept for the two, so nothing is told");
+        assertEquals(
+                98,
+                graph.routes(source)
+                        .run(graph.routes(source).get(0, NO_BOUND).end())
+                        .length());
+    }
+
+    @Test
+    void aSearchFromInsideARunMakesItsPipeAJunction() {
+        PipeGraph graph = line(21, 1);
+        graph.setEndpoint(graph.at(0, 0, 0), 4, true);
+        RouteSearch fromAnEnd = graph.routes(graph.at(0, 0, 0));
+        assertEquals(19, fromAnEnd.run(fromAnEnd.get(1, NO_BOUND).end()).length());
+        RouteSearch search = graph.routes(graph.at(10, 0, 0));
+        assertTrue(fromAnEnd.stale(), "the run the other search crossed is two runs now");
+        Route west = search.get(0, NO_BOUND);
+        Route east = search.get(1, NO_BOUND);
+        assertSame(graph.at(0, 0, 0), west.target, "of two routes of one cost, the one that ends at the lesser x");
+        assertEquals(11, west.pipes);
+        assertEquals(11, east.pipes);
+        assertEquals(9, search.run(west.end()).length());
+        assertEquals(9, search.run(east.end()).length());
+    }
+
+    @Test
+    void ofTwoRunsBetweenTwoJunctionsTheCheaperIsTakenAndOfEqualOnesTheSameEachTime() {
+        // two junctions at x 0 and x 4 on the line z 0, joined along z 0 and also round by z 1
+        for (long detour : new long[] {0, 1, 5}) {
+            PipeGraph graph = new PipeGraph();
+            graph.add(0, 0, 0, 0b101010, 0, 0, 1);
+            graph.add(4, 0, 0, 0b011010, 0, 0, 1);
+            for (int x = 1; x < 4; x++) graph.add(x, 0, 0, 0b110000, 0, 0, 2);
+            for (int x = 0; x <= 4; x++) {
+                graph.add(x, 0, 1, x == 0 ? 0b100100 : x == 4 ? 0b010100 : 0b110000, 0, 0, detour);
+            }
+            graph.setEndpoint(graph.at(4, 0, 0), 1, true);
+            RouteSearch search = graph.routes(graph.at(0, 0, 0));
+            Route route = search.get(0, NO_BOUND);
+            assertNull(search.get(1, NO_BOUND));
+            Run taken = search.run(route.end());
+            if (detour < 2) {
+                assertEquals(2 + 5 * detour, route.cost, "round by z 1 is cheaper");
+                assertEquals(7, route.pipes);
+                assertEquals(5, taken.length());
+            } else {
+                assertEquals(8, route.cost, "straight along z 0 is cheaper");
+                assertEquals(5, route.pipes);
+                assertEquals(3, taken.length());
+            }
+        }
+    }
+
+    @Test
+    void aRingOfPlainPipesWithOneJunctionIsARunBackToItAndCarriesNoRoute() {
+        PipeGraph graph = new PipeGraph();
+        // a junction at 0,0,0 with a tail to the west, and a ring hanging off it: east, south, west, north back
+        graph.add(0, 0, 0, 0b111000, 0, 0, 1);
+        graph.add(1, 0, 0, 0b011000, 0, 0, 1);
+        graph.add(1, 0, 1, 0b010100, 0, 0, 1);
+        graph.add(0, 0, 1, 0b100100, 0, 0, 1);
+        graph.add(-1, 0, 0, 0b110000, 0, 0, 1);
+        graph.setEndpoint(graph.at(-1, 0, 0), 4, true);
+        RouteSearch search = graph.routes(graph.at(0, 0, 0));
+        Route route = search.get(0, NO_BOUND);
+        assertEquals(2, route.pipes);
+        assertNull(search.get(1, NO_BOUND));
+        assertEquals(3, graph.at(1, 0, 1).run().length(), "the ring is one run from the junction back to it");
+        assertEquals(5, graph.groupSize(graph.at(1, 0, 1)));
+        // a search from a pipe of the ring finds its way out
+        assertEquals(4, graph.routes(graph.at(1, 0, 1)).get(0, NO_BOUND).pipes);
+    }
+
+    @Test
+    void aRingOfNothingButPlainPipesHasNoRunAndNoRoute() {
+        PipeGraph graph = new PipeGraph();
+        graph.add(0, 0, 0, 0b101000, 0, 0, 1);
+        graph.add(1, 0, 0, 0b011000, 0, 0, 1);
+        graph.add(1, 0, 1, 0b010100, 0, 0, 1);
+        graph.add(0, 0, 1, 0b100100, 0, 0, 1);
+        RouteSearch search = graph.routes(graph.at(0, 0, 0));
+        assertNull(search.get(0, NO_BOUND));
+        assertEquals(1, search.explored());
+        assertEquals(3, graph.at(1, 0, 1).run().length(), "once a pipe is searched from, the rest is a run back to it");
+    }
+
+    @Test
+    void pipesOfDifferentKindsAreNeverInOneRun() {
+        PipeGraph graph = line(30, 1);
+        for (int x = 10; x < 20; x++) graph.setKind(graph.at(x, 0, 0), "thick");
+        RouteSearch search = graph.routes(graph.at(0, 0, 0));
+        Route route = search.get(0, NO_BOUND);
+        assertEquals(30, route.pipes);
+        // the pipes where the kind changes are junctions: 9 and 10, 19 and 20
+        List<Integer> lengths = new ArrayList<>();
+        for (int place = route.end(); place > 0; place = search.before(place)) {
+            Run run = search.run(place);
+            lengths.add(run == null ? 0 : run.length());
+        }
+        assertEquals(List.of(8, 0, 8, 0, 8), lengths);
+        assertEquals("thick", graph.at(15, 0, 0).run().pipe(0).kind());
+        graph.setKind(graph.at(15, 0, 0), null);
+        assertNull(graph.at(12, 0, 0).run(), "a pipe of another kind in the middle ends the run");
+        assertEquals(30, graph.routes(graph.at(0, 0, 0)).get(0, NO_BOUND).pipes);
+        assertEquals(3, graph.at(12, 0, 0).run().length(), "11 to 13, with 14, 15 and 16 junctions");
+    }
+
+    /** The length of the run crossed last on the way to the first route from the pipe at x 0. */
+    private static int lastRunFromOrigin(PipeGraph graph) {
+        RouteSearch search = graph.routes(graph.at(0, 0, 0));
+        Route route = search.get(0, NO_BOUND);
+        return search.run(route.end()).length();
+    }
+
+    @Test
+    void aRunGrowsAndShrinksAsTheJunctionAtItsEndStopsAndStartsBeingOne() {
+        PipeGraph graph = line(10, 1);
+        PipeNode end = graph.at(9, 0, 0);
+        assertEquals(8, lastRunFromOrigin(graph));
+        Run first = graph.at(5, 0, 0).run();
+
+        // a pipe put beyond the end joins it: the old end is plain now, and the run reaches one pipe further
+        PipeNode beyond = graph.add(10, 0, 0, 0b010010, 0, 0, 1);
+        graph.setEndpoint(beyond, 1, true);
+        assertTrue(first.ended(), "the junction the run ended at is one no more");
+        assertEquals(9, lastRunFromOrigin(graph));
+        Run longer = graph.at(5, 0, 0).run();
+        assertSame(longer, end.run());
+
+        // the new pipe turns its face away: the old end has a face open to nothing again
+        graph.setOpen(beyond, 0b000010);
+        assertTrue(longer.ended());
+        graph.setEndpoint(end, 5, true);
+        assertEquals(8, lastRunFromOrigin(graph));
+        Run shorter = graph.at(5, 0, 0).run();
+        graph.setOpen(beyond, 0b010010);
+        assertTrue(shorter.ended(), "and looks back");
+        assertEquals(9, lastRunFromOrigin(graph));
+
+        // painted another colour than the old end, it is not joined to it
+        Run again = graph.at(5, 0, 0).run();
+        graph.setMark(end, 1);
+        assertFalse(again.ended() && end.run() != null);
+        graph.setMark(beyond, 2);
+        assertTrue(again.ended(), "the join at the run's last pipe is gone");
+        assertEquals(8, lastRunFromOrigin(graph));
+        Run parted = graph.at(5, 0, 0).run();
+        graph.setMark(beyond, 1);
+        assertTrue(parted.ended(), "and is back");
+        assertEquals(9, lastRunFromOrigin(graph));
+
+        // taken away again
+        Run last = graph.at(5, 0, 0).run();
+        graph.remove(beyond);
+        assertTrue(last.ended());
+        assertEquals(8, lastRunFromOrigin(graph));
+    }
+
+    @Test
+    void aRunEndsWhenAPipeBesideTheJunctionAtItsEndChangesWhatThatJunctionIs() {
+        // 0 to 9 along x; the pipe at 5 is of another kind, so 4, 5 and 6 are junctions and 1-3 and 7-8 are runs
+        PipeGraph graph = line(10, 1);
+        graph.setKind(graph.at(5, 0, 0), "other");
+        assertEquals(2, lastRunFromOrigin(graph));
+        Run near = graph.at(2, 0, 0).run();
+        Run far = graph.at(7, 0, 0).run();
+        assertEquals(3, near.length());
+        // made the same kind as the rest, the pipe at 5 is plain, and so are 4 and 6: one run from 1 to 8
+        graph.setKind(graph.at(5, 0, 0), null);
+        assertTrue(near.ended() && far.ended(), "the runs two pipes away from the change end too");
+        assertEquals(8, lastRunFromOrigin(graph));
     }
 }
