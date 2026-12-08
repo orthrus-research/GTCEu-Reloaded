@@ -2,6 +2,7 @@ package gregtech.common.pipelike.laser.net;
 
 import gregtech.api.capability.ILaserContainer;
 import gregtech.common.pipelike.beam.net.BeamNetHandler;
+import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
 import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
 import net.minecraft.util.EnumFacing;
 import org.jetbrains.annotations.NotNull;
@@ -11,6 +12,24 @@ public class LaserNetHandler extends BeamNetHandler<LaserPipeNet, LaserRoutePath
 
     public LaserNetHandler(LaserPipeNet net, @NotNull TileEntityLaserPipe pipe, @Nullable EnumFacing facing) {
         super(net, pipe, facing);
+    }
+
+    /** A laser line runs along the axis of the face it is entered from, so an unsided query has no route. */
+    @Override
+    protected boolean answersUnsided() {
+        return false;
+    }
+
+    /** Along a line the walk tries west before east, up before down, north before south. */
+    @Override
+    protected int faceRank(int face) {
+        return face < 2 ? face ^ 1 : face;
+    }
+
+    @Override
+    protected LaserRoutePath createRoute(
+            TileEntityBeamPipe<?, ?, ?> targetPipe, EnumFacing faceToHandler, int distance) {
+        return new LaserRoutePath((TileEntityLaserPipe) targetPipe, faceToHandler, distance);
     }
 
     @Nullable

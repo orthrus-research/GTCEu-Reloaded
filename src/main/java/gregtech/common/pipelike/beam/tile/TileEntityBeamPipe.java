@@ -1,13 +1,18 @@
 package gregtech.common.pipelike.beam.tile;
 
 import gregtech.api.pipenet.block.IPipeType;
+import gregtech.api.pipenet.engine.PipeGraph;
+import gregtech.api.pipenet.engine.PipeNode;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.util.TaskScheduler;
 import gregtech.common.pipelike.beam.net.BeamNetHandler;
 import gregtech.common.pipelike.beam.net.BeamPipeNet;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
 import java.util.EnumMap;
+import java.util.Set;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
@@ -36,6 +41,10 @@ public abstract class TileEntityBeamPipe<
     private int activeDuration = 0;
     private boolean disconnectScheduled;
     private boolean isActive = false;
+    // on a graph: world time this pipe was last lit as part of its line; a mark lasts 100 ticks, so once a second is
+    // enough
+    private long lastLit;
+    private boolean everLit;
 
     /** Creates the handler for a face, or for unsided queries when {@code facing} is null. */
     protected abstract BeamNetHandler<NetType, ?> createHandler(NetType net, @Nullable EnumFacing facing);
@@ -45,6 +54,9 @@ public abstract class TileEntityBeamPipe<
 
     /** Whether the pipe, with the connections it has, may also connect on {@code side}: the shape of a line. */
     protected abstract boolean acceptsConnection(IPipeTile<?, ?> pipe, EnumFacing side);
+
+    /** Whether a tile beside the line that is no pipe of the family is an endpoint of it, reached from {@code side}. */
+    protected abstract boolean isLineEnd(TileEntity tile, EnumFacing side);
 
     @Override
     public boolean supportsTicking() {
@@ -57,8 +69,9 @@ public abstract class TileEntityBeamPipe<
     }
 
     private void initHandlers() {
+        // on a graph a handler reads the line through this pipe and needs no net
         NetType net = getPipeNet();
-        if (net == null) return;
+        if (net == null && !runsOnGraph()) return;
         for (EnumFacing facing : EnumFacing.VALUES) {
             handlers.put(facing, createHandler(net, facing));
         }
@@ -80,7 +93,7 @@ public abstract class TileEntityBeamPipe<
     }
 
     public void checkNetwork() {
-        if (defaultHandler != null) {
+        if (defaultHandler != null && !runsOnGraph()) {
             NetType current = getPipeNet();
             if (defaultHandler.getNet() != current) {
                 defaultHandler.updateNetwork(current);
@@ -91,11 +104,11 @@ public abstract class TileEntityBeamPipe<
         }
     }
 
-    /** The net that holds this pipe; null on the client or outside a net. */
+    /** The net that holds this pipe; null on the client, outside a net, or where the family runs on a graph. */
     @Nullable
     @SuppressWarnings("unchecked")
     public NetType getPipeNet() {
-        if (world == null || world.isRemote) {
+        if (world == null || world.isRemote || runsOnGraph()) {
             return null;
         }
         NetType net = this.currentPipeNet.get();
@@ -113,7 +126,7 @@ public abstract class TileEntityBeamPipe<
     @SuppressWarnings("unchecked")
     public void transferDataFrom(IPipeTile<PipeType, NodeDataType> tileEntity) {
         super.transferDataFrom(tileEntity);
-        if (getPipeNet() == null) {
+        if (getPipeNet() == null && !runsOnGraph()) {
             return;
         }
 
@@ -131,6 +144,59 @@ public abstract class TileEntityBeamPipe<
         } else {
             // create new handlers
             initHandlers();
+        }
+    }
+
+    /** This pipe in the graph its family runs on; null where the family runs on the old nets, or the tile is gone. */
+    @Nullable
+    public PipeNode lineNode() {
+        PipeNode node = enteredGraphNode();
+        return node != null ? node : graphNode();
+    }
+
+    /** A line ends where a pipe is open towards something that is no pipe of the family and answers its requests. */
+    @Override
+    protected boolean isGraphEndpoint(EnumFacing face) {
+        TileEntity neighbour = getNeighbor(face);
+        // a pipe of the family is never asked: it would answer with a handler of its own
+        return neighbour != null && !isOfThisFamily(neighbour) && isLineEnd(neighbour, face.getOpposite());
+    }
+
+    private boolean isOfThisFamily(@Nullable Object tile) {
+        return tile instanceof TileEntityBeamPipe<?, ?, ?> other && other.getPipeTypeClass() == getPipeTypeClass();
+    }
+
+    /** What decides how far a line's glow goes: pipes glow together where their paint is the same or one has none. */
+    private int paintMark() {
+        return isPainted() ? getPaintingColor() : 0;
+    }
+
+    /**
+     * Lights this pipe and the pipes of its line on the graph, as far as their paint lets the glow go, after a request
+     * through the line reached its endpoint. Every request arrives here; lighting once a second keeps a line lit.
+     */
+    public void lightLine() {
+        long now = getWorld().getTotalWorldTime();
+        if (everLit && now >= lastLit && now - lastLit < 20) return;
+        PipeNode start = lineNode();
+        if (start == null) return;
+        Set<PipeNode> reached = new ReferenceOpenHashSet<>();
+        ArrayDeque<PipeNode> open = new ArrayDeque<>();
+        reached.add(start);
+        open.add(start);
+        while (!open.isEmpty()) {
+            PipeNode node = open.poll();
+            if (!(node.payload instanceof TileEntityBeamPipe<?, ?, ?> line)) continue;
+            line.lastLit = now;
+            line.everLit = true;
+            line.setActive(true, 100);
+            int mark = line.paintMark();
+            for (int face = 0; face < PipeGraph.FACES; face++) {
+                PipeNode next = node.joined(face);
+                if (next == null || !isOfThisFamily(next.payload)) continue;
+                int nextMark = ((TileEntityBeamPipe<?, ?, ?>) next.payload).paintMark();
+                if ((mark == nextMark || mark == 0 || nextMark == 0) && reached.add(next)) open.add(next);
+            }
         }
     }
 

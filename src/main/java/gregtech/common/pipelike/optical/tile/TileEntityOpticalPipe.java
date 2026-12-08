@@ -12,6 +12,7 @@ import gregtech.common.pipelike.optical.OpticalPipeType;
 import gregtech.common.pipelike.optical.net.OpticalNetHandler;
 import gregtech.common.pipelike.optical.net.OpticalPipeNet;
 import java.util.Collection;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import org.jetbrains.annotations.NotNull;
@@ -42,6 +43,12 @@ public class TileEntityOpticalPipe extends TileEntityBeamPipe<OpticalPipeType, O
     @Override
     protected boolean acceptsConnection(IPipeTile<?, ?> pipe, EnumFacing side) {
         return pipe.getNumConnections() < 2;
+    }
+
+    @Override
+    protected boolean isLineEnd(TileEntity tile, EnumFacing side) {
+        return tile.hasCapability(GregtechTileCapabilities.CAPABILITY_DATA_ACCESS, side)
+                || tile.hasCapability(GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER, side);
     }
 
     @Nullable

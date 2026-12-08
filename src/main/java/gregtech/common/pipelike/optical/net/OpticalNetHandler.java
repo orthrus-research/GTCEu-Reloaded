@@ -5,6 +5,7 @@ import gregtech.api.capability.IOpticalComputationProvider;
 import gregtech.api.capability.IOpticalDataAccessHatch;
 import gregtech.api.recipes.Recipe;
 import gregtech.common.pipelike.beam.net.BeamNetHandler;
+import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
 import java.util.Collection;
 import net.minecraft.util.EnumFacing;
@@ -16,6 +17,12 @@ public class OpticalNetHandler extends BeamNetHandler<OpticalPipeNet, OpticalRou
 
     public OpticalNetHandler(OpticalPipeNet net, @NotNull TileEntityOpticalPipe pipe, @Nullable EnumFacing facing) {
         super(net, pipe, facing);
+    }
+
+    @Override
+    protected OpticalRoutePath createRoute(
+            TileEntityBeamPipe<?, ?, ?> targetPipe, EnumFacing faceToHandler, int distance) {
+        return new OpticalRoutePath((TileEntityOpticalPipe) targetPipe, faceToHandler, distance);
     }
 
     @Override
