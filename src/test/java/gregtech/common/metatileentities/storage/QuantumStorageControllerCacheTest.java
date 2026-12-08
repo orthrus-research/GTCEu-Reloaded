@@ -149,6 +149,41 @@ public class QuantumStorageControllerCacheTest {
     }
 
     @Test
+    void aStorageWhoseCubeUnloadsGoesOutOfReachAndComesBackWithIt() throws ReflectiveOperationException {
+        chest.getExportItems().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 8));
+        powered(controller, true);
+        long usage = controller.getEnergyUsage();
+        assertEquals(
+                8,
+                countItems(controller.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH)));
+
+        world.unload(CHEST);
+        world.tileReads = 0;
+        controller.recountIfStoragesCameOrWent();
+
+        assertNull(controller.getStorage(CHEST));
+        assertNull(controller.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH));
+        assertTrue(controller.getEnergyUsage() < usage);
+        assertTrue(chest.isConnected());
+
+        controller.rebuildNetwork();
+
+        assertTrue(chest.isConnected());
+        assertNull(controller.getStorage(CHEST));
+        assertSame(tank, controller.getStorage(TANK));
+
+        world.load(CHEST);
+        controller.recountIfStoragesCameOrWent();
+
+        assertSame(chest, controller.getStorage(CHEST));
+        assertEquals(usage, controller.getEnergyUsage());
+        assertEquals(1, controller.getCount(IQuantumStorage.Type.ITEM));
+        assertEquals(
+                8,
+                countItems(controller.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH)));
+    }
+
+    @Test
     void controllerRemovalDisconnectsStorageAndClearsBothHandlerDelegates() throws ReflectiveOperationException {
         powered(controller, true);
         assertNotNull(controller.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH));

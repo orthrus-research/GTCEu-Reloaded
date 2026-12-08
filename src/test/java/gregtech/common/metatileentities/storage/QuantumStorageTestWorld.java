@@ -4,7 +4,9 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.NeighborCacheTileEntityBase;
 import gregtech.api.util.world.DummyWorld;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
@@ -14,7 +16,16 @@ import net.minecraft.util.math.BlockPos;
 final class QuantumStorageTestWorld extends DummyWorld {
 
     private final Map<BlockPos, TileEntity> tiles = new HashMap<>();
+    private final Set<BlockPos> unloaded = new HashSet<>();
     int tileReads;
+
+    void unload(BlockPos pos) {
+        unloaded.add(pos);
+    }
+
+    void load(BlockPos pos) {
+        unloaded.remove(pos);
+    }
 
     void put(BlockPos pos, MetaTileEntity machine) {
         QuantumStorageTestHolder holder = new QuantumStorageTestHolder();
@@ -50,7 +61,7 @@ final class QuantumStorageTestWorld extends DummyWorld {
 
     @Override
     public boolean isBlockLoaded(BlockPos pos, boolean allowEmpty) {
-        return true;
+        return !unloaded.contains(pos);
     }
 
     @Override
