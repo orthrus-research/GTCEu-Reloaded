@@ -1,6 +1,7 @@
 package gregtech.api.pipenet.longdist;
 
 import gregtech.api.items.toolitem.ToolClasses;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.common.creativetab.GTCreativeTabs;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -50,6 +51,9 @@ public class BlockLongDistancePipe extends Block implements ILDNetworkPart {
         BlockPos.PooledMutableBlockPos offsetPos = BlockPos.PooledMutableBlockPos.retain();
         for (EnumFacing facing : EnumFacing.VALUES) {
             offsetPos.setPos(pos).move(facing);
+            // a pipeline that runs on beside this block was built there, so that part of the world was saved; a
+            // part that was never made holds none and is not made to look
+            if (!LoadedWorld.loadSaved(worldIn, offsetPos)) continue;
             IBlockState neighborState = worldIn.getBlockState(offsetPos);
             ILDNetworkPart networkPart = ILDNetworkPart.tryGet(worldIn, offsetPos, neighborState);
             if (networkPart != null && networkPart.getPipeType() == getPipeType()) {
