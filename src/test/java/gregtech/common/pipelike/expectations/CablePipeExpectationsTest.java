@@ -462,4 +462,33 @@ class CablePipeExpectationsTest {
         for (int i = 0; i < 5; i++) assertEquals(120, bed.cableHeat(ORIGIN.east(i)), "heat of cable " + i);
         assertEquals(0, bed.cableHeat(spur.north(2)), "the cut-off spur carried nothing");
     }
+
+    /**
+     * A packet above a cable's voltage heats it for that, and its amperes count against the rating like any other's:
+     * with two amperes allowed, one such ampere and then two ordinary ones make the last of them one over.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void amperesOfAPacketAboveTheVoltageCountAgainstTheRatingToo(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.cableLine(ORIGIN, EnumFacing.EAST, 5, VOLTAGE, 2, LOSS);
+        bed.attach(ORIGIN.east(4), EnumFacing.EAST, new EnergyLoad(VOLTAGE, 3));
+        IEnergyContainer face = entry(bed);
+        bed.tick();
+        assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE * 4, 1), "above the voltage");
+        assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 1), "the second ampere");
+        bed.tick();
+        for (int i = 0; i < 5; i++) assertEquals(36, bed.cableHeat(ORIGIN.east(i)), "for the voltage, cable " + i);
+
+        PipeBed over = named.make().get();
+        over.cableLine(ORIGIN, EnumFacing.EAST, 5, VOLTAGE, 2, LOSS);
+        over.attach(ORIGIN.east(4), EnumFacing.EAST, new EnergyLoad(VOLTAGE, 3));
+        face = entry(over);
+        over.tick();
+        assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE * 4, 1), "above the voltage");
+        assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 1), "the second ampere");
+        assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 1), "the third, one over");
+        over.tick();
+        for (int i = 0; i < 5; i++) assertEquals(76, over.cableHeat(ORIGIN.east(i)), "and for the ampere, cable " + i);
+    }
 }

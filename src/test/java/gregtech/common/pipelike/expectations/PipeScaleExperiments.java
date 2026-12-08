@@ -44,7 +44,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  *
  * <p>Runs only with {@code GTCEUR_PIPE_SCALE=1} in the environment; {@code GTCEUR_PIPE_SCALE_SIZES} takes a
  * comma-separated list of network sizes (powers of two), {@code GTCEUR_PIPE_SCALE_ENDS} a list of how many sources and
- * as many sinks to try, {@code GTCEUR_PIPE_SCALE_SHAPES} a list of shapes (trunk, comb, grid), and
+ * as many sinks to try, {@code GTCEUR_PIPE_SCALE_SHAPES} a list of shapes (trunk, comb, grid),
+ * {@code GTCEUR_PIPE_SCALE_AMPERES} how many amperes each energy source offers a tick (a sink takes one), and
  * {@code GTCEUR_PIPE_SCALE_BEDS} a list of words of which a bed's name must contain one. Rows go to
  * {@code build/pipe-scale/scale.tsv} as each case finishes. The test task gives these runs a larger heap, since the largest networks do not fit the usual one.
  *
@@ -64,6 +65,13 @@ class PipeScaleExperiments {
                     .split(","))
             .mapToInt(count -> Integer.parseInt(count.trim()))
             .toArray();
+
+    /**
+     * Amperes every energy source offers each tick. A sink takes one, so with as many sinks as sources anything over
+     * one is a surplus: each source then looks at every machine on the network for room and finds none.
+     */
+    private static final long OFFERED_AMPERES =
+            Long.parseLong(System.getenv().getOrDefault("GTCEUR_PIPE_SCALE_AMPERES", "1"));
 
     private static final List<String> SHAPES = Arrays.stream(System.getenv()
                     .getOrDefault("GTCEUR_PIPE_SCALE_SHAPES", "trunk,comb,grid")
@@ -325,7 +333,9 @@ class PipeScaleExperiments {
                     bed,
                     pipes,
                     () -> {
-                        for (IEnergyContainer face : faces) face.acceptEnergyFromNetwork(EnumFacing.DOWN, VOLTAGE, 1);
+                        for (IEnergyContainer face : faces) {
+                            face.acceptEnergyFromNetwork(EnumFacing.DOWN, VOLTAGE, OFFERED_AMPERES);
+                        }
                     },
                     () -> loads.stream().mapToLong(load -> load.packets).sum());
         }
@@ -372,7 +382,7 @@ class PipeScaleExperiments {
                 0,
                 warmUp,
                 timed,
-                sources,
+                family == Family.ENERGY ? sources * OFFERED_AMPERES : sources,
                 delivered,
                 unit,
                 "");
