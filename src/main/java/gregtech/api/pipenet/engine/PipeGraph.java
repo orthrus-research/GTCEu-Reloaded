@@ -2,6 +2,7 @@ package gregtech.api.pipenet.engine;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.function.Consumer;
 
 /**
  * The pipes of one kind in one world, and the routes between them. It knows positions, faces and numbers, and nothing
@@ -127,9 +128,19 @@ public final class PipeGraph {
 
     /** How many pipes are joined, directly or through others, to a pipe, itself included. */
     public int groupSize(PipeNode node) {
+        return group(node).size;
+    }
+
+    /** The group a pipe is in now, found afresh if a change made the last one stale. */
+    public PipeGroup group(PipeNode node) {
         PipeGroup group = node.group;
         if (group == null || group.stale) group = find(node);
-        return group.size;
+        return group;
+    }
+
+    /** Every pipe in the graph, in no particular order; the action must not add or remove pipes. */
+    public void forEach(Consumer<PipeNode> action) {
+        nodes.values().forEach(action);
     }
 
     /** Drops the search of a pipe, for an owner that sees it has not been used for long. */

@@ -18,6 +18,7 @@ import gregtech.client.particle.GTParticleManager;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.pipelike.cable.BlockCable;
 import gregtech.common.pipelike.cable.Insulation;
+import gregtech.common.pipelike.cable.net.CableEnergyHandler;
 import gregtech.common.pipelike.cable.net.EnergyNet;
 import gregtech.common.pipelike.cable.net.EnergyNetHandler;
 import gregtech.common.pipelike.cable.net.WorldENet;
@@ -28,6 +29,7 @@ import java.util.List;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.Style;
@@ -49,6 +51,8 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
     private final AveragingPerTickCounter averageVoltageCounter = new AveragingPerTickCounter();
     private final AveragingPerTickCounter averageAmperageCounter = new AveragingPerTickCounter();
     private EnergyNetHandler defaultHandler;
+    /** The handlers of a cable that runs on a graph: one for each face, and the last for no face. */
+    private final CableEnergyHandler[] graphHandlers = new CableEnergyHandler[7];
     // the EnergyNetHandler can only be created on the server, so we have an empty placeholder for the client
     private final IEnergyContainer clientCapability = IEnergyContainer.DEFAULT;
     private WeakReference<EnergyNet> currentEnergyNet = new WeakReference<>(null);
@@ -264,11 +268,40 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
     public <T> T getCapabilityInternal(Capability<T> capability, @Nullable EnumFacing facing) {
         if (capability == GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER) {
             if (world.isRemote) return GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(clientCapability);
+            if (runsOnGraph()) {
+                return GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(graphHandler(facing));
+            }
             if (handlers.isEmpty()) initHandlers();
             checkNetwork();
             return GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(handlers.getOrDefault(facing, defaultHandler));
         }
         return super.getCapabilityInternal(capability, facing);
+    }
+
+    private CableEnergyHandler graphHandler(@Nullable EnumFacing facing) {
+        int index = facing == null ? 6 : facing.getIndex();
+        CableEnergyHandler handler = graphHandlers[index];
+        if (handler == null) {
+            handler = new CableEnergyHandler(this, facing);
+            graphHandlers[index] = handler;
+        }
+        return handler;
+    }
+
+    @Override
+    protected long graphWeight() {
+        WireProperties properties = getNodeData();
+        return properties == null ? 0 : properties.getLossPerBlock();
+    }
+
+    /** A route ends where a cable is open towards something that is not a cable and has an energy container there. */
+    @Override
+    protected boolean isGraphEndpoint(EnumFacing face) {
+        TileEntity neighbour = getNeighbor(face);
+        return neighbour != null
+                && !(neighbour instanceof TileEntityCable)
+                && neighbour.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, face.getOpposite())
+                        != null;
     }
 
     public void checkNetwork() {

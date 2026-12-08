@@ -8,9 +8,12 @@ import gregtech.api.cover.Cover;
 import gregtech.api.metatileentity.NeighborCacheTileEntityBase;
 import gregtech.api.metatileentity.SyncedTileEntityBase;
 import gregtech.api.pipenet.PipeNet;
+import gregtech.api.pipenet.WorldPipeGraphs;
 import gregtech.api.pipenet.WorldPipeNet;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.IPipeType;
+import gregtech.api.pipenet.engine.PipeGraph;
+import gregtech.api.pipenet.engine.PipeNode;
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.TaskScheduler;
 import java.util.function.Consumer;
@@ -48,6 +51,13 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     // set when this pipe is replaced with a ticking variant to redirect sync packets
     private TileEntityPipeBase<PipeType, NodeDataType> tickingPipe;
 
+    /** The graph pipes of this kind run on in this world, once looked up; null where they run on the old nets. */
+    private PipeGraph graph;
+
+    private boolean graphLookedUp;
+    /** This pipe in {@link #graph}, while it is the live tile at its position. */
+    private PipeNode graphNode;
+
     public TileEntityPipeBase() {}
 
     public void setPipeData(BlockPipe<PipeType, NodeDataType, ?> pipeBlock, PipeType pipeType) {
@@ -55,6 +65,7 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         this.pipeType = pipeType;
         this.cachedNodeData = null;
         if (!getWorld().isRemote) {
+            graphNode();
             writeCustomData(UPDATE_PIPE_TYPE, this::writePipeProperties);
         }
     }
@@ -147,6 +158,12 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         newTile.setPos(getPos());
         newTile.transferDataFrom(this);
         this.coverableImplementation.retainForReplacement(newTile.coverableImplementation);
+        // the pipe stays where it is in the graph, with the new tile as its own, so no route is found again for this
+        newTile.graph = this.graph;
+        newTile.graphLookedUp = this.graphLookedUp;
+        newTile.graphNode = this.graphNode;
+        if (this.graphNode != null) this.graphNode.payload = newTile;
+        this.graphNode = null;
         getWorld().setTileEntity(getPos(), newTile);
         this.tickingPipe = newTile;
         return newTile;
@@ -192,7 +209,8 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     public void setPaintingColor(int paintingColor) {
         this.paintingColor = paintingColor;
         if (!getWorld().isRemote) {
-            getPipeBlock().getWorldPipeNet(getWorld()).updateMark(getPos(), getCableMark());
+            if (runsOnGraph()) graphNode();
+            else getPipeBlock().getWorldPipeNet(getWorld()).updateMark(getPos(), getCableMark());
             writeCustomData(UPDATE_INSULATION_COLOR, buffer -> buffer.writeInt(paintingColor));
             markDirty();
         }
@@ -234,7 +252,8 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
             }
             connections = withSideConnection(connections, side, connected);
 
-            updateNetworkConnection(side, connected);
+            if (runsOnGraph()) graphNode();
+            else updateNetworkConnection(side, connected);
             writeCustomData(UPDATE_CONNECTIONS, buffer -> {
                 buffer.writeVarInt(connections);
             });
@@ -279,6 +298,10 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
                 buf.writeVarInt(blockedConnections);
             });
             markDirty();
+            if (runsOnGraph()) {
+                graphNode();
+                return;
+            }
             WorldPipeNet<?, ?> worldPipeNet = getPipeBlock().getWorldPipeNet(getWorld());
             PipeNet<?> net = worldPipeNet.getNetFromPos(pos);
             if (net != null) {
@@ -312,6 +335,100 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
 
     private int getCableMark() {
         return paintingColor == -1 ? 0 : paintingColor;
+    }
+
+    /** The graph pipes of this kind run on in this world; null on the client and where they run on the old nets. */
+    public final @Nullable PipeGraph pipeGraph() {
+        if (!graphLookedUp) {
+            World world = getWorld();
+            if (world == null || world.isRemote) return null;
+            graph = WorldPipeGraphs.graph(world, getPipeTypeClass());
+            graphLookedUp = true;
+        }
+        return graph;
+    }
+
+    /** Whether this pipe's routes come from a graph rather than from the old nets. */
+    public final boolean runsOnGraph() {
+        return pipeGraph() != null;
+    }
+
+    /**
+     * This pipe in its graph, entered if it was not yet there and told of the pipe's faces, colour and weight as they
+     * are now; cheap when nothing changed, so it is called wherever any of them may have. Null where pipes of this
+     * kind do not run on a graph, and for a tile that is not, or is no longer, the live one at its position.
+     */
+    public final @Nullable PipeNode graphNode() {
+        PipeGraph graph = pipeGraph();
+        if (graph == null || isInvalid()) return null;
+        PipeNode node = graphNode;
+        // another tile has taken this pipe's place, as its ticking twin does
+        if (node != null && node.payload != this) return null;
+        boolean look = false;
+        if (node == null || node.removed()) {
+            BlockPos at = getPos();
+            if (getWorld().getTileEntity(at) != this) return null;
+            node = graph.at(at.getX(), at.getY(), at.getZ());
+            if (node == null) {
+                node = graph.add(
+                        at.getX(), at.getY(), at.getZ(), connections, getBlockedConnections(), getCableMark(), 0);
+            }
+            node.payload = this;
+            graphNode = node;
+            look = true;
+        }
+        if (node.open() != connections) {
+            graph.setOpen(node, connections);
+            look = true;
+        }
+        graph.setBlocked(node, getBlockedConnections());
+        graph.setMark(node, getCableMark());
+        graph.setWeight(node, graphWeight());
+        if (look) checkEndpoints();
+        return node;
+    }
+
+    /** Looks at what stands at each open face that no pipe is joined at, and tells the graph where routes can end. */
+    public final void checkEndpoints() {
+        PipeNode node = graphNode;
+        if (node == null || node.removed() || node.payload != this) return;
+        for (EnumFacing face : EnumFacing.VALUES) checkEndpoint(node, face);
+    }
+
+    private void checkEndpoint(PipeNode node, EnumFacing face) {
+        int index = face.getIndex();
+        boolean present = (node.open() & (1 << index)) != 0 && node.joined(index) == null && isGraphEndpoint(face);
+        graph.setEndpoint(node, index, present);
+    }
+
+    private void leaveGraph() {
+        PipeNode node = graphNode;
+        graphNode = null;
+        if (node != null && node.payload == this && !node.removed()) graph.remove(node);
+    }
+
+    /** What crossing this pipe costs a route through its graph. */
+    protected long graphWeight() {
+        return 0;
+    }
+
+    /** Whether what stands at an open face takes what this kind of pipe carries, so that routes end there. */
+    protected boolean isGraphEndpoint(EnumFacing face) {
+        return false;
+    }
+
+    @Override
+    public void onNeighborChanged(@NotNull EnumFacing facing) {
+        super.onNeighborChanged(facing);
+        PipeNode node = graphNode;
+        if (node != null && !node.removed() && node.payload == this) checkEndpoint(node, facing);
+    }
+
+    @MustBeInvokedByOverriders
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        leaveGraph();
     }
 
     /**
@@ -447,7 +564,9 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         super.onLoad();
         this.coverableImplementation.onLoad();
         World loadedWorld = getWorld();
-        if (loadedWorld instanceof WorldServer) {
+        if (runsOnGraph()) {
+            graphNode();
+        } else if (loadedWorld instanceof WorldServer) {
             BlockPos loadedPos = getPos().toImmutable();
             TaskScheduler.scheduleTask(loadedWorld, () -> {
                 recoverPipeNetOnLoad(loadedWorld, loadedPos);
@@ -605,7 +724,9 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     @Override
     public void onChunkUnload() {
         super.onChunkUnload();
-        if (!world.isRemote) {
+        if (runsOnGraph()) {
+            leaveGraph();
+        } else if (!world.isRemote) {
             WorldPipeNet<?, ?> worldPipeNet = getPipeBlock().getWorldPipeNet(getWorld());
             PipeNet<?> net = worldPipeNet.getNetFromPos(pos);
             if (net != null) {

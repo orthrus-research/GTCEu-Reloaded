@@ -161,7 +161,10 @@ public abstract class BlockPipe<
             tileEntities.set(pipeTile);
         }
         super.breakBlock(worldIn, pos, state);
-        getWorldPipeNet(worldIn).removeNode(pos);
+        // a pipe on a graph leaves it when its tile is removed
+        if (!(pipeTile instanceof TileEntityPipeBase<?, ?> onGraph && onGraph.runsOnGraph())) {
+            getWorldPipeNet(worldIn).removeNode(pos);
+        }
     }
 
     @Override
@@ -173,7 +176,9 @@ public abstract class BlockPipe<
     public void updateTick(
             @NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state, @NotNull Random rand) {
         IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(worldIn, pos);
-        if (pipeTile != null) {
+        if (pipeTile instanceof TileEntityPipeBase<?, ?> onGraph && onGraph.runsOnGraph()) {
+            onGraph.graphNode();
+        } else if (pipeTile != null) {
             int activeConnections = pipeTile.getConnections();
             boolean isActiveNode = activeConnections != 0;
             int mark = pipeTile.isPainted() ? pipeTile.getPaintingColor() : 0;
