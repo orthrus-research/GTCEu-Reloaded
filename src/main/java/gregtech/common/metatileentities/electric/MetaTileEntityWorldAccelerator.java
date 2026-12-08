@@ -164,7 +164,6 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
         if (!drawEnergy(getRandomTickModeAmperage() * GTValues.V[getTier()])) return false;
 
         World world = getWorld();
-        int maxHeight = world.getHeight();
         // room for hitting ourselves randomly, or blocks not loaded, or blocks outside of height limits
         int attempts = successLimit * 3;
         BlockPos cornerPos = getCornerPos();
@@ -176,7 +175,7 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
             int z = GTValues.RNG.nextInt(randRange);
             mutablePos.setPos(cornerPos.getX() + x, cornerPos.getY() + y, cornerPos.getZ() + z);
 
-            if (mutablePos.getY() > maxHeight || mutablePos.getY() < 0) continue;
+            if (world.isOutsideBuildHeight(mutablePos)) continue;
             if (!world.isBlockLoaded(mutablePos)) continue;
             if (mutablePos.equals(getPos())) continue;
 

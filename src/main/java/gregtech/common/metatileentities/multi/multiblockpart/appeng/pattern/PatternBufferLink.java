@@ -42,8 +42,8 @@ public final class PatternBufferLink {
                 || !tag.hasUniqueId("Identity")
                 || !tag.hasUniqueId("Incarnation")
                 || !tag.hasUniqueId("Owner")) return null;
+        // any height a position packs into a long is a height some world is built at
         BlockPos pos = BlockPos.fromLong(tag.getLong("Position"));
-        if (pos.getY() < 0 || pos.getY() >= 256) return null;
         return new PatternBufferLink(
                 tag.getInteger("Dimension"),
                 pos,

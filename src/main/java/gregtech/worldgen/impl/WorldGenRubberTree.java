@@ -29,7 +29,8 @@ public class WorldGenRubberTree extends WorldGenAbstractTree {
         int posY = pos.getY();
         int posZ = pos.getZ();
 
-        if (posY <= 1) {
+        // no tree at the floor of the world, which lies wherever the world puts it
+        if (world.isOutsideBuildHeight(pos.down(2))) {
             return false;
         }
 
