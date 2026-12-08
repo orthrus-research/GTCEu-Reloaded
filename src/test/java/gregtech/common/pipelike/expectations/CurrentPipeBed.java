@@ -33,10 +33,13 @@ import gregtech.common.pipelike.optical.BlockOpticalPipe;
 import gregtech.common.pipelike.optical.OpticalPipeType;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
@@ -45,6 +48,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -212,11 +216,39 @@ final class CurrentPipeBed implements PipeBed {
     }
 
     /**
-     * Unloads the pipes at these positions as the unloading of their chunk does.
+     * Unloads the pipes at these positions as the unloading of their chunk does. A chunk unloads whole, so these are
+     * to be all the pipes of the bed that stand in the chunks of any of them.
      *
      * @return what loads them again from what they saved, as other tiles of their classes
      */
     Runnable unload(BlockPos... positions) {
+        return unload(false, positions);
+    }
+
+    /** Tile lookups made through the world since the bed was made. */
+    long tileReads() {
+        return world.tileReads;
+    }
+
+    /**
+     * Unloads the pipes at these positions into a chunk the game keeps, as it does where it is set to keep some
+     * unloaded chunks for a quicker return.
+     *
+     * @return what brings the chunk back: the same tiles stand there again, loaded and not validated anew
+     */
+    Runnable unloadKept(BlockPos... positions) {
+        return unload(true, positions);
+    }
+
+    private Runnable unload(boolean kept, BlockPos... positions) {
+        Set<ChunkPos> chunks = new HashSet<>();
+        for (BlockPos pos : positions) chunks.add(new ChunkPos(pos));
+        Set<BlockPos> going = new HashSet<>(Arrays.asList(positions));
+        for (BlockPos pos : pipes.keySet()) {
+            if (chunks.contains(new ChunkPos(pos)) && !going.contains(pos)) {
+                throw new IllegalArgumentException("the pipe at " + pos + " stands in a chunk that unloads");
+            }
+        }
         List<Runnable> loads = new ArrayList<>();
         for (BlockPos pos : positions) {
             TileEntityPipeBase<?, ?> old = pipes.remove(pos);
@@ -226,12 +258,17 @@ final class CurrentPipeBed implements PipeBed {
             NBTTagCompound saved = world.unload(pos);
             loads.add(() -> {
                 TileEntityPipeBase<?, ?> loaded;
-                try {
-                    loaded = old.getClass().getDeclaredConstructor().newInstance();
-                } catch (ReflectiveOperationException e) {
-                    throw new IllegalStateException(e);
+                if (kept) {
+                    loaded = old;
+                    world.bringBack(pos, old);
+                } else {
+                    try {
+                        loaded = old.getClass().getDeclaredConstructor().newInstance();
+                    } catch (ReflectiveOperationException e) {
+                        throw new IllegalStateException(e);
+                    }
+                    world.load(pos, loaded, saved);
                 }
-                world.load(pos, loaded, saved);
                 pipes.put(pos, loaded);
                 if (ticks) ticking.add((ITickable) loaded);
                 if (loaded instanceof TileEntityFluidPipeTickable fluidPipe) fluidPipes.add(fluidPipe);

@@ -69,6 +69,14 @@ public abstract class NeighborCacheTileEntityBase extends SyncedTileEntityBase i
 
     @MustBeInvokedByOverriders
     @Override
+    public void onLoad() {
+        super.onLoad();
+        // a chunk the game kept after unloading it comes back with the tiles it had, and those are not validated again
+        chunkUnloaded = false;
+    }
+
+    @MustBeInvokedByOverriders
+    @Override
     public void onChunkUnload() {
         super.onChunkUnload();
         chunkUnloaded = true;
@@ -88,12 +96,23 @@ public abstract class NeighborCacheTileEntityBase extends SyncedTileEntityBase i
         if (ref == INVALID) return true;
         if (ref == NULL) return false;
         TileEntity te = ref.get();
-        // a chunk unload neither invalidates its tiles nor notifies neighbours, so check it here. A tile that has
-        // been collected was unloaded too: the world holds every tile that stands in it
-        return te == null
-                || te.isInvalid()
-                || (te instanceof NeighborCacheTileEntityBase own && own.chunkUnloaded)
+        // a tile that has been collected was unloaded: the world holds every tile that stands in it
+        if (te == null || te.isInvalid()) return true;
+        // a neighbour in this tile's own chunk unloads with it, and this tile is told of that
+        if (!looksIntoAnotherChunk(facing)) return false;
+        // a chunk unload neither invalidates its tiles nor notifies neighbours, so check it here
+        return (te instanceof NeighborCacheTileEntityBase own && own.chunkUnloaded)
                 || !te.getWorld().isBlockLoaded(te.getPos());
+    }
+
+    private boolean looksIntoAnotherChunk(EnumFacing facing) {
+        return switch (facing) {
+            case WEST -> (pos.getX() & 15) == 0;
+            case EAST -> (pos.getX() & 15) == 15;
+            case NORTH -> (pos.getZ() & 15) == 0;
+            case SOUTH -> (pos.getZ() & 15) == 15;
+            default -> false;
+        };
     }
 
     @NotNull

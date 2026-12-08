@@ -89,6 +89,13 @@ final class PipeBedWorld extends DummyWorld {
         tile.onLoad();
     }
 
+    /** Puts back the tile a kept chunk held at a position, as the return of that chunk does; no neighbour is told. */
+    void bringBack(BlockPos pos, TileEntity tile) {
+        unloaded.remove(pos);
+        tiles.put(pos, tile);
+        tile.onLoad();
+    }
+
     private void notifyNeighbours(BlockPos pos) {
         for (EnumFacing side : EnumFacing.VALUES) {
             TileEntity neighbour = tiles.get(pos.offset(side));
