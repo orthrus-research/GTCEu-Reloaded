@@ -654,12 +654,23 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
             return false;
         }
         TileEntity other = selfTile.getNeighbor(facing);
-        if (other instanceof IPipeTile) {
-            cover = ((IPipeTile<?, ?>) other).getCoverableImplementation().getCoverAtSide(facing.getOpposite());
+        if (other instanceof IPipeTile<?, ?> otherPipe) {
+            cover = otherPipe.getCoverableImplementation().getCoverAtSide(facing.getOpposite());
             if (cover != null && !cover.canPipePassThrough()) return false;
-            return canPipesConnect(selfTile, facing, (IPipeTile<PipeType, NodeDataType>) other);
+            return canJoinPipe(selfTile, facing, otherPipe);
         }
         return canPipeConnectToBlock(selfTile, facing, other);
+    }
+
+    /**
+     * Whether two pipes that stand side by side can open the faces between them, covers aside: pipes of one family
+     * by {@link #canPipesConnect}, pipes of two families if each
+     * {@link IPipeTile#joinsOtherFamily(EnumFacing, IPipeTile) takes the other}.
+     */
+    @SuppressWarnings("unchecked")
+    public boolean canJoinPipe(IPipeTile<PipeType, NodeDataType> selfTile, EnumFacing side, IPipeTile<?, ?> sideTile) {
+        if (!IPipeTile.sameFamily(selfTile, sideTile)) return IPipeTile.joinAcrossFamilies(selfTile, side, sideTile);
+        return canPipesConnect(selfTile, side, (IPipeTile<PipeType, NodeDataType>) sideTile);
     }
 
     public abstract boolean canPipesConnect(

@@ -38,6 +38,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -197,6 +198,21 @@ final class CurrentPipeBed implements PipeBed {
             if (neighbour == null || neighbour.getClass() != pipe.getClass()) continue;
             pipe.setConnection(side, true, neighbour.isConnected(side.getOpposite()));
         }
+    }
+
+    /**
+     * Stands a pipe the bed has no builder for in its world, with every face shut: the bed joins only pipes it
+     * built itself, so that whoever stands a pipe of another family here opens its faces the way the game does.
+     */
+    <P extends TileEntityPipeBase<?, ?>> P stand(BlockPos pos, P pipe, IBlockState state) {
+        world.put(pos, pipe, state);
+        pipes.put(pos, pipe);
+        return pipe;
+    }
+
+    /** The pipe at a position as it is now; a pipe is replaced by another tile when it takes to ticking. */
+    TileEntityPipeBase<?, ?> pipeAt(BlockPos pos) {
+        return pipe(pos);
     }
 
     @Override

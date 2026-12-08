@@ -244,10 +244,11 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
                 return;
             }
             TileEntity tile = getNeighbor(side);
-            // block connections if Pipe Types do not match
+            // pipes of two families open their faces to each other only if each takes the other
             if (connected
-                    && tile instanceof IPipeTile pipeTile
-                    && pipeTile.getPipeType().getClass() != this.getPipeType().getClass()) {
+                    && tile instanceof IPipeTile<?, ?> pipeTile
+                    && !IPipeTile.sameFamily(this, pipeTile)
+                    && !IPipeTile.joinAcrossFamilies(this, side, pipeTile)) {
                 return;
             }
             connections = withSideConnection(connections, side, connected);
@@ -260,6 +261,12 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
 
             if (!fromNeighbor && tile instanceof IPipeTile pipeTile) {
                 syncPipeConnections(side, pipeTile);
+            }
+            if (tile instanceof TileEntityPipeBase<?, ?> beside && !IPipeTile.sameFamily(this, beside)) {
+                // each is to the other a place where a route can end, and whether it is one hangs on the face the
+                // other has open, which may have been set after this pipe last looked
+                checkEndpoints();
+                beside.checkEndpoints();
             }
         }
     }

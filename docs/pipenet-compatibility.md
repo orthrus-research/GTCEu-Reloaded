@@ -39,6 +39,9 @@ classes an addon has to stop using.
 - Runtime-added cover ordinals and saved selections are kept (see
   [runtime cover transfer modes](#runtime-cover-transfer-modes)).
 - Fluid pipes keep their storage, distribution cadence, channels and hazards.
+- Pipes of different families do not open their faces to each other, as before, unless an addon
+  brings a family that asks to join one of these
+  ([a pipe family of an addon](#a-pipe-family-of-an-addon)).
 
 ## What behaves differently from the pipe nets
 
@@ -75,7 +78,8 @@ no longer describe pipes placed, removed or reconnected since the upgrade.
 
 An addon that extends or calls these has to be rebuilt against the pipe graphs; a binary that
 links them does not load with this version. That includes addons that bring a pipe family of
-their own on top of `PipeNet` and `WorldPipeNet`, such as Susy-Core's tankless fluid pipes.
+their own on top of `PipeNet` and `WorldPipeNet`, such as Susy-Core's tankless fluid pipes;
+[a pipe family of an addon](#a-pipe-family-of-an-addon) says what each of their classes becomes.
 
 - Removed: `gregtech.api.pipenet.PipeNet`, `WorldPipeNet`, `PipeNetWalker`, `Node`,
   `tickable.TickableWorldPipeNet` and `TickableWorldPipeNetEventHandler`; the cable family's
@@ -105,6 +109,39 @@ What takes their place:
   whole stretch of them, `coversShapeRoutes()` if covers decide what its routes let by, and
   `joinsGraph()` to keep out of the graphs as fluid pipes do. `graphNode()`, `pipeGraph()` and
   `forEachPaintedAlike` read the pipe's place in its graph.
+
+## A pipe family of an addon
+
+A family is told from every other by the enum of its pipe types, and each family has a graph of
+its own in each dimension. The build compiles such a family the way an addon does, against the
+published artifact and from a package of its own, and the tests run it beside this mod's pipes:
+`src/consumer/java/com/example/gtaddon/pipes` holds fluid pipes that keep no tank and hand what
+they are offered straight to the nearest tank their network reaches. It is a pattern to copy,
+not a shipped block.
+
+What the classes of a family built on the pipe nets become:
+
+| On the pipe nets | Now |
+| --- | --- |
+| A `WorldPipeNet` subclass and its saved data | Nothing to write. `pipeGraph()` on the tile, or `WorldPipeGraphs.graph(world, pipeTypeClass)`, gives the family's graph, which is never saved |
+| A `PipeNet` subclass holding the node data of each pipe | The tile's `getNodeData()`. `graphKind()` hands it to the graph, and pipes whose kinds are equal stand in one run, so the node data needs an `equals` that compares values; data that is equal only to itself makes every pipe a junction |
+| A `PipeNetWalker` subclass that collects routes | `pipeGraph().routes(graphNode())`, asked for anew on every use. `RouteSearch.get(index, bound)` gives the routes in order of cost and looks for them only as far as it is asked; `graphWeight()` on the tile says what crossing a pipe costs |
+| A route class holding the least rating of the pipes on a route, and what covers let by | Read from the search once and kept in `Route.memo`: from `route.end()` back by `RouteSearch.before(place)`, with `pipe(place)` for each junction and `leftBy(place)` and `enteredBy(place)` for the faces between two of them. Only junctions need asking: the pipes of a run are of the kind of the junctions at its ends and bear no cover when `coversShapeRoutes()` answers true. A route and its memo are made anew whenever a pipe or a cover of its network changes |
+| A handler that hands on what is offered at a face | The same, made from the pipe and the face and returned from `getCapabilityInternal`; it skips the route that ends at the face it was filled through |
+| The walker's test for where a route ends | `isGraphEndpoint(face)` on the tile. The graph is told when a face opens or shuts and when the block beside it changes, and looks again every 200 ticks |
+| A block class with three type parameters | Two: the pipe type and its node data |
+
+Pipes of two families stay shut to each other unless both would open. A pipe says what it hands
+to pipes of other families by naming a capability in `getCarriedCapability()`; two pipes that
+name the same one can open the faces between them, and each is then to the other what a machine
+with that capability is. Fluid pipes name the fluid handler capability, so a family that names
+it joins fluid pipes with no Mixin into either. Cables, item pipes, laser pipes and optical
+pipes name nothing and join only their own. A family that is choosier overrides
+`joinsOtherFamily(side, other)`; both pipes are asked before either face opens.
+`BlockPipe.canJoinPipe` gives the answer for two pipes side by side, of one family or two.
+
+An addon that subclasses a pipe block needs CTM on its compile classpath, because the blocks
+implement its `IFacade`.
 
 ## Validation scope
 

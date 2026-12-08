@@ -147,6 +147,9 @@ configurations {
 }
 dependencies {
     consumerCompileOnly files(tasks.named('jar'))
+    // An addon that subclasses a block of this mod, as one that brings a pipe family does, needs CTM beside it: the
+    // blocks implement its IFacade.
+    consumerCompileOnly deobf("curse.maven:ctm-267602:2915363")
 }
 tasks.named('compileConsumerJava', JavaCompile) {
     def internal = files(sourceSets.main.output, sourceSets.api.output)
@@ -161,3 +164,9 @@ tasks.named('compileConsumerJava', JavaCompile) {
     }
 }
 tasks.named('check') { dependsOn 'compileConsumerJava' }
+// The pipe family among the fixtures is the one fixture that is run: the tests compile it from the same sources and
+// stand its pipes beside this mod's.
+sourceSets.test.java {
+    srcDir 'src/consumer/java'
+    exclude 'com/example/gtaddon/Fixture*.java'
+}
