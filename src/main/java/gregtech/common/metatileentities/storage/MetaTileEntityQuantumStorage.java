@@ -35,6 +35,7 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuis;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.SavedPositions;
 import gregtech.client.renderer.handler.BlockPosHighlightRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
@@ -456,7 +457,7 @@ public abstract class MetaTileEntityQuantumStorage<T> extends MetaTileEntity
         NBTTagCompound tagCompound = super.writeToNBT(data);
         tagCompound.setBoolean(HAS_CONTROLLER, controllerPos != null);
         if (controllerPos != null) {
-            tagCompound.setLong(CONTROLLER_POS, controllerPos.toLong());
+            SavedPositions.write(tagCompound, CONTROLLER_POS, controllerPos);
         }
         if (getType() == Type.ITEM || getType() == Type.FLUID) {
             data.setInteger(OUTPUT_FACING, getOutputFacing().getIndex());
@@ -472,7 +473,7 @@ public abstract class MetaTileEntityQuantumStorage<T> extends MetaTileEntity
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
         if (data.getBoolean(HAS_CONTROLLER)) {
-            this.controllerPos = BlockPos.fromLong(data.getLong(CONTROLLER_POS));
+            this.controllerPos = SavedPositions.read(data, CONTROLLER_POS);
         }
         if (getType() == Type.ITEM || getType() == Type.FLUID) {
             this.outputFacing = EnumFacing.VALUES[data.getInteger(OUTPUT_FACING)];

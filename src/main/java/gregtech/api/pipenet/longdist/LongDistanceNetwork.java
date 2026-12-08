@@ -1,6 +1,7 @@
 package gregtech.api.pipenet.longdist;
 
 import gregtech.api.util.world.LoadedWorld;
+import gregtech.api.util.world.SavedPositions;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
@@ -15,7 +16,6 @@ import java.util.List;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -465,11 +465,11 @@ public class LongDistanceNetwork {
                 ld.activeInputIndex = tag.getInteger("in");
                 ld.activeOutputIndex = tag.getInteger("out");
                 this.networkList.add(ld);
-                for (BlockPos pos : readPositions(tag, "pipes")) {
+                for (BlockPos pos : SavedPositions.readAll(tag, "pipes")) {
                     putNetwork(pos, ld);
                     ld.longDistancePipeBlocks.add(pos);
                 }
-                for (BlockPos pos : readPositions(tag, "endpoints")) {
+                for (BlockPos pos : SavedPositions.readAll(tag, "endpoints")) {
                     // an endpoint is a part of its network; a record that lists one elsewhere is not followed
                     if (ld.longDistancePipeBlocks.contains(pos)) ld.addEndpoint(pos);
                 }
@@ -489,8 +489,8 @@ public class LongDistanceNetwork {
                 tag.setInteger("in", network.activeInputIndex);
                 tag.setInteger("out", network.activeOutputIndex);
 
-                writePositions(tag, "pipes", network.longDistancePipeBlocks);
-                writePositions(tag, "endpoints", network.endpointPositions);
+                SavedPositions.writeAll(tag, "pipes", network.longDistancePipeBlocks);
+                SavedPositions.writeAll(tag, "endpoints", network.endpointPositions);
             }
             nbtTagCompound.setTag("nets", list);
             return nbtTagCompound;
@@ -498,40 +498,6 @@ public class LongDistanceNetwork {
 
         public World getWorld() {
             return this.worldRef.get();
-        }
-
-        /**
-         * Positions are saved as three numbers each. A position packed into one number keeps twelve bits of its
-         * height, which a world taller than that does not fit into.
-         */
-        private static void writePositions(NBTTagCompound tag, String name, Collection<BlockPos> positions) {
-            int[] xyz = new int[positions.size() * 3];
-            int i = 0;
-            for (BlockPos pos : positions) {
-                xyz[i++] = pos.getX();
-                xyz[i++] = pos.getY();
-                xyz[i++] = pos.getZ();
-            }
-            tag.setIntArray(name + "_xyz", xyz);
-        }
-
-        /**
-         * Reads positions as {@link #writePositions} saves them, or as they were saved before, packed into one
-         * number each.
-         */
-        private static List<BlockPos> readPositions(NBTTagCompound tag, String name) {
-            List<BlockPos> positions = new ArrayList<>();
-            if (tag.hasKey(name + "_xyz", Constants.NBT.TAG_INT_ARRAY)) {
-                int[] xyz = tag.getIntArray(name + "_xyz");
-                for (int i = 0; i + 2 < xyz.length; i += 3) {
-                    positions.add(new BlockPos(xyz[i], xyz[i + 1], xyz[i + 2]));
-                }
-                return positions;
-            }
-            for (NBTBase packed : tag.getTagList(name, Constants.NBT.TAG_LONG)) {
-                positions.add(BlockPos.fromLong(((NBTTagLong) packed).getLong()));
-            }
-            return positions;
         }
     }
 }

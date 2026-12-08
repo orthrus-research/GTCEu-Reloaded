@@ -1,6 +1,7 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.SavedPositions;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEPatternBuffer;
 import java.util.UUID;
 import net.minecraft.nbt.NBTTagCompound;
@@ -38,12 +39,12 @@ public final class PatternBufferLink {
         if (!tag.hasKey("Version", 3)
                 || tag.getInteger("Version") != 1
                 || !tag.hasKey("Dimension", 3)
-                || !tag.hasKey("Position", 4)
+                || !SavedPositions.has(tag, "Position")
                 || !tag.hasUniqueId("Identity")
                 || !tag.hasUniqueId("Incarnation")
                 || !tag.hasUniqueId("Owner")) return null;
-        // any height a position packs into a long is a height some world is built at
-        BlockPos pos = BlockPos.fromLong(tag.getLong("Position"));
+        // any height is a height some world is built at
+        BlockPos pos = SavedPositions.read(tag, "Position");
         return new PatternBufferLink(
                 tag.getInteger("Dimension"),
                 pos,
@@ -56,7 +57,7 @@ public final class PatternBufferLink {
         NBTTagCompound tag = new NBTTagCompound();
         tag.setInteger("Version", 1);
         tag.setInteger("Dimension", dimension);
-        tag.setLong("Position", position.toLong());
+        SavedPositions.write(tag, "Position", position);
         tag.setUniqueId("Identity", identity);
         tag.setUniqueId("Incarnation", incarnation);
         tag.setUniqueId("Owner", owner);

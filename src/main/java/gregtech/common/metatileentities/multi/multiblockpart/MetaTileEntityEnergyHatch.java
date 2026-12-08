@@ -15,6 +15,7 @@ import gregtech.api.metatileentity.multiblock.AbilityInstances;
 import gregtech.api.metatileentity.multiblock.IMultiblockAbilityPart;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.SavedPositions;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
@@ -305,7 +306,7 @@ public class MetaTileEntityEnergyHatch extends MetaTileEntityMultiblockPart
         NBTTagCompound tagCompound = super.writeToNBT(data);
         tagCompound.setBoolean("HasController", controllerPos != null);
         if (controllerPos != null) {
-            tagCompound.setLong("ControllerPos", controllerPos.toLong());
+            SavedPositions.write(tagCompound, "ControllerPos", controllerPos);
         }
         return tagCompound;
     }
@@ -314,7 +315,7 @@ public class MetaTileEntityEnergyHatch extends MetaTileEntityMultiblockPart
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
         if (data.getBoolean("HasController")) {
-            this.controllerPos = BlockPos.fromLong(data.getLong("ControllerPos"));
+            this.controllerPos = SavedPositions.read(data, "ControllerPos");
         }
     }
 }

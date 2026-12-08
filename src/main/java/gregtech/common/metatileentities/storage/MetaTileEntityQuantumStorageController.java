@@ -21,6 +21,7 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.LoadedWorld;
+import gregtech.api.util.world.SavedPositions;
 import gregtech.client.renderer.texture.Textures;
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
@@ -38,15 +39,12 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fml.relauncher.Side;
@@ -448,13 +446,9 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound data) {
         NBTTagCompound tagCompound = super.writeToNBT(data);
-        NBTTagList list = new NBTTagList();
-        for (BlockPos pos : storagePositions) {
-            list.appendTag(new NBTTagLong(pos.toLong()));
-        }
-        tagCompound.setTag("StorageInstances", list);
-        tagCompound.setLong("MinBound", bounds[0].toLong());
-        tagCompound.setLong("MaxBound", bounds[1].toLong());
+        SavedPositions.writeAll(tagCompound, "StorageInstances", storagePositions);
+        SavedPositions.write(tagCompound, "MinBound", bounds[0]);
+        SavedPositions.write(tagCompound, "MaxBound", bounds[1]);
         tagCompound.setBoolean("isPowered", this.isPowered);
         return tagCompound;
     }
@@ -462,12 +456,9 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     @Override
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
-        NBTTagList list = data.getTagList("StorageInstances", Constants.NBT.TAG_LONG);
-        for (int i = 0; i < list.tagCount(); i++) {
-            storagePositions.add(BlockPos.fromLong(((NBTTagLong) list.get(i)).getLong()));
-        }
-        this.bounds[0] = BlockPos.fromLong(data.getLong("MinBound"));
-        this.bounds[1] = BlockPos.fromLong(data.getLong("MaxBound"));
+        storagePositions.addAll(SavedPositions.readAll(data, "StorageInstances"));
+        this.bounds[0] = SavedPositions.read(data, "MinBound");
+        this.bounds[1] = SavedPositions.read(data, "MaxBound");
         this.isPowered = data.getBoolean("isPowered");
     }
 
