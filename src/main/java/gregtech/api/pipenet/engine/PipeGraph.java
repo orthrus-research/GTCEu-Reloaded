@@ -50,6 +50,8 @@ public final class PipeGraph {
 
     private int nextId;
 
+    private long searchSerials;
+
     /** The pipes with a face open towards something that is no pipe of this graph, in no particular order. */
     private final ArrayList<PipeNode> openToOthers = new ArrayList<>();
 
@@ -86,6 +88,11 @@ public final class PipeGraph {
         endRunsAround(node);
         noteOpenToOthers(node);
         return node;
+    }
+
+    /** A number no search of this graph has had: they begin at one, and a pipe no search looked up bears nought. */
+    long nextSearchSerial() {
+        return ++searchSerials;
     }
 
     /** One more than the greatest number a pipe of this graph has had. */

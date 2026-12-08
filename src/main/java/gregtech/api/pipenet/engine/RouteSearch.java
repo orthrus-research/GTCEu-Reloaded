@@ -47,31 +47,41 @@ public final class RouteSearch {
 
     private int[] slotTable;
 
+    /** This search's number among those its graph has made, which pipes remember their slot in it by. */
+    private final long serial;
+
     private PipeNode[] node = new PipeNode[8];
-    private long[] cost = new long[8];
-    private int[] pipes = new int[8];
+    /**
+     * Two numbers for each junction, side by side, so that weighing a way to it reads one place: the cost of the best
+     * way found; and the pipes of that way above {@link #ENTERED}, {@link #FORWARDS} and {@link #SETTLED}.
+     */
+    private long[] state = new long[16];
+
+    /** The face of the junction the way to it enters by: the three lowest bits. */
+    private static final long ENTERED = 0b111;
+    /** Set where the run crossed from the parent was crossed from its first end to its last. */
+    private static final long FORWARDS = 1 << 3;
+    /** Set once no better way to the junction can be found. */
+    private static final long SETTLED = 1 << 4;
+
     private int[] parent = new int[8];
     /** The run crossed from the parent to reach the junction, or null where the two are joined directly. */
     private Run[] via = new Run[8];
-    /** Whether {@link #via} was crossed from its first end to its last. */
-    private boolean[] forwards = new boolean[8];
-    /** The face of the junction the way to it enters by. */
-    private byte[] entered = new byte[8];
 
-    private boolean[] settled = new boolean[8];
     private int slots;
     private int settledCount;
 
-    /** A heap of reached junctions not yet settled, least first; an entry whose junction has since improved is skipped. */
-    private long[] heapCost = new long[8];
+    /** How many numbers an entry of the heap is: its cost, its two tie-breakers and its junction's slot. */
+    private static final int ENTRY = 4;
 
-    private int[] heapPipes = new int[8];
-    /** Where each entry's junction stands, kept beside the entry so that equal entries are ordered without a look. */
-    private int[] heapX = new int[8];
+    /**
+     * A heap of reached junctions not yet settled, least first; an entry whose junction has since improved is
+     * skipped. An entry is {@value #ENTRY} numbers side by side: the cost; the pipes above the x of where the
+     * junction stands; its y above its z; and its slot. The second and third are packed so that comparing them as
+     * numbers orders by pipes, then x, then y, then z.
+     */
+    private long[] heap = new long[8 * ENTRY];
 
-    private int[] heapY = new int[8];
-    private int[] heapZ = new int[8];
-    private int[] heapSlot = new int[8];
     private int heapSize;
 
     private final ArrayList<Route> routes = new ArrayList<>();
@@ -87,6 +97,7 @@ public final class RouteSearch {
         this.group = group;
         this.sureAt = graph.touches();
         this.source = source;
+        this.serial = graph.nextSearchSerial();
         this.slotOf.defaultReturnValue(-1);
         push(reach(source, source.weight, 1, -1, null, false, 0));
     }
@@ -136,24 +147,24 @@ public final class RouteSearch {
 
     /** Whether {@link #run} is crossed from its first pipe to its last on the way to {@code place}. */
     public boolean forwards(int place) {
-        return forwards[place];
+        return (state[2 * place + 1] & FORWARDS) != 0;
     }
 
     /** The face of the junction at {@code place} that the way to it enters by; meaningless for the source. */
     public int enteredBy(int place) {
-        return entered[place];
+        return (int) (state[2 * place + 1] & ENTERED);
     }
 
     /** The face of the junction {@link #before} {@code place} that the way to {@code place} leaves it by. */
     public int leftBy(int place) {
         Run run = via[place];
-        if (run == null) return entered[place] ^ 1;
-        return (forwards[place] ? run.faceToA : run.faceToB) ^ 1;
+        if (run == null) return enteredBy(place) ^ 1;
+        return (forwards(place) ? run.faceToA : run.faceToB) ^ 1;
     }
 
     /** The weights of every pipe on the way to {@code place}, the junction there included. */
     public long costAt(int place) {
-        return cost[place];
+        return state[2 * place];
     }
 
     /** How many junctions the search has settled so far. */
@@ -165,13 +176,17 @@ public final class RouteSearch {
     private boolean advance(long bound) {
         int before = routes.size();
         while (heapSize > 0 && routes.size() == before) {
-            if (heapCost[0] >= bound) return false;
-            long entryCost = heapCost[0];
-            int entryPipes = heapPipes[0];
-            int slot = heapSlot[0];
+            if (heap[0] >= bound) return false;
+            long entryCost = heap[0];
+            int entryPipes = (int) (heap[1] >>> 32);
+            int slot = (int) heap[3];
             pop();
-            if (settled[slot] || cost[slot] != entryCost || pipes[slot] != entryPipes) continue;
-            settled[slot] = true;
+            long[] state = this.state;
+            long entryRest = state[2 * slot + 1];
+            if ((entryRest & SETTLED) != 0 || state[2 * slot] != entryCost || (int) (entryRest >>> 32) != entryPipes) {
+                continue;
+            }
+            state[2 * slot + 1] = entryRest | SETTLED;
             settledCount++;
             PipeNode at = node[slot];
             for (int face = 0; face < PipeGraph.FACES; face++) {
@@ -202,25 +217,35 @@ public final class RouteSearch {
                 if ((next.blocked & (1 << enter)) != 0) continue;
                 nextCost += next.weight;
                 nextPipes++;
-                int nextSlot =
-                        slotTable == null ? slotOf.get(next.id) : next.id < slotTable.length ? slotTable[next.id] : -1;
+                int nextSlot;
+                if (next.slotIn == serial) {
+                    nextSlot = next.slotAt;
+                } else {
+                    nextSlot = slotTable == null
+                            ? slotOf.get(next.id)
+                            : next.id < slotTable.length ? slotTable[next.id] : -1;
+                    next.slotIn = serial;
+                    next.slotAt = nextSlot;
+                }
                 if (nextSlot < 0) {
                     push(reach(next, nextCost, nextPipes, slot, run, along, enter));
-                } else if (!settled[nextSlot]) {
-                    boolean better =
-                            nextCost < cost[nextSlot] || (nextCost == cost[nextSlot] && nextPipes < pipes[nextSlot]);
-                    boolean sameByLesserFace = nextCost == cost[nextSlot]
-                            && nextPipes == pipes[nextSlot]
-                            && RANK[enter] < RANK[entered[nextSlot]];
-                    if (better || sameByLesserFace) {
-                        cost[nextSlot] = nextCost;
-                        pipes[nextSlot] = nextPipes;
-                        parent[nextSlot] = slot;
-                        via[nextSlot] = run;
-                        forwards[nextSlot] = along;
-                        entered[nextSlot] = (byte) enter;
-                        if (better) push(nextSlot);
-                    }
+                    // reaching may have made room for more junctions
+                    state = this.state;
+                    continue;
+                }
+                long rest = state[2 * nextSlot + 1];
+                if ((rest & SETTLED) != 0) continue;
+                long hadCost = state[2 * nextSlot];
+                int hadPipes = (int) (rest >>> 32);
+                boolean better = nextCost < hadCost || (nextCost == hadCost && nextPipes < hadPipes);
+                boolean sameByLesserFace =
+                        nextCost == hadCost && nextPipes == hadPipes && RANK[enter] < RANK[(int) (rest & ENTERED)];
+                if (better || sameByLesserFace) {
+                    state[2 * nextSlot] = nextCost;
+                    state[2 * nextSlot + 1] = rest(nextPipes, enter, along);
+                    parent[nextSlot] = slot;
+                    via[nextSlot] = run;
+                    if (better) push(nextSlot);
                 }
             }
         }
@@ -231,22 +256,18 @@ public final class RouteSearch {
         if (slots == node.length) {
             int size = slots * 2;
             node = Arrays.copyOf(node, size);
-            cost = Arrays.copyOf(cost, size);
-            pipes = Arrays.copyOf(pipes, size);
+            state = Arrays.copyOf(state, 2 * size);
             parent = Arrays.copyOf(parent, size);
             via = Arrays.copyOf(via, size);
-            forwards = Arrays.copyOf(forwards, size);
-            entered = Arrays.copyOf(entered, size);
-            settled = Arrays.copyOf(settled, size);
         }
         int slot = slots++;
         node[slot] = pipe;
-        cost[slot] = pipeCost;
-        pipes[slot] = pipeCount;
+        state[2 * slot] = pipeCost;
+        state[2 * slot + 1] = rest(pipeCount, enter, along);
         parent[slot] = from;
         via[slot] = run;
-        forwards[slot] = along;
-        entered[slot] = (byte) enter;
+        pipe.slotIn = serial;
+        pipe.slotAt = slot;
         if (slotTable == null && slots > graph.idLimit() >> 3) {
             slotTable = new int[graph.idLimit()];
             Arrays.fill(slotTable, -1);
@@ -267,6 +288,11 @@ public final class RouteSearch {
         return slot;
     }
 
+    /** The second number kept for a junction that is not settled: the pipes of the way to it, above its flags. */
+    private static long rest(int pipeCount, int enter, boolean along) {
+        return ((long) pipeCount << 32) | (along ? FORWARDS : 0) | enter;
+    }
+
     /** Fills {@code path} with every pipe on the way to {@code slot}, the pipes inside runs included. */
     void fillPath(int slot, PipeNode[] path) {
         int i = path.length - 1;
@@ -274,7 +300,7 @@ public final class RouteSearch {
             path[i--] = node[slot];
             Run run = via[slot];
             if (run != null) {
-                if (forwards[slot]) {
+                if (forwards(slot)) {
                     for (int place = run.nodes.length - 1; place >= 0; place--) path[i--] = run.nodes[place];
                 } else {
                     for (int place = 0; place < run.nodes.length; place++) path[i--] = run.nodes[place];
@@ -285,85 +311,68 @@ public final class RouteSearch {
     }
 
     private void push(int slot) {
-        if (heapSize == heapCost.length) {
-            int size = heapSize * 2;
-            heapCost = Arrays.copyOf(heapCost, size);
-            heapPipes = Arrays.copyOf(heapPipes, size);
-            heapX = Arrays.copyOf(heapX, size);
-            heapY = Arrays.copyOf(heapY, size);
-            heapZ = Arrays.copyOf(heapZ, size);
-            heapSlot = Arrays.copyOf(heapSlot, size);
-        }
-        long entryCost = cost[slot];
-        int entryPipes = pipes[slot];
+        if (heapSize * ENTRY == heap.length) heap = Arrays.copyOf(heap, heap.length * 2);
         PipeNode pipe = node[slot];
+        long entryCost = state[2 * slot];
+        // the low halves are x and z with the sign bit turned, so that they order as numbers without a sign do
+        long pipesAndX = (state[2 * slot + 1] & 0xFFFFFFFF00000000L) | ((pipe.x ^ 0x80000000) & 0xFFFFFFFFL);
+        long yAndZ = ((long) pipe.y << 32) | ((pipe.z ^ 0x80000000) & 0xFFFFFFFFL);
         int at = heapSize++;
         while (at > 0) {
             int up = (at - 1) >> 1;
-            if (!less(entryCost, entryPipes, pipe.x, pipe.y, pipe.z, up)) break;
-            move(up, at);
+            if (!less(entryCost, pipesAndX, yAndZ, up * ENTRY)) break;
+            move(up * ENTRY, at * ENTRY);
             at = up;
         }
-        set(at, entryCost, entryPipes, pipe.x, pipe.y, pipe.z, slot);
+        set(at * ENTRY, entryCost, pipesAndX, yAndZ, slot);
     }
 
     private void pop() {
         int last = --heapSize;
         if (last == 0) return;
-        long entryCost = heapCost[last];
-        int entryPipes = heapPipes[last];
-        int x = heapX[last];
-        int y = heapY[last];
-        int z = heapZ[last];
-        int slot = heapSlot[last];
+        long entryCost = heap[last * ENTRY];
+        long pipesAndX = heap[last * ENTRY + 1];
+        long yAndZ = heap[last * ENTRY + 2];
+        long slot = heap[last * ENTRY + 3];
         int at = 0;
         while (true) {
             int child = 2 * at + 1;
             if (child >= last) break;
-            if (child + 1 < last
-                    && less(
-                            heapCost[child + 1],
-                            heapPipes[child + 1],
-                            heapX[child + 1],
-                            heapY[child + 1],
-                            heapZ[child + 1],
-                            child)) {
-                child++;
-            }
-            if (less(entryCost, entryPipes, x, y, z, child)) break;
-            move(child, at);
+            int right = (child + 1) * ENTRY;
+            if (child + 1 < last && less(heap[right], heap[right + 1], heap[right + 2], child * ENTRY)) child++;
+            if (less(entryCost, pipesAndX, yAndZ, child * ENTRY)) break;
+            move(child * ENTRY, at * ENTRY);
             at = child;
         }
-        set(at, entryCost, entryPipes, x, y, z, slot);
+        set(at * ENTRY, entryCost, pipesAndX, yAndZ, slot);
     }
 
     /**
-     * Whether an entry comes before the one at {@code other} in the heap: by cost, then pipes, then where its
-     * junction stands. No two entries that count are equal in all of these, a junction having one entry that counts.
+     * Whether an entry comes before the one that begins at {@code other} in the heap: by cost, then pipes, then
+     * where its junction stands. No two entries that count are equal in all of these, a junction having one entry
+     * that counts.
      */
-    private boolean less(long aCost, int aPipes, int x, int y, int z, int other) {
-        if (aCost != heapCost[other]) return aCost < heapCost[other];
-        if (aPipes != heapPipes[other]) return aPipes < heapPipes[other];
-        if (x != heapX[other]) return x < heapX[other];
-        if (y != heapY[other]) return y < heapY[other];
-        return z < heapZ[other];
+    private boolean less(long entryCost, long pipesAndX, long yAndZ, int other) {
+        long[] heap = this.heap;
+        if (entryCost != heap[other]) return entryCost < heap[other];
+        if (pipesAndX != heap[other + 1]) return pipesAndX < heap[other + 1];
+        return yAndZ < heap[other + 2];
     }
 
+    /** Copies the entry that begins at {@code from} to where one begins at {@code to}. */
     private void move(int from, int to) {
-        heapCost[to] = heapCost[from];
-        heapPipes[to] = heapPipes[from];
-        heapX[to] = heapX[from];
-        heapY[to] = heapY[from];
-        heapZ[to] = heapZ[from];
-        heapSlot[to] = heapSlot[from];
+        long[] heap = this.heap;
+        heap[to] = heap[from];
+        heap[to + 1] = heap[from + 1];
+        heap[to + 2] = heap[from + 2];
+        heap[to + 3] = heap[from + 3];
     }
 
-    private void set(int at, long entryCost, int entryPipes, int x, int y, int z, int slot) {
-        heapCost[at] = entryCost;
-        heapPipes[at] = entryPipes;
-        heapX[at] = x;
-        heapY[at] = y;
-        heapZ[at] = z;
-        heapSlot[at] = slot;
+    private void set(int at, long entryCost, long pipesAndX, long yAndZ, long slot) {
+        long[] heap = this.heap;
+        heap[at] = entryCost;
+        heap[at + 1] = pipesAndX;
+        heap[at + 2] = yAndZ;
+        heap[at + 3] = slot;
     }
 }

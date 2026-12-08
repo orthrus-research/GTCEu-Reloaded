@@ -358,6 +358,46 @@ class PipeGraphTest {
         assertTrue(runsSeen > 500, "the networks have runs to check: " + runsSeen);
     }
 
+    /**
+     * Routes that cost the same and cross as many pipes come in the order of where they end, and that order is of
+     * the numbers as they are: below nought before above it, on every axis, out to the least and the greatest.
+     */
+    @Test
+    void equalRoutesAreOrderedByWhereTheyEndBelowNoughtAndAtTheEndsOfTheNumbersToo() {
+        Random random = new Random(26);
+        int[][] shifts = {
+            {-2, -1, -2},
+            {Integer.MIN_VALUE + 1, Integer.MIN_VALUE + 1, Integer.MIN_VALUE + 1},
+            {Integer.MAX_VALUE - 6, Integer.MAX_VALUE - 4, Integer.MAX_VALUE - 6},
+            {-3, Integer.MAX_VALUE - 4, Integer.MIN_VALUE + 1},
+        };
+        int tied = 0;
+        for (int round = 0; round < 120; round++) {
+            Map<At, Spec> unmoved = random(random, 5, 3, 5, 0.4 + random.nextDouble() * 0.5);
+            if (unmoved.isEmpty()) continue;
+            int[] shift = shifts[round % shifts.length];
+            Map<At, Spec> pipes = new HashMap<>();
+            for (Map.Entry<At, Spec> pipe : unmoved.entrySet()) {
+                At at = pipe.getKey();
+                Spec spec = pipe.getValue();
+                // nothing weighs anything, so that many routes tie and where they end decides
+                spec.weight = 0;
+                pipes.put(new At(at.x() + shift[0], at.y() + shift[1], at.z() + shift[2]), spec);
+            }
+            List<At> order = new ArrayList<>(pipes.keySet());
+            Collections.shuffle(order, random);
+            PipeGraph graph = build(pipes, order);
+            for (int i = 0; i < 4; i++) {
+                List<Route> routes =
+                        checkRoutes(pipes, graph, order.get(random.nextInt(order.size())), "round " + round);
+                for (int r = 1; r < routes.size(); r++) {
+                    if (routes.get(r).pipes == routes.get(r - 1).pipes) tied++;
+                }
+            }
+        }
+        assertTrue(tied > 500, "there are ties for where a route ends to decide: " + tied);
+    }
+
     @Test
     void aGraphThatIsEditedAnswersAsOneBuiltFromNothing() {
         Random random = new Random(7);

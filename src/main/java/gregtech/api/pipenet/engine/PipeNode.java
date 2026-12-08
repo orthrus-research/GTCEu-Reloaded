@@ -45,6 +45,10 @@ public final class PipeNode {
      * could have answered differently for.
      */
     long touched;
+    /** The number of the search that last looked this pipe up, and the slot it has there; -1 if it has none. */
+    long slotIn;
+
+    int slotAt;
     /** The routes last searched from this pipe. */
     RouteSearch search;
     /** This pipe's place among the graph's pipes that have a search; -1 while it has none. */
