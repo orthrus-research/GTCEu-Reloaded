@@ -75,6 +75,11 @@ class BeamPipeExpectationsTest {
             void offers(TileEntity machine, boolean offers) {
                 ((LaserSink) machine).offers = offers;
             }
+
+            @Override
+            void offersOnlyOn(TileEntity machine, EnumFacing face) {
+                ((LaserSink) machine).onlyOn = face;
+            }
         },
         OPTICAL {
             @Override
@@ -103,6 +108,11 @@ class BeamPipeExpectationsTest {
             void offers(TileEntity machine, boolean offers) {
                 ((ComputeSource) machine).offers = offers;
             }
+
+            @Override
+            void offersOnlyOn(TileEntity machine, EnumFacing face) {
+                ((ComputeSource) machine).onlyOn = face;
+            }
         };
 
         abstract void pipe(PipeBed bed, BlockPos pos);
@@ -120,6 +130,9 @@ class BeamPipeExpectationsTest {
         abstract long answered(TileEntity machine);
 
         abstract void offers(TileEntity machine, boolean offers);
+
+        /** Makes the machine offer what it offers on one of its faces only. */
+        abstract void offersOnlyOn(TileEntity machine, EnumFacing face);
 
         void line(PipeBed bed, BlockPos from, EnumFacing direction, int count) {
             for (int i = 0; i < count; i++) pipe(bed, from.offset(direction, i));
@@ -171,6 +184,25 @@ class BeamPipeExpectationsTest {
         assertFalse(family.ask(bed, ORIGIN, EnumFacing.WEST));
         assertEquals(0, family.answered(west), "the machine behind the face asked is not asked its own question");
         assertFalse(allLit(bed, ORIGIN, EnumFacing.EAST, 4), "and a line that answers nothing stays dark");
+    }
+
+    /** A machine is asked on the face it turns to the line, and is no end of the line if it offers nothing there. */
+    @ParameterizedTest
+    @MethodSource("bedsAndFamilies")
+    void aMachineIsAskedOnTheFaceItTurnsToTheLine(PipeBeds.Named named, Family family) {
+        for (EnumFacing offeredOn : new EnumFacing[] {EnumFacing.WEST, EnumFacing.EAST, EnumFacing.UP}) {
+            PipeBed bed = named.make().get();
+            family.line(bed, ORIGIN, EnumFacing.EAST, 3);
+            bed.open(ORIGIN, EnumFacing.WEST);
+            TileEntity machine = family.machine();
+            family.offersOnlyOn(machine, offeredOn);
+            bed.attach(ORIGIN.east(2), EnumFacing.EAST, machine);
+            bed.tick();
+            assertEquals(
+                    offeredOn == EnumFacing.WEST,
+                    family.ask(bed, ORIGIN, EnumFacing.WEST),
+                    "a machine east of the line that offers on its " + offeredOn + " face");
+        }
     }
 
     @ParameterizedTest
@@ -338,6 +370,22 @@ class BeamPipeExpectationsTest {
             assertEquals(1, earlier.requests, "optical, arms " + arms[0] + " and " + arms[1]);
             assertEquals(0, later.requests);
         }
+        // arms that turn, so that the face a machine stands at is not the face its arm leaves the pipe through; a
+        // pipe of the earlier arm is asked first, which must not change which arm that is
+        PipeBed bent = named.make().get();
+        bent.opticalPipe(ORIGIN);
+        bent.opticalLine(ORIGIN.up(), EnumFacing.UP, 2);
+        bent.opticalLine(ORIGIN.up(2).east(), EnumFacing.EAST, 2);
+        bent.opticalLine(ORIGIN.west(), EnumFacing.WEST, 2);
+        bent.opticalLine(ORIGIN.west(2).down(), EnumFacing.DOWN, 2);
+        ComputeSource upper = bent.attach(ORIGIN.up(2).east(2), EnumFacing.EAST, new ComputeSource(8));
+        ComputeSource lower = bent.attach(ORIGIN.west(2).down(2), EnumFacing.DOWN, new ComputeSource(8));
+        assertTrue(Family.OPTICAL.ask(bent, ORIGIN.up(2), null));
+        assertEquals(1, upper.requests, "the nearer end, from a pipe of the upper arm");
+        assertTrue(Family.OPTICAL.ask(bent, ORIGIN, null));
+        assertEquals(2, upper.requests, "the arm that leaves upwards, though its machine stands at an east face");
+        assertEquals(0, lower.requests, "and not the arm that leaves westwards to a machine at a down face");
+
         EnumFacing[][] laserOrder = {
             {EnumFacing.WEST, EnumFacing.EAST},
             {EnumFacing.UP, EnumFacing.DOWN},

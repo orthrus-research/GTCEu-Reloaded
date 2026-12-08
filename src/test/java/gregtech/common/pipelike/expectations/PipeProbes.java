@@ -325,6 +325,9 @@ final class PipeProbes {
 
         private final long amperesACall;
         boolean offers = true;
+        /** The one face it offers its capability on; every face when null. */
+        EnumFacing onlyOn;
+
         long received;
         long packets;
         long stored;
@@ -333,16 +336,20 @@ final class PipeProbes {
             this.amperesACall = amperesACall;
         }
 
+        private boolean offersOn(EnumFacing side) {
+            return offers && (onlyOn == null || onlyOn == side);
+        }
+
         @Override
         public boolean hasCapability(Capability<?> capability, EnumFacing side) {
-            return offers && capability == GregtechTileCapabilities.CAPABILITY_LASER
+            return offersOn(side) && capability == GregtechTileCapabilities.CAPABILITY_LASER
                     || super.hasCapability(capability, side);
         }
 
         @Override
         @SuppressWarnings("unchecked")
         public <T> T getCapability(Capability<T> capability, EnumFacing side) {
-            if (capability == GregtechTileCapabilities.CAPABILITY_LASER) return offers ? (T) this : null;
+            if (capability == GregtechTileCapabilities.CAPABILITY_LASER) return offersOn(side) ? (T) this : null;
             return super.getCapability(capability, side);
         }
 
@@ -394,6 +401,9 @@ final class PipeProbes {
 
         private final int most;
         boolean offers = true;
+        /** The one face it offers its capability on; every face when null. */
+        EnumFacing onlyOn;
+
         long given;
         long requests;
 
@@ -401,9 +411,13 @@ final class PipeProbes {
             this.most = most;
         }
 
+        private boolean offersOn(EnumFacing side) {
+            return offers && (onlyOn == null || onlyOn == side);
+        }
+
         @Override
         public boolean hasCapability(Capability<?> capability, EnumFacing side) {
-            return offers && capability == GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER
+            return offersOn(side) && capability == GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER
                     || super.hasCapability(capability, side);
         }
 
@@ -411,7 +425,7 @@ final class PipeProbes {
         @SuppressWarnings("unchecked")
         public <T> T getCapability(Capability<T> capability, EnumFacing side) {
             if (capability == GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER) {
-                return offers ? (T) this : null;
+                return offersOn(side) ? (T) this : null;
             }
             return super.getCapability(capability, side);
         }

@@ -99,13 +99,18 @@ final class CurrentPipeBed implements PipeBed {
         this(false);
     }
 
-    /** @param onGraph whether cables and item pipes find their routes on a pipe graph instead of the old nets */
+    /**
+     * @param onGraph whether cables, item pipes, laser pipes and optical pipes find their routes on a pipe graph
+     *     instead of the old nets
+     */
     CurrentPipeBed(boolean onGraph) {
         Bootstrap.perform();
         this.onGraph = onGraph;
         if (onGraph) {
             WorldPipeGraphs.enable(world, Insulation.class);
             WorldPipeGraphs.enable(world, ItemPipeType.class);
+            WorldPipeGraphs.enable(world, LaserPipeType.class);
+            WorldPipeGraphs.enable(world, OpticalPipeType.class);
         }
     }
 
@@ -194,7 +199,9 @@ final class CurrentPipeBed implements PipeBed {
         TileEntityLaserPipe pipe = new TileEntityLaserPipe();
         world.put(pos, pipe, laserBlock.getDefaultState());
         pipe.setPipeData(laserBlock, LaserPipeType.NORMAL);
-        WorldLaserPipeNet.getWorldPipeNet(world).addNode(pos, LaserPipeProperties.INSTANCE, 0, 0, false);
+        if (!onGraph) {
+            WorldLaserPipeNet.getWorldPipeNet(world).addNode(pos, LaserPipeProperties.INSTANCE, 0, 0, false);
+        }
         placed(pos, pipe);
     }
 
@@ -207,7 +214,9 @@ final class CurrentPipeBed implements PipeBed {
         TileEntityOpticalPipe pipe = new TileEntityOpticalPipe();
         world.put(pos, pipe, opticalBlock.getDefaultState());
         pipe.setPipeData(opticalBlock, OpticalPipeType.NORMAL);
-        WorldOpticalPipeNet.getWorldPipeNet(world).addNode(pos, OpticalPipeProperties.INSTANCE, 0, 0, false);
+        if (!onGraph) {
+            WorldOpticalPipeNet.getWorldPipeNet(world).addNode(pos, OpticalPipeProperties.INSTANCE, 0, 0, false);
+        }
         placed(pos, pipe);
     }
 
