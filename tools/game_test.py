@@ -387,22 +387,27 @@ def store_file(session, digest):
 
 
 def rename_machine(server_folder, x, y, z, meta_id):
-    """Rewrites the id of the machine at (x, y, z) in a saved world: (its id before, the chunk's GregTech data
-    version)."""
-    name, cx, cz = gt_world.region_of(x, z)
-    region = Path(server_folder) / 'world/region' / name
-    chunk = gt_world.read_chunk(region, cx, cz)
-    if chunk is None:
-        raise SessionError(f'{region} holds no chunk {cx},{cz}')
-    root_name, root = chunk
+    """Rewrites the id of the machine at (x, y, z) in a saved world: (its id before, the GregTech data version of
+    the chunk that holds it, or of the cube in a cubic world). Both keep that version in the same place."""
+    world = Path(server_folder) / 'world'
+    if gt_world.is_cubic(world):
+        name, *at = gt_world.cube_region_of(x, y, z)
+        part, region, read, write = 'cube', world / 'region3d' / name, gt_world.read_cube, gt_world.write_cube
+    else:
+        name, *at = gt_world.region_of(x, z)
+        part, region, read, write = 'chunk', world / 'region' / name, gt_world.read_chunk, gt_world.write_chunk
+    saved = read(region, *at)
+    if saved is None:
+        raise SessionError(f'{region} holds no {part} {",".join(map(str, at))}')
+    root_name, root = saved
     entity = gt_world.tile_entity(root, x, y, z)
     if entity is None or 'MetaId' not in entity.value:
-        raise SessionError(f'the saved chunk holds no machine at {x} {y} {z}')
+        raise SessionError(f'the saved {part} holds no machine at {x} {y} {z}')
     before = entity['MetaId'].value
     entity.value['MetaId'] = gt_world.string(meta_id)
     versions = root.get('ForgeDataVersion')
     version = versions.get('gregtech') if versions is not None else None
-    gt_world.write_chunk(region, cx, cz, root, root_name)
+    write(region, *at, root, root_name)
     return before, None if version is None else version.value
 
 

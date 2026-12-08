@@ -1,4 +1,5 @@
-"""Tests of the game tests' own logic: NBT, region files, screenshots, command lines, sessions and the drive inbox."""
+"""Tests of the game tests' own logic: NBT, region files of both kinds of world, screenshots, command lines, sessions
+and the drive inbox."""
 import gzip
 import json
 import os
@@ -29,6 +30,21 @@ def chunk(x, z, entities, version=3):
                                 'TileEntities': Tag(LIST, (COMPOUND, entity_tags)),
                                 'Entities': Tag(LIST, (0, [])), 'HeightMap': Tag(INT_ARRAY, list(range(256)))}),
     })
+
+
+def cube(x, y, z, entities, version=3):
+    """A cube as Cubature saves it: the versions at the root as in a chunk, the cube's own position in Level."""
+    root = chunk(x, z, entities, version)
+    del root['Level'].value['xPos'], root['Level'].value['zPos'], root['Level'].value['HeightMap']
+    root['Level'].value.update({'x': Tag(INT, x >> 4), 'y': Tag(INT, y >> 4), 'z': Tag(INT, z >> 4), 'v': Tag(BYTE, 1)})
+    return root
+
+
+def cube_entry(region, cx, cy, cz):
+    """(first sector, sectors) of a cube, from the region's header."""
+    slot = 4 * (((cx & 15) << 8) | ((cy & 15) << 4) | (cz & 15))
+    packed = int.from_bytes(Path(region).read_bytes()[slot:slot + 4], 'big')
+    return packed >> 8, packed & 255
 
 
 def png(path, width, height, pixel, filter_kind=0, alpha=False):
@@ -94,6 +110,7 @@ class RegionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             server = Path(folder)
             (server / 'world/region').mkdir(parents=True)
+            self.assertFalse(gt_world.is_cubic(server / 'world'))
             region = server / 'world/region/r.0.0.mca'
             gt_world.write_chunk(region, 1, 1, chunk(20, 20, [(20, 90, 20, 'gregtech:hull.lv')]))
             before, version = game_test.rename_machine(server, 20, 90, 20, game_test.REMOVED)
@@ -105,6 +122,128 @@ class RegionTest(unittest.TestCase):
             self.assertEqual('gregtech:hull.\u0131v', gt_world.tile_entity(root, 20, 90, 20)['MetaId'].value)
             with self.assertRaises(gt_session.SessionError):
                 game_test.rename_machine(server, 21, 90, 20, game_test.REMOVED)
+
+
+class CubeRegionTest(unittest.TestCase):
+    def test_blocks_map_to_their_cube_region_and_cube(self):
+        self.assertEqual(('0.0.0.3dr', 0, 0, 0), gt_world.cube_region_of(15, 15, 15))
+        self.assertEqual(('0.0.0.3dr', 7, 5, 15), gt_world.cube_region_of(116, 88, 252))
+        self.assertEqual(('-1.-1.-1.3dr', -1, -1, -1), gt_world.cube_region_of(-1, -1, -1))
+        self.assertEqual(('1.0.-2.3dr', 16, 15, -17), gt_world.cube_region_of(256, 255, -257))
+        self.assertEqual(4095, gt_world._cube_id(-1, -1, -1))
+        self.assertEqual(0x75f, gt_world._cube_id(7, 5, 15))
+
+    def test_a_region_the_game_wrote_is_read(self):
+        # laid out by hand as the game does: 4096 ints of (first sector << 8 | sectors), sectors of 512 bytes, and
+        # a cube as its length then its gzip, which the game starts with a fixed header
+        raw = gt_world.write_nbt(cube(116, 88, 252, [(116, 88, 252, 'gregtech:hull.iv')]))
+        deflate = zlib.compressobj(wbits=-15)
+        packed = (bytes.fromhex('1f8b08000000000000ff') + deflate.compress(raw) + deflate.flush()
+                  + struct.pack('<II', zlib.crc32(raw), len(raw)))
+        body = struct.pack('>i', len(packed)) + packed
+        header = bytearray(4096 * 4)
+        header[4 * 0x75f:4 * 0x75f + 4] = struct.pack('>i', (40 << 8) | 1)
+        self.assertLessEqual(len(body), 512)
+        with tempfile.TemporaryDirectory() as folder:
+            region = Path(folder) / '0.0.0.3dr'
+            region.write_bytes(bytes(header) + bytes(8 * 512) + body + bytes(512 - len(body)))
+            name, root = gt_world.read_cube(region, 7, 5, 15)
+            self.assertEqual('', name)
+            self.assertEqual(raw, gt_world.write_nbt(root, name))
+            self.assertEqual('gregtech:hull.iv', gt_world.tile_entity(root, 116, 88, 252)['MetaId'].value)
+            self.assertIsNone(gt_world.read_cube(region, 7, 5, 14))
+            self.assertIsNone(gt_world.read_cube(Path(folder) / '0.0.1.3dr', 7, 5, 15))
+            header[4 * 0x75f:4 * 0x75f + 4] = struct.pack('>i', (41 << 8) | 1)  # past the end of the file
+            region.write_bytes(bytes(header) + bytes(8 * 512) + body + bytes(512 - len(body)))
+            with self.assertRaises(ValueError):
+                gt_world.read_cube(region, 7, 5, 15)
+
+    def test_a_cube_is_replaced_in_place_or_moved_when_it_grows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            region = Path(folder) / '0.0.0.3dr'
+            gt_world.write_cube(region, 1, 5, 2, cube(16, 80, 32, [(17, 85, 33, 'gregtech:hull.lv')]))
+            gt_world.write_cube(region, 3, 5, 3, cube(48, 80, 48, []))
+            self.assertEqual([(32, 1), (33, 1)], [cube_entry(region, 1, 5, 2), cube_entry(region, 3, 5, 3)])
+            self.assertEqual(34 * 512, region.stat().st_size)
+            self.assertEqual(bytes.fromhex('1f8b'), region.read_bytes()[32 * 512 + 4:32 * 512 + 6])
+            name, root = gt_world.read_cube(region, 1, 5, 2)
+            self.assertEqual('gregtech:hull.lv', gt_world.tile_entity(root, 17, 85, 33)['MetaId'].value)
+            self.assertIsNone(gt_world.tile_entity(root, 17, 86, 33))
+            self.assertIsNone(gt_world.read_cube(region, 1, 6, 2))
+            neighbour = region.read_bytes()[33 * 512:34 * 512]
+            root.value['Level'].value['TileEntities'].value[1][0].value['MetaId'] = gt_world.string('gregtech:hull.mv')
+            gt_world.write_cube(region, 1, 5, 2, root, name)  # fits its sector: stays
+            self.assertEqual((32, 1), cube_entry(region, 1, 5, 2))
+            many = [(17, 85, 33, f'gregtech:{i}' + str(i * 7919) * 40) for i in range(40)]  # does not fit it
+            gt_world.write_cube(region, 1, 5, 2, cube(16, 80, 32, many))
+            first, sectors = cube_entry(region, 1, 5, 2)
+            self.assertEqual(34, first)
+            self.assertGreater(sectors, 1)
+            data = region.read_bytes()
+            self.assertEqual((34 + sectors) * 512, len(data))
+            self.assertEqual(bytes(512), data[32 * 512:33 * 512])  # the sector it left
+            self.assertEqual(neighbour, data[33 * 512:34 * 512])
+            self.assertEqual(40, len(gt_world.read_cube(region, 1, 5, 2)[1]['Level']['TileEntities'].value[1]))
+            self.assertEqual(Tag(LIST, (COMPOUND, [])), gt_world.read_cube(region, 3, 5, 3)[1]['Level']['TileEntities'])
+            gt_world.write_cube(region, 1, 5, 2, cube(16, 80, 32, []))  # shrinks where it is, the rest zeroed
+            self.assertEqual((34, 1), cube_entry(region, 1, 5, 2))
+            self.assertEqual(bytes((sectors - 1) * 512), region.read_bytes()[35 * 512:])
+
+    def test_a_cube_too_large_for_its_region_is_read_from_its_own_file_and_not_written(self):
+        with tempfile.TemporaryDirectory() as folder:
+            region = Path(folder) / '0.0.0.3dr'
+            large = cube(16, 80, 32, [(17, 85, 33, 'gregtech:hull.lv')])
+            large['Level'].value['Noise'] = Tag(INT_ARRAY, [(i * 2654435761) % 2 ** 31 for i in range(40000)])
+            with self.assertRaisesRegex(ValueError, r'0\.0\.0\.3dr\.ext'):
+                gt_world.write_cube(region, 1, 5, 2, large)
+            self.assertFalse(region.exists())
+            own = Path(folder) / '0.0.0.3dr.ext' / str(gt_world._cube_id(1, 5, 2))
+            own.parent.mkdir()
+            own.write_bytes(gzip.compress(gt_world.write_nbt(large)))
+            self.assertEqual(large, gt_world.read_cube(region, 1, 5, 2)[1])
+            gt_world.write_cube(region, 3, 5, 3, cube(48, 80, 48, []))
+            self.assertEqual(large, gt_world.read_cube(region, 1, 5, 2)[1])
+            gt_world.write_cube(region, 1, 5, 2, cube(16, 80, 32, []))  # small again: the region's is the one read
+            self.assertFalse(own.exists())
+            self.assertEqual(Tag(LIST, (COMPOUND, [])), gt_world.read_cube(region, 1, 5, 2)[1]['Level']['TileEntities'])
+
+    def test_a_machine_of_a_cubic_world_becomes_one_of_a_removed_mod(self):
+        with tempfile.TemporaryDirectory() as folder:
+            server = Path(folder)
+            (server / 'world/region3d').mkdir(parents=True)
+            self.assertTrue(gt_world.is_cubic(server / 'world'))
+            region = server / 'world/region3d/0.0.-1.3dr'
+            machines = [(20, 90, -20, 'gregtech:hull.lv'), (22, 90, -20, 'gregtech:hull.iv')]
+            gt_world.write_cube(region, 1, 5, -2, cube(20, 90, -20, machines, version=5))
+            gt_world.write_cube(region, 1, 6, -2, cube(20, 96, -20, [(20, 96, -20, 'gregtech:hull.hv')]))
+            above = gt_world.read_cube(region, 1, 6, -2)
+            before, version = game_test.rename_machine(server, 20, 90, -20, game_test.REMOVED)
+            self.assertEqual(('gregtech:hull.lv', 5), (before, version))
+            root = gt_world.read_cube(region, 1, 5, -2)[1]
+            self.assertEqual(game_test.REMOVED, gt_world.tile_entity(root, 20, 90, -20)['MetaId'].value)
+            self.assertEqual('gregtech:hull.iv', gt_world.tile_entity(root, 22, 90, -20)['MetaId'].value)
+            self.assertEqual(('gregtech:hull.iv', 5),
+                             game_test.rename_machine(server, 22, 90, -20, 'gregtech:hull.\u0131v'))
+            root = gt_world.read_cube(region, 1, 5, -2)[1]
+            self.assertEqual('gregtech:hull.\u0131v', gt_world.tile_entity(root, 22, 90, -20)['MetaId'].value)
+            self.assertEqual(above, gt_world.read_cube(region, 1, 6, -2))
+            with self.assertRaises(gt_session.SessionError):
+                game_test.rename_machine(server, 21, 90, -20, game_test.REMOVED)  # no machine there
+            with self.assertRaises(gt_session.SessionError):
+                game_test.rename_machine(server, 20, 122, -20, game_test.REMOVED)  # no cube there
+            with self.assertRaises(gt_session.SessionError):
+                game_test.rename_machine(server, 20, 90, 20, game_test.REMOVED)  # no region there
+            self.assertFalse((server / 'world/region').exists())
+
+    def test_a_cube_without_gregtechs_version_gives_none(self):
+        with tempfile.TemporaryDirectory() as folder:
+            server = Path(folder)
+            (server / 'world/region3d').mkdir(parents=True)
+            root = cube(20, 90, 20, [(20, 90, 20, 'gregtech:hull.lv')])
+            del root.value['ForgeDataVersion']
+            gt_world.write_cube(server / 'world/region3d/0.0.0.3dr', 1, 5, 1, root)
+            self.assertEqual(('gregtech:hull.lv', None),
+                             game_test.rename_machine(server, 20, 90, 20, game_test.REMOVED))
 
 
 class ScreenshotTest(unittest.TestCase):

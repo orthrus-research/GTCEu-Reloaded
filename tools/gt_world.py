@@ -3,7 +3,9 @@
 - NBT: ``read_nbt`` and ``write_nbt`` turn a tag's bytes into ``Tag`` values and back, keeping every tag's type, so
   a chunk that is read and written again holds the same bytes the game wrote.
 - Region files: ``read_chunk`` and ``write_chunk`` read and replace one chunk of an Anvil region (``r.X.Z.mca``).
-- Tile entities: ``tile_entity`` finds the one at a position in a chunk.
+- Cube regions: ``read_cube`` and ``write_cube`` do the same for one 16x16x16 cube of a cubic world, which Cubature
+  saves in ``region3d/X.Y.Z.3dr``; ``is_cubic`` tells which of the two a saved world is.
+- Tile entities: ``tile_entity`` finds the one at a position in a chunk or a cube.
 - Screenshots: ``read_png`` decodes the 8-bit RGB or RGBA PNG the game saves, and ``brightness`` measures a box of it.
 """
 from __future__ import annotations
@@ -21,6 +23,8 @@ from typing import Any
 END, BYTE, SHORT, INT, LONG, FLOAT, DOUBLE, BYTE_ARRAY, STRING, LIST, COMPOUND, INT_ARRAY, LONG_ARRAY = range(13)
 _SCALAR = {BYTE: '>b', SHORT: '>h', INT: '>i', LONG: '>q', FLOAT: '>f', DOUBLE: '>d'}
 SECTOR = 4096
+CUBE_SECTOR = 512
+CUBES = 4096  # the cubes of one cube region, 16 a side: its header is one int for each
 
 
 @dataclass
@@ -176,8 +180,83 @@ def write_chunk(region, cx, cz, root, name=''):
     path.write_bytes(bytes(data))
 
 
+def is_cubic(world):
+    """Whether a saved world is a cubic one: it has a region3d folder, where a column world has region."""
+    return (Path(world) / 'region3d').is_dir()
+
+
+def cube_region_of(x, y, z):
+    """The cube region file name and cube coordinates of block (x, y, z)."""
+    cx, cy, cz = x >> 4, y >> 4, z >> 4
+    return f'{cx >> 4}.{cy >> 4}.{cz >> 4}.3dr', cx, cy, cz
+
+
+def _cube_id(cx, cy, cz):
+    return ((cx & 15) << 8) | ((cy & 15) << 4) | (cz & 15)
+
+
+def _overflow(region, cx, cy, cz):
+    """The file a cube too large for its region is saved in, alone: <region>.ext/<the cube's number>."""
+    region = Path(region)
+    return region.with_name(region.name + '.ext') / str(_cube_id(cx, cy, cz))
+
+
+def _cube_entry(data, cx, cy, cz):
+    """(first sector, sectors) of a cube in a cube region's bytes; (0, 0) when the region does not hold it."""
+    slot = 4 * _cube_id(cx, cy, cz)
+    packed = int.from_bytes(data[slot:slot + 4], 'big')
+    return packed >> 8, packed & 255
+
+
+def read_cube(region, cx, cy, cz):
+    """(root name, root tag) of cube (cx, cy, cz) in a cube region file, or None when nothing holds it. A cube region
+    starts with one int for each cube, its first sector and its sectors, of 512 bytes; the cube is its length and
+    then its NBT, gzipped. A cube of more than 255 sectors is a file of its own beside the region."""
+    path = Path(region)
+    data = path.read_bytes() if path.exists() else b''
+    offset, count = _cube_entry(data, cx, cy, cz)
+    if offset == 0 and count == 0:
+        overflow = _overflow(path, cx, cy, cz)
+        return read_nbt(gzip.decompress(overflow.read_bytes())) if overflow.exists() else None
+    start = offset * CUBE_SECTOR
+    length = int.from_bytes(data[start:start + 4], 'big')
+    if offset < CUBES * 4 // CUBE_SECTOR or length > count * CUBE_SECTOR - 4 or start + 4 + length > len(data):
+        raise ValueError(f'{path} is damaged at cube {cx},{cy},{cz}: {length} bytes in {count} sectors from {offset}')
+    return read_nbt(gzip.decompress(data[start + 4:start + 4 + length]))
+
+
+def write_cube(region, cx, cy, cz, root, name=''):
+    """Replaces cube (cx, cy, cz) of a cube region file: in its own sectors when it fits, else in new ones at the
+    end, with the sectors it leaves zeroed as the game leaves them."""
+    path = Path(region)
+    header = CUBES * 4
+    data = bytearray(path.read_bytes()) if path.exists() else bytearray(header)
+    payload = gzip.compress(write_nbt(root, name), mtime=0)
+    body = len(payload).to_bytes(4, 'big') + payload
+    sectors = math.ceil(len(body) / CUBE_SECTOR)
+    if sectors > 255:
+        raise ValueError(f'cube {cx},{cy},{cz} needs {sectors} sectors, more than a cube region can name: the game '
+                         f'saves such a cube in {_overflow(path, cx, cy, cz)}, which is not written here')
+    offset, count = _cube_entry(data, cx, cy, cz)
+    if (offset or count) and offset < header // CUBE_SECTOR:
+        raise ValueError(f'{path} is damaged at cube {cx},{cy},{cz}: {count} sectors from {offset}, in the header')
+    old, old_end = offset * CUBE_SECTOR, min((offset + count) * CUBE_SECTOR, len(data))
+    if old < old_end:
+        data[old:old_end] = bytes(old_end - old)
+    if offset == 0 or sectors > count:
+        offset = math.ceil(max(len(data), header) / CUBE_SECTOR)
+    end = (offset + sectors) * CUBE_SECTOR
+    if len(data) < end:
+        data.extend(bytes(end - len(data)))
+    data[offset * CUBE_SECTOR:offset * CUBE_SECTOR + len(body)] = body
+    slot = 4 * _cube_id(cx, cy, cz)
+    data[slot:slot + 4] = ((offset << 8) | sectors).to_bytes(4, 'big')
+    path.write_bytes(bytes(data))
+    _overflow(path, cx, cy, cz).unlink(missing_ok=True)  # the region's cube is the one the game reads
+
+
 def tile_entity(chunk_root, x, y, z):
-    """The tile entity at (x, y, z) in a chunk's root tag, or None."""
+    """The tile entity at (x, y, z) in the root tag of a chunk or of a cube, or None."""
     for entity in chunk_root['Level']['TileEntities'].value[1]:
         if (entity['x'].value, entity['y'].value, entity['z'].value) == (x, y, z):
             return entity
