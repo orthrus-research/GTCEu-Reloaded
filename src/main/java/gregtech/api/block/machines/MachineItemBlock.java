@@ -108,9 +108,9 @@ public class MachineItemBlock extends ItemBlock {
             BlockPos possiblePipe = pos.offset(side.getOpposite());
             Block block = world.getBlockState(possiblePipe).getBlock();
             if (block instanceof BlockPipe) {
-                IPipeTile pipeTile = ((BlockPipe<?, ?, ?>) block).getPipeTileEntity(world, possiblePipe);
+                IPipeTile pipeTile = ((BlockPipe<?, ?>) block).getPipeTileEntity(world, possiblePipe);
                 if (pipeTile != null
-                        && ((BlockPipe<?, ?, ?>) block)
+                        && ((BlockPipe<?, ?>) block)
                                 .canPipeConnectToBlock(pipeTile, side.getOpposite(), world.getTileEntity(pos))) {
                     pipeTile.setConnection(side, true, false);
                 }

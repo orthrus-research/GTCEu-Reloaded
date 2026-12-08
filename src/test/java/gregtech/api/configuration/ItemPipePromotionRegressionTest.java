@@ -13,7 +13,6 @@ import gregtech.common.covers.ItemFilterMode;
 import gregtech.common.pipelike.itempipe.BlockItemPipe;
 import gregtech.common.pipelike.itempipe.ItemPipeType;
 import gregtech.common.pipelike.itempipe.net.ItemNetHandler;
-import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipe;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
@@ -39,7 +38,6 @@ public class ItemPipePromotionRegressionTest {
         TileEntityItemPipe original = new TileEntityItemPipe();
         world.put(ItemPipeTransportFixture.POS, original, block.getDefaultState());
         original.setPipeData(block, ItemPipeType.NORMAL, Materials.Tin);
-        WorldItemPipeNet.getWorldPipeNet(world).addNode(original.getPos(), original.getNodeData(), 0, 0, false);
         ItemStackHandler destination = new ItemStackHandler(1);
         world.put(
                 original.getPos().east(),
@@ -105,7 +103,6 @@ public class ItemPipePromotionRegressionTest {
         TileEntityItemPipe original = new TileEntityItemPipe();
         world.put(ItemPipeTransportFixture.POS, original, block.getDefaultState());
         original.setPipeData(block, ItemPipeType.NORMAL, Materials.Tin);
-        WorldItemPipeNet.getWorldPipeNet(world).addNode(original.getPos(), original.getNodeData(), 0, 0, false);
         original.setConnection(EnumFacing.WEST, true, false);
         original.setConnection(EnumFacing.NORTH, true, false);
         original.setConnection(EnumFacing.EAST, true, false);
@@ -133,7 +130,7 @@ public class ItemPipePromotionRegressionTest {
                 new ItemPipeTransportFixture.Inventory(destination),
                 Blocks.CHEST.getDefaultState());
         IItemHandler retained = externalHandler
-                ? new ItemNetHandler(original.getItemPipeNet(), original, EnumFacing.WEST)
+                ? new ItemNetHandler(original, EnumFacing.WEST)
                 : original.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.WEST);
         assertNotNull(retained);
         assertEquals(32, original.getAvailableExactTransferItems(32, 64));

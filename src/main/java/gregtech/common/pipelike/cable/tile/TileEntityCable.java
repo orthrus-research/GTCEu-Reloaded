@@ -22,14 +22,9 @@ import gregtech.common.pipelike.cable.BlockCable;
 import gregtech.common.pipelike.cable.Insulation;
 import gregtech.common.pipelike.cable.net.CableEnergyHandler;
 import gregtech.common.pipelike.cable.net.CableFlows;
-import gregtech.common.pipelike.cable.net.EnergyNet;
-import gregtech.common.pipelike.cable.net.EnergyNetHandler;
 import gregtech.common.pipelike.cable.net.FlowTally;
 import gregtech.common.pipelike.cable.net.RunFlow;
-import gregtech.common.pipelike.cable.net.WorldENet;
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
@@ -51,16 +46,10 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
 
     private static final int meltTemp = 3000;
 
-    private final EnumMap<EnumFacing, EnergyNetHandler> handlers = new EnumMap<>(EnumFacing.class);
-    private final PerTickLongCounter maxVoltageCounter = new PerTickLongCounter();
-    private final AveragingPerTickCounter averageVoltageCounter = new AveragingPerTickCounter();
-    private final AveragingPerTickCounter averageAmperageCounter = new AveragingPerTickCounter();
-    private EnergyNetHandler defaultHandler;
-    /** The handlers of a cable that runs on a graph: one for each face, and the last for no face. */
+    /** This cable's handlers: one for each face, and the last for no face. */
     private final CableEnergyHandler[] graphHandlers = new CableEnergyHandler[7];
-    // the EnergyNetHandler can only be created on the server, so we have an empty placeholder for the client
+    // a handler is only made on the server, so the client has an empty placeholder
     private final IEnergyContainer clientCapability = IEnergyContainer.DEFAULT;
-    private WeakReference<EnergyNet> currentEnergyNet = new WeakReference<>(null);
 
     @SideOnly(Side.CLIENT)
     private GTOverheatParticle particle;
@@ -89,17 +78,6 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
         return false;
     }
 
-    private void initHandlers() {
-        EnergyNet net = getEnergyNet();
-        if (net == null) {
-            return;
-        }
-        for (EnumFacing facing : EnumFacing.VALUES) {
-            handlers.put(facing, new EnergyNetHandler(net, this, facing));
-        }
-        defaultHandler = new EnergyNetHandler(net, this, null);
-    }
-
     @Override
     public void onLoad() {
         super.onLoad();
@@ -118,37 +96,22 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
      * @return if the cable should be destroyed
      */
     public boolean incrementAmperage(long amps, long voltage) {
-        if (runsOnGraph()) {
-            long now = getWorld().getTotalWorldTime();
-            FlowTally own = ownFlowBegun();
-            own.add(now, amps, voltage, 1);
-            own.peak(now, voltage);
-            long carried = own.amperesAt(now);
-            RunFlow run = runFlow(now, true);
-            if (run != null) {
-                // what this cable counts for itself adds to what its run counted for all its cables
-                run.memberTallied(now, carried);
-                carried += run.amperesAt(now);
-            }
-            int dif = (int) (carried - getMaxAmperage());
-            if (dif > 0) {
-                applyHeat(dif * 40);
-                return true;
-            }
-            return false;
+        long now = getWorld().getTotalWorldTime();
+        FlowTally own = ownFlowBegun();
+        own.add(now, amps, voltage, 1);
+        own.peak(now, voltage);
+        long carried = own.amperesAt(now);
+        RunFlow run = runFlow(now, true);
+        if (run != null) {
+            // what this cable counts for itself adds to what its run counted for all its cables
+            run.memberTallied(now, carried);
+            carried += run.amperesAt(now);
         }
-        if (voltage > maxVoltageCounter.get(getWorld())) {
-            maxVoltageCounter.set(getWorld(), voltage);
-        }
-        averageVoltageCounter.increment(getWorld(), voltage);
-        averageAmperageCounter.increment(getWorld(), amps);
-
-        int dif = (int) (averageAmperageCounter.getLast(getWorld()) - getMaxAmperage());
+        int dif = (int) (carried - getMaxAmperage());
         if (dif > 0) {
             applyHeat(dif * 40);
             return true;
         }
-
         return false;
     }
 
@@ -268,7 +231,7 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
         }
     }
 
-    /** What this cable counted for itself where cables run on a graph; null if it has counted nothing yet. */
+    /** What this cable counted for itself; null if it has counted nothing yet. */
     public @Nullable FlowTally ownFlow() {
         return ownFlow;
     }
@@ -292,37 +255,28 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
     }
 
     public double getAverageAmperage() {
-        if (runsOnGraph()) {
-            long now = getWorld().getTotalWorldTime();
-            long amperes = ownFlow == null ? 0 : ownFlow.amperes(now);
-            RunFlow run = runFlow(now, false);
-            if (run != null) amperes += run.amperes(now);
-            return amperes / (double) FlowTally.TICKS;
-        }
-        return averageAmperageCounter.getAverage(getWorld());
+        long now = getWorld().getTotalWorldTime();
+        long amperes = ownFlow == null ? 0 : ownFlow.amperes(now);
+        RunFlow run = runFlow(now, false);
+        if (run != null) amperes += run.amperes(now);
+        return amperes / (double) FlowTally.TICKS;
     }
 
     public long getCurrentMaxVoltage() {
-        if (runsOnGraph()) {
-            long now = getWorld().getTotalWorldTime();
-            long peak = ownFlow != null && ownFlow.hasPeak(now) ? Math.max(0, ownFlow.peak()) : 0;
-            RunFlow run = runFlow(now, false);
-            return run == null
-                    ? peak
-                    : Math.max(peak, run.peak(now, enteredGraphNode().placeInRun()));
-        }
-        return maxVoltageCounter.get(getWorld());
+        long now = getWorld().getTotalWorldTime();
+        long peak = ownFlow != null && ownFlow.hasPeak(now) ? Math.max(0, ownFlow.peak()) : 0;
+        RunFlow run = runFlow(now, false);
+        return run == null
+                ? peak
+                : Math.max(peak, run.peak(now, enteredGraphNode().placeInRun()));
     }
 
     public double getAverageVoltage() {
-        if (runsOnGraph()) {
-            long now = getWorld().getTotalWorldTime();
-            long volts = ownFlow == null ? 0 : ownFlow.volts(now);
-            RunFlow run = runFlow(now, false);
-            if (run != null) volts += run.volts(now, enteredGraphNode().placeInRun());
-            return volts / (double) FlowTally.TICKS;
-        }
-        return averageVoltageCounter.getAverage(getWorld());
+        long now = getWorld().getTotalWorldTime();
+        long volts = ownFlow == null ? 0 : ownFlow.volts(now);
+        RunFlow run = runFlow(now, false);
+        if (run != null) volts += run.volts(now, enteredGraphNode().placeInRun());
+        return volts / (double) FlowTally.TICKS;
     }
 
     public long getMaxAmperage() {
@@ -338,12 +292,7 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
     public <T> T getCapabilityInternal(Capability<T> capability, @Nullable EnumFacing facing) {
         if (capability == GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER) {
             if (world.isRemote) return GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(clientCapability);
-            if (runsOnGraph()) {
-                return GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(graphHandler(facing));
-            }
-            if (handlers.isEmpty()) initHandlers();
-            checkNetwork();
-            return GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(handlers.getOrDefault(facing, defaultHandler));
+            return GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(graphHandler(facing));
         }
         return super.getCapabilityInternal(capability, facing);
     }
@@ -372,37 +321,6 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
                 && !(neighbour instanceof TileEntityCable)
                 && neighbour.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, face.getOpposite())
                         != null;
-    }
-
-    public void checkNetwork() {
-        if (defaultHandler != null) {
-            EnergyNet current = getEnergyNet();
-            if (defaultHandler.getNet() != current) {
-                defaultHandler.updateNetwork(current);
-                for (EnergyNetHandler handler : handlers.values()) {
-                    handler.updateNetwork(current);
-                }
-            }
-        }
-    }
-
-    public EnergyNet getEnergyNet() {
-        if (world == null || world.isRemote) return null;
-        EnergyNet currentEnergyNet = this.currentEnergyNet.get();
-        if (currentEnergyNet != null && currentEnergyNet.isValid() && currentEnergyNet.containsNode(getPos()))
-            return currentEnergyNet; // return current net if it is still valid
-        WorldENet worldENet = WorldENet.getWorldENet(getWorld());
-        currentEnergyNet = worldENet.getNetFromPos(getPos());
-        if (currentEnergyNet != null) {
-            this.currentEnergyNet = new WeakReference<>(currentEnergyNet);
-        }
-        return currentEnergyNet;
-    }
-
-    @Override
-    public void onChunkUnload() {
-        super.onChunkUnload();
-        this.handlers.clear();
     }
 
     @Override

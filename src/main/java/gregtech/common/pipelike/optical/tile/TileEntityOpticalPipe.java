@@ -10,7 +10,6 @@ import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
 import gregtech.common.pipelike.optical.OpticalPipeProperties;
 import gregtech.common.pipelike.optical.OpticalPipeType;
 import gregtech.common.pipelike.optical.net.OpticalNetHandler;
-import gregtech.common.pipelike.optical.net.OpticalPipeNet;
 import java.util.Collection;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -18,7 +17,7 @@ import net.minecraftforge.common.capabilities.Capability;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class TileEntityOpticalPipe extends TileEntityBeamPipe<OpticalPipeType, OpticalPipeProperties, OpticalPipeNet> {
+public class TileEntityOpticalPipe extends TileEntityBeamPipe<OpticalPipeType, OpticalPipeProperties> {
 
     // the OpticalNetHandler can only be created on the server, so we have an empty placeholder for the client
     private final IDataAccessHatch clientDataHandler = new DefaultDataHandler();
@@ -30,8 +29,8 @@ public class TileEntityOpticalPipe extends TileEntityBeamPipe<OpticalPipeType, O
     }
 
     @Override
-    protected OpticalNetHandler createHandler(OpticalPipeNet net, @Nullable EnumFacing facing) {
-        return new OpticalNetHandler(net, this, facing);
+    protected OpticalNetHandler createHandler(@Nullable EnumFacing facing) {
+        return new OpticalNetHandler(this, facing);
     }
 
     @Override
@@ -71,10 +70,6 @@ public class TileEntityOpticalPipe extends TileEntityBeamPipe<OpticalPipeType, O
                     (OpticalNetHandler) getNetHandler(facing));
         }
         return super.getCapabilityInternal(capability, facing);
-    }
-
-    public OpticalPipeNet getOpticalPipeNet() {
-        return getPipeNet();
     }
 
     private static class DefaultDataHandler implements IDataAccessHatch {

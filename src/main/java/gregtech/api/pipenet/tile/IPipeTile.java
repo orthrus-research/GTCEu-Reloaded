@@ -38,7 +38,7 @@ public interface IPipeTile<PipeType extends Enum<PipeType> & IPipeType<NodeDataT
         return getPipeWorld().getTotalWorldTime();
     }
 
-    BlockPipe<PipeType, NodeDataType, ?> getPipeBlock();
+    BlockPipe<PipeType, NodeDataType> getPipeBlock();
 
     void transferDataFrom(IPipeTile<PipeType, NodeDataType> sourceTile);
 

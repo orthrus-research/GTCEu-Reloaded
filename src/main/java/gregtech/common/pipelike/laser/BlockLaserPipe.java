@@ -5,7 +5,6 @@ import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.client.renderer.pipe.LaserPipeRenderer;
 import gregtech.common.pipelike.beam.BlockBeamPipe;
-import gregtech.common.pipelike.laser.net.WorldLaserPipeNet;
 import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -21,7 +20,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class BlockLaserPipe extends BlockBeamPipe<LaserPipeType, LaserPipeProperties, WorldLaserPipeNet> {
+public class BlockLaserPipe extends BlockBeamPipe<LaserPipeType, LaserPipeProperties> {
 
     public BlockLaserPipe(@NotNull LaserPipeType pipeType) {
         super(pipeType, LaserPipeProperties.INSTANCE);
@@ -36,11 +35,6 @@ public class BlockLaserPipe extends BlockBeamPipe<LaserPipeType, LaserPipeProper
     @Override
     public Class<LaserPipeType> getPipeTypeClass() {
         return LaserPipeType.class;
-    }
-
-    @Override
-    public WorldLaserPipeNet getWorldPipeNet(World world) {
-        return WorldLaserPipeNet.getWorldPipeNet(world);
     }
 
     @Override

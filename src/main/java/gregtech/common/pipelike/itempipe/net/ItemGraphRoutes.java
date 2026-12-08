@@ -18,7 +18,7 @@ import net.minecraft.util.EnumFacing;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The inventories a face of an item pipe reaches where item pipes run on a graph, the least reluctant route first: a
+ * The inventories a face of an item pipe reaches, the least reluctant route first: a
  * route's reluctance is the sum of what its pipes say of themselves, and it passes what its slowest pipe is rated for.
  * Routes are looked for only as far as they are asked for, and are kept with the search they come from, which lasts
  * until the pipes of the network or their covers change.

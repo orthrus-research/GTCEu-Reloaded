@@ -324,7 +324,7 @@ public class ToolEventHandlers {
             ItemStack mainHand,
             ItemStack offHand,
             boolean isSneaking) {
-        if (state.getBlock() instanceof BlockPipe<?, ?, ?> pipe) {
+        if (state.getBlock() instanceof BlockPipe<?, ?> pipe) {
             if (isSneaking
                     && (mainHand.isEmpty()
                             || mainHand.getItem().getClass()

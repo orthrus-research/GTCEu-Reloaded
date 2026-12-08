@@ -73,21 +73,16 @@ class CablePipeExpectationsTest {
     }
 
     /**
-     * Where cables form a mesh there are many routes to a machine, and the loss is that of the route the network
-     * settles on. A machine can rely on losing no less than the shortest route costs. The network as it was does not
-     * take the shortest route: it follows one winding route through the mesh, so a machine three cables from its
-     * generator can lose seventeen volts, and one far enough across a mesh gets nothing; the figures in the table are
-     * its. With {@link PipeBed.Revision#LEAST_COST_ROUTES} the route taken is the one that loses least, so the loss
-     * is the shortest route's and the far machine is reached.
+     * Where cables form a mesh there are many routes to a machine. The route taken is the one that loses least, so the
+     * loss is the shortest route's, and a machine far across a mesh is reached as long as that route leaves a volt.
      */
     @ParameterizedTest
     @MethodSource("beds")
-    void acrossAMeshAPacketLosesWhatTheRouteTakenCostsNotTheShortest(PipeBeds.Named named) {
-        boolean leastCost = named.make().get().revisions().contains(PipeBed.Revision.LEAST_COST_ROUTES);
+    void acrossAMeshAPacketLosesWhatTheShortestRouteCosts(PipeBeds.Named named) {
         long voltage = 512;
         int side = 8;
-        // generator x, z; machine x, z; volts lost on the winding route
-        int[][] cases = {{1, 0, 3, 0, 17}, {1, 1, 3, 1, 5}, {0, 0, 7, 0, 42}, {0, 0, 7, 7, 47}, {7, 7, 6, 7, 2}};
+        // generator x, z; machine x, z
+        int[][] cases = {{1, 0, 3, 0}, {1, 1, 3, 1}, {0, 0, 7, 0}, {0, 0, 7, 7}, {7, 7, 6, 7}};
         for (int[] c : cases) {
             PipeBed bed = named.make().get();
             for (int z = 0; z < side; z++) {
@@ -104,14 +99,10 @@ class CablePipeExpectationsTest {
             assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.UP, voltage, 1), route);
             long lost = voltage - load.lowestVoltage;
             int shortest = (Math.abs(c[0] - c[2]) + Math.abs(c[1] - c[3]) + 1) * LOSS;
-            assertTrue(lost >= shortest, route + " lost " + lost + ", less than the shortest route's " + shortest);
-            assertEquals(
-                    leastCost ? shortest : c[4],
-                    lost,
-                    "volts lost " + route + " (the shortest route costs " + shortest + ")");
+            assertEquals(shortest, lost, "volts lost " + route);
         }
 
-        // a larger mesh: 32 cables along one side would cost 32 volts of 512, and the route taken costs them all
+        // a larger mesh: 32 cables along one side cost 32 volts of 512
         PipeBed bed = named.make().get();
         for (int z = 0; z < 32; z++) {
             for (int x = 0; x < 32; x++) bed.cable(ORIGIN.add(x, 0, z), voltage, AMPERAGE, LOSS);
@@ -121,13 +112,8 @@ class CablePipeExpectationsTest {
         IEnergyContainer face = bed.face(ORIGIN, EnumFacing.UP, GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER);
         assertNotNull(face);
         bed.tick();
-        if (leastCost) {
-            assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.UP, voltage, 1), "the far machine is reached");
-            assertEquals(voltage - 32, far.lowestVoltage, "along the side, losing a volt a cable");
-        } else {
-            assertEquals(0, face.acceptEnergyFromNetwork(EnumFacing.UP, voltage, 1), "nothing is taken");
-            assertEquals(0, far.packets, "the machine along the side of a 32 by 32 mesh gets nothing");
-        }
+        assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.UP, voltage, 1), "the far machine is reached");
+        assertEquals(voltage - 32, far.lowestVoltage, "along the side, losing a volt a cable");
     }
 
     @ParameterizedTest
@@ -382,17 +368,13 @@ class CablePipeExpectationsTest {
 
     /**
      * A burst of four amperes in one tick, and then nothing. Read every tick, a cable shows a fifth of an ampere for a
-     * second and then none. The cables as they were keep the burst in a ring of twenty ticks that only moves on when
-     * the cable is read or crossed, and that clears the wrong ticks when it moves on by more than one: a cable looked
-     * at once ten ticks after the burst still shows it twenty-five ticks after. With
-     * {@link PipeBed.Revision#READINGS_ARE_TRUE_AVERAGES} a reading does not depend on when the cable was last
-     * looked at.
+     * second and then none. A reading is the average over the last twenty ticks whenever it is taken: it does not
+     * depend on when the cable was last looked at.
      */
     @ParameterizedTest
     @MethodSource("beds")
-    void aBurstIsReadForASecondOnACableThatIsWatched(PipeBeds.Named named) {
+    void aBurstIsReadForASecondHoweverOftenTheCableIsLookedAt(PipeBeds.Named named) {
         PipeBed bed = named.make().get();
-        boolean trueAverages = bed.revisions().contains(PipeBed.Revision.READINGS_ARE_TRUE_AVERAGES);
         bed.cableLine(ORIGIN, EnumFacing.EAST, 6, VOLTAGE, AMPERAGE, LOSS);
         bed.attach(ORIGIN.east(5), EnumFacing.EAST, new EnergyLoad(VOLTAGE, 4));
         IEnergyContainer face = entry(bed);
@@ -406,11 +388,7 @@ class CablePipeExpectationsTest {
             bed.tick();
         }
         assertEquals(0, bed.cableReading(watched).amperes(), 1e-9, "the watched cable, 25 ticks after");
-        assertEquals(
-                trueAverages ? 0 : 0.2,
-                bed.cableReading(seldomRead).amperes(),
-                1e-9,
-                "the cable read once in between, 25 ticks after");
+        assertEquals(0, bed.cableReading(seldomRead).amperes(), 1e-9, "the cable read once in between, 25 ticks after");
     }
 
     /**
@@ -494,15 +472,12 @@ class CablePipeExpectationsTest {
 
     /**
      * A machine may change the network while it takes its share of a packet, here by breaking a cable further along.
-     * With {@link PipeBed.Revision#CALLS_FOLLOW_CHANGES_MADE_DURING_THEM} the rest of the packet goes only where the
-     * cables still lead; the network as it was goes on down the routes it had when the call began, and so feeds the
-     * machine beyond the gap once more. Either way the next packet does not cross.
+     * The rest of the packet goes only where the cables still lead, and the next packet does not cross either.
      */
     @ParameterizedTest
     @MethodSource("beds")
     void aMachineThatBreaksACableWhileTakingPowerCutsOffWhatLiesBeyond(PipeBeds.Named named) {
         PipeBed bed = named.make().get();
-        boolean atOnce = bed.revisions().contains(PipeBed.Revision.CALLS_FOLLOW_CHANGES_MADE_DURING_THEM);
         bed.cableLine(ORIGIN, EnumFacing.EAST, 8, VOLTAGE, AMPERAGE, LOSS);
         EnergyLoad near = bed.attach(ORIGIN.east(1), EnumFacing.UP, new EnergyLoad(VOLTAGE, 1));
         EnergyLoad middle = bed.attach(ORIGIN.east(3), EnumFacing.UP, new EnergyLoad(VOLTAGE, 1));
@@ -512,13 +487,13 @@ class CablePipeExpectationsTest {
         };
         IEnergyContainer face = entry(bed);
         bed.tick();
-        assertEquals(atOnce ? 2 : 3, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 3));
+        assertEquals(2, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 3));
         assertEquals(1, near.packets);
         assertEquals(1, middle.packets, "the machine this side of the gap is fed in the same call");
-        assertEquals(atOnce ? 0 : 1, far.packets);
+        assertEquals(0, far.packets);
         bed.tick();
         assertEquals(2, face.acceptEnergyFromNetwork(EnumFacing.WEST, VOLTAGE, 3), "the next packet stops at the gap");
-        assertEquals(atOnce ? 0 : 1, far.packets);
+        assertEquals(0, far.packets);
     }
 
     /** Paint is for telling cables apart: cables painted different colours carry power to one another. */
@@ -541,16 +516,14 @@ class CablePipeExpectationsTest {
 
     /**
      * Two machines as near a generator as each other, one down a branch to the west and one down a branch to the
-     * north, and power for one. Whichever was built first, the same machine is served every tick. With
-     * {@link PipeBed.Revision#LEAST_COST_ROUTES} it is the one whose cable stands at the lesser position, here the
-     * west one; the network as it was serves the one its walk meets first, here the north one.
+     * north, and power for one. Whichever was built first, the same machine is served every tick: the one whose cable
+     * stands at the lesser position, here the west one.
      */
     @ParameterizedTest
     @MethodSource("beds")
     void ofTwoMachinesEquallyNearTheSameOneIsServedEveryTime(PipeBeds.Named named) {
         for (boolean northBuiltFirst : new boolean[] {false, true}) {
             PipeBed bed = named.make().get();
-            boolean leastCost = bed.revisions().contains(PipeBed.Revision.LEAST_COST_ROUTES);
             BlockPos centre = ORIGIN.add(2, 0, 2);
             bed.cable(centre, VOLTAGE, AMPERAGE, LOSS);
             EnergyLoad west = new EnergyLoad(VOLTAGE, 1);
@@ -568,8 +541,8 @@ class CablePipeExpectationsTest {
                 assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.DOWN, VOLTAGE, 1));
             }
             String built = northBuiltFirst ? "with the north branch built first" : "with the west branch built first";
-            assertEquals(leastCost ? 5 : 0, west.packets, "the west machine, " + built);
-            assertEquals(leastCost ? 0 : 5, north.packets, "the north machine, " + built);
+            assertEquals(5, west.packets, "the west machine, " + built);
+            assertEquals(0, north.packets, "the north machine, " + built);
         }
     }
 }

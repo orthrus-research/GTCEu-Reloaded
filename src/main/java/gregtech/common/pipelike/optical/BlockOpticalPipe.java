@@ -5,7 +5,6 @@ import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.client.renderer.pipe.OpticalPipeRenderer;
 import gregtech.common.pipelike.beam.BlockBeamPipe;
-import gregtech.common.pipelike.optical.net.WorldOpticalPipeNet;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -20,7 +19,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class BlockOpticalPipe extends BlockBeamPipe<OpticalPipeType, OpticalPipeProperties, WorldOpticalPipeNet> {
+public class BlockOpticalPipe extends BlockBeamPipe<OpticalPipeType, OpticalPipeProperties> {
 
     public BlockOpticalPipe(@NotNull OpticalPipeType pipeType) {
         super(pipeType, OpticalPipeProperties.INSTANCE);
@@ -35,11 +34,6 @@ public class BlockOpticalPipe extends BlockBeamPipe<OpticalPipeType, OpticalPipe
     @Override
     public Class<OpticalPipeType> getPipeTypeClass() {
         return OpticalPipeType.class;
-    }
-
-    @Override
-    public WorldOpticalPipeNet getWorldPipeNet(World world) {
-        return WorldOpticalPipeNet.getWorldPipeNet(world);
     }
 
     @Override

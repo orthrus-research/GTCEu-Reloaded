@@ -16,8 +16,6 @@ import gregtech.api.cover.IFacadeCover;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.items.toolitem.ToolHelper;
 import gregtech.api.pipenet.IBlockAppearance;
-import gregtech.api.pipenet.PipeNet;
-import gregtech.api.pipenet.WorldPipeNet;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.PipeCoverableImplementation;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
@@ -62,10 +60,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("deprecation")
-public abstract class BlockPipe<
-                PipeType extends Enum<PipeType> & IPipeType<NodeDataType>,
-                NodeDataType,
-                WorldPipeNetType extends WorldPipeNet<NodeDataType, ? extends PipeNet<NodeDataType>>>
+public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>, NodeDataType>
         extends BuiltInRenderBlock
         implements ITileEntityProvider, IFacadeWrapper, IBlockAppearance, IEmissiveLayerBlock {
 
@@ -124,8 +119,6 @@ public abstract class BlockPipe<
 
     public abstract Class<PipeType> getPipeTypeClass();
 
-    public abstract WorldPipeNetType getWorldPipeNet(World world);
-
     public abstract TileEntityPipeBase<PipeType, NodeDataType> createNewTileEntity(boolean supportsTicking);
 
     public abstract NodeDataType createProperties(IPipeTile<PipeType, NodeDataType> pipeTile);
@@ -160,11 +153,8 @@ public abstract class BlockPipe<
             pipeTile.getCoverableImplementation().dropAllCovers();
             tileEntities.set(pipeTile);
         }
+        // the pipe leaves its graph when its tile is removed
         super.breakBlock(worldIn, pos, state);
-        // a pipe on a graph leaves it when its tile is removed
-        if (!(pipeTile instanceof TileEntityPipeBase<?, ?> onGraph && onGraph.runsOnGraph())) {
-            getWorldPipeNet(worldIn).removeNode(pos);
-        }
     }
 
     @Override
@@ -175,16 +165,8 @@ public abstract class BlockPipe<
     @Override
     public void updateTick(
             @NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state, @NotNull Random rand) {
-        IPipeTile<PipeType, NodeDataType> pipeTile = getPipeTileEntity(worldIn, pos);
-        if (pipeTile instanceof TileEntityPipeBase<?, ?> onGraph && onGraph.runsOnGraph()) {
-            onGraph.graphNode();
-        } else if (pipeTile != null) {
-            int activeConnections = pipeTile.getConnections();
-            boolean isActiveNode = activeConnections != 0;
-            int mark = pipeTile.isPainted() ? pipeTile.getPaintingColor() : 0;
-            getWorldPipeNet(worldIn).addNode(pos, createProperties(pipeTile), mark, activeConnections, isActiveNode);
-            onActiveModeChange(worldIn, pos, isActiveNode, true);
-        }
+        // a pipe enters its graph a tick after it is placed, by when it has been told what it is made of
+        if (getPipeTileEntity(worldIn, pos) instanceof TileEntityPipeBase<?, ?> pipe) pipe.graphNode();
     }
 
     @Override
@@ -235,7 +217,6 @@ public abstract class BlockPipe<
                         || canConnect(pipeTile, facing);
                 if (!open && canConnect && state.getBlock() != blockIn) pipeTile.setConnection(facing, true, false);
                 if (open && !canConnect) pipeTile.setConnection(facing, false, false);
-                updateActiveNodeStatus(worldIn, pos, pipeTile);
             }
         }
     }
@@ -248,25 +229,6 @@ public abstract class BlockPipe<
             if (facing != null) {
                 pipeTile.onNeighborChanged(facing);
             }
-        }
-    }
-
-    @Override
-    public void observedNeighborChange(
-            @NotNull IBlockState observerState,
-            @NotNull World world,
-            @NotNull BlockPos observerPos,
-            @NotNull Block changedBlock,
-            @NotNull BlockPos changedBlockPos) {
-        // a pipe on a graph looks at the face itself when it is told its neighbour changed
-        if (getPipeTileEntity(world, observerPos) instanceof TileEntityPipeBase<?, ?> onGraph
-                && onGraph.runsOnGraph()) {
-            return;
-        }
-        PipeNet<NodeDataType> net = getWorldPipeNet(world).getNetFromPos(observerPos);
-        if (net != null) {
-            net.onNeighbourUpdate(changedBlockPos);
-            getWorldPipeNet(world).invalidateRoutes();
         }
     }
 
@@ -295,33 +257,11 @@ public abstract class BlockPipe<
         return pipeTile == null ? 0 : pipeTile.getCoverableImplementation().getOutputRedstoneSignal(side.getOpposite());
     }
 
-    public void updateActiveNodeStatus(
-            @NotNull World worldIn, BlockPos pos, IPipeTile<PipeType, NodeDataType> pipeTile) {
-        if (worldIn.isRemote) return;
-        if (pipeTile instanceof TileEntityPipeBase<?, ?> onGraph && onGraph.runsOnGraph()) return;
-
-        PipeNet<NodeDataType> pipeNet = getWorldPipeNet(worldIn).getNetFromPos(pos);
-        if (pipeNet != null && pipeTile != null) {
-            int activeConnections = pipeTile.getConnections(); // remove blocked connections
-            boolean isActiveNodeNow = activeConnections != 0;
-            boolean modeChanged = pipeNet.markNodeAsActive(pos, isActiveNodeNow);
-            if (modeChanged) {
-                onActiveModeChange(worldIn, pos, isActiveNodeNow, false);
-            }
-        }
-    }
-
     @Nullable
     @Override
     public TileEntity createNewTileEntity(@NotNull World worldIn, int meta) {
         return createNewTileEntity(false);
     }
-
-    /**
-     * Can be used to update tile entity to tickable when node becomes active
-     * usable for fluid pipes, as example
-     */
-    protected void onActiveModeChange(World world, BlockPos pos, boolean isActiveNow, boolean isInitialChange) {}
 
     @NotNull
     @Override

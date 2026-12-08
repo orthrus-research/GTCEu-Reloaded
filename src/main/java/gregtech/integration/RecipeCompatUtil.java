@@ -78,7 +78,7 @@ public final class RecipeCompatUtil {
                 Material material = blockFrame.getGtMaterial(item);
                 return getRLPrefix(material) + "frame" + material.toCamelCaseString();
             }
-            if (block instanceof BlockMaterialPipe<?, ?, ?> blockMaterialPipe) {
+            if (block instanceof BlockMaterialPipe<?, ?> blockMaterialPipe) {
                 Material material = blockMaterialPipe.getItemMaterial(item);
                 String namespace = blockMaterialPipe.getMaterialRegistry().getModid();
                 String prefix = namespace.equals(GTValues.MODID) ? "" : namespace + ":";

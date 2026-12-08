@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The pipe graphs of one world, one for each kind of pipe that runs on a graph. It hangs on the world's data so that
+ * The pipe graphs of one world, one for each kind of pipe that joins one. It hangs on the world's data so that
  * it lives as long as the world does, and it is never saved: a graph is made of the pipes that are loaded, each of
  * which enters it when its tile loads and leaves when its tile unloads or is removed.
  */
@@ -30,7 +30,8 @@ public final class WorldPipeGraphs extends WorldSavedData {
     }
 
     private static @Nullable WorldPipeGraphs of(World world, boolean create) {
-        String id = WorldPipeNet.getDataID(DATA_ID_BASE, world);
+        int dimension = world.provider.getDimension();
+        String id = dimension == 0 ? DATA_ID_BASE : DATA_ID_BASE + '.' + dimension;
         WorldPipeGraphs graphs = (WorldPipeGraphs) world.loadData(WorldPipeGraphs.class, id);
         if (graphs == null && create) {
             graphs = new WorldPipeGraphs(id);

@@ -12,7 +12,6 @@ import gregtech.common.covers.TransferMode;
 import gregtech.common.pipelike.itempipe.BlockItemPipe;
 import gregtech.common.pipelike.itempipe.ItemPipeType;
 import gregtech.common.pipelike.itempipe.net.ItemNetHandler;
-import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipeTickable;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
@@ -48,7 +47,6 @@ final class ItemPipeTransportFixture {
         block.addPipeMaterial(Materials.Tin, new ItemPipeProperties(4096, rate));
         world.put(POS, pipe, block.getDefaultState());
         pipe.setPipeData(block, ItemPipeType.NORMAL, Materials.Tin);
-        WorldItemPipeNet.getWorldPipeNet(world).addNode(POS, pipe.getNodeData(), 0, 0, false);
         world.put(POS.west(), new Inventory(source), Blocks.CHEST.getDefaultState());
         endpoint = output(EnumFacing.EAST, destination);
         pipe.setConnection(EnumFacing.WEST, true, false);

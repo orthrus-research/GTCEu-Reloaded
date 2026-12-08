@@ -2,8 +2,6 @@ package gregtech.common.pipelike.beam;
 
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.items.toolitem.ToolHelper;
-import gregtech.api.pipenet.PipeNet;
-import gregtech.api.pipenet.WorldPipeNet;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.IPipeType;
 import gregtech.api.pipenet.tile.IPipeTile;
@@ -20,14 +18,11 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The block of a beam pipe, laser or optical: one pipe type per block, connected with a wire cutter, with node data
- * every pipe of the family shares. Pipes and items of a family are told apart by their pipe type, as the pipe net
- * framework does. The family's block names its net, tile and renderer, and the blocks its pipes connect to.
+ * every pipe of the family shares. Pipes and items of a family are told apart by their pipe type, as pipe tiles are.
+ * The family's block names its tile and renderer, and the blocks its pipes connect to.
  */
-public abstract class BlockBeamPipe<
-                PipeType extends Enum<PipeType> & IPipeType<NodeDataType>,
-                NodeDataType,
-                WorldPipeNetType extends WorldPipeNet<NodeDataType, ? extends PipeNet<NodeDataType>>>
-        extends BlockPipe<PipeType, NodeDataType, WorldPipeNetType> {
+public abstract class BlockBeamPipe<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>, NodeDataType>
+        extends BlockPipe<PipeType, NodeDataType> {
 
     private final PipeType pipeType;
     private final NodeDataType properties;
@@ -48,7 +43,7 @@ public abstract class BlockBeamPipe<
 
     @Override
     public NodeDataType createItemProperties(@NotNull ItemStack itemStack) {
-        BlockBeamPipe<PipeType, NodeDataType, ?> block = getItemBlock(itemStack);
+        BlockBeamPipe<PipeType, NodeDataType> block = getItemBlock(itemStack);
         return block == null ? null : block.properties;
     }
 
@@ -64,7 +59,7 @@ public abstract class BlockBeamPipe<
 
     @Override
     public PipeType getItemPipeType(@NotNull ItemStack itemStack) {
-        BlockBeamPipe<PipeType, NodeDataType, ?> block = getItemBlock(itemStack);
+        BlockBeamPipe<PipeType, NodeDataType> block = getItemBlock(itemStack);
         return block == null ? null : block.pipeType;
     }
 
@@ -99,17 +94,17 @@ public abstract class BlockBeamPipe<
     }
 
     private boolean isFamilyPipe(@Nullable IPipeTile<?, ?> pipeTile) {
-        return pipeTile instanceof TileEntityBeamPipe<?, ?, ?> pipe && pipe.getPipeTypeClass() == getPipeTypeClass();
+        return pipeTile instanceof TileEntityBeamPipe<?, ?> pipe && pipe.getPipeTypeClass() == getPipeTypeClass();
     }
 
     /** The block of a pipe item of this family, or null for any other item. */
     @Nullable
     @SuppressWarnings("unchecked")
-    private BlockBeamPipe<PipeType, NodeDataType, ?> getItemBlock(ItemStack stack) {
+    private BlockBeamPipe<PipeType, NodeDataType> getItemBlock(ItemStack stack) {
         if (stack.getItem() instanceof ItemBlockBeamPipe<?, ?> item
-                && item.getBlock() instanceof BlockBeamPipe<?, ?, ?> block
+                && item.getBlock() instanceof BlockBeamPipe<?, ?> block
                 && block.getPipeTypeClass() == getPipeTypeClass()) {
-            return (BlockBeamPipe<PipeType, NodeDataType, ?>) block;
+            return (BlockBeamPipe<PipeType, NodeDataType>) block;
         }
         return null;
     }

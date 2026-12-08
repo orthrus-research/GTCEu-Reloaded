@@ -6,9 +6,6 @@ import gregtech.api.configuration.PipeConfigurationAdapter;
 import gregtech.api.pipenet.block.material.TileEntityMaterialPipeBase;
 import gregtech.api.unification.material.properties.FluidPipeProperties;
 import gregtech.common.pipelike.fluidpipe.FluidPipeType;
-import gregtech.common.pipelike.fluidpipe.net.FluidPipeNet;
-import gregtech.common.pipelike.fluidpipe.net.WorldFluidPipeNet;
-import java.lang.ref.WeakReference;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
@@ -20,7 +17,6 @@ import net.minecraft.world.WorldServer;
 public class TileEntityFluidPipe extends TileEntityMaterialPipeBase<FluidPipeType, FluidPipeProperties> {
 
     public static final int FREQUENCY = 5;
-    private WeakReference<FluidPipeNet> currentPipeNet = new WeakReference<>(null);
 
     /**
      * Copies this pipe's connections with the configuration card. Subclasses inherit it, including the ticking form;
@@ -49,36 +45,6 @@ public class TileEntityFluidPipe extends TileEntityMaterialPipeBase<FluidPipeTyp
 
     public int getCapacityPerTank() {
         return getNodeData().getThroughput() * 20;
-    }
-
-    @Override
-    protected void recoverPipeNetOnLoad(World loadedWorld, BlockPos loadedPos) {
-        if (loadedWorld == null
-                || loadedWorld.isRemote
-                || getWorld() != loadedWorld
-                || isInvalid()
-                || !getPos().equals(loadedPos)
-                || !loadedWorld.isBlockLoaded(loadedPos)
-                || loadedWorld.getTileEntity(loadedPos) != this
-                || getPipeBlock() == null) {
-            return;
-        }
-        super.recoverPipeNetOnLoad(loadedWorld, loadedPos);
-        FluidPipeNet net = getFluidPipeNet();
-        if (net != null) net.synchronizeNodeAttributes(loadedPos, getNodeData());
-    }
-
-    public FluidPipeNet getFluidPipeNet() {
-        if (world == null || world.isRemote) return null;
-        FluidPipeNet currentPipeNet = this.currentPipeNet.get();
-        if (currentPipeNet != null && currentPipeNet.isValid() && currentPipeNet.containsNode(getPipePos()))
-            return currentPipeNet; // if current net is valid and does contain position, return it
-        WorldFluidPipeNet worldFluidPipeNet = (WorldFluidPipeNet) getPipeBlock().getWorldPipeNet(getPipeWorld());
-        currentPipeNet = worldFluidPipeNet.getNetFromPos(getPipePos());
-        if (currentPipeNet != null) {
-            this.currentPipeNet = new WeakReference<>(currentPipeNet);
-        }
-        return currentPipeNet;
     }
 
     public static void setNeighboursToFire(World world, BlockPos selfPos) {

@@ -6,20 +6,14 @@ import gregtech.api.unification.material.properties.FluidPipeProperties;
 import gregtech.api.unification.material.properties.WireProperties;
 import gregtech.common.pipelike.cable.BlockCable;
 import gregtech.common.pipelike.cable.Insulation;
-import gregtech.common.pipelike.cable.net.WorldENet;
 import gregtech.common.pipelike.cable.tile.TileEntityCable;
 import gregtech.common.pipelike.fluidpipe.BlockFluidPipe;
 import gregtech.common.pipelike.fluidpipe.FluidPipeType;
-import gregtech.common.pipelike.fluidpipe.net.WorldFluidPipeNet;
 import gregtech.common.pipelike.laser.BlockLaserPipe;
-import gregtech.common.pipelike.laser.LaserPipeProperties;
 import gregtech.common.pipelike.laser.LaserPipeType;
-import gregtech.common.pipelike.laser.net.WorldLaserPipeNet;
 import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
 import gregtech.common.pipelike.optical.BlockOpticalPipe;
-import gregtech.common.pipelike.optical.OpticalPipeProperties;
 import gregtech.common.pipelike.optical.OpticalPipeType;
-import gregtech.common.pipelike.optical.net.WorldOpticalPipeNet;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
@@ -57,7 +51,6 @@ final class PipeFamilyTestSupport {
         TileEntityCable cable = new TileEntityCable();
         world.put(pos, cable, cableBlock.getDefaultState());
         cable.setPipeData(cableBlock, Insulation.CABLE_SINGLE, Materials.Copper);
-        WorldENet.getWorldENet(world).addNode(pos, cable.getNodeData(), 0, 0, false);
         return cable;
     }
 
@@ -65,7 +58,6 @@ final class PipeFamilyTestSupport {
         TileEntityOpticalPipe pipe = new TileEntityOpticalPipe();
         world.put(pos, pipe, opticalBlock.getDefaultState());
         pipe.setPipeData(opticalBlock, OpticalPipeType.NORMAL);
-        WorldOpticalPipeNet.getWorldPipeNet(world).addNode(pos, OpticalPipeProperties.INSTANCE, 0, 0, false);
         return pipe;
     }
 
@@ -73,7 +65,6 @@ final class PipeFamilyTestSupport {
         TileEntityLaserPipe pipe = new TileEntityLaserPipe();
         world.put(pos, pipe, laserBlock.getDefaultState());
         pipe.setPipeData(laserBlock, LaserPipeType.NORMAL);
-        WorldLaserPipeNet.getWorldPipeNet(world).addNode(pos, LaserPipeProperties.INSTANCE, 0, 0, false);
         return pipe;
     }
 
@@ -81,7 +72,6 @@ final class PipeFamilyTestSupport {
         PipeTestFluidPipe pipe = new PipeTestFluidPipe();
         world.put(pos, pipe, fluidBlock.getDefaultState());
         pipe.setPipeData(fluidBlock, FluidPipeType.NORMAL, Materials.Copper);
-        WorldFluidPipeNet.getWorldPipeNet(world).addNode(pos, pipe.getNodeData(), 0, 0, false);
         return pipe;
     }
 }

@@ -459,17 +459,14 @@ class ItemPipeExpectationsTest {
     /**
      * An inventory may change the network while it is taking items, here by breaking a pipe further along. No item is
      * made or lost, the inventories this side of the gap get theirs in the same insert, and the next insert does not
-     * cross. With {@link PipeBed.Revision#CALLS_FOLLOW_CHANGES_MADE_DURING_THEM} a stack going to the first inventory
-     * that takes it goes on only where the pipes still lead; the network as it was goes on down the routes it had when
-     * the insert began, across the gap. A stack shared evenly goes, on both, to the inventories reached when the
-     * insert began.
+     * cross. A stack going to the first inventory that takes it goes on only where the pipes still lead. A stack
+     * shared evenly goes to the inventories reached when the insert began.
      */
     @ParameterizedTest
     @MethodSource("beds")
     void anInventoryThatBreaksAPipeWhileTakingItemsNeitherMakesNorLosesAny(PipeBeds.Named named) {
         for (Sharing sharing : Sharing.values()) {
             PipeBed bed = named.make().get();
-            boolean atOnce = bed.revisions().contains(PipeBed.Revision.CALLS_FOLLOW_CHANGES_MADE_DURING_THEM);
             bed.itemLine(ORIGIN, EnumFacing.EAST, 8, RATE);
             ItemBin near = bed.attach(ORIGIN.east(1), EnumFacing.UP, new ItemBin(2));
             ItemBin middle = bed.attach(ORIGIN.east(3), EnumFacing.UP, new ItemBin(2));
@@ -485,7 +482,7 @@ class ItemPipeExpectationsTest {
             assertEquals(2, near.received, "the nearest takes its share: " + sharing);
             assertEquals(2, middle.received, "and the next this side of the gap, in the same insert: " + sharing);
             long acrossTheGap = switch (sharing) {
-                case FIRST_THAT_TAKES -> atOnce ? 0 : 8;
+                case FIRST_THAT_TAKES -> 0;
                 case EVENLY_EACH_TIME -> 8;
                 case EVENLY_OVER_TIME -> 4;
             };
@@ -559,16 +556,13 @@ class ItemPipeExpectationsTest {
     }
 
     /**
-     * In a ring an inventory can be reached two ways round. With {@link PipeBed.Revision#LEAST_COST_ROUTES} the way
-     * taken is the least reluctant one, however many pipes it crosses, and the inventory is served in the order of that
-     * reluctance. The network as it was takes the way with the fewest pipes and counts its reluctance, so an inventory
-     * two pipes away past a restrictive pipe comes after one that the long way round would have put it before.
+     * In a ring an inventory can be reached two ways round. The way taken is the least reluctant one, however many
+     * pipes it crosses, and the inventory is served in the order of that reluctance.
      */
     @ParameterizedTest
     @MethodSource("beds")
     void inARingTheWayRoundToAnInventoryIsTheLeastReluctantOne(PipeBeds.Named named) {
         PipeBed bed = named.make().get();
-        boolean leastCost = bed.revisions().contains(PipeBed.Revision.LEAST_COST_ROUTES);
         // the short way east crosses a restrictive pipe; the long way round by the south is seven ordinary pipes
         bed.itemPipe(ORIGIN, RATE);
         bed.itemPipe(ORIGIN.east(), RATE, 100);
@@ -583,27 +577,20 @@ class ItemPipeExpectationsTest {
         IItemHandler face = entry(bed);
         bed.tick();
         assertTrue(face.insertItem(0, cobble(10), false).isEmpty());
-        if (leastCost) {
-            assertEquals(4, onTheRing.received, "seven the long way round comes before twenty-one");
-            assertEquals(6, offTheRing.received);
-        } else {
-            assertEquals(0, onTheRing.received, "a hundred and two the short way comes after twenty-one");
-            assertEquals(10, offTheRing.received);
-        }
+        assertEquals(4, onTheRing.received, "seven the long way round comes before twenty-one");
+        assertEquals(6, offTheRing.received);
     }
 
     /**
      * Two inventories as reluctant to reach as each other, one down a branch to the west and one down a branch to the
-     * north, and the first that takes is served first. Whichever was built first, it is the same one every time. With
-     * {@link PipeBed.Revision#LEAST_COST_ROUTES} it is the one whose pipe stands at the lesser position, here the west
-     * one; the network as it was serves the one its walk meets first, here the north one.
+     * north, and the first that takes is served first. Whichever was built first, it is the same one every time: the
+     * one whose pipe stands at the lesser position, here the west one.
      */
     @ParameterizedTest
     @MethodSource("beds")
     void ofTwoInventoriesEquallyNearTheSameOneIsServedFirstEveryTime(PipeBeds.Named named) {
         for (boolean northBuiltFirst : new boolean[] {false, true}) {
             PipeBed bed = named.make().get();
-            boolean leastCost = bed.revisions().contains(PipeBed.Revision.LEAST_COST_ROUTES);
             BlockPos centre = ORIGIN.add(2, 0, 2);
             bed.itemPipe(centre, RATE);
             ItemBin west = new ItemBin(64);
@@ -619,8 +606,8 @@ class ItemPipeExpectationsTest {
                 bed.tick();
                 assertTrue(face.insertItem(0, cobble(2), false).isEmpty());
             }
-            assertEquals(leastCost ? 10 : 0, west.received, "north built first: " + northBuiltFirst);
-            assertEquals(leastCost ? 0 : 10, north.received, "north built first: " + northBuiltFirst);
+            assertEquals(10, west.received, "north built first: " + northBuiltFirst);
+            assertEquals(0, north.received, "north built first: " + northBuiltFirst);
         }
     }
 

@@ -37,7 +37,7 @@ public class LaserPipeRenderer extends PipeRenderer {
     @Override
     public void buildRenderer(
             PipeRenderContext renderContext,
-            BlockPipe<?, ?, ?> blockPipe,
+            BlockPipe<?, ?> blockPipe,
             @Nullable IPipeTile<?, ?> pipeTile,
             IPipeType<?> pipeType,
             @Nullable Material material) {

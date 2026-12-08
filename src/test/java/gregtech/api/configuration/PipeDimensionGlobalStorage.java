@@ -1,13 +1,15 @@
 package gregtech.api.configuration;
 
+import java.util.HashSet;
+import java.util.Set;
 import net.minecraft.world.storage.ISaveHandler;
 import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 
-/** Records accidental legacy item loads, whose priority normalization can dirty the shared file. */
+/** A world's data that remembers the names it was asked for. */
 final class PipeDimensionGlobalStorage extends MapStorage {
 
-    int itemLoadRequests;
+    final Set<String> asked = new HashSet<>();
 
     PipeDimensionGlobalStorage(ISaveHandler files) {
         super(files);
@@ -15,7 +17,7 @@ final class PipeDimensionGlobalStorage extends MapStorage {
 
     @Override
     public WorldSavedData getOrLoadData(Class<? extends WorldSavedData> type, String name) {
-        if ("gregtech.item_pipe_net".equals(name)) this.itemLoadRequests++;
+        asked.add(name);
         return super.getOrLoadData(type, name);
     }
 }

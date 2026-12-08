@@ -8,8 +8,6 @@ import gregtech.api.capability.ILaserContainer;
 import gregtech.api.capability.IOpticalComputationProvider;
 import gregtech.api.network.PacketDataList;
 import gregtech.api.util.TaskScheduler;
-import gregtech.common.pipelike.beam.net.BeamPipeNet;
-import gregtech.common.pipelike.beam.net.BeamRoutePath;
 import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
 import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
@@ -40,30 +38,24 @@ public class PipeFamilyBeamTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"laser", "optical"})
-    void aLineIsOneNetThatRoutesFromItsOpenEndToTheFarEndpoint(String family) {
+    void aLineIsJoinedFromEndToEndAndAnswersAtItsOpenEnd(String family) {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
-        TileEntityBeamPipe<?, ?, ?>[] line = line(world, family);
-        BeamPipeNet<?, ?> net = line[0].getPipeNet();
-        assertNotNull(net);
-        for (TileEntityBeamPipe<?, ?, ?> pipe : line) {
-            assertSame(net, pipe.getPipeNet());
+        TileEntityBeamPipe<?, ?>[] line = line(world, family);
+        for (int i = 0; i + 1 < line.length; i++) {
+            assertNotNull(line[i].lineNode());
+            assertSame(line[i + 1].lineNode(), line[i].lineNode().joined(EnumFacing.EAST.getIndex()));
         }
-        assertEquals(line.length, net.getAllNodes().size());
-
-        BeamRoutePath<?> route = net.getNetData(POS, EnumFacing.WEST);
-        assertNotNull(route);
-        assertSame(line[2], route.getTargetPipe());
-        assertEquals(EnumFacing.EAST, route.getTargetFacing());
-        assertEquals(3, route.getDistance());
+        assertEquals(line.length, line[0].pipeGraph().size());
+        assertTrue(request(line[0], family), "the machine past the far end answers what is asked at the near one");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"laser", "optical"})
     void aRequestThatReachesTheEndpointLightsTheLineAtMostOnceASecond(String family) {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
-        TileEntityBeamPipe<?, ?, ?>[] line = line(world, family);
+        TileEntityBeamPipe<?, ?>[] line = line(world, family);
         assertTrue(request(line[0], family));
-        for (TileEntityBeamPipe<?, ?, ?> pipe : line) {
+        for (TileEntityBeamPipe<?, ?> pipe : line) {
             assertTrue(pipe.isActive());
         }
 
@@ -105,7 +97,7 @@ public class PipeFamilyBeamTest {
     @ValueSource(strings = {"laser", "optical"})
     void eachMarkKeepsAPipeLitForTheFullDuration(String family) {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
-        TileEntityBeamPipe<?, ?, ?> pipe = line(world, family)[0];
+        TileEntityBeamPipe<?, ?> pipe = line(world, family)[0];
         pipe.setActive(true, 100);
         tick(world, 60);
         pipe.setActive(true, 100);
@@ -120,7 +112,7 @@ public class PipeFamilyBeamTest {
     @ValueSource(strings = {"laser", "optical"})
     void aRemovedPipeEndsItsGlowWithoutAnotherUpdate(String family) {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
-        TileEntityBeamPipe<?, ?, ?> pipe = line(world, family)[0];
+        TileEntityBeamPipe<?, ?> pipe = line(world, family)[0];
         pipe.setActive(true, 100);
         assertNotNull(pipe.getUpdatePacket());
         pipe.invalidate();
@@ -134,7 +126,7 @@ public class PipeFamilyBeamTest {
     @ValueSource(strings = {"laser", "optical"})
     void anUnloadedPipeIsLeftAloneUntilItLoadsAgain(String family) {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
-        TileEntityBeamPipe<?, ?, ?> pipe = line(world, family)[0];
+        TileEntityBeamPipe<?, ?> pipe = line(world, family)[0];
         pipe.setActive(true, 100);
         // a chunk unload does not invalidate its tiles; the test world fails any read of an unloaded position
         world.unloaded.add(pipe.getPos());
@@ -148,10 +140,10 @@ public class PipeFamilyBeamTest {
     @ValueSource(strings = {"laser", "optical"})
     void anUpdatePacketAnotherModSendsIsReadForWhatItIs(String family) {
         ConfigurationTestWorld server = new ConfigurationTestWorld();
-        TileEntityBeamPipe<?, ?, ?> lit = line(server, family)[0];
+        TileEntityBeamPipe<?, ?> lit = line(server, family)[0];
         lit.setActive(true, 100);
         ConfigurationTestWorld client = new ConfigurationTestWorld();
-        TileEntityBeamPipe<?, ?, ?> shown = line(client, family)[0];
+        TileEntityBeamPipe<?, ?> shown = line(client, family)[0];
 
         // a packet without GregTech's data
         shown.onDataPacket(null, new SPacketUpdateTileEntity(shown.getPos(), 0, new NBTTagCompound()));
@@ -177,13 +169,13 @@ public class PipeFamilyBeamTest {
     @ValueSource(strings = {"laser", "optical"})
     void aPipeSavesItsLitStateAndSendsItWithTheChunk(String family) {
         ConfigurationTestWorld world = new ConfigurationTestWorld();
-        TileEntityBeamPipe<?, ?, ?> pipe = line(world, family)[0];
+        TileEntityBeamPipe<?, ?> pipe = line(world, family)[0];
         pipe.setActive(true, 100);
 
         NBTTagCompound tag = pipe.writeToNBT(new NBTTagCompound());
         assertTrue(tag.getBoolean("Active"));
         ConfigurationTestWorld loadedWorld = new ConfigurationTestWorld();
-        TileEntityBeamPipe<?, ?, ?> loaded =
+        TileEntityBeamPipe<?, ?> loaded =
                 family.equals("laser") ? new TileEntityLaserPipe() : new TileEntityOpticalPipe();
         loadedWorld.put(POS, loaded, world.getBlockState(POS));
         loaded.readFromNBT(tag);
@@ -193,7 +185,7 @@ public class PipeFamilyBeamTest {
         try {
             pipe.writeInitialSyncData(sync);
             ConfigurationTestWorld clientWorld = new ConfigurationTestWorld();
-            TileEntityBeamPipe<?, ?, ?> client =
+            TileEntityBeamPipe<?, ?> client =
                     family.equals("laser") ? new TileEntityLaserPipe() : new TileEntityOpticalPipe();
             clientWorld.put(POS, client, world.getBlockState(POS));
             client.receiveInitialSyncData(sync);
@@ -206,9 +198,9 @@ public class PipeFamilyBeamTest {
     }
 
     /** Three pipes from {@link #POS} eastwards, open to the west, with an endpoint east of the last. */
-    private static TileEntityBeamPipe<?, ?, ?>[] line(ConfigurationTestWorld world, String family) {
+    private static TileEntityBeamPipe<?, ?>[] line(ConfigurationTestWorld world, String family) {
         boolean laser = family.equals("laser");
-        TileEntityBeamPipe<?, ?, ?>[] line = new TileEntityBeamPipe<?, ?, ?>[3];
+        TileEntityBeamPipe<?, ?>[] line = new TileEntityBeamPipe<?, ?>[3];
         for (int i = 0; i < line.length; i++) {
             BlockPos pos = POS.east(i);
             line[i] = laser ? PipeFamilyTestSupport.laser(world, pos) : PipeFamilyTestSupport.optical(world, pos);
@@ -222,14 +214,14 @@ public class PipeFamilyBeamTest {
         }
         world.put(POS.east(line.length), endpoint, Blocks.CHEST.getDefaultState());
         line[0].setConnection(EnumFacing.WEST, true, false);
-        for (TileEntityBeamPipe<?, ?, ?> pipe : line) {
+        for (TileEntityBeamPipe<?, ?> pipe : line) {
             pipe.setConnection(EnumFacing.EAST, true, false);
         }
         return line;
     }
 
     /** Sends a request into the line through the open face of its first pipe; true if the endpoint took it. */
-    private static boolean request(TileEntityBeamPipe<?, ?, ?> pipe, String family) {
+    private static boolean request(TileEntityBeamPipe<?, ?> pipe, String family) {
         if (family.equals("laser")) {
             ILaserContainer handler = pipe.getCapability(GregtechTileCapabilities.CAPABILITY_LASER, EnumFacing.WEST);
             return handler != null && handler.acceptEnergyFromNetwork(EnumFacing.WEST, 32, 1) > 0;

@@ -5,13 +5,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.ILaserContainer;
 import gregtech.api.capability.IOpticalComputationProvider;
+import gregtech.api.pipenet.WorldPipeGraphs;
 import gregtech.common.pipelike.laser.LaserPipeType;
-import gregtech.common.pipelike.laser.net.LaserNetHandler;
-import gregtech.common.pipelike.laser.net.LaserPipeNet;
 import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
 import gregtech.common.pipelike.optical.OpticalPipeType;
-import gregtech.common.pipelike.optical.net.OpticalNetHandler;
-import gregtech.common.pipelike.optical.net.OpticalPipeNet;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,13 +36,12 @@ public class PipeFamilyOpticalLaserTest {
             laserEndpoint(world, POS.east(), 22);
             pipe.setConnection(EnumFacing.WEST, true, false);
             pipe.setConnection(EnumFacing.EAST, true, false);
-            LaserPipeNet net = pipe.getLaserPipeNet();
-            if (eastFirst)
-                assertEquals(
-                        EnumFacing.WEST, net.getNetData(POS, EnumFacing.EAST).getTargetFacing());
+            ILaserContainer west = pipe.getCapability(GregtechTileCapabilities.CAPABILITY_LASER, EnumFacing.WEST);
+            ILaserContainer east = pipe.getCapability(GregtechTileCapabilities.CAPABILITY_LASER, EnumFacing.EAST);
+            if (eastFirst) assertEquals(11, east.getEnergyStored());
 
-            assertEquals(EnumFacing.EAST, net.getNetData(POS, EnumFacing.WEST).getTargetFacing());
-            assertEquals(EnumFacing.WEST, net.getNetData(POS, EnumFacing.EAST).getTargetFacing());
+            assertEquals(22, west.getEnergyStored(), "what is asked at the west is answered from the east");
+            assertEquals(11, east.getEnergyStored(), "and what is asked at the east from the west");
         }
     }
 
@@ -58,13 +54,14 @@ public class PipeFamilyOpticalLaserTest {
             opticalEndpoint(world, POS.east(), 22);
             pipe.setConnection(EnumFacing.WEST, true, false);
             pipe.setConnection(EnumFacing.EAST, true, false);
-            OpticalPipeNet net = pipe.getOpticalPipeNet();
-            if (eastFirst)
-                assertEquals(
-                        EnumFacing.WEST, net.getNetData(POS, EnumFacing.EAST).getTargetFacing());
+            IOpticalComputationProvider west =
+                    pipe.getCapability(GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER, EnumFacing.WEST);
+            IOpticalComputationProvider east =
+                    pipe.getCapability(GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER, EnumFacing.EAST);
+            if (eastFirst) assertEquals(11, east.getMaxCWUt(new ArrayList<>()));
 
-            assertEquals(EnumFacing.EAST, net.getNetData(POS, EnumFacing.WEST).getTargetFacing());
-            assertEquals(EnumFacing.WEST, net.getNetData(POS, EnumFacing.EAST).getTargetFacing());
+            assertEquals(22, west.getMaxCWUt(new ArrayList<>()), "what is asked at the west is answered from the east");
+            assertEquals(11, east.getMaxCWUt(new ArrayList<>()), "and what is asked at the east from the west");
         }
     }
 
@@ -80,11 +77,9 @@ public class PipeFamilyOpticalLaserTest {
         ILaserContainer retained = source.getCapability(GregtechTileCapabilities.CAPABILITY_LASER, EnumFacing.WEST);
         assertNotNull(retained);
         assertEquals(22, retained.getEnergyStored());
-        LaserPipeNet before = ((LaserNetHandler) retained).getNet();
 
         source.setConnection(EnumFacing.EAST, false, false);
         assertEquals(0, retained.getEnergyStored());
-        assertNotSame(before, ((LaserNetHandler) retained).getNet());
         source.setConnection(EnumFacing.EAST, true, false);
 
         assertEquals(22, retained.getEnergyStored());
@@ -103,11 +98,9 @@ public class PipeFamilyOpticalLaserTest {
                 source.getCapability(GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER, EnumFacing.WEST);
         assertNotNull(retained);
         assertEquals(22, retained.getMaxCWUt(new ArrayList<>()));
-        OpticalPipeNet before = ((OpticalNetHandler) retained).getNet();
 
         source.setConnection(EnumFacing.EAST, false, false);
         assertEquals(0, retained.getMaxCWUt(new ArrayList<>()));
-        assertNotSame(before, ((OpticalNetHandler) retained).getNet());
         source.setConnection(EnumFacing.EAST, true, false);
 
         assertEquals(22, retained.getMaxCWUt(new ArrayList<>()));
@@ -165,16 +158,16 @@ public class PipeFamilyOpticalLaserTest {
         world.put(POS.east(), endpoint, Blocks.CHEST.getDefaultState());
         pipe.setConnection(EnumFacing.WEST, true, false);
         pipe.setConnection(EnumFacing.EAST, true, false);
-        OpticalPipeNet net = pipe.getOpticalPipeNet();
-        assertNull(net.getNetData(POS, EnumFacing.WEST));
-        endpoint.enabled = true;
-        world.setTotalWorldTime(199);
-        assertNull(net.getNetData(POS, EnumFacing.WEST));
-        world.setTotalWorldTime(200);
-        assertNotNull(net.getNetData(POS, EnumFacing.WEST));
         IOpticalComputationProvider retained =
                 pipe.getCapability(GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER, EnumFacing.WEST);
         assertNotNull(retained);
+        assertEquals(0, retained.getMaxCWUt(new ArrayList<>()));
+        endpoint.enabled = true;
+        world.setTotalWorldTime(199);
+        WorldPipeGraphs.tick(world);
+        assertEquals(0, retained.getMaxCWUt(new ArrayList<>()), "not on a tick between two looks");
+        world.setTotalWorldTime(200);
+        WorldPipeGraphs.tick(world);
 
         assertEquals(22, retained.getMaxCWUt(new ArrayList<>()));
         assertEquals(0, retained.getMaxCWUt(Collections.singletonList(provider)));
@@ -188,15 +181,17 @@ public class PipeFamilyOpticalLaserTest {
         endpoint.enabled = false;
         pipe.setConnection(EnumFacing.WEST, true, false);
         pipe.setConnection(EnumFacing.EAST, true, false);
-        LaserPipeNet net = pipe.getLaserPipeNet();
-        assertNull(net.getNetData(POS, EnumFacing.WEST));
+        ILaserContainer retained = pipe.getCapability(GregtechTileCapabilities.CAPABILITY_LASER, EnumFacing.WEST);
+        assertNotNull(retained);
+        assertEquals(0, retained.getEnergyStored());
         endpoint.enabled = true;
         world.setTotalWorldTime(199);
-        assertNull(net.getNetData(POS, EnumFacing.WEST));
+        WorldPipeGraphs.tick(world);
+        assertEquals(0, retained.getEnergyStored(), "not on a tick between two looks");
         world.setTotalWorldTime(200);
+        WorldPipeGraphs.tick(world);
 
-        assertNotNull(net.getNetData(POS, EnumFacing.WEST));
-        assertNull(net.getNetData(POS, null));
+        assertEquals(22, retained.getEnergyStored());
         ILaserContainer unsided = pipe.getCapability(GregtechTileCapabilities.CAPABILITY_LASER, null);
         if (unsided != null) assertEquals(0, unsided.getEnergyStored());
     }

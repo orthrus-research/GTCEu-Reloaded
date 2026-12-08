@@ -20,7 +20,7 @@ public abstract class ItemBlockBeamPipe<PipeType extends Enum<PipeType> & IPipeT
 
     private final String tooltipKey;
 
-    protected ItemBlockBeamPipe(BlockPipe<PipeType, NodeDataType, ?> block, String tooltipKey) {
+    protected ItemBlockBeamPipe(BlockPipe<PipeType, NodeDataType> block, String tooltipKey) {
         super(block);
         this.tooltipKey = tooltipKey;
     }

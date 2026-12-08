@@ -9,8 +9,6 @@ import gregtech.common.pipelike.expectations.PipeProbes.EnergyLoad;
 import gregtech.common.pipelike.expectations.PipeProbes.FluidFeed;
 import gregtech.common.pipelike.expectations.PipeProbes.FluidTap;
 import gregtech.common.pipelike.expectations.PipeProbes.ItemBin;
-import java.io.ByteArrayOutputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.ref.Reference;
@@ -22,13 +20,10 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.LongSupplier;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -162,7 +157,6 @@ class PipeScaleExperiments {
                 }
                 for (Family family : Family.values()) {
                     guard(bed, family, "edit", shape, size, 0, 0, 0, () -> edit(bed, family, shape, size, 0));
-                    guard(bed, family, "save", shape, size, 0, 0, 0, () -> save(bed, family, shape, size));
                 }
             }
         }
@@ -507,35 +501,6 @@ class PipeScaleExperiments {
                 delivered,
                 unit,
                 note);
-    }
-
-    // ---- saving the networks ----
-
-    private void save(PipeBeds.Named named, Family family, Shape shape, int size) {
-        PipeBed bed = named.make().get();
-        for (BlockPos pos : shape.positions(size)) family.place(bed, pos);
-        for (int i = 0; i < 20; i++) bed.tick();
-        long[] times = new long[9];
-        Map<String, NBTTagCompound> saved = null;
-        for (int i = 0; i < times.length; i++) {
-            long start = System.nanoTime();
-            saved = bed.saveNetworks();
-            times[i] = System.nanoTime() - start;
-        }
-        long bytes = 0;
-        for (NBTTagCompound tag : saved.values()) bytes += size(tag);
-        String kind = family.label();
-        row(named, bed, kind, "save", shape, size, 0, 0, 0, 20, once(times, 0), 0, bytes, "bytes", "uncompressed size");
-    }
-
-    private static long size(NBTTagCompound tag) {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (DataOutputStream out = new DataOutputStream(bytes)) {
-            CompressedStreamTools.write(tag, out);
-        } catch (IOException impossible) {
-            throw new IllegalStateException(impossible);
-        }
-        return bytes.size();
     }
 
     // ---- timing ----

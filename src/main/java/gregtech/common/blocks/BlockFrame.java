@@ -128,7 +128,7 @@ public abstract class BlockFrame extends BlockMaterialBase {
             EntityPlayer playerIn,
             ItemStack stackInHand,
             EnumFacing facing) {
-        BlockPipe<?, ?, ?> blockPipe = (BlockPipe<?, ?, ?>) ((ItemBlockPipe<?, ?>) stackInHand.getItem()).getBlock();
+        BlockPipe<?, ?> blockPipe = (BlockPipe<?, ?>) ((ItemBlockPipe<?, ?>) stackInHand.getItem()).getBlock();
         if (blockPipe.getItemPipeType(stackInHand).getThickness() < 1) {
             ItemBlock itemBlock = (ItemBlock) stackInHand.getItem();
             IBlockState pipeState = blockPipe.getDefaultState();

@@ -6,8 +6,6 @@ import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.util.TaskScheduler;
 import gregtech.common.pipelike.beam.net.BeamNetHandler;
-import gregtech.common.pipelike.beam.net.BeamPipeNet;
-import java.lang.ref.WeakReference;
 import java.util.EnumMap;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
@@ -22,28 +20,23 @@ import org.jetbrains.annotations.Nullable;
  * per face, and lights up for a while each time a request passes. The family's pipe exposes its handlers as its
  * capabilities, with placeholders on the client, and decides which connections a line may have.
  */
-public abstract class TileEntityBeamPipe<
-                PipeType extends Enum<PipeType> & IPipeType<NodeDataType>,
-                NodeDataType,
-                NetType extends BeamPipeNet<NodeDataType, ?>>
+public abstract class TileEntityBeamPipe<PipeType extends Enum<PipeType> & IPipeType<NodeDataType>, NodeDataType>
         extends TileEntityPipeBase<PipeType, NodeDataType> {
 
     // the handlers can only be created on the server
-    private final EnumMap<EnumFacing, BeamNetHandler<NetType, ?>> handlers = new EnumMap<>(EnumFacing.class);
-    private WeakReference<NetType> currentPipeNet = new WeakReference<>(null);
-    private BeamNetHandler<NetType, ?> defaultHandler;
+    private final EnumMap<EnumFacing, BeamNetHandler<?>> handlers = new EnumMap<>(EnumFacing.class);
+    private BeamNetHandler<?> defaultHandler;
 
     private int ticksActive = 0;
     private int activeDuration = 0;
     private boolean disconnectScheduled;
     private boolean isActive = false;
-    // on a graph: world time this pipe was last lit as part of its line; a mark lasts 100 ticks, so once a second is
-    // enough
+    // world time this pipe was last lit as part of its line; a mark lasts 100 ticks, so once a second is enough
     private long lastLit;
     private boolean everLit;
 
     /** Creates the handler for a face, or for unsided queries when {@code facing} is null. */
-    protected abstract BeamNetHandler<NetType, ?> createHandler(NetType net, @Nullable EnumFacing facing);
+    protected abstract BeamNetHandler<?> createHandler(@Nullable EnumFacing facing);
 
     /** The custom data discriminator that tells clients the pipe lit up or went dark. */
     protected abstract int getActiveDataCode();
@@ -65,85 +58,41 @@ public abstract class TileEntityBeamPipe<
     }
 
     private void initHandlers() {
-        // on a graph a handler reads the line through this pipe and needs no net
-        NetType net = getPipeNet();
-        if (net == null && !runsOnGraph()) return;
         for (EnumFacing facing : EnumFacing.VALUES) {
-            handlers.put(facing, createHandler(net, facing));
+            handlers.put(facing, createHandler(facing));
         }
-        defaultHandler = createHandler(net, null);
+        defaultHandler = createHandler(null);
     }
 
-    /**
-     * The server's handler for a face, or for unsided queries when {@code facing} is null; null while the pipe has
-     * never been in a net.
-     */
-    @Nullable
-    protected BeamNetHandler<NetType, ?> getNetHandler(@Nullable EnumFacing facing) {
+    /** The server's handler for a face, or for unsided queries when {@code facing} is null. */
+    protected BeamNetHandler<?> getNetHandler(@Nullable EnumFacing facing) {
         if (handlers.isEmpty()) {
             initHandlers();
         }
-
-        checkNetwork();
         return handlers.getOrDefault(facing, defaultHandler);
-    }
-
-    public void checkNetwork() {
-        if (defaultHandler != null && !runsOnGraph()) {
-            NetType current = getPipeNet();
-            if (defaultHandler.getNet() != current) {
-                defaultHandler.updateNetwork(current);
-                for (BeamNetHandler<NetType, ?> handler : handlers.values()) {
-                    handler.updateNetwork(current);
-                }
-            }
-        }
-    }
-
-    /** The net that holds this pipe; null on the client, outside a net, or where the family runs on a graph. */
-    @Nullable
-    @SuppressWarnings("unchecked")
-    public NetType getPipeNet() {
-        if (world == null || world.isRemote || runsOnGraph()) {
-            return null;
-        }
-        NetType net = this.currentPipeNet.get();
-        if (net != null && net.isValid() && net.containsNode(getPipePos())) {
-            return net;
-        }
-        net = (NetType) getPipeBlock().getWorldPipeNet(getPipeWorld()).getNetFromPos(getPipePos());
-        if (net != null) {
-            this.currentPipeNet = new WeakReference<>(net);
-        }
-        return net;
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public void transferDataFrom(IPipeTile<PipeType, NodeDataType> tileEntity) {
         super.transferDataFrom(tileEntity);
-        if (getPipeNet() == null && !runsOnGraph()) {
-            return;
-        }
-
-        var pipe = (TileEntityBeamPipe<PipeType, NodeDataType, NetType>) tileEntity;
+        var pipe = (TileEntityBeamPipe<PipeType, NodeDataType>) tileEntity;
         if (!pipe.handlers.isEmpty() && pipe.defaultHandler != null) {
             // take handlers from old pipe
             handlers.clear();
             handlers.putAll(pipe.handlers);
             defaultHandler = pipe.defaultHandler;
             defaultHandler.updatePipe(this);
-            for (BeamNetHandler<NetType, ?> handler : handlers.values()) {
+            for (BeamNetHandler<?> handler : handlers.values()) {
                 handler.updatePipe(this);
             }
-            checkNetwork();
         } else {
             // create new handlers
             initHandlers();
         }
     }
 
-    /** This pipe in the graph its family runs on; null where the family runs on the old nets, or the tile is gone. */
+    /** This pipe in the graph its family runs on; null where the world has no graphs, or the tile is gone. */
     @Nullable
     public PipeNode lineNode() {
         PipeNode node = enteredGraphNode();
@@ -159,18 +108,18 @@ public abstract class TileEntityBeamPipe<
     }
 
     private boolean isOfThisFamily(@Nullable Object tile) {
-        return tile instanceof TileEntityBeamPipe<?, ?, ?> other && other.getPipeTypeClass() == getPipeTypeClass();
+        return tile instanceof TileEntityBeamPipe<?, ?> other && other.getPipeTypeClass() == getPipeTypeClass();
     }
 
     /**
-     * Lights this pipe and the pipes of its line on the graph, as far as their paint lets the glow go, after a request
+     * Lights this pipe and the pipes of its line, as far as their paint lets the glow go, after a request
      * through the line reached its endpoint. Every request arrives here; lighting once a second keeps a line lit.
      */
     public void lightLine() {
         long now = getWorld().getTotalWorldTime();
         if (everLit && now >= lastLit && now - lastLit < 20) return;
         forEachPaintedAlike(pipe -> {
-            TileEntityBeamPipe<?, ?, ?> line = (TileEntityBeamPipe<?, ?, ?>) pipe;
+            TileEntityBeamPipe<?, ?> line = (TileEntityBeamPipe<?, ?>) pipe;
             line.lastLit = now;
             line.everLit = true;
             line.setActive(true, 100);

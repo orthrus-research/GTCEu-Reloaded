@@ -9,7 +9,6 @@ import gregtech.api.unification.material.registry.MaterialRegistry;
 import gregtech.client.renderer.pipe.ItemPipeRenderer;
 import gregtech.client.renderer.pipe.PipeRenderer;
 import gregtech.common.creativetab.GTCreativeTabs;
-import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipe;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipeTickable;
 import net.minecraft.block.state.IBlockState;
@@ -27,7 +26,7 @@ import net.minecraftforge.items.CapabilityItemHandler;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 
-public class BlockItemPipe extends BlockMaterialPipe<ItemPipeType, ItemPipeProperties, WorldItemPipeNet> {
+public class BlockItemPipe extends BlockMaterialPipe<ItemPipeType, ItemPipeProperties> {
 
     public BlockItemPipe(ItemPipeType itemPipeType, MaterialRegistry registry) {
         super(itemPipeType, registry);
@@ -43,11 +42,6 @@ public class BlockItemPipe extends BlockMaterialPipe<ItemPipeType, ItemPipePrope
     @Override
     public Class<ItemPipeType> getPipeTypeClass() {
         return ItemPipeType.class;
-    }
-
-    @Override
-    public WorldItemPipeNet getWorldPipeNet(World world) {
-        return WorldItemPipeNet.getWorldPipeNet(world);
     }
 
     @Override

@@ -33,8 +33,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class ItemNetHandler implements IItemHandler {
 
-    private ItemPipeNet net;
-    /** Where item pipes run on a graph, this handler's pipe in it, as looked up for the insert in hand. */
+    /** This handler's pipe in its graph, as looked up for the insert in hand. */
     private PipeNode source;
 
     private TileEntityItemPipe pipe;
@@ -46,22 +45,13 @@ public class ItemNetHandler implements IItemHandler {
     /** How often one insert reads its routes anew because an inventory changed the network while taking items. */
     private static final int MAX_ROUTE_RENEWALS = 8;
 
-    public ItemNetHandler(ItemPipeNet net, TileEntityItemPipe pipe, EnumFacing facing) {
-        this.net = net;
+    public ItemNetHandler(TileEntityItemPipe pipe, EnumFacing facing) {
         this.pipe = pipe;
         this.facing = facing;
     }
 
-    public void updateNetwork(ItemPipeNet net) {
-        this.net = net;
-    }
-
     public void updatePipe(TileEntityItemPipe pipe) {
         this.pipe = pipe;
-    }
-
-    public ItemPipeNet getNet() {
-        return net;
     }
 
     public EnumFacing getFacing() {
@@ -121,13 +111,9 @@ public class ItemNetHandler implements IItemHandler {
         if (facing != null
                 && !pipe.isConnected(facing)
                 && pipe.getCoverableImplementation().getCoverAtSide(facing) == null) return false;
-        if (pipe.runsOnGraph()) {
-            this.net = null;
-            this.source = pipe.graphNode();
-            return source != null;
-        }
-        this.net = pipe.getItemPipeNet();
-        return net != null && net.isValid();
+        // a pipe in a world that keeps no data is in no graph and carries nothing
+        this.source = pipe.graphNode();
+        return source != null;
     }
 
     public static boolean checkImportCover(Cover cover, boolean onPipe, ItemStack stack) {
@@ -143,19 +129,9 @@ public class ItemNetHandler implements IItemHandler {
 
     /** Every inventory this face reaches, the least reluctant route first. */
     private List<ItemRoutePath> routePaths() {
-        if (!pipe.runsOnGraph()) return net.getNetData(pipe.getPipePos(), facing);
         return source == null
                 ? Collections.emptyList()
                 : ItemGraphRoutes.of(pipe, source, facing).all();
-    }
-
-    public ItemStack insertFirst(ItemStack stack, boolean simulate) {
-        if (pipe.runsOnGraph()) return insertFirstOnGraph(stack, simulate);
-        for (ItemRoutePath inv : net.getNetData(pipe.getPipePos(), facing)) {
-            stack = insert(inv, stack, simulate);
-            if (stack.isEmpty()) return ItemStack.EMPTY;
-        }
-        return stack;
     }
 
     /**
@@ -163,7 +139,7 @@ public class ItemNetHandler implements IItemHandler {
      * are items left to place. An inventory may change the network while it takes its share; the routes are then read
      * anew, and the stack goes on to the inventories they lead to that were not offered it yet.
      */
-    private ItemStack insertFirstOnGraph(ItemStack stack, boolean simulate) {
+    public ItemStack insertFirst(ItemStack stack, boolean simulate) {
         ItemGraphRoutes routes = source == null ? null : ItemGraphRoutes.of(pipe, source, facing);
         List<ItemRoutePath> offered = null;
         int renewals = 0;

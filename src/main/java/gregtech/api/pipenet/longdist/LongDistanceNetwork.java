@@ -1,6 +1,5 @@
 package gregtech.api.pipenet.longdist;
 
-import gregtech.api.pipenet.WorldPipeNet;
 import gregtech.api.util.TaskScheduler;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -340,7 +339,9 @@ public class LongDistanceNetwork {
             if (worldData != null) {
                 return worldData;
             }
-            String DATA_ID = WorldPipeNet.getDataID("long_dist_pipe", world);
+            // one record for each dimension, the overworld's under the bare name
+            int dimension = world.provider.getDimension();
+            String DATA_ID = dimension == 0 ? "long_dist_pipe" : "long_dist_pipe." + dimension;
             WorldData netWorldData = (WorldData) world.loadData(WorldData.class, DATA_ID);
             if (netWorldData == null) {
                 netWorldData = new WorldData(DATA_ID);

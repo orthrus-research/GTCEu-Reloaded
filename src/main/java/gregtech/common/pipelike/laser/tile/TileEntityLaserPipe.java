@@ -8,13 +8,12 @@ import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
 import gregtech.common.pipelike.laser.LaserPipeProperties;
 import gregtech.common.pipelike.laser.LaserPipeType;
 import gregtech.common.pipelike.laser.net.LaserNetHandler;
-import gregtech.common.pipelike.laser.net.LaserPipeNet;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import org.jetbrains.annotations.Nullable;
 
-public class TileEntityLaserPipe extends TileEntityBeamPipe<LaserPipeType, LaserPipeProperties, LaserPipeNet> {
+public class TileEntityLaserPipe extends TileEntityBeamPipe<LaserPipeType, LaserPipeProperties> {
 
     // the LaserNetHandler can only be created on the server, so we have an empty placeholder for the client
     private final ILaserContainer clientCapability = new DefaultLaserContainer();
@@ -25,8 +24,8 @@ public class TileEntityLaserPipe extends TileEntityBeamPipe<LaserPipeType, Laser
     }
 
     @Override
-    protected LaserNetHandler createHandler(LaserPipeNet net, @Nullable EnumFacing facing) {
-        return new LaserNetHandler(net, this, facing);
+    protected LaserNetHandler createHandler(@Nullable EnumFacing facing) {
+        return new LaserNetHandler(this, facing);
     }
 
     @Override
@@ -58,10 +57,6 @@ public class TileEntityLaserPipe extends TileEntityBeamPipe<LaserPipeType, Laser
             return GregtechTileCapabilities.CAPABILITY_LASER.cast((LaserNetHandler) getNetHandler(facing));
         }
         return super.getCapabilityInternal(capability, facing);
-    }
-
-    public LaserPipeNet getLaserPipeNet() {
-        return getPipeNet();
     }
 
     private static class DefaultLaserContainer implements ILaserContainer {

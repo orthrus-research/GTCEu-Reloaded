@@ -8,11 +8,8 @@ import gregtech.api.unification.material.properties.ItemPipeProperties;
 import gregtech.api.util.FacingPos;
 import gregtech.common.pipelike.itempipe.ItemPipeType;
 import gregtech.common.pipelike.itempipe.net.ItemNetHandler;
-import gregtech.common.pipelike.itempipe.net.ItemPipeNet;
-import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import java.lang.ref.WeakReference;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -32,7 +29,6 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
     private ItemNetHandler defaultHandler;
     // the ItemNetHandler can only be created on the server so we have a empty placeholder for the client
     private final IItemHandler clientCapability = new ItemStackHandler(0);
-    private WeakReference<ItemPipeNet> currentPipeNet = new WeakReference<>(null);
 
     private int transferredItems = 0;
     private long timer = 0;
@@ -99,15 +95,10 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
     }
 
     private void initHandlers() {
-        // on a graph a handler finds its routes through this pipe and needs no net
-        ItemPipeNet net = runsOnGraph() ? null : getItemPipeNet();
-        if (net == null && !runsOnGraph()) {
-            return;
-        }
         for (EnumFacing facing : EnumFacing.values()) {
-            handlers.put(facing, new ItemNetHandler(net, this, facing));
+            handlers.put(facing, new ItemNetHandler(this, facing));
         }
-        defaultHandler = new ItemNetHandler(net, this, null);
+        defaultHandler = new ItemNetHandler(this, null);
     }
 
     @Nullable
@@ -118,35 +109,9 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
             if (world.isRemote) return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(clientCapability);
 
             if (handlers.size() == 0) initHandlers();
-            checkNetwork();
             return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(handlers.getOrDefault(facing, defaultHandler));
         }
         return super.getCapabilityInternal(capability, facing);
-    }
-
-    public void checkNetwork() {
-        if (defaultHandler != null && !runsOnGraph()) {
-            ItemPipeNet current = getItemPipeNet();
-            if (defaultHandler.getNet() != current) {
-                defaultHandler.updateNetwork(current);
-                for (ItemNetHandler handler : handlers.values()) {
-                    handler.updateNetwork(current);
-                }
-            }
-        }
-    }
-
-    public ItemPipeNet getItemPipeNet() {
-        if (world == null || world.isRemote || runsOnGraph()) return null;
-        ItemPipeNet currentPipeNet = this.currentPipeNet.get();
-        if (currentPipeNet != null && currentPipeNet.isValid() && currentPipeNet.containsNode(getPipePos()))
-            return currentPipeNet; // if current net is valid and does contain position, return it
-        WorldItemPipeNet worldFluidPipeNet = (WorldItemPipeNet) getPipeBlock().getWorldPipeNet(getPipeWorld());
-        currentPipeNet = worldFluidPipeNet.getNetFromPos(getPipePos());
-        if (currentPipeNet != null) {
-            this.currentPipeNet = new WeakReference<>(currentPipeNet);
-        }
-        return currentPipeNet;
     }
 
     public void resetTransferred() {

@@ -12,16 +12,16 @@ import net.minecraft.util.EnumFacing;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class OpticalNetHandler extends BeamNetHandler<OpticalPipeNet, OpticalRoutePath>
+public class OpticalNetHandler extends BeamNetHandler<OpticalRoutePath>
         implements IDataAccessHatch, IOpticalComputationProvider {
 
-    public OpticalNetHandler(OpticalPipeNet net, @NotNull TileEntityOpticalPipe pipe, @Nullable EnumFacing facing) {
-        super(net, pipe, facing);
+    public OpticalNetHandler(@NotNull TileEntityOpticalPipe pipe, @Nullable EnumFacing facing) {
+        super(pipe, facing);
     }
 
     @Override
     protected OpticalRoutePath createRoute(
-            TileEntityBeamPipe<?, ?, ?> targetPipe, EnumFacing faceToHandler, int distance) {
+            TileEntityBeamPipe<?, ?> targetPipe, EnumFacing faceToHandler, int distance) {
         return new OpticalRoutePath((TileEntityOpticalPipe) targetPipe, faceToHandler, distance);
     }
 

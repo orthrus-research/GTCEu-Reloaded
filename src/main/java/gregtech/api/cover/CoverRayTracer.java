@@ -19,7 +19,7 @@ public final class CoverRayTracer {
         // if the coverable view is from a blockpipe, use the proper raytrace method
         RayTraceResult result =
                 coverableView.getWorld().getBlockState(coverableView.getPos()).getBlock()
-                                instanceof BlockPipe<?, ?, ?> pipe
+                                instanceof BlockPipe<?, ?> pipe
                         ? pipe.getServerCollisionRayTrace(player, coverableView.getPos(), coverableView.getWorld())
                         : RayTracer.retraceBlock(coverableView.getWorld(), player, coverableView.getPos());
         if (result == null || result.typeOfHit != RayTraceResult.Type.BLOCK) {

@@ -19,36 +19,26 @@ import gregtech.common.covers.ItemFilterMode;
 import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
 import gregtech.common.pipelike.cable.BlockCable;
 import gregtech.common.pipelike.cable.Insulation;
-import gregtech.common.pipelike.cable.net.WorldENet;
 import gregtech.common.pipelike.cable.tile.TileEntityCable;
 import gregtech.common.pipelike.fluidpipe.BlockFluidPipe;
 import gregtech.common.pipelike.fluidpipe.FluidPipeType;
-import gregtech.common.pipelike.fluidpipe.net.WorldFluidPipeNet;
 import gregtech.common.pipelike.fluidpipe.tile.TileEntityFluidPipeTickable;
 import gregtech.common.pipelike.itempipe.BlockItemPipe;
 import gregtech.common.pipelike.itempipe.ItemPipeType;
-import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipe;
 import gregtech.common.pipelike.laser.BlockLaserPipe;
-import gregtech.common.pipelike.laser.LaserPipeProperties;
 import gregtech.common.pipelike.laser.LaserPipeType;
-import gregtech.common.pipelike.laser.net.WorldLaserPipeNet;
 import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
 import gregtech.common.pipelike.optical.BlockOpticalPipe;
-import gregtech.common.pipelike.optical.OpticalPipeProperties;
 import gregtech.common.pipelike.optical.OpticalPipeType;
-import gregtech.common.pipelike.optical.net.WorldOpticalPipeNet;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
@@ -59,7 +49,8 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
 /**
- * The bed for the pipes as they are today: PipeNet graphs with one tile per pipe. This is the only class of the
+ * The bed for the pipes as they are today: one tile per pipe, and a pipe graph for every kind but fluid pipes. This is
+ * the only class of the
  * expectations that names a pipe class; a new pipe implementation gets a bed of its own beside it.
  *
  * <p>Pipes tick in the order they were placed, which is how a server walks its list of ticking tiles. Tasks the pipes
@@ -86,35 +77,21 @@ final class CurrentPipeBed implements PipeBed {
     private long time;
     private int covers;
 
-    private final boolean onGraph;
-
-    /** The pipes as they are today. */
+    /** The pipes as they are today, in a world that keeps data as a server's does. */
     CurrentPipeBed() {
-        this(false);
+        this(true);
     }
 
     /**
-     * @param onGraph whether cables, item pipes, laser pipes and optical pipes find their routes on a pipe graph,
-     *     as they do in every world a server runs, instead of the old nets
+     * @param keepsData whether the bed's world keeps data; one that keeps none, like the world a preview is drawn
+     *     from, has no pipe graphs, and its pipes carry nothing
      */
-    CurrentPipeBed(boolean onGraph) {
+    CurrentPipeBed(boolean keepsData) {
         Bootstrap.perform();
-        this.onGraph = onGraph;
-        // only a world that keeps data has pipe graphs; in one that keeps none the pipes fall back on the old nets
-        this.world = new PipeBedWorld(onGraph);
+        this.world = new PipeBedWorld(keepsData);
         world.replaced = pos -> {
             if (this.pipes.containsKey(pos)) breakPipe(pos);
         };
-    }
-
-    @Override
-    public Set<Revision> revisions() {
-        return onGraph
-                ? EnumSet.of(
-                        Revision.LEAST_COST_ROUTES,
-                        Revision.READINGS_ARE_TRUE_AVERAGES,
-                        Revision.CALLS_FOLLOW_CHANGES_MADE_DURING_THEM)
-                : EnumSet.noneOf(Revision.class);
     }
 
     @Override
@@ -135,7 +112,6 @@ final class CurrentPipeBed implements PipeBed {
         TileEntityFluidPipeTickable pipe = new TileEntityFluidPipeTickable();
         world.put(pos, pipe, block.getDefaultState());
         pipe.setPipeData(block, type, Materials.Copper);
-        WorldFluidPipeNet.getWorldPipeNet(world).addNode(pos, pipe.getNodeData(), 0, 0, false);
         placed(pos, pipe);
         fluidPipes.add(pipe);
         ticking.add(pipe);
@@ -152,7 +128,6 @@ final class CurrentPipeBed implements PipeBed {
         TileEntityItemPipe pipe = (TileEntityItemPipe) block.createNewTileEntity(false);
         world.put(pos, pipe, block.getDefaultState());
         pipe.setPipeData(block, ItemPipeType.NORMAL, Materials.Tin);
-        if (!onGraph) WorldItemPipeNet.getWorldPipeNet(world).addNode(pos, pipe.getNodeData(), 0, 0, false);
         placed(pos, pipe);
     }
 
@@ -179,7 +154,6 @@ final class CurrentPipeBed implements PipeBed {
         TileEntityCable cable = new TileEntityCable();
         world.put(pos, cable, block.getDefaultState());
         cable.setPipeData(block, insulation, Materials.Copper);
-        if (!onGraph) WorldENet.getWorldENet(world).addNode(pos, cable.getNodeData(), 0, 0, false);
         placed(pos, cable);
     }
 
@@ -192,9 +166,6 @@ final class CurrentPipeBed implements PipeBed {
         TileEntityLaserPipe pipe = new TileEntityLaserPipe();
         world.put(pos, pipe, laserBlock.getDefaultState());
         pipe.setPipeData(laserBlock, LaserPipeType.NORMAL);
-        if (!onGraph) {
-            WorldLaserPipeNet.getWorldPipeNet(world).addNode(pos, LaserPipeProperties.INSTANCE, 0, 0, false);
-        }
         placed(pos, pipe);
     }
 
@@ -207,15 +178,12 @@ final class CurrentPipeBed implements PipeBed {
         TileEntityOpticalPipe pipe = new TileEntityOpticalPipe();
         world.put(pos, pipe, opticalBlock.getDefaultState());
         pipe.setPipeData(opticalBlock, OpticalPipeType.NORMAL);
-        if (!onGraph) {
-            WorldOpticalPipeNet.getWorldPipeNet(world).addNode(pos, OpticalPipeProperties.INSTANCE, 0, 0, false);
-        }
         placed(pos, pipe);
     }
 
     @Override
     public boolean lit(BlockPos pos) {
-        return ((TileEntityBeamPipe<?, ?, ?>) pipe(pos)).isActive();
+        return ((TileEntityBeamPipe<?, ?>) pipe(pos)).isActive();
     }
 
     /**
@@ -324,7 +292,6 @@ final class CurrentPipeBed implements PipeBed {
         fluidPipes.remove(pipe);
         ticking.remove(pipe);
         world.take(pos);
-        if (!pipe.runsOnGraph()) pipe.getPipeBlock().getWorldPipeNet(world).removeNode(pos);
     }
 
     @Override
@@ -375,22 +342,6 @@ final class CurrentPipeBed implements PipeBed {
     @Override
     public int itemRating(BlockPos pipe) {
         return (int) Math.floor(((TileEntityItemPipe) pipe(pipe)).getNodeData().getTransferRate() * 64 + 0.5);
-    }
-
-    @Override
-    public Map<String, NBTTagCompound> saveNetworks() {
-        Map<String, NBTTagCompound> saved = new LinkedHashMap<>();
-        saved.put("fluid", WorldFluidPipeNet.getWorldPipeNet(world).writeToNBT(new NBTTagCompound()));
-        // pipes on a graph save nothing beyond what each pipe's own tile saves
-        saved.put(
-                "item",
-                onGraph
-                        ? new NBTTagCompound()
-                        : WorldItemPipeNet.getWorldPipeNet(world).writeToNBT(new NBTTagCompound()));
-        saved.put(
-                "energy",
-                onGraph ? new NBTTagCompound() : WorldENet.getWorldENet(world).writeToNBT(new NBTTagCompound()));
-        return saved;
     }
 
     @Override

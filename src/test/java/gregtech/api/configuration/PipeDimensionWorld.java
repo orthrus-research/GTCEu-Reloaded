@@ -38,8 +38,10 @@ final class PipeDimensionWorld extends DummyWorld {
         return this.overridesSaveHandler ? this.legacySaveHandler : super.getSaveHandler();
     }
 
+    /** Puts a tile at a position; a tile it takes the place of is invalidated, as a chunk does with one. */
     void put(BlockPos pos, TileEntity tile, IBlockState state) {
-        this.tiles.put(pos, tile);
+        TileEntity before = this.tiles.put(pos, tile);
+        if (before != null && before != tile) before.invalidate();
         this.states.put(pos, state);
         tile.setWorld(this);
         tile.setPos(pos);

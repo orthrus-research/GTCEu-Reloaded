@@ -19,7 +19,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.world.World;
 
 /**
- * What a face of a cable offers where cables run on a graph. A cable holds no energy: a packet offered at the face is
+ * What a face of a cable offers. A cable holds no energy: a packet offered at the face is
  * handed, during the call, to the machines the cable's routes end at, the route that loses least first, and the call
  * answers with the amperes they took. A route that would lose all of a packet's voltage is not looked for at all.
  */

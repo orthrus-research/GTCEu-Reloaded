@@ -1,10 +1,8 @@
 package gregtech.common.pipelike.expectations;
 
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -16,42 +14,6 @@ import net.minecraftforge.common.capabilities.Capability;
  * implementation that can stand behind a bed. {@link CurrentPipeBed} is the bed for today's implementation.
  */
 interface PipeBed {
-
-    /**
-     * A change to what a pipe's neighbours can expect that was decided on and given a name. A bed says which of them
-     * its pipes have; an expectation that a revision changes asserts the old figures for a bed without it and the new
-     * ones for a bed with it.
-     */
-    enum Revision {
-        /**
-         * Where pipes form a mesh, a route is the cheapest one: for cables the one that loses least, for item pipes
-         * the least reluctant, with the fewest pipes among equals. Before, cables took whichever winding way the
-         * network's walk happened to take, and item pipes the way with the fewest pipes however reluctant. Machines
-         * and inventories are also served in the order of what their routes cost, where before, among equals, it was
-         * the order the walk met them; of those whose routes cost the same and cross as many pipes, the one whose
-         * pipe stands at the lesser position (x, then y, then z) is served first, and on one pipe the one at the
-         * lesser face.
-         */
-        LEAST_COST_ROUTES,
-        /**
-         * What a cable reads of amperes and volts is the average over the last twenty ticks, whenever it is read.
-         * Before, a reading also depended on when that cable had last been read or crossed: left alone for more than
-         * a tick, it could go on showing current that had stopped over a second ago.
-         */
-        READINGS_ARE_TRUE_AVERAGES,
-        /**
-         * When a machine or an inventory changes the network while taking its share of what one call offers, the rest
-         * of that call follows the routes as they are after the change. Before, it went on down the routes as they
-         * were when the call began, and so could deliver across a gap made during it. Sharing a stack evenly among
-         * inventories is as it was: the inventories are those reached when the insert began.
-         */
-        CALLS_FOLLOW_CHANGES_MADE_DURING_THEM
-    }
-
-    /** The named revisions this bed's pipes have; none for the pipes as they were. */
-    default Set<Revision> revisions() {
-        return Set.of();
-    }
 
     /** A fluid pipe: {@code channels} is how many different fluids it carries at once (1, 4 or 9). */
     void fluidPipe(BlockPos pos, int channels);
@@ -180,9 +142,6 @@ interface PipeBed {
 
     /** Items an item pipe passes in one second. */
     int itemRating(BlockPos pipe);
-
-    /** The saved form of every pipe network of the bed, one entry per pipe family. */
-    Map<String, NBTTagCompound> saveNetworks();
 
     /** Counters of the implementation behind the bed, for experiments only; an expectation never reads them. */
     Map<String, Long> internals();

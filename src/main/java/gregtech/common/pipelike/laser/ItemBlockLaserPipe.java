@@ -5,7 +5,7 @@ import gregtech.common.pipelike.beam.ItemBlockBeamPipe;
 
 public class ItemBlockLaserPipe extends ItemBlockBeamPipe<LaserPipeType, LaserPipeProperties> {
 
-    public ItemBlockLaserPipe(BlockPipe<LaserPipeType, LaserPipeProperties, ?> block) {
+    public ItemBlockLaserPipe(BlockPipe<LaserPipeType, LaserPipeProperties> block) {
         super(block, "tile.laser_pipe_normal.tooltip1");
     }
 }

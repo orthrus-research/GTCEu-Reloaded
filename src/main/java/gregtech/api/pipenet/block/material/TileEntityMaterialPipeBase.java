@@ -23,7 +23,7 @@ public abstract class TileEntityMaterialPipeBase<
         return pipeMaterial;
     }
 
-    public void setPipeData(BlockPipe<PipeType, NodeDataType, ?> pipeBlock, PipeType pipeType, Material pipeMaterial) {
+    public void setPipeData(BlockPipe<PipeType, NodeDataType> pipeBlock, PipeType pipeType, Material pipeMaterial) {
         super.setPipeData(pipeBlock, pipeType);
         this.pipeMaterial = pipeMaterial;
         resetCachedNodeData();
@@ -33,7 +33,7 @@ public abstract class TileEntityMaterialPipeBase<
     }
 
     @Override
-    public void setPipeData(BlockPipe<PipeType, NodeDataType, ?> pipeBlock, PipeType pipeType) {
+    public void setPipeData(BlockPipe<PipeType, NodeDataType> pipeBlock, PipeType pipeType) {
         throw new UnsupportedOperationException("Unsupported for TileEntityMaterialMaterialPipeBase");
     }
 
@@ -43,8 +43,8 @@ public abstract class TileEntityMaterialPipeBase<
     }
 
     @Override
-    public BlockMaterialPipe<PipeType, NodeDataType, ?> getPipeBlock() {
-        return (BlockMaterialPipe<PipeType, NodeDataType, ?>) super.getPipeBlock();
+    public BlockMaterialPipe<PipeType, NodeDataType> getPipeBlock() {
+        return (BlockMaterialPipe<PipeType, NodeDataType>) super.getPipeBlock();
     }
 
     @Override

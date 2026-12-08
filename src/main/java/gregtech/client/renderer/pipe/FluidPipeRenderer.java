@@ -42,7 +42,7 @@ public class FluidPipeRenderer extends PipeRenderer {
     @Override
     public void buildRenderer(
             PipeRenderContext renderContext,
-            BlockPipe<?, ?, ?> blockPipe,
+            BlockPipe<?, ?> blockPipe,
             IPipeTile<?, ?> pipeTile,
             IPipeType<?> pipeType,
             @Nullable Material material) {

@@ -143,7 +143,7 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
 
     public abstract void buildRenderer(
             PipeRenderContext renderContext,
-            BlockPipe<?, ?, ?> blockPipe,
+            BlockPipe<?, ?> blockPipe,
             @Nullable IPipeTile<?, ?> pipeTile,
             IPipeType<?> pipeType,
             @Nullable Material material);
@@ -158,7 +158,7 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
         GlStateManager.enableBlend();
         renderState.reset();
         renderState.startDrawing(GL11.GL_QUADS, DefaultVertexFormats.ITEM);
-        BlockPipe<?, ?, ?> blockFluidPipe = (BlockPipe<?, ?, ?>) ((ItemBlockPipe<?, ?>) stack.getItem()).getBlock();
+        BlockPipe<?, ?> blockFluidPipe = (BlockPipe<?, ?>) ((ItemBlockPipe<?, ?>) stack.getItem()).getBlock();
         IPipeType<?> pipeType = blockFluidPipe.getItemPipeType(stack);
         Material material = blockFluidPipe instanceof BlockMaterialPipe blockMaterialPipe
                 ? blockMaterialPipe.getItemMaterial(stack)
@@ -181,7 +181,7 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
         renderState.bind(buffer);
         renderState.setBrightness(world, pos);
 
-        BlockPipe<?, ?, ?> blockPipe = (BlockPipe<?, ?, ?>) state.getBlock();
+        BlockPipe<?, ?> blockPipe = (BlockPipe<?, ?>) state.getBlock();
         IPipeTile<?, ?> pipeTile = blockPipe.getPipeTileEntity(world, pos);
 
         if (pipeTile == null) {
@@ -403,7 +403,7 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
         renderState.reset();
         renderState.bind(buffer);
         renderState.setPipeline(new Vector3(new Vec3d(pos)).translation(), new IconTransformation(sprite));
-        BlockPipe<?, ?, ?> blockPipe = (BlockPipe<?, ?, ?>) state.getBlock();
+        BlockPipe<?, ?> blockPipe = (BlockPipe<?, ?>) state.getBlock();
         IPipeTile<?, ?> pipeTile = blockPipe.getPipeTileEntity(world, pos);
         if (pipeTile == null) {
             return;

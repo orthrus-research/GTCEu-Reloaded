@@ -9,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
  * The way along a beam line, from the pipe a request entered to the pipe beside the line's endpoint. The family's
  * route reads the endpoint's capability.
  */
-public abstract class BeamRoutePath<T extends TileEntityBeamPipe<?, ?, ?>> implements IRoutePath<T> {
+public abstract class BeamRoutePath<T extends TileEntityBeamPipe<?, ?>> implements IRoutePath<T> {
 
     private final T targetPipe;
     private final EnumFacing faceToHandler;

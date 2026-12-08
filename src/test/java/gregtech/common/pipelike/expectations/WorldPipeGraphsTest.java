@@ -100,7 +100,7 @@ class WorldPipeGraphsTest {
     /** What a central monitor shows for the cables behind it, and how far a lit line glows. */
     @Test
     void whatIsReadOffALineOfPipesStopsWhereTheirPaintChangesColour() {
-        CurrentPipeBed bed = new CurrentPipeBed(true);
+        CurrentPipeBed bed = new CurrentPipeBed();
         bed.cableLine(ORIGIN, EnumFacing.EAST, 6, 32, 4, 1);
         assertEquals(line(0, 5), paintedAlike(bed, ORIGIN.east(2)), "unpainted, the whole line");
         bed.paint(ORIGIN.east(1), 0xFF0000);
@@ -117,7 +117,7 @@ class WorldPipeGraphsTest {
 
     @Test
     void fluidPipesKeepOutOfTheGraphs() {
-        CurrentPipeBed bed = new CurrentPipeBed(true);
+        CurrentPipeBed bed = new CurrentPipeBed();
         bed.fluidPipe(ORIGIN, 1);
         bed.cable(ORIGIN.east(2), 32, 4, 1);
         assertNull(pipe(bed, ORIGIN).pipeGraph());

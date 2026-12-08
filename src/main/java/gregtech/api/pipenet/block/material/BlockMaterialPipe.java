@@ -2,8 +2,6 @@ package gregtech.api.pipenet.block.material;
 
 import com.google.common.base.Preconditions;
 import gregtech.api.GTValues;
-import gregtech.api.pipenet.PipeNet;
-import gregtech.api.pipenet.WorldPipeNet;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.IPipeType;
 import gregtech.api.pipenet.tile.IPipeTile;
@@ -28,9 +26,8 @@ import org.jetbrains.annotations.NotNull;
 
 public abstract class BlockMaterialPipe<
                 PipeType extends Enum<PipeType> & IPipeType<NodeDataType> & IMaterialPipeType<NodeDataType>,
-                NodeDataType,
-                WorldPipeNetType extends WorldPipeNet<NodeDataType, ? extends PipeNet<NodeDataType>>>
-        extends BlockPipe<PipeType, NodeDataType, WorldPipeNetType> {
+                NodeDataType>
+        extends BlockPipe<PipeType, NodeDataType> {
 
     protected final PipeType pipeType;
     protected final Map<Material, NodeDataType> enabledMaterials;

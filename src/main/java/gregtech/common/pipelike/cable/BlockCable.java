@@ -15,7 +15,6 @@ import gregtech.api.util.GTUtility;
 import gregtech.client.renderer.pipe.CableRenderer;
 import gregtech.client.renderer.pipe.PipeRenderer;
 import gregtech.common.creativetab.GTCreativeTabs;
-import gregtech.common.pipelike.cable.net.WorldENet;
 import gregtech.common.pipelike.cable.tile.TileEntityCable;
 import gregtech.common.pipelike.cable.tile.TileEntityCableTickable;
 import gregtech.core.advancement.AdvancementTriggers;
@@ -38,8 +37,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 
-public class BlockCable extends BlockMaterialPipe<Insulation, WireProperties, WorldENet>
-        implements ITileEntityProvider {
+public class BlockCable extends BlockMaterialPipe<Insulation, WireProperties> implements ITileEntityProvider {
 
     public BlockCable(Insulation cableType, MaterialRegistry registry) {
         super(cableType, registry);
@@ -64,11 +62,6 @@ public class BlockCable extends BlockMaterialPipe<Insulation, WireProperties, Wo
     @Override
     public PipeRenderer getPipeRenderer() {
         return CableRenderer.INSTANCE;
-    }
-
-    @Override
-    public WorldENet getWorldPipeNet(World world) {
-        return WorldENet.getWorldENet(world);
     }
 
     @Override

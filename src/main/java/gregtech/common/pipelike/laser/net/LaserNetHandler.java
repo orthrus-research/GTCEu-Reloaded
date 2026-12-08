@@ -10,10 +10,10 @@ import net.minecraft.util.EnumFacing;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class LaserNetHandler extends BeamNetHandler<LaserPipeNet, LaserRoutePath> implements ILaserContainer {
+public class LaserNetHandler extends BeamNetHandler<LaserRoutePath> implements ILaserContainer {
 
-    public LaserNetHandler(LaserPipeNet net, @NotNull TileEntityLaserPipe pipe, @Nullable EnumFacing facing) {
-        super(net, pipe, facing);
+    public LaserNetHandler(@NotNull TileEntityLaserPipe pipe, @Nullable EnumFacing facing) {
+        super(pipe, facing);
     }
 
     /** A laser line runs along the axis of the face it is entered from, so an unsided query has no route. */
@@ -48,8 +48,7 @@ public class LaserNetHandler extends BeamNetHandler<LaserPipeNet, LaserRoutePath
     }
 
     @Override
-    protected LaserRoutePath createRoute(
-            TileEntityBeamPipe<?, ?, ?> targetPipe, EnumFacing faceToHandler, int distance) {
+    protected LaserRoutePath createRoute(TileEntityBeamPipe<?, ?> targetPipe, EnumFacing faceToHandler, int distance) {
         return new LaserRoutePath((TileEntityLaserPipe) targetPipe, faceToHandler, distance);
     }
 

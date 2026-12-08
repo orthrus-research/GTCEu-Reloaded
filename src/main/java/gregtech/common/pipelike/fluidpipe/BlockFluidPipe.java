@@ -12,7 +12,6 @@ import gregtech.api.util.GTLog;
 import gregtech.client.renderer.pipe.FluidPipeRenderer;
 import gregtech.client.renderer.pipe.PipeRenderer;
 import gregtech.common.creativetab.GTCreativeTabs;
-import gregtech.common.pipelike.fluidpipe.net.WorldFluidPipeNet;
 import gregtech.common.pipelike.fluidpipe.tile.TileEntityFluidPipe;
 import gregtech.common.pipelike.fluidpipe.tile.TileEntityFluidPipeTickable;
 import net.minecraft.block.state.IBlockState;
@@ -35,7 +34,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class BlockFluidPipe extends BlockMaterialPipe<FluidPipeType, FluidPipeProperties, WorldFluidPipeNet> {
+public class BlockFluidPipe extends BlockMaterialPipe<FluidPipeType, FluidPipeProperties> {
 
     public BlockFluidPipe(FluidPipeType pipeType, MaterialRegistry registry) {
         super(pipeType, registry);
@@ -46,11 +45,6 @@ public class BlockFluidPipe extends BlockMaterialPipe<FluidPipeType, FluidPipePr
     @Override
     public Class<FluidPipeType> getPipeTypeClass() {
         return FluidPipeType.class;
-    }
-
-    @Override
-    public WorldFluidPipeNet getWorldPipeNet(World world) {
-        return WorldFluidPipeNet.getWorldPipeNet(world);
     }
 
     @SideOnly(Side.CLIENT)
