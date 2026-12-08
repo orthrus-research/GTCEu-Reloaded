@@ -14,9 +14,11 @@ import java.util.Arrays;
  * the first few routes, or that cannot use a route beyond some cost, never pays for the rest of the group. It steps
  * from junction to junction, crossing each {@link Run} between them at once.
  *
- * <p>A search is good until its group changes. From then on it is {@link #stale()}: it still answers with the routes
- * it had found, so a caller part-way through them can finish, but it finds no more, and the graph hands out a new
- * search the next time it is asked. Routes found are never changed or taken back.
+ * <p>A search is good until something changes at a pipe it has reached, or along a stretch it has looked at. From then
+ * on it is {@link #stale()}: it still answers with the routes it had found, so a caller part-way through them can
+ * finish, but it finds no more, and the graph hands out a new search the next time it is asked. Routes found are
+ * never changed or taken back. A change beyond what the search has reached leaves it standing, however much of the
+ * group lies between: no pipe weighs less than nothing, so nothing that far out comes before what it has found.
  *
  * <p>A junction a search has reached has a <em>place</em> in it, a number. A route is read back from its
  * {@link Route#end()} with {@link #pipe}, {@link #run} and {@link #before}, junction by junction to the source,
@@ -24,17 +26,22 @@ import java.util.Arrays;
  */
 public final class RouteSearch {
 
-    private final PipeGroup group;
-    private final int epoch;
+    private final PipeGraph graph;
     private final PipeNode source;
+    /** The group of the source when this search last made sure of itself; it only tells when to make sure again. */
+    private PipeGroup group;
+    /** What the graph's count of touches stood at when this search last made sure nothing it had reached was touched. */
+    private long sureAt;
+    /** Set once something this search had reached was touched: it finds nothing more. */
+    private boolean done;
 
     /** For each face, how the position on its far side ranks among the six, least first: the face a way enters by. */
     private static final int[] RANK = {1, 4, 2, 3, 0, 5};
 
     /**
-     * Junctions the search has reached: their slot, by the pipe's number in the group. A search that stays near its
-     * source keeps them in a small map; one that has reached an eighth of its group has a table of the whole group,
-     * which is quicker to look in and by then no larger.
+     * Junctions the search has reached: their slot, by the pipe's number in the graph. A search that stays near its
+     * source keeps them in a small map; one that has reached an eighth as many as the graph has numbers has a table
+     * of them all, which is quicker to look in and by then no larger.
      */
     private Int2IntOpenHashMap slotOf = new Int2IntOpenHashMap();
 
@@ -75,17 +82,29 @@ public final class RouteSearch {
     /** Whatever the owner works out from this search's routes and wants to find again; it goes with the search. */
     public Object memo;
 
-    RouteSearch(PipeGroup group, PipeNode source) {
+    RouteSearch(PipeGraph graph, PipeGroup group, PipeNode source) {
+        this.graph = graph;
         this.group = group;
-        this.epoch = group.epoch;
+        this.sureAt = graph.touches();
         this.source = source;
         this.slotOf.defaultReturnValue(-1);
         push(reach(source, source.weight, 1, -1, null, false, 0));
     }
 
-    /** Whether the group has changed since this search began. */
+    /**
+     * Whether something this search had reached has changed since it reached it. A change anywhere else leaves the
+     * search standing: it had not come that far, and reads the graph as it is when it does.
+     */
     public boolean stale() {
-        return group.stale || group.epoch != epoch || source.removed;
+        if (done) return true;
+        if (!group.stale && group.touched <= sureAt) return false;
+        // something in the group changed: was it anything this search has reached? Its own pipe, taken out, is.
+        for (int slot = 0; slot < slots; slot++) {
+            if (node[slot].touched > sureAt) return done = true;
+        }
+        group = graph.group(source);
+        sureAt = graph.touches();
+        return false;
     }
 
     /**
@@ -183,7 +202,8 @@ public final class RouteSearch {
                 if ((next.blocked & (1 << enter)) != 0) continue;
                 nextCost += next.weight;
                 nextPipes++;
-                int nextSlot = slotTable != null ? slotTable[next.index] : slotOf.get(next.index);
+                int nextSlot =
+                        slotTable == null ? slotOf.get(next.id) : next.id < slotTable.length ? slotTable[next.id] : -1;
                 if (nextSlot < 0) {
                     push(reach(next, nextCost, nextPipes, slot, run, along, enter));
                 } else if (!settled[nextSlot]) {
@@ -227,15 +247,22 @@ public final class RouteSearch {
         via[slot] = run;
         forwards[slot] = along;
         entered[slot] = (byte) enter;
-        if (slotTable != null) {
-            slotTable[pipe.index] = slot;
-        } else if (slots > group.size >> 3) {
-            slotTable = new int[group.size];
+        if (slotTable == null && slots > graph.idLimit() >> 3) {
+            slotTable = new int[graph.idLimit()];
             Arrays.fill(slotTable, -1);
-            for (int reached = 0; reached < slots; reached++) slotTable[node[reached].index] = reached;
+            for (int reached = 0; reached < slots - 1; reached++) slotTable[node[reached].id] = reached;
             slotOf = null;
+        }
+        if (slotTable == null) {
+            slotOf.put(pipe.id, slot);
         } else {
-            slotOf.put(pipe.index, slot);
+            if (pipe.id >= slotTable.length) {
+                // pipes added since the table was made
+                int had = slotTable.length;
+                slotTable = Arrays.copyOf(slotTable, graph.idLimit());
+                Arrays.fill(slotTable, had, slotTable.length, -1);
+            }
+            slotTable[pipe.id] = slot;
         }
         return slot;
     }

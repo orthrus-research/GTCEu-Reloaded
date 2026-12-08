@@ -1,5 +1,6 @@
 package gregtech.api.pipenet.engine;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Objects;
@@ -41,6 +42,14 @@ public final class PipeGraph {
 
     private long changes;
 
+    /** Counts every {@link #touch}; a pipe and a search each remember what it stood at. */
+    private long touches;
+
+    /** The numbers of pipes taken out, to be given to the next ones added, so that the numbers in use stay few. */
+    private final IntArrayList freeIds = new IntArrayList();
+
+    private int nextId;
+
     /** A number that is different after any pipe was added, taken out or changed. */
     public long changes() {
         return changes;
@@ -62,6 +71,7 @@ public final class PipeGraph {
         if (nodes.putIfAbsent(new Position(x, y, z), node) != null) {
             throw new IllegalStateException("there is a pipe at " + x + "," + y + "," + z + " already");
         }
+        node.id = freeIds.isEmpty() ? nextId++ : freeIds.popInt();
         node.open = open & ALL_FACES;
         node.blocked = blocked & ALL_FACES;
         node.mark = mark;
@@ -69,6 +79,37 @@ public final class PipeGraph {
         rejoin(node);
         endRunsAround(node);
         return node;
+    }
+
+    /** One more than the greatest number a pipe of this graph has had. */
+    int idLimit() {
+        return nextId;
+    }
+
+    /** What the count of touches stands at: a search that has looked at everything up to now remembers this. */
+    long touches() {
+        return touches;
+    }
+
+    /**
+     * Says that something changed at a pipe which a search that had looked at the pipe could answer differently for.
+     * A search reads the graph as it goes and never looks back, so one that has reached a touched pipe is done with,
+     * while one that has not yet come that far is none the worse for the change and stands.
+     *
+     * <p>What a search looks at without reaching it is covered by touching what it did reach: a run is looked at
+     * from the junctions at its ends, both of which are touched when it ends, and a pipe that refuses entry is looked
+     * at from the pipes joined to it, which are touched when what it refuses changes.
+     */
+    private void touch(PipeNode node) {
+        node.touched = ++touches;
+        if (node.group != null) node.group.touched = touches;
+    }
+
+    private void touchJoined(PipeNode node) {
+        for (int face = 0; face < FACES; face++) {
+            PipeNode other = node.joined[face];
+            if (other != null) touch(other);
+        }
     }
 
     /** The pipe at a position, or null. */
@@ -88,6 +129,7 @@ public final class PipeGraph {
         }
         endRunsAround(node);
         node.removed = true;
+        freeIds.add(node.id);
         changed(node);
         for (int face = 0; face < FACES; face++) {
             PipeNode other = node.joined[face];
@@ -116,6 +158,8 @@ public final class PipeGraph {
         endRunsAround(node);
         node.blocked = blocked;
         changed(node);
+        // a search that was refused entry here never reached this pipe; it stood at one joined to it
+        touchJoined(node);
     }
 
     public void setMark(PipeNode node, int mark) {
@@ -148,7 +192,8 @@ public final class PipeGraph {
     /** Makes a pipe a junction for as long as it is in the graph, whatever its joins. Routes do not depend on it. */
     public void pin(PipeNode node) {
         if (node.pinned) return;
-        // a pipe that is a junction anyway stays what it was, and the runs beside it stand
+        // a pipe that is a junction anyway stays what it was, and the runs beside it stand; one inside a run was
+        // reached by no search, and ending its run tells those that crossed it
         if (inside(node)) endRunsAround(node);
         node.pinned = true;
     }
@@ -159,7 +204,7 @@ public final class PipeGraph {
         if (((node.endpoints & bit) != 0) == present) return;
         node.endpoints ^= bit;
         // the pipes and joins stand; only where routes end has changed
-        if (node.group != null) node.group.epoch++;
+        touch(node);
     }
 
     /**
@@ -172,14 +217,23 @@ public final class PipeGraph {
         if (held && inside(node)) endRunsAround(node);
         node.held = held;
         if (!held && inside(node)) endRunsAround(node);
+        // the routes through it are the same either way, but a search that has it as a junction, or does not, tells
+        // its owner so
+        touch(node);
     }
 
     /**
      * Says that something about a pipe changed that the graph does not know of but the routes' owner does, so that
-     * the searches of its group are made anew and with them whatever the owner worked out from them.
+     * the searches that have come by the pipe are made anew and with them whatever the owner worked out from them.
      */
     public void renew(PipeNode node) {
-        if (node.group != null) node.group.epoch++;
+        touch(node);
+        // a search that crossed a run this pipe is inside never reached the pipe; it stood at the run's ends
+        Run run = node.run;
+        if (run != null && !run.ended && inside(node)) {
+            touch(run.a);
+            touch(run.b);
+        }
     }
 
     /**
@@ -190,11 +244,9 @@ public final class PipeGraph {
         if (source.removed) throw new IllegalStateException(source + " has been removed");
         // a search starts at a junction; a pipe that takes something in is one already, having a face open to it
         pin(source);
-        PipeGroup group = source.group;
-        if (group == null || group.stale) group = find(source);
         RouteSearch search = source.search;
         if (search == null || search.stale()) {
-            search = new RouteSearch(group, source);
+            search = new RouteSearch(this, group(source), source);
             source.search = search;
         }
         return search;
@@ -360,14 +412,16 @@ public final class PipeGraph {
     private void end(Run run) {
         if (run == null || run.ended) return;
         run.ended = true;
-        // a search that crossed the run holds it; searches are found again, the routes themselves being as they were
-        PipeGroup group = run.nodes[0].group;
-        if (group != null) group.epoch++;
+        // a search that crossed the run, or looked at it and went no further, stood at one of its ends
+        touch(run.a);
+        touch(run.b);
         if (runEnded != null && run.payload != null) runEnded.accept(run);
     }
 
-    private static void changed(PipeNode node) {
+    /** Marks the group of a pipe whose joins or own nature changed as stale, and the pipe as touched. */
+    private void changed(PipeNode node) {
         if (node.group != null) node.group.stale = true;
+        touch(node);
     }
 
     /** Finds every pipe joined to {@code start}, directly or through others, and makes them one fresh group. */
@@ -375,7 +429,6 @@ public final class PipeGraph {
         PipeGroup group = new PipeGroup();
         ArrayList<PipeNode> found = new ArrayList<>();
         start.group = group;
-        start.index = 0;
         found.add(start);
         for (int next = 0; next < found.size(); next++) {
             PipeNode node = found.get(next);
@@ -383,7 +436,6 @@ public final class PipeGraph {
                 PipeNode other = node.joined[face];
                 if (other == null || other.group == group) continue;
                 other.group = group;
-                other.index = found.size();
                 found.add(other);
             }
         }

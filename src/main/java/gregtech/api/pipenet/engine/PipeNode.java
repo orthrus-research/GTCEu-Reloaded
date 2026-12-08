@@ -38,8 +38,13 @@ public final class PipeNode {
 
     /** The connected group this pipe was last found in; null or stale until the next search from it. */
     PipeGroup group;
-    /** This pipe's number within {@link #group}. */
-    int index;
+    /** This pipe's number in its graph, which no other pipe has while this one is in it. */
+    int id;
+    /**
+     * The graph's count of changes when something last changed at this pipe that a search which had looked at it
+     * could have answered differently for.
+     */
+    long touched;
     /** The routes last searched from this pipe. */
     RouteSearch search;
 
