@@ -130,6 +130,7 @@ What the classes of a family built on the pipe nets become:
 | A handler that hands on what is offered at a face | The same, made from the pipe and the face and returned from `getCapabilityInternal`; it skips the route that ends at the face it was filled through |
 | The walker's test for where a route ends | `isGraphEndpoint(face)` on the tile. The graph is told when a face opens or shuts and when the block beside it changes, and looks again every 200 ticks |
 | A block class with three type parameters | Two: the pipe type and its node data |
+| Mixins into `TileEntityPipeBase.setConnection` and into a block's `canPipesConnect` that let pipes of two families open to each other, and an interface added to `IPipeTile` for them to ask | `getCarriedCapability()` or `joinsOtherFamily(side, other)` on the tile, as below. The Mixins are to be deleted: what they matched in `setConnection` is no longer there, and a pipe of another family is no longer put to `canPipesConnect` |
 
 Pipes of two families stay shut to each other unless both would open. A pipe says what it hands
 to pipes of other families by naming a capability in `getCarriedCapability()`; two pipes that
