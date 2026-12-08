@@ -145,6 +145,28 @@ class MinerInADeepWorldTest {
     }
 
     @Test
+    void aMinerAsksOnceAPassAboutAPartOfTheWorldThatWasNeverMade() {
+        world.asCubic(-64, 256);
+        ConfigHolder.machines.minerDepth = 16;
+        BlockPos ore = new BlockPos(0, -5, 0);
+        world.put(ore, ORE);
+        world.unloaded = pos -> pos.getY() < 0;
+        world.saved = pos -> false;
+        // the miner's reach crosses four columns, and below the floor of its own cube eleven layers of the four
+        // cubes under it that were never made
+        standMinerAt(new BlockPos(0, 5, 0));
+
+        assertEquals(List.of(), logic.scan(EVERYTHING));
+        assertEquals(4, world.asked, "the miner asked again about a part it had found it could not bring in");
+
+        // a new pass asks again: what was never made may have been made since
+        world.saved = pos -> true;
+        logic.initPos(new BlockPos(0, 5, 0), 1);
+
+        assertEquals(List.of(ore), logic.scan(EVERYTHING));
+    }
+
+    @Test
     void aMinerMakesTheWorldUnderItWhereItIsSetTo() {
         world.asCubic(-64, 256);
         ConfigHolder.machines.minersGenerateWorld = true;
@@ -199,6 +221,9 @@ class MinerInADeepWorldTest {
         Predicate<BlockPos> unloaded = pos -> false;
         Predicate<BlockPos> saved = pos -> false;
         int made;
+        /** How often the miner asked for a part of the world that is not loaded to be brought in. */
+        int asked;
+
         private int lowest = 0, top = 256;
 
         /** Makes the world one that loads in cubes and holds blocks from {@code lowest} up to below {@code top}. */
@@ -267,6 +292,7 @@ class MinerInADeepWorldTest {
 
         @Override
         public boolean loadSaved(@NotNull World world, @NotNull BlockPos pos) {
+            asked++;
             if (!saved.test(pos)) return false;
             bringIn(pos);
             return true;

@@ -17,6 +17,7 @@ import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
@@ -82,6 +83,12 @@ public class MinerLogic {
     private boolean isActive = false;
     private boolean isWorkingEnabled = true;
     protected boolean wasActiveAndNeedsUpdate;
+
+    /**
+     * The parts of the world this pass over the area found it cannot bring in. Each is asked about once a pass:
+     * asking reads the save, and the walk crosses a part on every row and layer of it.
+     */
+    private final LongOpenHashSet unreachable = new LongOpenHashSet();
 
     private final IBlockState oreReplacementBlock = findMiningReplacementBlock();
 
@@ -210,6 +217,7 @@ public class MinerLogic {
             if (!finalPass) {
                 // look once more from the last mined block before declaring the area done
                 finalPass = true;
+                unreachable.clear();
                 x.set(mineX.get());
                 y.set(mineY.get());
                 z.set(mineZ.get());
@@ -374,6 +382,7 @@ public class MinerLogic {
         mineY.set(pos.getY() - 1);
         scanComplete = false;
         finalPass = false;
+        unreachable.clear();
     }
 
     /**
@@ -441,11 +450,15 @@ public class MinerLogic {
                     // check every block along the x-axis
                     if (x.get() <= startX.get() + currentRadius * 2) {
                         BlockPos blockPos = new BlockPos(x.get(), y.get(), z.get());
-                        if (!reaches(world, blockPos)) {
-                            // nothing in this part of the world can be read: go on where the next one begins
-                            x.set((x.get() | 15) + 1);
-                            calculated++;
-                            continue;
+                        if (!LoadedWorld.isLoaded(world, blockPos)) {
+                            long part = partOf(blockPos);
+                            if (unreachable.contains(part) || !reaches(world, blockPos)) {
+                                // nothing in this part of the world can be read: go on where the next one begins
+                                unreachable.add(part);
+                                x.set((x.get() | 15) + 1);
+                                calculated++;
+                                continue;
+                            }
                         }
                         IBlockState state = world.getBlockState(blockPos);
                         if (state.getBlock().blockHardness >= 0
@@ -473,6 +486,13 @@ public class MinerLogic {
         }
         if (!blocks.isEmpty()) finalPass = false;
         return blocks;
+    }
+
+    /** The part of the world a position lies in, as one number: sixteen blocks each way, at any height. */
+    private static long partOf(@NotNull BlockPos pos) {
+        return ((long) (pos.getX() >> 4) & 0x3FFFFFL) << 42
+                | ((long) (pos.getY() >> 4) & 0xFFFFFL) << 22
+                | (long) (pos.getZ() >> 4) & 0x3FFFFFL;
     }
 
     /**
