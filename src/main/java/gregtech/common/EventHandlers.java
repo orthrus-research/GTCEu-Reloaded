@@ -360,9 +360,6 @@ public class EventHandlers {
         if (!event.getWorld().isRemote && event.getWorld().provider.getDimension() == 0) {
             CapesRegistry.saveIfDirty();
         }
-        if (!event.getWorld().isRemote) {
-            LongDistanceNetwork.WorldData.get(event.getWorld()).markDirty();
-        }
     }
 
     @SubscribeEvent

@@ -343,6 +343,31 @@ class LongDistancePipelineInACubicWorldTest {
     }
 
     @Test
+    void theRecordIsMarkedForSavingWhenAPipeJoinsOrLeavesAndWhenTheEndsLink() {
+        LongDistanceNetwork.WorldData record = LongDistanceNetwork.WorldData.get(world);
+        record.setDirty(false);
+
+        assertEquals(8, sent());
+        assertTrue(record.isDirty(), "the two ends linked and the record was not marked");
+
+        record.setDirty(false);
+        assertEquals(8, sent());
+        assertFalse(record.isDirty(), "nothing changed and the record was marked");
+
+        placePipe(at(3).up());
+        assertTrue(record.isDirty(), "a pipe joined and the record was not marked");
+
+        record.setDirty(false);
+        breakPipe(at(3).up());
+        assertTrue(record.isDirty(), "a pipe left and the record was not marked");
+    }
+
+    @Test
+    void aRecordThatWasJustReadIsNotMarkedForSaving() {
+        assertFalse(savedAndRead().isDirty());
+    }
+
+    @Test
     void anEndTakenAwayInALoadedCubeLeavesTheNetwork() {
         ILDEndpoint linked = in.getLink();
         assertSame(out, linked);

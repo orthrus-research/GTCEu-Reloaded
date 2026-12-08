@@ -113,6 +113,7 @@ public class LongDistanceNetwork {
     private void addEndpoint(BlockPos pos) {
         if (!this.endpointPositions.contains(pos)) {
             this.endpointPositions.add(pos.toImmutable());
+            this.world.markDirty();
         }
     }
 
@@ -122,6 +123,7 @@ public class LongDistanceNetwork {
         // the links are dropped while the endpoint is still listed, so that the indexes they are found by hold
         invalidateEndpoints();
         this.endpointPositions.remove(endpoint.pos());
+        this.world.markDirty();
         onRemovePipe(endpoint.pos());
     }
 
@@ -177,12 +179,14 @@ public class LongDistanceNetwork {
         this.longDistancePipeBlocks.clear();
         this.world.networkList.remove(this);
         this.endpointPositions.clear();
+        this.world.markDirty();
     }
 
     /**
      * Forgets which two endpoints are linked and tells the endpoints that are loaded to look for their link again.
      */
     public void invalidateEndpoints() {
+        if (this.activeInputIndex != -1 || this.activeOutputIndex != -1) this.world.markDirty();
         this.activeInputIndex = -1;
         this.activeOutputIndex = -1;
         World loadedWorld = this.world.getWorld();
@@ -254,7 +258,7 @@ public class LongDistanceNetwork {
                 }
                 // the other end is loaded and is no endpoint any more, or was turned around
                 invalidateEndpoints();
-                if (other == null) this.endpointPositions.remove(otherPos);
+                if (other == null && this.endpointPositions.remove(otherPos)) this.world.markDirty();
                 continue;
             }
 
@@ -268,6 +272,7 @@ public class LongDistanceNetwork {
             int otherIndex = this.endpointPositions.indexOf(otherPos);
             this.activeOutputIndex = endpoint.isOutput() ? thisIndex : otherIndex;
             this.activeInputIndex = endpoint.isInput() ? thisIndex : otherIndex;
+            this.world.markDirty();
             return other;
         }
         return null;
@@ -287,6 +292,7 @@ public class LongDistanceNetwork {
             if (other == null) {
                 // loaded, and no endpoint stands there any more
                 this.endpointPositions.remove(i--);
+                this.world.markDirty();
                 continue;
             }
             if ((other.isOutput() || other.isInput()) && other.isInput() != endpoint.isInput()) {
@@ -369,7 +375,8 @@ public class LongDistanceNetwork {
     }
 
     /**
-     * Stores all pipe data for a world/dimension
+     * Stores all pipe data for a world/dimension. It marks itself for saving whenever a pipe or an endpoint joins or
+     * leaves a network and whenever the two linked ends of one change, so that the next save of the world writes it.
      */
     public static class WorldData extends WorldSavedData {
 
@@ -407,11 +414,12 @@ public class LongDistanceNetwork {
         }
 
         /**
-         * Mark the world's data for saving and stop caching it, so the unloaded world can be collected.
+         * Stops caching the world's data, so the unloaded world can be collected. The data marks itself for saving
+         * wherever it changes: a world is saved before it is told that it unloads, so a mark made here came too
+         * late to be written.
          */
         public static void unload(World world) {
-            WorldData worldData = WORLD_DATA_MAP.remove(world);
-            if (worldData != null) worldData.markDirty();
+            WORLD_DATA_MAP.remove(world);
         }
 
         private static long getChunkPos(BlockPos pos) {
@@ -440,6 +448,7 @@ public class LongDistanceNetwork {
             }
             chunkNetworks.put(pos, network);
             this.networkList.add(network);
+            markDirty();
         }
 
         private void removeNetwork(BlockPos pos) {
@@ -450,6 +459,7 @@ public class LongDistanceNetwork {
                 if (chunkNetworks.isEmpty()) {
                     this.networks.remove(chunkPos);
                 }
+                markDirty();
             }
         }
 
@@ -474,6 +484,8 @@ public class LongDistanceNetwork {
                     if (ld.longDistancePipeBlocks.contains(pos)) ld.addEndpoint(pos);
                 }
             }
+            // what was just read is what is saved
+            setDirty(false);
         }
 
         @NotNull
