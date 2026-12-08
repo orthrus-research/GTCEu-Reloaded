@@ -4,11 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
+import gregtech.api.GregTechAPI;
+import gregtech.api.block.machines.BlockMachine;
+import gregtech.api.metatileentity.MetaTileEntity;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.datafix.DataFixer;
 import net.minecraft.util.datafix.FixTypes;
+import net.minecraft.world.chunk.NibbleArray;
 import net.minecraftforge.common.util.CompoundDataFixer;
+import net.minecraftforge.registries.GameData;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +25,7 @@ import org.junit.jupiter.api.Test;
 class SavedChunkUpgradeTest {
 
     private static final int GAME_DATA_VERSION = 1343;
+    private static final String MACHINE = "gregtech:hull.lv";
 
     @BeforeAll
     static void bootstrap() {
@@ -72,6 +79,66 @@ class SavedChunkUpgradeTest {
     }
 
     @Test
+    void machineOfAnInstalledModGetsTheBlockOfItsRegistry() {
+        NBTTagCompound chunk = chunk(0, machineTile(MACHINE, 3, 64, 5));
+
+        NBTTagCompound section = fixer().process(FixTypes.CHUNK, chunk)
+                .getCompoundTag("Level")
+                .getTagList("Sections", 10)
+                .getCompoundTagAt(0);
+
+        assertEquals(machineState(), stateAt(section, 3, 64, 5));
+        assertEquals(7, stateAt(section, 4, 64, 5) >> 4, "the block beside the machine is left as it was");
+    }
+
+    @Test
+    void machineOfACubeGetsTheBlockOfItsRegistryAtAnyHeight() {
+        // a cube names its place by x, y and z, and its one section carries no height
+        for (int cubeY : new int[] {-40, -1, 0, 4, 19}) {
+            int x = (2 << 4) + 3, y = (cubeY << 4) + 9, z = (-5 << 4) + 5;
+            NBTTagCompound cube = cube(0, 2, cubeY, -5, machineTile(MACHINE, x, y, z));
+
+            NBTTagCompound section = fixer().process(FixTypes.CHUNK, cube)
+                    .getCompoundTag("Level")
+                    .getTagList("Sections", 10)
+                    .getCompoundTagAt(0);
+
+            assertEquals(machineState(), stateAt(section, x, y, z), "cube at height " + cubeY);
+            assertEquals(7, stateAt(section, x + 1, y, z) >> 4, "the block beside the machine is left as it was");
+        }
+    }
+
+    @Test
+    void currentCubeIsNotFixedAgain() {
+        NBTTagCompound cube =
+                cube(GTDataVersion.currentVersion().ordinal(), 2, -3, 1, machineTile(MACHINE, 35, -39, 23));
+
+        NBTTagCompound section = fixer().process(FixTypes.CHUNK, cube)
+                .getCompoundTag("Level")
+                .getTagList("Sections", 10)
+                .getCompoundTagAt(0);
+
+        assertEquals(7, stateAt(section, 35, -39, 23) >> 4);
+    }
+
+    @Test
+    void columnOfACubicWorldPassesThroughUnchanged() {
+        // the column of a cubic world holds no sections and no block entities, only its place
+        NBTTagCompound column = new NBTTagCompound();
+        column.setInteger("DataVersion", GAME_DATA_VERSION);
+        NBTTagCompound forgeVersions = new NBTTagCompound();
+        forgeVersions.setInteger(GTValues.MODID, 0);
+        column.setTag("ForgeDataVersion", forgeVersions);
+        NBTTagCompound level = new NBTTagCompound();
+        level.setInteger("x", 2);
+        level.setInteger("z", 1);
+        column.setTag("Level", level);
+        NBTTagCompound before = column.copy();
+
+        assertEquals(before, fixer().process(FixTypes.CHUNK, column));
+    }
+
+    @Test
     void currentChunkIsNotFixedAgain() {
         NBTTagCompound chunk =
                 chunk(GTDataVersion.currentVersion().ordinal(), machineTile("removedaddon:press", 0, 0, 0));
@@ -112,6 +179,38 @@ class SavedChunkUpgradeTest {
         level.setTag("Sections", sections);
         chunk.setTag("Level", level);
         return chunk;
+    }
+
+    /** The cube at a place of a cubic world saved at GregTech data version {@code version}, of stone id 7. */
+    private static NBTTagCompound cube(int version, int cubeX, int cubeY, int cubeZ, NBTTagCompound... tiles) {
+        NBTTagCompound cube = chunk(version, tiles);
+        NBTTagCompound level = cube.getCompoundTag("Level");
+        level.removeTag("xPos");
+        level.removeTag("zPos");
+        level.setInteger("x", cubeX);
+        level.setInteger("y", cubeY);
+        level.setInteger("z", cubeZ);
+        level.getTagList("Sections", 10).getCompoundTagAt(0).removeTag("Y");
+        return cube;
+    }
+
+    /** The id of the block state a section holds at a place of the world. */
+    private static int stateAt(NBTTagCompound section, int x, int y, int z) {
+        int index = sectionIndex(x, y, z);
+        int id = (section.getByteArray("Blocks")[index] & 0xFF) << 4
+                | new NibbleArray(section.getByteArray("Data")).getFromIndex(index);
+        if (section.hasKey("Add", 7)) {
+            id |= new NibbleArray(section.getByteArray("Add")).getFromIndex(index) << 12;
+        }
+        return id;
+    }
+
+    /** The id of the block state the machine {@link #MACHINE} stands as. */
+    private static int machineState() {
+        MetaTileEntity machine =
+                GregTechAPI.mteManager.getRegistry(GTValues.MODID).getObject(new ResourceLocation(MACHINE));
+        return GameData.getBlockStateIDMap()
+                .get(machine.getBlock().getDefaultState().withProperty(BlockMachine.OPAQUE, machine.isOpaqueCube()));
     }
 
     private static NBTTagCompound machineTile(String metaId, int x, int y, int z) {

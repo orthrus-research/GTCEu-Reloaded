@@ -88,6 +88,10 @@ public class MigrateMTEBlockTE implements IFixableData {
 
     /**
      * Processes the chunk sections to remap blocks.
+     * <p>
+     * The level tag is that of a chunk, which names its place by {@code xPos} and {@code zPos} and gives each section
+     * its height in {@code Y}, or that of a cube of a cubic world, which names its place by {@code x}, {@code y} and
+     * {@code z} and holds one section that carries no height of its own.
      *
      * @param level  the level tag
      * @param mteIds the MTEs present in the chunk section
@@ -99,12 +103,18 @@ public class MigrateMTEBlockTE implements IFixableData {
         }
 
         var blockStateIDMap = GameData.getBlockStateIDMap();
-        ChunkPos chunkPos = new ChunkPos(level.getInteger(X_POS), level.getInteger(Z_POS));
+        boolean cube = !level.hasKey(X_POS, Constants.NBT.TAG_INT)
+                && level.hasKey(X, Constants.NBT.TAG_INT)
+                && level.hasKey(Y, Constants.NBT.TAG_INT)
+                && level.hasKey(Z, Constants.NBT.TAG_INT);
+        ChunkPos chunkPos = cube
+                ? new ChunkPos(level.getInteger(X), level.getInteger(Z))
+                : new ChunkPos(level.getInteger(X_POS), level.getInteger(Z_POS));
         NBTTagList sectionTagList = level.getTagList(SECTIONS, Constants.NBT.TAG_COMPOUND);
         for (int i = 0; i < sectionTagList.tagCount(); i++) {
             NBTTagCompound chunkSectionTag = sectionTagList.getCompoundTagAt(i);
 
-            int sectionY = chunkSectionTag.getByte(CHUNK_SECTION_Y);
+            int sectionY = cube ? level.getInteger(Y) : chunkSectionTag.getByte(CHUNK_SECTION_Y);
             byte[] blockIDs = chunkSectionTag.getByteArray(CHUNK_SECTION_BLOCKS);
             NibbleArray blockData = new NibbleArray(chunkSectionTag.getByteArray(CHUNK_SECTION_DATA));
             NibbleArray extendedIDs = chunkSectionTag.hasKey(CHUNK_SECTION_ADD, Constants.NBT.TAG_BYTE_ARRAY)
@@ -115,7 +125,7 @@ public class MigrateMTEBlockTE implements IFixableData {
                 int y = j >> 8 & 0x0F;
                 int z = j >> 4 & 0x0F;
 
-                BlockPos pos = chunkPos.getBlock(x, sectionY << 4 | y, z);
+                BlockPos pos = chunkPos.getBlock(x, (sectionY << 4) + y, z);
                 ResourceLocation mteID = mteIds.get(pos);
                 if (mteID == null) {
                     continue;
