@@ -1,6 +1,8 @@
 package gregtech.common.pipelike.laser.net;
 
 import gregtech.api.capability.ILaserContainer;
+import gregtech.api.pipenet.engine.PipeNode;
+import gregtech.api.pipenet.engine.Route;
 import gregtech.common.pipelike.beam.net.BeamNetHandler;
 import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
 import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
@@ -24,6 +26,25 @@ public class LaserNetHandler extends BeamNetHandler<LaserPipeNet, LaserRoutePath
     @Override
     protected int faceRank(int face) {
         return face < 2 ? face ^ 1 : face;
+    }
+
+    /**
+     * A laser goes straight on along the axis of the face it entered by: to an endpoint at a face on that axis, of a
+     * pipe in line with the source, with nothing but pipes of the line between.
+     */
+    @Override
+    protected boolean follows(PipeNode source, @Nullable EnumFacing entry, Route route) {
+        if (entry == null) return false;
+        EnumFacing.Axis axis = entry.getAxis();
+        if (EnumFacing.VALUES[route.face].getAxis() != axis) return false;
+        PipeNode target = route.target;
+        int along = switch (axis) {
+            case X -> Math.abs(target.x - source.x);
+            case Y -> Math.abs(target.y - source.y);
+            case Z -> Math.abs(target.z - source.z);
+        };
+        // a way over no more pipes than lie between the two along the axis is the straight one
+        return route.pipes == along + 1;
     }
 
     @Override
