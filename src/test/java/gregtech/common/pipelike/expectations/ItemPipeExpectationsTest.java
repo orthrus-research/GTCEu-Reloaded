@@ -310,20 +310,29 @@ class ItemPipeExpectationsTest {
         }
     }
 
-    /** A filter fitted after items have been passing takes effect with the next insert, and so does one set another way. */
+    /**
+     * A filter fitted after items have been passing takes effect with the next insert, on a pipe in the middle of a
+     * line as on one that an inventory stands at, and so does taking it off the way it looks.
+     */
     @ParameterizedTest
     @MethodSource("beds")
     void aFilterFittedLaterTakesEffectAtOnce(PipeBeds.Named named) {
-        PipeBed bed = named.make().get();
-        bed.itemLine(ORIGIN, EnumFacing.EAST, 6, RATE);
-        ItemBin beyond = bed.attach(ORIGIN.east(5), EnumFacing.EAST, new ItemBin(64));
-        IItemHandler face = entry(bed);
-        bed.tick();
-        assertTrue(face.insertItem(0, dirt(5), false).isEmpty());
-        bed.itemFilter(ORIGIN.east(2), EnumFacing.EAST, FilterWay.OUT_OF_PIPE, ItemPipeExpectationsTest::isCobble);
-        assertEquals(5, face.insertItem(0, dirt(5), false).getCount(), "stopped by the filter just fitted");
-        assertTrue(face.insertItem(0, cobble(5), false).isEmpty());
-        assertEquals(10, beyond.received);
+        for (int onPipe : new int[] {1, 3}) {
+            PipeBed bed = named.make().get();
+            bed.itemLine(ORIGIN, EnumFacing.EAST, 6, RATE);
+            ItemBin beside = bed.attach(ORIGIN.east(1), EnumFacing.UP, new ItemBin(1));
+            ItemBin beyond = bed.attach(ORIGIN.east(5), EnumFacing.EAST, new ItemBin(64));
+            IItemHandler face = entry(bed);
+            bed.tick();
+            assertTrue(face.insertItem(0, dirt(5), false).isEmpty());
+            assertEquals(4, beyond.received);
+            bed.itemFilter(
+                    ORIGIN.east(onPipe), EnumFacing.EAST, FilterWay.OUT_OF_PIPE, ItemPipeExpectationsTest::isCobble);
+            assertEquals(4, face.insertItem(0, dirt(5), false).getCount(), "stopped by the filter just fitted");
+            assertEquals(2, beside.received, "the inventory before it still takes its one");
+            assertTrue(face.insertItem(0, cobble(5), false).isEmpty());
+            assertEquals(8, beyond.received);
+        }
     }
 
     @ParameterizedTest
@@ -376,6 +385,129 @@ class ItemPipeExpectationsTest {
             if (shutter != null) shutter.close(true);
             assertEquals(10, face.insertItem(0, dirt(10), false).getCount(), "stopped on the short way, none go round");
             assertEquals(10, bin.received);
+        }
+    }
+
+    /**
+     * A face that is closed but has a filter fitted still offers a handler to what stands at it. An item pipe standing
+     * there does not use it: items go from pipe to pipe only through faces both pipes have open.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aPipeDoesNotDeliverIntoAnotherPipesClosedFaceThoughACoverThereOffersAHandler(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        BlockPos second = ORIGIN.east();
+        bed.itemLine(ORIGIN, EnumFacing.EAST, 4, RATE);
+        ItemBin bin = bed.attach(ORIGIN.east(3), EnumFacing.EAST, new ItemBin(64));
+        // a cover on either side of the join: closing the second pipe's face then leaves the first one's open
+        bed.itemFilter(ORIGIN, EnumFacing.EAST, FilterWay.BOTH, stack -> true);
+        bed.itemFilter(second, EnumFacing.WEST, FilterWay.BOTH, stack -> true);
+        IItemHandler face = entry(bed);
+        bed.tick();
+        assertTrue(face.insertItem(0, cobble(5), false).isEmpty(), "joined, items pass both filters");
+        bed.close(second, EnumFacing.WEST);
+        assertEquals(5, face.insertItem(0, cobble(5), false).getCount(), "nothing crosses into the closed face");
+        // nor once every pipe has looked again at what stands at its open faces
+        for (int tick = 0; tick <= 200; tick++) bed.tick();
+        assertEquals(5, face.insertItem(0, cobble(5), false).getCount(), "nor ten seconds later");
+        assertEquals(5, bin.received);
+        IItemHandler covered = bed.face(second, EnumFacing.WEST, CapabilityItemHandler.ITEM_HANDLER_CAPABILITY);
+        assertNotNull(covered, "though the covered face offers a handler");
+        assertTrue(covered.insertItem(0, cobble(5), false).isEmpty(), "that takes what is put into it");
+        assertEquals(10, bin.received);
+    }
+
+    /**
+     * An inventory may change the network while it is taking items, here by breaking a pipe further along. The insert
+     * comes to an end without making or losing an item, and the next insert sees the network as it then is.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void anInventoryThatBreaksAPipeWhileTakingItemsNeitherMakesNorLosesAny(PipeBeds.Named named) {
+        for (Sharing sharing : Sharing.values()) {
+            PipeBed bed = named.make().get();
+            bed.itemLine(ORIGIN, EnumFacing.EAST, 8, RATE);
+            ItemBin near = bed.attach(ORIGIN.east(1), EnumFacing.UP, new ItemBin(2));
+            ItemBin middle = bed.attach(ORIGIN.east(3), EnumFacing.UP, new ItemBin(2));
+            ItemBin far = bed.attach(ORIGIN.east(7), EnumFacing.EAST, new ItemBin(64));
+            near.whenTaking = () -> {
+                if (bed.intact(ORIGIN.east(5))) bed.breakPipe(ORIGIN.east(5));
+            };
+            bed.conveyor(ORIGIN, EnumFacing.WEST, sharing);
+            IItemHandler face = entry(bed);
+            bed.tick();
+            int back = face.insertItem(0, cobble(12), false).getCount();
+            assertEquals(12, near.received + middle.received + far.received + back, "none made or lost: " + sharing);
+            long farHad = far.received;
+            back += face.insertItem(0, cobble(12), false).getCount();
+            assertEquals(farHad, far.received, "nothing crosses the gap on the next insert: " + sharing);
+            assertEquals(24, near.received + middle.received + far.received + back, "none made or lost: " + sharing);
+        }
+    }
+
+    /**
+     * In a ring an inventory can be reached two ways round. With {@link PipeBed.Revision#LEAST_COST_ROUTES} the way
+     * taken is the least reluctant one, however many pipes it crosses, and the inventory is served in the order of that
+     * reluctance. The network as it was takes the way with the fewest pipes and counts its reluctance, so an inventory
+     * two pipes away past a restrictive pipe comes after one that the long way round would have put it before.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void inARingTheWayRoundToAnInventoryIsTheLeastReluctantOne(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        boolean leastCost = bed.revisions().contains(PipeBed.Revision.LEAST_COST_ROUTES);
+        // the short way east crosses a restrictive pipe; the long way round by the south is seven ordinary pipes
+        bed.itemPipe(ORIGIN, RATE);
+        bed.itemPipe(ORIGIN.east(), RATE, 100);
+        bed.itemPipe(ORIGIN.east(2), RATE);
+        bed.itemLine(ORIGIN.south(), EnumFacing.SOUTH, 2, RATE);
+        bed.itemLine(ORIGIN.south(2).east(), EnumFacing.EAST, 2, RATE);
+        bed.itemPipe(ORIGIN.south().east(2), RATE);
+        ItemBin onTheRing = bed.attach(ORIGIN.east(2), EnumFacing.EAST, new ItemBin(4));
+        // and an inventory off the ring whose reluctance lies between the two ways round
+        bed.itemPipe(ORIGIN.up(), RATE, 20);
+        ItemBin offTheRing = bed.attach(ORIGIN.up(), EnumFacing.UP, new ItemBin(64));
+        IItemHandler face = entry(bed);
+        bed.tick();
+        assertTrue(face.insertItem(0, cobble(10), false).isEmpty());
+        if (leastCost) {
+            assertEquals(4, onTheRing.received, "seven the long way round comes before twenty-one");
+            assertEquals(6, offTheRing.received);
+        } else {
+            assertEquals(0, onTheRing.received, "a hundred and two the short way comes after twenty-one");
+            assertEquals(10, offTheRing.received);
+        }
+    }
+
+    /**
+     * Two inventories as reluctant to reach as each other, one down a branch to the west and one down a branch to the
+     * north, and the first that takes is served first. Whichever was built first, it is the same one every time. With
+     * {@link PipeBed.Revision#LEAST_COST_ROUTES} it is the one whose pipe stands at the lesser position, here the west
+     * one; the network as it was serves the one its walk meets first, here the north one.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void ofTwoInventoriesEquallyNearTheSameOneIsServedFirstEveryTime(PipeBeds.Named named) {
+        for (boolean northBuiltFirst : new boolean[] {false, true}) {
+            PipeBed bed = named.make().get();
+            boolean leastCost = bed.revisions().contains(PipeBed.Revision.LEAST_COST_ROUTES);
+            BlockPos centre = ORIGIN.add(2, 0, 2);
+            bed.itemPipe(centre, RATE);
+            ItemBin west = new ItemBin(64);
+            ItemBin north = new ItemBin(64);
+            for (boolean northNow : new boolean[] {northBuiltFirst, !northBuiltFirst}) {
+                EnumFacing way = northNow ? EnumFacing.NORTH : EnumFacing.WEST;
+                bed.itemLine(centre.offset(way), way, 2, RATE);
+                bed.attach(centre.offset(way, 2), EnumFacing.UP, northNow ? north : west);
+            }
+            bed.open(centre, EnumFacing.DOWN);
+            IItemHandler face = bed.face(centre, EnumFacing.DOWN, CapabilityItemHandler.ITEM_HANDLER_CAPABILITY);
+            for (int tick = 0; tick < 5; tick++) {
+                bed.tick();
+                assertTrue(face.insertItem(0, cobble(2), false).isEmpty());
+            }
+            assertEquals(leastCost ? 10 : 0, west.received, "north built first: " + northBuiltFirst);
+            assertEquals(leastCost ? 0 : 10, north.received, "north built first: " + northBuiltFirst);
         }
     }
 

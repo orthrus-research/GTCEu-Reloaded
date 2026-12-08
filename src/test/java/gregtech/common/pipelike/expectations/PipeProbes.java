@@ -164,6 +164,8 @@ final class PipeProbes {
         private final int perInsert;
         long received;
         long inserts;
+        /** Run each time items are really put in, before they are counted: for an inventory that acts on taking. */
+        Runnable whenTaking = () -> {};
 
         ItemBin(int perInsert) {
             this.perInsert = perInsert;
@@ -197,6 +199,7 @@ final class PipeProbes {
             if (stack.isEmpty()) return ItemStack.EMPTY;
             int accepted = Math.min(perInsert, stack.getCount());
             if (!simulate) {
+                whenTaking.run();
                 received += accepted;
                 inserts++;
             }

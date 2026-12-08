@@ -70,6 +70,9 @@ interface PipeBed {
     /** Opens the pipe's face towards whatever stands on that side, as a player joining a pipe to a machine does. */
     void open(BlockPos pipe, EnumFacing side);
 
+    /** Closes the pipe's face, as a player's wrench does. A cover fitted to the face stays. */
+    void close(BlockPos pipe, EnumFacing side);
+
     /** What another mod gets when it asks the pipe at {@code pipe} for a capability on {@code side}. */
     <T> T face(BlockPos pipe, EnumFacing side, Capability<T> capability);
 
