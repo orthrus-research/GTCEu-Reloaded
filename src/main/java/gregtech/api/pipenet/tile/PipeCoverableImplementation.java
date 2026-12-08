@@ -200,6 +200,8 @@ public class PipeCoverableImplementation implements CoverHolder {
     }
 
     public void update() {
+        // most pipes carry no cover, and they are asked this every tick
+        if (covers.isEmpty()) return;
         if (!getWorld().isRemote) {
             updateCovers();
         }

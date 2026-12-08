@@ -70,10 +70,10 @@ public class PipeTankList implements IFluidHandler, Iterable<FluidTank> {
         FluidStack currentFluid = tank.getFluid();
 
         if (currentFluid == null || currentFluid.amount <= 0) {
-            FluidStack newFluid = resource.copy();
-            newFluid.amount = Math.min(pipe.getCapacityPerTank(), newFluid.amount);
-            int accepted = newFluid.amount;
+            int accepted = Math.min(pipe.getCapacityPerTank(), resource.amount);
             if (doFill) {
+                FluidStack newFluid = resource.copy();
+                newFluid.amount = accepted;
                 tank.setFluid(newFluid);
                 pipe.receivedFrom(facing);
                 pipe.checkAndDestroy(newFluid);

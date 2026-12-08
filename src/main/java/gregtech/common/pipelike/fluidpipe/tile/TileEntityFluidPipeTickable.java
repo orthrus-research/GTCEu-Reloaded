@@ -89,10 +89,12 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
             boolean shouldDistribute =
                     !distributingFluid && uncertainFluidTransfer == null && (oldLastReceivedFrom == lastReceivedFrom);
             boolean distributed = false;
+            FluidTank[] ownTanks = getFluidTanks();
             int tanks = getNodeData().getTanks();
-            for (int i = 0, j = GTValues.RNG.nextInt(tanks); i < tanks; i++) {
+            // a pipe of one channel has no order to draw
+            for (int i = 0, j = tanks == 1 ? 0 : GTValues.RNG.nextInt(tanks); i < tanks; i++) {
                 int index = (i + j) % tanks;
-                FluidTank tank = getFluidTanks()[index];
+                FluidTank tank = ownTanks[index];
                 FluidStack fluid = tank.getFluid();
                 if (fluid == null) continue;
                 if (fluid.amount <= 0) {
@@ -124,7 +126,7 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
 
     private void distributeFluid(int channel, FluidTank tank, FluidStack fluid) {
         // Tank, From, Amount to receive
-        List<FluidTransaction> tanks = new ArrayList<>();
+        List<FluidTransaction> tanks = null;
         int amount = fluid.amount;
 
         FluidStack maxFluid = fluid.copy();
@@ -162,21 +164,29 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
                 }
             }
 
-            FluidStack drainable = pipeTank.drain(maxFluid, false);
-            if (drainable == null || drainable.amount <= 0) {
-                continue;
+            int drainable;
+            if (pipeTank == tank) {
+                // nothing stands between this side and the tank, which gives all it holds
+                drainable = amount;
+            } else {
+                FluidStack drained = pipeTank.drain(maxFluid, false);
+                if (drained == null || drained.amount <= 0) {
+                    continue;
+                }
+                drainable = drained.amount;
             }
 
-            int filled = Math.min(fluidHandler.fill(maxFluid, false), drainable.amount);
+            int filled = Math.min(fluidHandler.fill(maxFluid, false), drainable);
 
             if (filled > 0) {
+                if (tanks == null) tanks = new ArrayList<>(6);
                 tanks.add(new FluidTransaction(fluidHandler, pipeTank, facing, filled));
                 availableCapacity += filled;
             }
             maxFluid.amount = amount; // Because some mods do actually modify input fluid stack
         }
 
-        if (availableCapacity <= 0) return;
+        if (tanks == null) return;
 
         // How much of this fluid is available for distribution?
         final double maxAmount = Math.min(getCapacityPerTank() / 2, fluid.amount);
@@ -453,7 +463,7 @@ public class TileEntityFluidPipeTickable extends TileEntityFluidPipe implements 
     }
 
     public boolean hasRetainedFluidData(int channel) {
-        return retainedFluidData.containsKey(channel);
+        return !retainedFluidData.isEmpty() && retainedFluidData.containsKey(channel);
     }
 
     private void quarantineUncertainFluid(int channel, EnumFacing facing, FluidStack withdrawn, Throwable failure) {
