@@ -1,12 +1,12 @@
 package gregtech.core.network;
 
+import gregtech.api.util.world.LoadedWorld;
 import io.netty.buffer.Unpooled;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -38,13 +38,12 @@ public class NetworkUtils {
     }
 
     /**
-     * @return whether {@code pos} is in the player's own dimension and in a loaded chunk the player watches
+     * @return whether {@code pos} is in the player's own dimension and in a loaded chunk the player watches, or
+     *         a loaded cube where the world loads in cubes
      */
     public static boolean isWatchedBy(@NotNull EntityPlayerMP player, int dimension, @NotNull BlockPos pos) {
         if (player.dimension != dimension) return false;
-        WorldServer world = player.getServerWorld();
-        return world.isBlockLoaded(pos)
-                && world.getPlayerChunkMap().isPlayerWatchingChunk(player, pos.getX() >> 4, pos.getZ() >> 4);
+        return player.getServerWorld().isBlockLoaded(pos) && LoadedWorld.isWatchedBy(player, pos);
     }
 
     /**

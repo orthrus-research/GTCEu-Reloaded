@@ -3,6 +3,7 @@ package gregtech.api.metatileentity;
 import gregtech.api.block.BlockStateTileEntity;
 import gregtech.api.metatileentity.interfaces.ISyncedTileEntity;
 import gregtech.api.network.PacketDataList;
+import gregtech.api.util.world.LoadedWorld;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.Arrays;
@@ -14,7 +15,6 @@ import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.Constants;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -61,16 +61,10 @@ public abstract class SyncedTileEntityBase extends BlockStateTileEntity implemen
 
     private boolean canNotifyWorld() {
         // short circuit with packet size to avoid too many hash lookups and instanceof casts
-        if (updates.size() > SIZE_THRESHOLD && getWorld() instanceof WorldServer server) {
-            int x = getPos().getX() >> 4;
-            int z = getPos().getZ() >> 4;
-            if (server.getPlayerChunkMap().contains(x, z)) {
-                return true;
-            } else {
-                // cannot send, so clear
-                updates.clear();
-                return false;
-            }
+        if (updates.size() > SIZE_THRESHOLD && getWorld() != null && !LoadedWorld.isWatched(getWorld(), getPos())) {
+            // nobody has this in view to take what is queued, and whoever comes to see it is sent it whole
+            updates.clear();
+            return false;
         }
         // assume we can send data regardless
         return true;

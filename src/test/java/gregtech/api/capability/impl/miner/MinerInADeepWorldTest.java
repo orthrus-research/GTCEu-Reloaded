@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
@@ -275,6 +276,16 @@ class MinerInADeepWorldTest {
         public boolean make(@NotNull World world, @NotNull BlockPos pos) {
             if (!saved.test(pos)) made++;
             bringIn(pos);
+            return true;
+        }
+
+        @Override
+        public boolean isWatched(@NotNull World world, @NotNull BlockPos pos) {
+            return true;
+        }
+
+        @Override
+        public boolean isWatchedBy(@NotNull EntityPlayerMP player, @NotNull BlockPos pos) {
             return true;
         }
 

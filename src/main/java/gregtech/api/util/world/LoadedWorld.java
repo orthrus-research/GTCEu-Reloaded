@@ -1,9 +1,11 @@
 package gregtech.api.util.world;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,6 +41,15 @@ public final class LoadedWorld {
          * @return whether the cube is loaded now
          */
         boolean make(@NotNull World world, @NotNull BlockPos pos);
+
+        /**
+         * @return whether any player has the cube a position lies in in view, so that what is queued for the clients
+         *         of a block there will be taken
+         */
+        boolean isWatched(@NotNull World world, @NotNull BlockPos pos);
+
+        /** @return whether the player was shown the cube a position lies in and still has it in view */
+        boolean isWatchedBy(@NotNull EntityPlayerMP player, @NotNull BlockPos pos);
 
         /** @return the height of the lowest block the world can hold, as the world is set up now */
         int minHeight(@NotNull World world);
@@ -117,6 +128,30 @@ public final class LoadedWorld {
     public static int maxHeight(@NotNull World world) {
         Cubes cubes = LoadedWorld.cubes;
         return cubes != null && cubes.isCubic(world) ? cubes.maxHeight(world) : world.getHeight();
+    }
+
+    /**
+     * Whether any player has the position in view. What a block queues for its clients is taken only when one has;
+     * what nobody has in view is sent whole to the first who comes to see it. A world that loads in cubes shows a
+     * player some of the cubes of a column and not the others, so a watched column does not answer this.
+     *
+     * @return whether a player has the position in view; true where the world cannot say
+     */
+    public static boolean isWatched(@NotNull World world, @NotNull BlockPos pos) {
+        Cubes cubes = LoadedWorld.cubes;
+        if (cubes != null && cubes.isCubic(world)) return cubes.isWatched(world, pos);
+        return !(world instanceof WorldServer server)
+                || server.getPlayerChunkMap().contains(pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
+    /**
+     * @return whether the player was shown the part of their world the position lies in and still has it in view
+     */
+    public static boolean isWatchedBy(@NotNull EntityPlayerMP player, @NotNull BlockPos pos) {
+        WorldServer world = player.getServerWorld();
+        Cubes cubes = LoadedWorld.cubes;
+        if (cubes != null && cubes.isCubic(world)) return cubes.isWatchedBy(player, pos);
+        return world.getPlayerChunkMap().isPlayerWatchingChunk(player, pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     /**
