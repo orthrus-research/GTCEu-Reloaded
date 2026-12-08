@@ -151,6 +151,78 @@ class ItemPipeExpectationsTest {
         assertEquals(6, far.received, "the rest goes on to the farther one");
     }
 
+    /**
+     * "Nearest" is not counted in blocks. Each pipe says how reluctant items are to cross it, a route's reluctance is
+     * the sum over its pipes, and the least reluctant route is served first: an inventory one restrictive pipe away
+     * comes after one six ordinary pipes away.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void theLeastReluctantRouteIsServedFirstHoweverLong(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.itemLine(ORIGIN, EnumFacing.EAST, 6, RATE);
+        bed.itemPipe(ORIGIN.south(), RATE, 100);
+        ItemBin behindTheRestrictivePipe = bed.attach(ORIGIN.south(), EnumFacing.SOUTH, new ItemBin(64));
+        ItemBin alongTheLine = bed.attach(ORIGIN.east(5), EnumFacing.EAST, new ItemBin(4));
+        IItemHandler face = entry(bed);
+        bed.tick();
+        assertTrue(face.insertItem(0, cobble(10), false).isEmpty());
+        assertEquals(4, alongTheLine.received, "the inventory along the ordinary pipes is served first");
+        assertEquals(6, behindTheRestrictivePipe.received, "the rest goes through the restrictive pipe");
+    }
+
+    /**
+     * A route passes no more each second than its slowest pipe is rated for, wherever on the route that pipe is; an
+     * inventory before the slow pipe still gets the line's own rating.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aRoutePassesWhatItsSlowestPipeIsRatedFor(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        for (int i = 0; i < 6; i++) bed.itemPipe(ORIGIN.east(i), i == 3 ? 0.25f : RATE);
+        ItemBin beyond = bed.attach(ORIGIN.east(5), EnumFacing.EAST, new ItemBin(64));
+        IItemHandler face = entry(bed);
+        int seconds = 20;
+        for (int tick = 0; tick < seconds * 20; tick++) {
+            bed.tick();
+            face.insertItem(0, cobble(64), false);
+        }
+        assertTrue(
+                beyond.received >= 16L * seconds && beyond.received <= 16L * (seconds + 1),
+                "a quarter of a stack a second, to within one window: " + beyond.received);
+
+        bed = named.make().get();
+        for (int i = 0; i < 6; i++) bed.itemPipe(ORIGIN.east(i), i == 3 ? 0.25f : RATE);
+        ItemBin before = bed.attach(ORIGIN.east(1), EnumFacing.UP, new ItemBin(64));
+        face = entry(bed);
+        for (int tick = 0; tick < seconds * 20; tick++) {
+            bed.tick();
+            face.insertItem(0, cobble(64), false);
+        }
+        assertTrue(
+                before.received >= 64L * seconds && before.received <= 64L * (seconds + 1),
+                "a stack a second before the slow pipe, to within one window: " + before.received);
+    }
+
+    /** An inventory that touches the line at two pipes is offered the stack at each of them, in one insert. */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void anInventoryTouchingTwoPipesIsOfferedTheStackAtEach(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.itemPipe(ORIGIN, RATE);
+        bed.itemPipe(ORIGIN.east(), RATE);
+        bed.itemPipe(ORIGIN.east().south(), RATE);
+        ItemBin corner = new ItemBin(10);
+        bed.endpoint(ORIGIN.south(), corner);
+        bed.open(ORIGIN, EnumFacing.SOUTH);
+        bed.open(ORIGIN.east().south(), EnumFacing.WEST);
+        IItemHandler face = entry(bed);
+        bed.tick();
+        assertEquals(44, face.insertItem(0, cobble(64), false).getCount(), "what neither face took comes back");
+        assertEquals(20, corner.received, "ten through each of the two faces");
+        assertEquals(2, corner.inserts, "one insert at each face");
+    }
+
     @ParameterizedTest
     @MethodSource("beds")
     void itemsDoNotReturnToTheInventoryTheyCameFrom(PipeBeds.Named named) {

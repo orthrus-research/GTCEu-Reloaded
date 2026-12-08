@@ -43,8 +43,9 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  * shape with a given number of sources and sinks, checks that it is carrying what it should, and then times its ticks.
  *
  * <p>Runs only with {@code GTCEUR_PIPE_SCALE=1} in the environment; {@code GTCEUR_PIPE_SCALE_SIZES} takes a
- * comma-separated list of network sizes (powers of two). Rows go to {@code build/pipe-scale/scale.tsv} as each case
- * finishes. The test task gives these runs a larger heap, since the largest networks do not fit the usual one.
+ * comma-separated list of network sizes (powers of two), {@code GTCEUR_PIPE_SCALE_ENDS} a list of how many sources and
+ * as many sinks to try, and {@code GTCEUR_PIPE_SCALE_SHAPES} a list of shapes (trunk, comb, grid). Rows go to
+ * {@code build/pipe-scale/scale.tsv} as each case finishes. The test task gives these runs a larger heap, since the largest networks do not fit the usual one.
  *
  * <p>The world here is a map in memory, so a time in a row is the pipes' own work on one thread with a warm cache and
  * no chunks, saving or other mods. Compare rows of one run with each other and across beds; a row says nothing about
@@ -56,8 +57,18 @@ class PipeScaleExperiments {
 
     private static final BlockPos ORIGIN = new BlockPos(0, 64, 0);
     private static final long VOLTAGE = 32;
-    /** Sources and sinks tried on every energy and item network. */
-    private static final int[][] ENDS = {{1, 1}, {16, 16}, {64, 64}};
+    /** Sources, and as many sinks, tried on every energy and item network. */
+    private static final int[] ENDS = Arrays.stream(System.getenv()
+                    .getOrDefault("GTCEUR_PIPE_SCALE_ENDS", "1,16,64")
+                    .split(","))
+            .mapToInt(count -> Integer.parseInt(count.trim()))
+            .toArray();
+
+    private static final List<String> SHAPES = Arrays.stream(System.getenv()
+                    .getOrDefault("GTCEUR_PIPE_SCALE_SHAPES", "trunk,comb,grid")
+                    .split(","))
+            .map(shape -> shape.trim().toUpperCase(java.util.Locale.ROOT))
+            .toList();
 
     private static final String HEADER = String.join(
             "\t",
@@ -116,8 +127,9 @@ class PipeScaleExperiments {
 
     private void runAll(PipeBeds.Named bed, int[] sizes) {
         for (Shape shape : Shape.values()) {
+            if (!SHAPES.contains(shape.name())) continue;
             for (int size : sizes) {
-                for (int[] ends : ENDS) {
+                for (int ends : ENDS) {
                     for (Family family : new Family[] {Family.ENERGY, Family.ITEM}) {
                         guard(
                                 bed,
@@ -125,10 +137,10 @@ class PipeScaleExperiments {
                                 "carry",
                                 shape,
                                 size,
-                                ends[0],
-                                ends[1],
+                                ends,
+                                ends,
                                 0,
-                                () -> carry(bed, family, shape, size, ends[0], ends[1]));
+                                () -> carry(bed, family, shape, size, ends, ends));
                     }
                 }
                 for (String state : new String[] {"flowing", "stalled", "empty"}) {

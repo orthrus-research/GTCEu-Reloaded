@@ -61,7 +61,7 @@ final class CurrentPipeBed implements PipeBed {
     private final List<ITickable> ticking = new ArrayList<>();
     private final List<Ticked> ticked = new ArrayList<>();
     private final Map<Integer, BlockFluidPipe> fluidBlocks = new HashMap<>();
-    private final Map<Float, BlockItemPipe> itemBlocks = new HashMap<>();
+    private final Map<List<Number>, BlockItemPipe> itemBlocks = new HashMap<>();
     private final Map<String, BlockCable> cableBlocks = new HashMap<>();
     private long time;
 
@@ -94,11 +94,11 @@ final class CurrentPipeBed implements PipeBed {
     }
 
     @Override
-    public void itemPipe(BlockPos pos, float stacksPerSecond) {
-        BlockItemPipe block = itemBlocks.computeIfAbsent(stacksPerSecond, rate -> {
+    public void itemPipe(BlockPos pos, float stacksPerSecond, int reluctance) {
+        BlockItemPipe block = itemBlocks.computeIfAbsent(List.of(stacksPerSecond, reluctance), key -> {
             BlockItemPipe made = new BlockItemPipe(ItemPipeType.NORMAL, Materials.Tin.getRegistry());
             made.setRegistryName("gregtech", "pipe_bed_item_" + blocks++);
-            made.addPipeMaterial(Materials.Tin, new ItemPipeProperties(1, rate));
+            made.addPipeMaterial(Materials.Tin, new ItemPipeProperties(reluctance, stacksPerSecond));
             return made;
         });
         TileEntityItemPipe pipe = (TileEntityItemPipe) block.createNewTileEntity(false);

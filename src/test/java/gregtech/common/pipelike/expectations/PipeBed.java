@@ -18,7 +18,15 @@ interface PipeBed {
     void fluidPipe(BlockPos pos, int channels);
 
     /** An item pipe: its rating is {@code stacksPerSecond} stacks of 64 items a second. */
-    void itemPipe(BlockPos pos, float stacksPerSecond);
+    default void itemPipe(BlockPos pos, float stacksPerSecond) {
+        itemPipe(pos, stacksPerSecond, 1);
+    }
+
+    /**
+     * An item pipe that also says how reluctant items are to cross it: a route's reluctance is the sum over its pipes,
+     * and the least reluctant route is served first. An ordinary pipe has 1; a restrictive pipe has much more.
+     */
+    void itemPipe(BlockPos pos, float stacksPerSecond, int reluctance);
 
     /** A cable rated for {@code voltage} and {@code amperage}, losing {@code lossPerBlock} volts a block. */
     void cable(BlockPos pos, long voltage, int amperage, int lossPerBlock);
