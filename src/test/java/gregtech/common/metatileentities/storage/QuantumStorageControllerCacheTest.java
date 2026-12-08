@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import gregtech.BootstrapExtension;
 import gregtech.api.capability.IQuantumStorage;
+import gregtech.api.metatileentity.MetaTileEntityHolder;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.Map;
@@ -181,6 +182,41 @@ public class QuantumStorageControllerCacheTest {
         assertEquals(
                 8,
                 countItems(controller.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH)));
+    }
+
+    @Test
+    void aStorageThatUnloadsAndLoadsAgainBetweenTwoCountsIsLetGoAtOnceAndFoundAnew()
+            throws ReflectiveOperationException {
+        chest.getExportItems().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 8));
+        powered(controller, true);
+
+        // the game tells the storage and saves it, and leaves it standing until its next update of tiles
+        ((MetaTileEntityHolder) chest.getHolder()).onOwnPartUnloading();
+
+        assertNull(controller.getStorage(CHEST), "a storage on its way out is out of reach at once");
+        assertNull(controller.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH));
+        assertTrue(chest.isConnected(), "and still part of its network");
+
+        // its part of the world loads again before the controller counts: another object stands there
+        MetaTileEntityQuantumChest back = new MetaTileEntityQuantumChest(id("chest"), 6, 100000);
+        world.put(CHEST, back);
+        back.readFromNBT(chest.writeToNBT(new NBTTagCompound()));
+        controller.recountIfStoragesCameOrWent();
+
+        assertSame(back, controller.getStorage(CHEST));
+        assertEquals(
+                8,
+                countItems(controller.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH)));
+    }
+
+    @Test
+    void aStorageDoesNotAnswerToAControllerThatUnloadedAndStaysConnectedToIt() {
+        assertSame(controller, chest.getQuantumController());
+
+        ((MetaTileEntityHolder) controller.getHolder()).onOwnPartUnloading();
+
+        assertNull(chest.getQuantumController(), "the controller the game left standing is not saved any more");
+        assertTrue(chest.isConnected(), "its storages wait for the one that loads in its place");
     }
 
     @Test

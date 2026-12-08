@@ -70,8 +70,11 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     /** The "definitive" set of positions of storage instances */
     private Set<BlockPos> storagePositions = new HashSet<>();
 
-    /** The storages whose part of the world was loaded when the network was last counted. */
+    /** The storages that were in reach when the network was last counted. */
     private final Set<BlockPos> loadedStorages = new HashSet<>();
+
+    /** The storages that said their part of the world is unloading, until another is found in their place. */
+    private final Set<BlockPos> leaving = new HashSet<>();
 
     private final Map<IQuantumStorage.Type, Set<BlockPos>> typePosMap = new EnumMap<>(IQuantumStorage.Type.class);
     private final BlockPos[] bounds = new BlockPos[2];
@@ -123,7 +126,7 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     void recountIfStoragesCameOrWent() {
         boolean changed = false;
         for (BlockPos pos : storagePositions) {
-            if (LoadedWorld.isLoaded(getWorld(), pos) != loadedStorages.contains(pos)) {
+            if (inReach(pos) != loadedStorages.contains(pos)) {
                 changed = true;
                 break;
             }
@@ -132,6 +135,34 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         handler.markDirty();
         calculateEnergyUsage();
         onHandlerUpdate();
+    }
+
+    /**
+     * Told by a storage as its part of the world unloads. The game leaves the storage where it was until its next
+     * update of tiles, but saves it now: it goes out of reach at once, so that nothing more is put into it or
+     * taken from it.
+     */
+    void storageIsUnloading(BlockPos pos) {
+        if (!storagePositions.contains(pos)) return;
+        leaving.add(pos.toImmutable());
+        storageInstances.remove(pos);
+        handler.markDirty();
+        calculateEnergyUsage();
+        onHandlerUpdate();
+    }
+
+    /**
+     * @return whether the storage at the position can be used: its part of the world is loaded, and the storage
+     *         that stands there is not one on its way out
+     */
+    private boolean inReach(BlockPos pos) {
+        if (!LoadedWorld.isLoaded(getWorld(), pos)) return false;
+        if (!leaving.contains(pos)) return true;
+        // the part may have loaded again since: then another storage stands there, and that one counts
+        MetaTileEntity standing = GTUtility.getMetaTileEntity(getWorld(), pos);
+        if (standing != null && standing.isUnloaded()) return false;
+        leaving.remove(pos);
+        return true;
     }
 
     public boolean isPowered() {
@@ -189,16 +220,20 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         if (getWorld().isRemote) return null;
         // a storage in a part of the world that is not loaded is out of reach, and still part of the network;
         // the instance known from before it unloaded is no longer the one the world saves
-        if (!LoadedWorld.isLoaded(getWorld(), pos)) return null;
+        if (!inReach(pos)) return null;
         WeakReference<IQuantumStorage<?>> storageRef = storageInstances.get(pos); // Adapted from @unitazer.
         if (storageRef != null) {
             IQuantumStorage<?> storage = storageRef.get();
-            if (storage != null) {
+            // one that unloaded without a word is not the one the world saves any more
+            if (storage instanceof MetaTileEntity known && known.isUnloaded()) {
+                storageInstances.remove(pos);
+            } else if (storage != null) {
                 return storage;
             }
         }
         // need to make sure it still exists
         MetaTileEntity mte = GTUtility.getMetaTileEntity(getWorld(), pos);
+        if (mte != null && mte.isUnloaded()) return null;
         if (mte instanceof IQuantumStorage<?> storage) {
             storageInstances.put(pos, new WeakReference<>(storage));
             return storage;
@@ -394,7 +429,7 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         energyConsumption = 0;
         loadedStorages.clear();
         for (var pos : storagePositions) {
-            if (LoadedWorld.isLoaded(getWorld(), pos)) loadedStorages.add(pos);
+            if (inReach(pos)) loadedStorages.add(pos);
             var storage = getStorage(pos);
             if (storage != null) {
                 typePosMap.get(storage.getType()).add(pos);

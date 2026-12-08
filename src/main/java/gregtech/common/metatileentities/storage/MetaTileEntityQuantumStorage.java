@@ -35,6 +35,7 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuis;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.api.util.world.SavedPositions;
 import gregtech.client.renderer.handler.BlockPosHighlightRenderer;
 import gregtech.client.renderer.texture.Textures;
@@ -125,12 +126,25 @@ public abstract class MetaTileEntityQuantumStorage<T> extends MetaTileEntity
         markDirty();
     }
 
+    @Override
+    public void onOwnPartUnloading() {
+        super.onOwnPartUnloading();
+        if (controller.get() instanceof MetaTileEntityQuantumStorageController network && !network.isUnloaded()) {
+            network.storageIsUnloading(getPos());
+        }
+    }
+
     // use this to make sure controller is properly initialized
     @Override
     public final IQuantumController getQuantumController() {
         if (isConnected()) {
-            if (controller.get() != null) return controller.get();
+            IQuantumController held = controller.get();
+            // a controller that unloaded is not the one the world saves, though the game left it valid
+            if (held != null && !(held instanceof MetaTileEntity machine && machine.isUnloaded())) return held;
+            // where the controller stands is not loaded: it is out of reach, and still this storage's controller
+            if (!LoadedWorld.isLoaded(getWorld(), controllerPos)) return null;
             MetaTileEntity mte = GTUtility.getMetaTileEntity(getWorld(), controllerPos);
+            if (mte != null && mte.isUnloaded()) return null;
             if (mte instanceof IQuantumController quantumController) {
                 controller = new WeakReference<>(quantumController);
                 return quantumController;
