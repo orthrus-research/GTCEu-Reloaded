@@ -66,6 +66,9 @@ final class PipeBedWorld extends DummyWorld {
 
     @Override
     public void setTileEntity(BlockPos pos, TileEntity tile) {
+        // a tile given a position that has one takes its place, and the one it replaces is told it is gone
+        TileEntity old = tiles.get(pos);
+        if (old != null && old != tile) old.invalidate();
         put(pos, tile, getBlockState(pos));
     }
 

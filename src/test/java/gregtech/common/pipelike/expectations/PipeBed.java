@@ -2,6 +2,8 @@ package gregtech.common.pipelike.expectations;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -70,6 +72,40 @@ interface PipeBed {
 
     /** What another mod gets when it asks the pipe at {@code pipe} for a capability on {@code side}. */
     <T> T face(BlockPos pipe, EnumFacing side, Capability<T> capability);
+
+    /** Something fitted to a pipe's face that lets nothing through while it is closed. */
+    interface Gate {
+
+        void close(boolean closed);
+    }
+
+    /** Fits a shutter to a pipe's face. It is open until closed. */
+    Gate shutter(BlockPos pipe, EnumFacing side);
+
+    /** Which of the items crossing a pipe's face a filter fitted there looks at. */
+    enum FilterWay {
+        /** Those coming into the pipe through the face. */
+        INTO_PIPE,
+        /** Those leaving the pipe through the face. */
+        OUT_OF_PIPE,
+        BOTH
+    }
+
+    /** Fits an item filter to a pipe's face: of the items it looks at, only those {@code allows} accepts pass. */
+    void itemFilter(BlockPos pipe, EnumFacing side, FilterWay way, Predicate<ItemStack> allows);
+
+    /** How a conveyor that puts items into a pipe shares them among the inventories the pipe reaches. */
+    enum Sharing {
+        /** All to the first inventory that takes them, the next only for what is left. */
+        FIRST_THAT_TAKES,
+        /** Each insert shared out evenly among the inventories. */
+        EVENLY_EACH_TIME,
+        /** Shared out so that over time every inventory has had the same. */
+        EVENLY_OVER_TIME
+    }
+
+    /** Fits a conveyor to a pipe's face that takes items into the pipe; what is inserted at that face goes through it. */
+    void conveyor(BlockPos pipe, EnumFacing side, Sharing sharing);
 
     /** Removes the pipe, as breaking its block does. */
     void breakPipe(BlockPos pos);

@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gregtech.Bootstrap;
+import gregtech.common.pipelike.expectations.PipeBed.FilterWay;
+import gregtech.common.pipelike.expectations.PipeBed.Gate;
+import gregtech.common.pipelike.expectations.PipeBed.Sharing;
 import gregtech.common.pipelike.expectations.PipeProbes.ItemBin;
 import java.util.List;
 import net.minecraft.init.Blocks;
@@ -258,6 +261,197 @@ class ItemPipeExpectationsTest {
         }
         assertTrue(arrived, "the new inventory receives items within 200 ticks");
         assertEquals(1, late.received);
+    }
+
+    private static ItemStack dirt(int count) {
+        return new ItemStack(Blocks.DIRT, count);
+    }
+
+    private static boolean isCobble(ItemStack stack) {
+        return stack.getItem() == cobble(1).getItem();
+    }
+
+    /**
+     * A filter on a face between two pipes looks at what crosses that face in the way it is set to: on the pipe an
+     * item is leaving it must look at what goes out, on the pipe an item is entering at what comes in. Set the other
+     * way it lets everything by.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aFilterBetweenTwoPipesStopsWhatItDoesNotAllowOnTheRoutesThroughIt(PipeBeds.Named named) {
+        record Case(int pipe, EnumFacing side, FilterWay way, boolean stops) {}
+        List<Case> cases = List.of(
+                new Case(2, EnumFacing.EAST, FilterWay.OUT_OF_PIPE, true),
+                new Case(2, EnumFacing.EAST, FilterWay.BOTH, true),
+                new Case(2, EnumFacing.EAST, FilterWay.INTO_PIPE, false),
+                new Case(3, EnumFacing.WEST, FilterWay.INTO_PIPE, true),
+                new Case(3, EnumFacing.WEST, FilterWay.BOTH, true),
+                new Case(3, EnumFacing.WEST, FilterWay.OUT_OF_PIPE, false));
+        for (Case filter : cases) {
+            PipeBed bed = named.make().get();
+            bed.itemLine(ORIGIN, EnumFacing.EAST, 6, RATE);
+            ItemBin before = bed.attach(ORIGIN.east(1), EnumFacing.UP, new ItemBin(2));
+            ItemBin beyond = bed.attach(ORIGIN.east(5), EnumFacing.EAST, new ItemBin(64));
+            bed.itemFilter(ORIGIN.east(filter.pipe), filter.side, filter.way, ItemPipeExpectationsTest::isCobble);
+            IItemHandler face = entry(bed);
+            bed.tick();
+            assertTrue(face.insertItem(0, cobble(10), false).isEmpty(), "what the filter allows passes: " + filter);
+            assertEquals(2, before.received);
+            assertEquals(8, beyond.received);
+            int back = face.insertItem(0, dirt(10), false).getCount();
+            assertEquals(4, before.received, "the inventory before the filter takes of anything: " + filter);
+            if (filter.stops) {
+                assertEquals(8, back, "what the filter does not allow comes back: " + filter);
+                assertEquals(8, beyond.received);
+            } else {
+                assertEquals(0, back, "a filter looking the other way lets everything by: " + filter);
+                assertEquals(16, beyond.received);
+            }
+        }
+    }
+
+    /** A filter fitted after items have been passing takes effect with the next insert, and so does one set another way. */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aFilterFittedLaterTakesEffectAtOnce(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.itemLine(ORIGIN, EnumFacing.EAST, 6, RATE);
+        ItemBin beyond = bed.attach(ORIGIN.east(5), EnumFacing.EAST, new ItemBin(64));
+        IItemHandler face = entry(bed);
+        bed.tick();
+        assertTrue(face.insertItem(0, dirt(5), false).isEmpty());
+        bed.itemFilter(ORIGIN.east(2), EnumFacing.EAST, FilterWay.OUT_OF_PIPE, ItemPipeExpectationsTest::isCobble);
+        assertEquals(5, face.insertItem(0, dirt(5), false).getCount(), "stopped by the filter just fitted");
+        assertTrue(face.insertItem(0, cobble(5), false).isEmpty());
+        assertEquals(10, beyond.received);
+    }
+
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aClosedShutterBetweenTwoPipesStopsEverythingBeyondItUntilItIsOpened(PipeBeds.Named named) {
+        for (int onPipe : new int[] {2, 3}) {
+            PipeBed bed = named.make().get();
+            bed.itemLine(ORIGIN, EnumFacing.EAST, 6, RATE);
+            ItemBin before = bed.attach(ORIGIN.east(1), EnumFacing.UP, new ItemBin(2));
+            ItemBin beyond = bed.attach(ORIGIN.east(5), EnumFacing.EAST, new ItemBin(64));
+            // on the face of the pipe that items leave, or on the facing one of the pipe they enter
+            Gate shutter = bed.shutter(ORIGIN.east(onPipe), onPipe == 2 ? EnumFacing.EAST : EnumFacing.WEST);
+            IItemHandler face = entry(bed);
+            bed.tick();
+            assertTrue(face.insertItem(0, cobble(10), false).isEmpty(), "an open shutter lets items by");
+            assertEquals(8, beyond.received);
+            shutter.close(true);
+            assertEquals(8, face.insertItem(0, cobble(10), false).getCount(), "closed, nothing passes it");
+            assertEquals(4, before.received, "the inventory before it is still served");
+            assertEquals(8, beyond.received);
+            shutter.close(false);
+            assertTrue(face.insertItem(0, cobble(10), false).isEmpty(), "opened again, items pass at once");
+            assertEquals(16, beyond.received);
+        }
+    }
+
+    /**
+     * An inventory is reached by one route, the least reluctant. What a filter or a closed shutter on that route stops
+     * does not take another way round, though one is open.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void whatIsStoppedOnTheRouteToAnInventoryDoesNotGoAnotherWayRound(PipeBeds.Named named) {
+        for (boolean byShutter : new boolean[] {true, false}) {
+            PipeBed bed = named.make().get();
+            // a ring: the short way east along the line, the long way round by the south
+            bed.itemLine(ORIGIN, EnumFacing.EAST, 4, RATE);
+            bed.itemLine(ORIGIN.south(), EnumFacing.SOUTH, 2, RATE);
+            bed.itemLine(ORIGIN.south(2).east(), EnumFacing.EAST, 3, RATE);
+            bed.itemPipe(ORIGIN.south().east(3), RATE);
+            ItemBin bin = bed.attach(ORIGIN.east(3), EnumFacing.EAST, new ItemBin(64));
+            Gate shutter = null;
+            if (byShutter) shutter = bed.shutter(ORIGIN.east(1), EnumFacing.EAST);
+            else
+                bed.itemFilter(
+                        ORIGIN.east(1), EnumFacing.EAST, FilterWay.OUT_OF_PIPE, ItemPipeExpectationsTest::isCobble);
+            IItemHandler face = entry(bed);
+            bed.tick();
+            assertTrue(face.insertItem(0, cobble(10), false).isEmpty(), "the short way is open to these");
+            if (shutter != null) shutter.close(true);
+            assertEquals(10, face.insertItem(0, dirt(10), false).getCount(), "stopped on the short way, none go round");
+            assertEquals(10, bin.received);
+        }
+    }
+
+    /** With a conveyor that shares evenly, every inventory gets the same of each insert, the nearest the odd ones. */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aConveyorSharingEvenlyEachTimeGivesEveryInventoryTheSameOfEachInsert(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.itemLine(ORIGIN, EnumFacing.EAST, 8, RATE);
+        ItemBin near = bed.attach(ORIGIN.east(1), EnumFacing.UP, new ItemBin(64));
+        ItemBin middle = bed.attach(ORIGIN.east(4), EnumFacing.UP, new ItemBin(64));
+        ItemBin far = bed.attach(ORIGIN.east(7), EnumFacing.EAST, new ItemBin(64));
+        bed.conveyor(ORIGIN, EnumFacing.WEST, Sharing.EVENLY_EACH_TIME);
+        IItemHandler face = entry(bed);
+        bed.tick();
+        assertTrue(face.insertItem(0, cobble(9), false).isEmpty());
+        assertEquals(List.of(3L, 3L, 3L), List.of(near.received, middle.received, far.received));
+        assertTrue(face.insertItem(0, cobble(10), false).isEmpty());
+        assertEquals(
+                List.of(7L, 6L, 6L),
+                List.of(near.received, middle.received, far.received),
+                "the one item over goes to the nearest");
+        for (int i = 0; i < 3; i++)
+            assertTrue(face.insertItem(0, cobble(1), false).isEmpty());
+        assertEquals(
+                List.of(10L, 6L, 6L),
+                List.of(near.received, middle.received, far.received),
+                "single items all go to the nearest: nothing is remembered between inserts");
+    }
+
+    /**
+     * What an inventory does not take of its share is shared among the others in a second round, and what that round
+     * leaves over is not offered again.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void whatOneInventoryRefusesOfAnEvenShareIsOfferedToTheOthersOnce(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.itemLine(ORIGIN, EnumFacing.EAST, 8, RATE);
+        ItemBin near = bed.attach(ORIGIN.east(1), EnumFacing.UP, new ItemBin(1));
+        ItemBin middle = bed.attach(ORIGIN.east(4), EnumFacing.UP, new ItemBin(64));
+        ItemBin far = bed.attach(ORIGIN.east(7), EnumFacing.EAST, new ItemBin(64));
+        bed.conveyor(ORIGIN, EnumFacing.WEST, Sharing.EVENLY_EACH_TIME);
+        IItemHandler face = entry(bed);
+        bed.tick();
+        assertEquals(1, face.insertItem(0, cobble(12), false).getCount(), "what is left after two rounds comes back");
+        assertEquals(
+                List.of(1L, 5L, 5L),
+                List.of(near.received, middle.received, far.received),
+                "four each, then of the three the nearest refused one each to the other two");
+    }
+
+    /**
+     * Sharing evenly over time remembers what each inventory has had from this entry, so single items go round the
+     * inventories in turn where sharing each insert evenly gives them all to the nearest.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void aConveyorSharingEvenlyOverTimeEvensOutWhatEveryInventoryHasHad(PipeBeds.Named named) {
+        PipeBed bed = named.make().get();
+        bed.itemLine(ORIGIN, EnumFacing.EAST, 8, RATE);
+        ItemBin near = bed.attach(ORIGIN.east(1), EnumFacing.UP, new ItemBin(64));
+        ItemBin middle = bed.attach(ORIGIN.east(4), EnumFacing.UP, new ItemBin(64));
+        ItemBin far = bed.attach(ORIGIN.east(7), EnumFacing.EAST, new ItemBin(64));
+        bed.conveyor(ORIGIN, EnumFacing.WEST, Sharing.EVENLY_OVER_TIME);
+        IItemHandler face = entry(bed);
+        bed.tick();
+        for (int i = 0; i < 3; i++)
+            assertTrue(face.insertItem(0, cobble(1), false).isEmpty());
+        assertEquals(List.of(1L, 1L, 1L), List.of(near.received, middle.received, far.received));
+        assertTrue(face.insertItem(0, cobble(4), false).isEmpty());
+        assertTrue(face.insertItem(0, cobble(2), false).isEmpty());
+        assertEquals(
+                List.of(3L, 3L, 3L),
+                List.of(near.received, middle.received, far.received),
+                "an insert that does not divide is made up for by the next");
     }
 
     @ParameterizedTest

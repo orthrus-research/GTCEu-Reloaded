@@ -1,13 +1,21 @@
 package gregtech.common.pipelike.expectations;
 
 import gregtech.Bootstrap;
+import gregtech.api.cover.Cover;
+import gregtech.api.cover.CoverDefinition;
 import gregtech.api.pipenet.WorldPipeGraphs;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.material.properties.FluidPipeProperties;
 import gregtech.api.unification.material.properties.ItemPipeProperties;
 import gregtech.api.unification.material.properties.WireProperties;
+import gregtech.api.util.GTUtility;
 import gregtech.api.util.TaskScheduler;
+import gregtech.common.covers.CoverConveyor;
+import gregtech.common.covers.CoverItemFilter;
+import gregtech.common.covers.CoverShutter;
+import gregtech.common.covers.DistributionMode;
+import gregtech.common.covers.ItemFilterMode;
 import gregtech.common.pipelike.cable.BlockCable;
 import gregtech.common.pipelike.cable.Insulation;
 import gregtech.common.pipelike.cable.net.WorldENet;
@@ -27,6 +35,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -67,6 +77,7 @@ final class CurrentPipeBed implements PipeBed {
     private final Map<List<Number>, BlockItemPipe> itemBlocks = new HashMap<>();
     private final Map<String, BlockCable> cableBlocks = new HashMap<>();
     private long time;
+    private int covers;
 
     private final boolean cablesOnGraph;
 
@@ -178,6 +189,61 @@ final class CurrentPipeBed implements PipeBed {
     @Override
     public <T> T face(BlockPos pipe, EnumFacing side, Capability<T> capability) {
         return pipe(pipe).getCapability(capability, side);
+    }
+
+    /** Fits a cover made by {@code factory} to a pipe's face; the pipe may be replaced by its ticking twin for it. */
+    private <C extends Cover> C fit(BlockPos pos, EnumFacing side, CoverDefinition.CoverCreator factory) {
+        TileEntityPipeBase<?, ?> pipe = pipe(pos);
+        CoverDefinition definition =
+                new CoverDefinition(GTUtility.gregtechId("pipe_bed_cover_" + covers++), factory, ItemStack.EMPTY);
+        @SuppressWarnings("unchecked")
+        C cover = (C) definition.createCover(pipe.getCoverableImplementation(), side);
+        pipe.getCoverableImplementation().addCover(side, cover);
+        TileEntityPipeBase<?, ?> now = (TileEntityPipeBase<?, ?>) world.getTileEntity(pos);
+        if (now != pipe) {
+            pipes.put(pos, now);
+            ticking.add((ITickable) now);
+        }
+        return cover;
+    }
+
+    @Override
+    public Gate shutter(BlockPos pos, EnumFacing side) {
+        CoverShutter shutter = fit(pos, side, CoverShutter::new);
+        // a shutter that is working is shut
+        shutter.setWorkingEnabled(false);
+        return shutter::setWorkingEnabled;
+    }
+
+    @Override
+    public void itemFilter(BlockPos pos, EnumFacing side, FilterWay way, Predicate<ItemStack> allows) {
+        CoverItemFilter filter = fit(
+                pos, side, (definition, holder, face) -> new CoverItemFilter(definition, holder, face, "bed", null) {
+
+                    @Override
+                    public boolean testItemStack(ItemStack stack) {
+                        return allows.test(stack);
+                    }
+                });
+        filter.setFilterMode(
+                switch (way) {
+                    case INTO_PIPE -> ItemFilterMode.FILTER_INSERT;
+                    case OUT_OF_PIPE -> ItemFilterMode.FILTER_EXTRACT;
+                    case BOTH -> ItemFilterMode.FILTER_BOTH;
+                });
+    }
+
+    @Override
+    public void conveyor(BlockPos pos, EnumFacing side, Sharing sharing) {
+        CoverConveyor conveyor =
+                fit(pos, side, (definition, holder, face) -> new CoverConveyor(definition, holder, face, 1, 6400));
+        conveyor.setConveyorMode(CoverConveyor.ConveyorMode.IMPORT);
+        conveyor.setDistributionMode(
+                switch (sharing) {
+                    case FIRST_THAT_TAKES -> DistributionMode.INSERT_FIRST;
+                    case EVENLY_EACH_TIME -> DistributionMode.ROUND_ROBIN_PRIO;
+                    case EVENLY_OVER_TIME -> DistributionMode.ROUND_ROBIN_GLOBAL;
+                });
     }
 
     @Override
