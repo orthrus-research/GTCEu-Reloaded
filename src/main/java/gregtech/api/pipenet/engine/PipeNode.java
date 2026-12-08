@@ -23,6 +23,8 @@ public final class PipeNode {
     Object kind;
     /** Set for a pipe that must stay a junction whatever its joins, such as one routes are searched from. */
     boolean pinned;
+    /** Set while the owner wants the pipe to be a junction, such as one with something fitted to it. */
+    boolean held;
 
     /** The pipe joined to this one at each face, or null. */
     final PipeNode[] joined = new PipeNode[PipeGraph.FACES];

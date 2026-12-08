@@ -163,6 +163,26 @@ public final class PipeGraph {
     }
 
     /**
+     * Makes a pipe a junction for as long as {@code held} is set, whatever its joins: for a pipe that differs from
+     * its neighbours in a way the owner's routes care about. Routes themselves do not depend on it.
+     */
+    public void hold(PipeNode node, boolean held) {
+        if (node.held == held) return;
+        // only a pipe that is, or becomes, the inside of a run changes any run; a junction anyway stays what it was
+        if (held && inside(node)) endRunsAround(node);
+        node.held = held;
+        if (!held && inside(node)) endRunsAround(node);
+    }
+
+    /**
+     * Says that something about a pipe changed that the graph does not know of but the routes' owner does, so that
+     * the searches of its group are made anew and with them whatever the owner worked out from them.
+     */
+    public void renew(PipeNode node) {
+        if (node.group != null) node.group.epoch++;
+    }
+
+    /**
      * The routes from a pipe: the search it already has if nothing changed since, else a new one. Ask again for
      * every use rather than keeping the answer, and ask again when a search in hand turns {@link RouteSearch#stale()}.
      */
@@ -238,13 +258,15 @@ public final class PipeGraph {
 
     /**
      * Whether a pipe is inside a run rather than a junction: joined to exactly two pipes and open nowhere else, with
-     * no blocked face, not pinned, and of the same kind as both pipes it is joined to. A face open to something that
+     * no blocked face, neither pinned nor held, and of the same kind as both pipes it is joined to. A face open to something that
      * is not a pipe makes a junction whether or not anything takes from the network there, so an endpoint that comes
      * or goes never changes a run.
      */
     static boolean inside(PipeNode node) {
         int joins = node.joins;
-        if (node.pinned || node.blocked != 0 || node.open != joins || Integer.bitCount(joins) != 2) return false;
+        if (node.pinned || node.held || node.blocked != 0 || node.open != joins || Integer.bitCount(joins) != 2) {
+            return false;
+        }
         PipeNode one = node.joined[Integer.numberOfTrailingZeros(joins)];
         PipeNode other = node.joined[31 - Integer.numberOfLeadingZeros(joins)];
         return Objects.equals(node.kind, one.kind) && Objects.equals(node.kind, other.kind);

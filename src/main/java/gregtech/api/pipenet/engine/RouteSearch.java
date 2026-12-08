@@ -72,6 +72,9 @@ public final class RouteSearch {
     /** The tick this search was last asked for a route, for the owner to drop searches nobody uses. */
     public long lastUsed;
 
+    /** Whatever the owner works out from this search's routes and wants to find again; it goes with the search. */
+    public Object memo;
+
     RouteSearch(PipeGroup group, PipeNode source) {
         this.group = group;
         this.epoch = group.epoch;
@@ -115,6 +118,18 @@ public final class RouteSearch {
     /** Whether {@link #run} is crossed from its first pipe to its last on the way to {@code place}. */
     public boolean forwards(int place) {
         return forwards[place];
+    }
+
+    /** The face of the junction at {@code place} that the way to it enters by; meaningless for the source. */
+    public int enteredBy(int place) {
+        return entered[place];
+    }
+
+    /** The face of the junction {@link #before} {@code place} that the way to {@code place} leaves it by. */
+    public int leftBy(int place) {
+        Run run = via[place];
+        if (run == null) return entered[place] ^ 1;
+        return (forwards[place] ? run.faceToA : run.faceToB) ^ 1;
     }
 
     /** The weights of every pipe on the way to {@code place}, the junction there included. */
