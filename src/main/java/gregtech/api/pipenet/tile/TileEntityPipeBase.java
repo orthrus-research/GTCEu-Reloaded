@@ -714,6 +714,14 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
             this.coverableImplementation.readCustomData(buf.readVarInt(), buf);
         } else if (discriminator == UPDATE_PIPE_TYPE) {
             readPipeProperties(buf);
+            // a pipe is told what it is as it is placed, and whatever else it comes to be is sent after this. A
+            // pipe taken away and put back within one tick is a new tile on the server only: the tile that stands
+            // here still holds the faces, the colour, the frame and the covers of the one taken away
+            this.connections = 0;
+            this.blockedConnections = 0;
+            this.paintingColor = -1;
+            this.frameMaterial = null;
+            this.coverableImplementation.forgetCovers();
             scheduleChunkForRenderUpdate();
         } else if (discriminator == UPDATE_BLOCKED_CONNECTIONS) {
             this.blockedConnections = buf.readVarInt();

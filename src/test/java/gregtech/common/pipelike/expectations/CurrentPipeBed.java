@@ -503,6 +503,22 @@ final class CurrentPipeBed implements PipeBed {
         return counters;
     }
 
+    /**
+     * Hands what the pipe at {@code from} has queued for clients to the pipe at {@code to}, which stands for the
+     * tile a client holds where {@code from} was placed.
+     */
+    void send(BlockPos from, BlockPos to) {
+        pipe(to).onDataPacket(null, pipe(from).getUpdatePacket());
+    }
+
+    /** @return the faces the pipe shows open, the faces it shows blocked, and whether it shows paint and covers */
+    String shown(BlockPos pos) {
+        TileEntityPipeBase<?, ?> pipe = pipe(pos);
+        return "open " + pipe.getConnections() + ", blocked " + pipe.getBlockedConnections() + ", painted "
+                + pipe.isPainted() + ", covered "
+                + pipe.getCoverableImplementation().hasAnyCover();
+    }
+
     private TileEntityPipeBase<?, ?> pipe(BlockPos pos) {
         TileEntityPipeBase<?, ?> pipe = pipes.get(pos);
         if (pipe == null) throw new IllegalArgumentException("no pipe at " + pos);

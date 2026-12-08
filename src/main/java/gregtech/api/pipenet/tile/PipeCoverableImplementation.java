@@ -227,6 +227,14 @@ public class PipeCoverableImplementation implements CoverHolder {
         CoverSaveHandler.writeInitialSyncData(buf, this);
     }
 
+    /**
+     * Lets go of every cover as a client holds it, without a word to anyone: for a client's tile that turns out to
+     * stand where another pipe was put in its place.
+     */
+    public void forgetCovers() {
+        this.covers.clear();
+    }
+
     public void readInitialSyncData(PacketBuffer buf) {
         CoverSaveHandler.receiveInitialSyncData(buf, this);
     }
