@@ -76,6 +76,16 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     /** The storages that said their part of the world is unloading, until another is found in their place. */
     private final Set<BlockPos> leaving = new HashSet<>();
 
+    /**
+     * Where the last walk of the network stopped because the world is not loaded there. What hangs on those places
+     * is not known, so the storages the walk did not come to stay in the network as they were known, and the walk
+     * is made again once one of the places has loaded.
+     */
+    private final Set<BlockPos> walkStoppedAt = new HashSet<>();
+
+    /** The last walk before this controller was saved was stopped, and where is not known any more. */
+    private boolean walkOwed;
+
     private final Map<IQuantumStorage.Type, Set<BlockPos>> typePosMap = new EnumMap<>(IQuantumStorage.Type.class);
     private final BlockPos[] bounds = new BlockPos[2];
     private long energyConsumption = 0;
@@ -102,6 +112,7 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         if (getWorld().isRemote) return;
 
         if (getOffsetTimer() % 10 == 0) {
+            walkAgainWhereTheWalkStopped();
             recountIfStoragesCameOrWent();
             boolean isPowered = energyHandler.getEnergyStored() > energyConsumption && energyConsumption > 0;
             if (isPowered) energyHandler.removeEnergy(energyConsumption);
@@ -135,6 +146,18 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         handler.markDirty();
         calculateEnergyUsage();
         onHandlerUpdate();
+    }
+
+    /**
+     * Walks the network again when a place the last walk stopped at has loaded: what hangs on it can be known now.
+     */
+    void walkAgainWhereTheWalkStopped() {
+        boolean again = walkOwed;
+        for (BlockPos pos : walkStoppedAt) {
+            if (again) break;
+            again = LoadedWorld.isLoaded(getWorld(), pos);
+        }
+        if (again) rebuildNetwork();
     }
 
     /**
@@ -302,23 +325,21 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         storagePositions = new HashSet<>();
 
         typePosMap.values().forEach(Set::clear);
+        walkStoppedAt.clear();
+        walkOwed = false;
 
         Queue<BlockPos> searchQueue = new ArrayDeque<>();
         Set<BlockPos> checked = new HashSet<>();
 
         // check the posses around the controller
         for (EnumFacing facing : EnumFacing.VALUES) {
-            if (checkStorageNeighbor(this, facing)) {
-                searchQueue.add(getPos().offset(facing));
+            BlockPos beside = getPos().offset(facing);
+            if (!LoadedWorld.isLoaded(getWorld(), beside)) {
+                walkStoppedAt.add(beside);
+            } else if (checkStorageNeighbor(this, facing)) {
+                searchQueue.add(beside);
             }
         }
-
-        int minx = getPos().getX();
-        int miny = getPos().getY();
-        int minz = getPos().getZ();
-        int maxx = minx;
-        int maxy = miny;
-        int maxz = minz;
 
         // while there are blocks to search
         while (!searchQueue.isEmpty()) {
@@ -326,7 +347,11 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
 
             if (!checked.add(pos)) continue;
 
-            if (!isInRange(pos) || !getWorld().isBlockLoaded(pos, false)) continue;
+            if (!isInRange(pos)) continue;
+            if (!LoadedWorld.isLoaded(getWorld(), pos)) {
+                walkStoppedAt.add(pos);
+                continue;
+            }
 
             var state = getWorld().getBlockState(pos);
             if (state.getBlock().isAir(state, getWorld(), pos)) continue;
@@ -346,20 +371,14 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
             oldInstances.remove(pos);
             oldPositions.remove(pos);
 
-            // calculate bounds
-            minx = Math.min(minx, pos.getX());
-            miny = Math.min(miny, pos.getY());
-            minz = Math.min(minz, pos.getZ());
-
-            maxx = Math.max(maxx, pos.getX());
-            maxy = Math.max(maxy, pos.getY());
-            maxz = Math.max(maxz, pos.getZ());
-
             // check against already check posses so we don't recheck a checked pos
             for (EnumFacing facing : EnumFacing.VALUES) {
                 BlockPos offsetPos = pos.offset(facing);
                 if (checked.contains(offsetPos) || getPos().equals(offsetPos)) continue;
-                if (!LoadedWorld.isLoaded(getWorld(), offsetPos)) continue;
+                if (!LoadedWorld.isLoaded(getWorld(), offsetPos)) {
+                    if (isInRange(offsetPos)) walkStoppedAt.add(offsetPos);
+                    continue;
+                }
                 state = getWorld().getBlockState(offsetPos);
                 if (state.getBlock().isAir(state, getWorld(), offsetPos)) continue;
 
@@ -367,10 +386,6 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
                 if (checkStorageNeighbor(mte, facing)) searchQueue.add(offsetPos);
             }
         }
-
-        // update bounds
-        this.bounds[0] = new BlockPos(minx, miny, minz);
-        this.bounds[1] = new BlockPos(maxx, maxy, maxz);
 
         // check old posses to disconnect the storages
         for (BlockPos pos : oldPositions) {
@@ -398,8 +413,29 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
                 }
                 storage = quantumStorage;
             }
+            // the walk did not get everywhere: a storage it did not come to may hang on a part that is not loaded,
+            // and stays in the network as it was known until the walk can be made past that part
+            if (!walkStoppedAt.isEmpty() && storage.isConnected() && getPos().equals(storage.getControllerPos())) {
+                storagePositions.add(pos);
+                continue;
+            }
             storage.setDisconnected();
         }
+
+        // update bounds, over every storage of the network: the ones found and the ones kept as they were known
+        int minx = getPos().getX(), miny = getPos().getY(), minz = getPos().getZ();
+        int maxx = minx, maxy = miny, maxz = minz;
+        for (BlockPos pos : storagePositions) {
+            minx = Math.min(minx, pos.getX());
+            miny = Math.min(miny, pos.getY());
+            minz = Math.min(minz, pos.getZ());
+            maxx = Math.max(maxx, pos.getX());
+            maxy = Math.max(maxy, pos.getY());
+            maxz = Math.max(maxz, pos.getZ());
+        }
+        this.bounds[0] = new BlockPos(minx, miny, minz);
+        this.bounds[1] = new BlockPos(maxx, maxy, maxz);
+
         handler.markDirty();
         onHandlerUpdate();
         calculateEnergyUsage();
@@ -485,6 +521,8 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         SavedPositions.write(tagCompound, "MinBound", bounds[0]);
         SavedPositions.write(tagCompound, "MaxBound", bounds[1]);
         tagCompound.setBoolean("isPowered", this.isPowered);
+        // where the walk stopped is found again by walking, so only that it stopped is kept
+        if (walkOwed || !walkStoppedAt.isEmpty()) tagCompound.setBoolean("WalkStopped", true);
         return tagCompound;
     }
 
@@ -495,6 +533,7 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         this.bounds[0] = SavedPositions.read(data, "MinBound");
         this.bounds[1] = SavedPositions.read(data, "MaxBound");
         this.isPowered = data.getBoolean("isPowered");
+        this.walkOwed = data.getBoolean("WalkStopped");
     }
 
     @SuppressWarnings("unchecked")

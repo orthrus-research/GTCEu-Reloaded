@@ -210,6 +210,108 @@ public class QuantumStorageControllerCacheTest {
     }
 
     @Test
+    void aStorageThatHangsOnAnUnloadedLinkStaysInTheNetworkAndInReach() {
+        BlockPos link = CHEST.east(), beyond = link.east();
+        MetaTileEntityQuantumChest between = new MetaTileEntityQuantumChest(id("between"), 6, 100000);
+        MetaTileEntityQuantumChest far = new MetaTileEntityQuantumChest(id("far"), 6, 100000);
+        world.put(link, between);
+        world.put(beyond, far);
+        controller.rebuildNetwork();
+        assertEquals(3, controller.getCount(IQuantumStorage.Type.ITEM));
+
+        // the link between the near chest and the far one unloads, and something makes the controller walk
+        world.unload(link);
+        controller.rebuildNetwork();
+
+        assertTrue(far.isConnected(), "a storage the walk could not come to was let go");
+        assertSame(far, controller.getStorage(beyond));
+        assertTrue(between.isConnected());
+        assertNull(controller.getStorage(link));
+        assertSame(chest, controller.getStorage(CHEST));
+
+        world.load(link);
+        controller.walkAgainWhereTheWalkStopped();
+
+        assertSame(between, controller.getStorage(link));
+        assertSame(far, controller.getStorage(beyond));
+        assertEquals(3, controller.getCount(IQuantumStorage.Type.ITEM));
+    }
+
+    @Test
+    void aStorageNobodyKnewOfIsFoundOnceTheLinkToItLoads() {
+        BlockPos beyond = CHEST.east();
+        world.unload(CHEST);
+        MetaTileEntityQuantumChest far = new MetaTileEntityQuantumChest(id("far"), 6, 100000);
+        world.put(beyond, far);
+        controller.rebuildNetwork();
+        assertFalse(far.isConnected());
+
+        world.tileReads = 0;
+        controller.walkAgainWhereTheWalkStopped();
+        assertEquals(0, world.tileReads, "nothing loaded, so nothing is walked");
+        assertFalse(far.isConnected());
+
+        world.load(CHEST);
+        controller.walkAgainWhereTheWalkStopped();
+
+        assertTrue(far.isConnected());
+        assertSame(far, controller.getStorage(beyond));
+    }
+
+    @Test
+    void aStorageWhoseLinkWasTakenAwayIsLetGoOnceTheWalkIsMadeInFull() {
+        BlockPos beyond = CHEST.east();
+        MetaTileEntityQuantumChest far = new MetaTileEntityQuantumChest(id("far"), 6, 100000);
+        world.put(beyond, far);
+        controller.rebuildNetwork();
+
+        // the walk stops at the tank, on the other side, while the link to the far chest is taken away
+        world.unload(TANK);
+        world.remove(CHEST);
+        controller.rebuildNetwork();
+
+        assertTrue(far.isConnected(), "what the far chest hangs on is not known while the walk is stopped");
+
+        world.load(TANK);
+        controller.walkAgainWhereTheWalkStopped();
+
+        assertFalse(far.isConnected(), "the walk was made in full and did not come to the far chest");
+        assertEquals(0, controller.getCount(IQuantumStorage.Type.ITEM));
+        assertSame(tank, controller.getStorage(TANK));
+    }
+
+    @Test
+    void aStorageTheWalkDoesNotComeToIsLetGoWhereNothingStoppedTheWalk() {
+        BlockPos beyond = CHEST.east();
+        MetaTileEntityQuantumChest far = new MetaTileEntityQuantumChest(id("far"), 6, 100000);
+        world.put(beyond, far);
+        controller.rebuildNetwork();
+
+        world.remove(CHEST);
+        controller.rebuildNetwork();
+
+        assertFalse(far.isConnected());
+    }
+
+    @Test
+    void aControllerSavedWithItsWalkStoppedWalksAgainWhenItLoads() {
+        BlockPos beyond = CHEST.east();
+        world.unload(CHEST);
+        MetaTileEntityQuantumChest far = new MetaTileEntityQuantumChest(id("far"), 6, 100000);
+        world.put(beyond, far);
+        controller.rebuildNetwork();
+
+        MetaTileEntityQuantumStorageController loaded = new MetaTileEntityQuantumStorageController(id("controller"));
+        world.put(ORIGIN, loaded);
+        loaded.readFromNBT(controller.writeToNBT(new NBTTagCompound()));
+        world.load(CHEST);
+        loaded.walkAgainWhereTheWalkStopped();
+
+        assertTrue(far.isConnected());
+        assertSame(far, loaded.getStorage(beyond));
+    }
+
+    @Test
     void aStorageDoesNotAnswerToAControllerThatUnloadedAndStaysConnectedToIt() {
         assertSame(controller, chest.getQuantumController());
 
