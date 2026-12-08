@@ -415,6 +415,14 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
     }
 
     @Override
+    public void onOwnPartUnloading() {
+        super.onOwnPartUnloading();
+        if (metaTileEntity != null && world != null && !world.isRemote) {
+            metaTileEntity.onOwnPartUnloading();
+        }
+    }
+
+    @Override
     public void onChunkUnload() {
         super.onChunkUnload();
         if (metaTileEntity != null) {

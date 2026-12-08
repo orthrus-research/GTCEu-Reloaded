@@ -247,6 +247,10 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
     @Override
     public void invalidateStructure() {
         super.invalidateStructure();
+        this.inputEnergyContainers = new EnergyContainerList(Lists.newArrayList());
+        this.setFusionRingColor(NO_COLOR);
+        // set aside, the reactor keeps its charge and its heat; forming carries the charge into the new buffer
+        if (isStructureSuspending()) return;
         this.energyContainer = new EnergyContainerHandler(this, 0, 0, 0, 0, 0) {
 
             @NotNull
@@ -255,9 +259,7 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
                 return GregtechDataCodes.FUSION_REACTOR_ENERGY_CONTAINER_TRAIT;
             }
         };
-        this.inputEnergyContainers = new EnergyContainerList(Lists.newArrayList());
         this.heat = 0;
-        this.setFusionRingColor(NO_COLOR);
     }
 
     @Override

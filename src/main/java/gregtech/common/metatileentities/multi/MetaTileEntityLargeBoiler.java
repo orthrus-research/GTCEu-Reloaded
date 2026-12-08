@@ -95,7 +95,7 @@ public class MetaTileEntityLargeBoiler extends MultiblockWithDisplayBase
     public void invalidateStructure() {
         super.invalidateStructure();
         resetTileAbilities();
-        this.throttlePercentage = 100;
+        if (!isStructureSuspending()) this.throttlePercentage = 100;
         this.recipeLogic.invalidate();
     }
 

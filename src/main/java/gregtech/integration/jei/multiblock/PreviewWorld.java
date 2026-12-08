@@ -75,12 +75,11 @@ final class PreviewWorld implements AutoCloseable {
             valid = snapshot.matchesRepetitions(controller.structurePattern.formedRepetitionCount)
                     && snapshot.blocks.entrySet().stream()
                             .filter(entry -> entry.getValue().state.getBlock() != Blocks.AIR)
-                            .allMatch(entry -> controller.structurePattern.cache.containsKey(
-                                    entry.getKey().toLong()));
+                            .allMatch(entry -> controller.structurePattern.cache.containsKey(entry.getKey()));
         }
         if (valid) {
             controller.structurePattern.cache.forEach(
-                    (pos, info) -> predicates.put(BlockPos.fromLong(pos), (TraceabilityPredicate) info.getInfo()));
+                    (pos, info) -> predicates.put(pos, (TraceabilityPredicate) info.getInfo()));
         } else {
             PatternError failure = controller.structurePattern.getError();
             error = failure == null ? I18n.format("gregtech.multiblock.editor.invalid") : failure.getErrorInfo();

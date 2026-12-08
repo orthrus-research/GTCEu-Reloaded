@@ -80,6 +80,7 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     private final Map<MultiblockAbility<Object>, AbilityInstances> multiblockAbilities = new HashMap<>();
     private final List<IMultiblockPart> multiblockParts = new ArrayList<>();
     private boolean structureFormed;
+    private boolean structureSuspending;
     private int structureRevision;
 
     protected EnumFacing upwardsFacing = EnumFacing.NORTH;
@@ -367,8 +368,20 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     @SuppressWarnings({"rawtypes", "unchecked"})
     public void checkStructurePattern() {
         if (structurePattern == null) return;
+        if (structureFormed && holdsUnloadedPart()) suspendStructure();
         PatternMatchContext context = structurePattern.checkPatternFastAt(
                 getWorld(), getPos(), getFrontFacing().getOpposite(), getUpwardsFacing(), allowsFlip());
+        if (context == null && structurePattern.metUnloaded()) {
+            // The structure reaches into a part of the world that is not loaded, so there is no answer. Looking
+            // further would load that part. A formed structure got here because something in it did change, and
+            // cannot go on as it was; it is set aside, with its work kept, until the whole of it can be seen.
+            if (structureFormed) suspendStructure();
+            return;
+        }
+        if (context != null && structureFormed && !holdsThePartsOf(context)) {
+            // the pattern still matches, with other parts than the ones held: let go of those and take these
+            suspendStructure();
+        }
         if (context != null && !structureFormed) {
             Set<IMultiblockPart> rawPartsSet = context.getOrCreate("MultiblockParts", HashSet::new);
             ArrayList<IMultiblockPart> parts = new ArrayList<>(rawPartsSet);
@@ -432,6 +445,55 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
      */
     public int getStructureRevision() {
         return structureRevision;
+    }
+
+    private boolean holdsUnloadedPart() {
+        for (IMultiblockPart part : multiblockParts) {
+            if (part instanceof MetaTileEntity machine && machine.isUnloaded()) return true;
+        }
+        return false;
+    }
+
+    private boolean holdsThePartsOf(PatternMatchContext context) {
+        Set<IMultiblockPart> found = context.getOrCreate("MultiblockParts", HashSet::new);
+        return found.size() == multiblockParts.size() && found.containsAll(multiblockParts);
+    }
+
+    /**
+     * Takes the structure apart without giving up what the machine was doing: its parts are let go, and it works
+     * no further, but the recipe it was running, its progress and whatever else it saves stay as they are, the way
+     * they are found after the world was loaded and before the structure formed. It forms again, and goes on, once
+     * the pattern is whole.
+     * <p>
+     * This is what happens when a part of the world the structure stands in is unloaded, where
+     * {@link #invalidateStructure()} is what happens when the structure is broken. It runs
+     * {@link #invalidateStructure()} with {@link #isStructureSuspending()} set, so an override that gives up
+     * something the machine saves should leave it alone while that is set.
+     */
+    public final void suspendStructure() {
+        if (!structureFormed || structureSuspending) return;
+        this.structureSuspending = true;
+        try {
+            invalidateStructure();
+        } finally {
+            this.structureSuspending = false;
+        }
+        markDirty();
+    }
+
+    /**
+     * @return whether {@link #invalidateStructure()} is running because the structure is only set aside
+     *         ({@link #suspendStructure()}), not broken
+     */
+    public final boolean isStructureSuspending() {
+        return structureSuspending;
+    }
+
+    @Override
+    public void onOwnPartUnloading() {
+        super.onOwnPartUnloading();
+        // the parts stay behind in what is still loaded, and must not go on feeding a controller nobody saves
+        suspendStructure();
     }
 
     public void invalidateStructure() {

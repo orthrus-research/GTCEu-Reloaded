@@ -109,8 +109,7 @@ class MatchingShapesFormTest {
             // every block the example shows must be one the pattern took part of the structure
             for (Map.Entry<BlockPos, BlockInfo> block : blocks.entrySet()) {
                 if (block.getValue().getBlockState().getBlock() != Blocks.AIR
-                        && !controller.structurePattern.cache.containsKey(
-                                block.getKey().toLong())) {
+                        && !controller.structurePattern.cache.containsKey(block.getKey())) {
                     return "the pattern does not take the block at " + block.getKey() + " into the structure";
                 }
             }

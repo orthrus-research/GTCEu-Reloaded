@@ -788,6 +788,14 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
 
     public void onUnload() {}
 
+    /**
+     * Called on the server when the part of the world this machine stands in is being unloaded, before the machine is
+     * saved. The game does not say so itself until its next update of tiles ({@link #onUnload()}), and until then
+     * whoever holds this machine still reaches it, though nothing it is handed from now on is saved. Here a machine
+     * lets go of what must not be left holding it, and what it changes here is saved with it.
+     */
+    public void onOwnPartUnloading() {}
+
     public final boolean canConnectRedstone(@Nullable EnumFacing side) {
         // so far null side means either upwards or downwards redstone wire connection
         // so check both top cover and bottom cover

@@ -8,8 +8,7 @@ import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.util.BlockInfo;
 import gregtech.api.util.RelativeDirection;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import gregtech.api.util.world.LoadedWorld;
 import java.lang.reflect.Array;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -45,7 +44,13 @@ public class BlockPattern {
     protected final Map<TraceabilityPredicate.SimplePredicate, Integer> globalCount;
     protected final Map<TraceabilityPredicate.SimplePredicate, Integer> layerCount;
 
-    public Long2ObjectMap<BlockInfo> cache = new Long2ObjectOpenHashMap<>();
+    /**
+     * What the last check that went through the whole pattern found at each position it tested. Keyed by the
+     * position itself: a position packed into a long keeps twelve bits of height, which a tall world outgrows.
+     */
+    public Map<BlockPos, BlockInfo> cache = new HashMap<>();
+
+    private boolean metUnloaded;
     // x, y, z, minZ, maxZ
     private int[] centerOffset = null;
 
@@ -106,18 +111,34 @@ public class BlockPattern {
         return worldState.error;
     }
 
+    /**
+     * Checks the pattern, from what the last full check kept where nothing changed since.
+     * <p>
+     * A check reads only what is loaded: reading anything else would load it, or make it. Where the pattern reaches
+     * into a part of the world that is not loaded, a block that was there at the last check is taken to be there
+     * still, since nothing changes a block without loading it. A tile cannot be taken so, because the one that
+     * loads in its place is another object, and neither can a position that was never checked: then the check ends
+     * without an answer, returns null and {@link #metUnloaded()} says why. That is not a failed check, and whoever
+     * asked keeps what it knew.
+     */
     public PatternMatchContext checkPatternFastAt(
             World world, BlockPos centerPos, EnumFacing frontFacing, EnumFacing upwardsFacing, boolean allowsFlip) {
+        this.metUnloaded = false;
         if (!cache.isEmpty()) {
             boolean pass = true;
-            for (Long2ObjectMap.Entry<BlockInfo> entry : cache.long2ObjectEntrySet()) {
-                BlockPos pos = BlockPos.fromLong(entry.getLongKey());
+            boolean tileOutOfReach = false;
+            for (Map.Entry<BlockPos, BlockInfo> entry : cache.entrySet()) {
+                BlockPos pos = entry.getKey();
+                TileEntity cachedTileEntity = entry.getValue().getTileEntity();
+                if (!LoadedWorld.isLoaded(world, pos)) {
+                    if (cachedTileEntity != null) tileOutOfReach = true;
+                    continue;
+                }
                 IBlockState blockState = world.getBlockState(pos);
                 if (blockState != entry.getValue().getBlockState()) {
                     pass = false;
                     break;
                 }
-                TileEntity cachedTileEntity = entry.getValue().getTileEntity();
                 if (cachedTileEntity != null) {
                     TileEntity tileEntity = world.getTileEntity(pos);
                     if (tileEntity != cachedTileEntity) {
@@ -126,12 +147,17 @@ public class BlockPattern {
                     }
                 }
             }
+            if (pass && tileOutOfReach) {
+                // nothing that can be seen has changed, and what was kept stays for when the rest can be seen
+                this.metUnloaded = true;
+                return null;
+            }
             if (pass) return worldState.hasError() ? null : matchContext;
         }
 
         // First try normal pattern, and if it fails, try flipped (if allowed).
         PatternMatchContext pmc = checkPatternAt(world, centerPos, frontFacing, upwardsFacing, false);
-        if (allowsFlip) {
+        if (allowsFlip && !metUnloaded) {
             if (pmc != null) {
                 return pmc;
             }
@@ -139,6 +165,14 @@ public class BlockPattern {
         }
         if (pmc == null) clearCache(); // we don't want a random cache of a partially formed multi
         return pmc;
+    }
+
+    /**
+     * @return whether the last check ended without an answer because the pattern reaches into a part of the world
+     *         that is not loaded
+     */
+    public boolean metUnloaded() {
+        return metUnloaded;
     }
 
     public void clearCache() {
@@ -169,20 +203,21 @@ public class BlockPattern {
                         BlockPos pos = RelativeDirection.setActualRelativeOffset(
                                         x, y, z, frontFacing, upwardsFacing, isFlipped, structureDir)
                                 .add(centerPos.getX(), centerPos.getY(), centerPos.getZ());
+                        if (!LoadedWorld.isLoaded(world, pos)) {
+                            this.metUnloaded = true;
+                            return null;
+                        }
                         worldState.update(world, pos, matchContext, globalCount, layerCount, predicate);
                         TileEntity tileEntity = worldState.getTileEntity();
                         if (predicate != TraceabilityPredicate.ANY) {
                             if (tileEntity instanceof IGregTechTileEntity) {
                                 if (((IGregTechTileEntity) tileEntity).isValid()) {
-                                    cache.put(
-                                            pos.toLong(),
-                                            new BlockInfo(worldState.getBlockState(), tileEntity, predicate));
+                                    cache.put(pos, new BlockInfo(worldState.getBlockState(), tileEntity, predicate));
                                 } else {
-                                    cache.put(pos.toLong(), new BlockInfo(worldState.getBlockState(), null, predicate));
+                                    cache.put(pos, new BlockInfo(worldState.getBlockState(), null, predicate));
                                 }
                             } else {
-                                cache.put(
-                                        pos.toLong(), new BlockInfo(worldState.getBlockState(), tileEntity, predicate));
+                                cache.put(pos, new BlockInfo(worldState.getBlockState(), tileEntity, predicate));
                             }
                         }
                         if (!predicate.test(worldState)) {

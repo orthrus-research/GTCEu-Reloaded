@@ -39,6 +39,7 @@ import gregtech.api.util.BlockInfo;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.KeyUtil;
 import gregtech.api.util.Mods;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.TooltipHelper;
@@ -147,8 +148,11 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
     public void invalidateStructure() {
         super.invalidateStructure();
         resetTileAbilities();
-        this.cleanroomLogic.invalidate();
-        this.cleanAmount = MIN_CLEAN_AMOUNT;
+        if (!isStructureSuspending()) {
+            // set aside, the room keeps how clean it was: nothing got in while nothing was loaded
+            this.cleanroomLogic.invalidate();
+            this.cleanAmount = MIN_CLEAN_AMOUNT;
+        }
         cleanroomReceivers.forEach(receiver -> {
             if (receiver.getCleanroom() == this) {
                 receiver.unsetCleanroom();
@@ -186,6 +190,8 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
         return false;
     }
 
+    private boolean scanMetUnloaded;
+
     /**
      * Scans for blocks around the controller to update the dimensions
      */
@@ -210,6 +216,7 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
         int fDist = 0;
         int hDist = 0;
 
+        this.scanMetUnloaded = false;
         // find the left, right, back, and front distances for the structure pattern
         // maximum size is 15x15x15 including walls, so check 7 block radius around the controller for blocks
         for (int i = 1; i < 8; i++) {
@@ -225,6 +232,9 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
             if (isBlockFloor(world, hPos, EnumFacing.DOWN)) hDist = i;
             if (hDist != 0) break;
         }
+
+        // the scan ran into a part of the world that is not loaded: the room keeps the size it had
+        if (this.scanMetUnloaded) return false;
 
         if (lDist < MIN_RADIUS || rDist < MIN_RADIUS || bDist < MIN_RADIUS || fDist < MIN_RADIUS || hDist < MIN_DEPTH) {
             invalidateStructure();
@@ -277,8 +287,13 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
      */
     public boolean isBlockEdge(
             @NotNull World world, @NotNull BlockPos.MutableBlockPos pos, @NotNull EnumFacing direction) {
-        return world.getBlockState(pos.move(direction))
-                == MetaBlocks.CLEANROOM_CASING.getState(BlockCleanroomCasing.CasingType.PLASCRETE);
+        IBlockState state = LoadedWorld.getState(world, pos.move(direction));
+        if (state == null) {
+            // not loaded: neither an edge nor known not to be one, and the scan that asked gives no answer
+            this.scanMetUnloaded = true;
+            return false;
+        }
+        return state == MetaBlocks.CLEANROOM_CASING.getState(BlockCleanroomCasing.CasingType.PLASCRETE);
     }
 
     /**
@@ -290,7 +305,7 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
     public boolean isBlockFloor(
             @NotNull World world, @NotNull BlockPos.MutableBlockPos pos, @NotNull EnumFacing direction) {
         return isBlockEdge(world, pos, direction)
-                || world.getBlockState(pos)
+                || LoadedWorld.getState(world, pos)
                         == MetaBlocks.TRANSPARENT_CASING.getState(BlockGlassCasing.CasingType.CLEANROOM_GLASS);
     }
 

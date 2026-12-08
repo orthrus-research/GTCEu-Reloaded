@@ -14,6 +14,7 @@ import gregtech.api.config.GTConfig;
 import gregtech.api.metatileentity.IVoidable;
 import gregtech.api.metatileentity.MTETrait;
 import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.metatileentity.multiblock.ParallelLogicType;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeBuilder;
@@ -1687,6 +1688,13 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
         resetRecipeFailures();
         scheduler.clearDeferral();
         previousRecipe = null;
+        isOutputsFull = false;
+        invalidInputsForRecipes = false;
+        if (keepsWorkInProgress()) {
+            // what is saved stays, as it is found after a load: the recipe goes on once the machine is whole again
+            metaTileEntity.markDirty();
+            return;
+        }
         awaitingOutputs = false;
         conditions.clear();
         progressTime = 0;
@@ -1695,10 +1703,16 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
         fluidOutputs = Collections.emptyList();
         itemOutputs = Collections.emptyList();
         parallelRecipesPerformed = 0;
-        isOutputsFull = false;
-        invalidInputsForRecipes = false;
         this.ocResult.reset();
         setActive(false); // this marks dirty for us
+    }
+
+    /**
+     * @return whether the machine is only set aside, not broken: a multiblock whose structure reaches into a part
+     *         of the world that was unloaded keeps the recipe it was running, with its progress and its outputs
+     */
+    protected boolean keepsWorkInProgress() {
+        return metaTileEntity instanceof MultiblockControllerBase controller && controller.isStructureSuspending();
     }
 
     @Override

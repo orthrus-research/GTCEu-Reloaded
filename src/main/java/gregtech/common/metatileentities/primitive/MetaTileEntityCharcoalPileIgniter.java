@@ -94,6 +94,7 @@ public class MetaTileEntityCharcoalPileIgniter extends MultiblockControllerBase 
     public void invalidateStructure() {
         super.invalidateStructure();
         logPositions.clear();
+        if (isStructureSuspending()) return; // the pile burns on from where it was once it is whole again
         setActive(false);
         this.progressTime = 0;
         this.maxProgress = 0;

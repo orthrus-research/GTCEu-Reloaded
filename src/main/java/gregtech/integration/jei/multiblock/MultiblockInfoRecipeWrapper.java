@@ -654,8 +654,8 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
                 controllerBase.reinitializeStructurePattern();
             }
             if (controllerBase.structurePattern != null) {
-                controllerBase.structurePattern.cache.forEach((pos, blockInfo) ->
-                        predicateMap.put(BlockPos.fromLong(pos), (TraceabilityPredicate) blockInfo.getInfo()));
+                controllerBase.structurePattern.cache.forEach(
+                        (pos, blockInfo) -> predicateMap.put(pos, (TraceabilityPredicate) blockInfo.getInfo()));
             }
         }
 

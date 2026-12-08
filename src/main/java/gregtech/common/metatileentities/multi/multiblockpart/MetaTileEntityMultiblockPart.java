@@ -15,6 +15,8 @@ import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOrientedCubeRenderer;
 import gregtech.client.renderer.texture.custom.FireboxActiveRenderer;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
@@ -62,6 +64,9 @@ public abstract class MetaTileEntityMultiblockPart extends MetaTileEntity
         return tier;
     }
 
+    /** Every controller whose structure this part is in: one, or several where the part can be shared. */
+    private final List<MultiblockControllerBase> holders = new ArrayList<>(1);
+
     public MultiblockControllerBase getController() {
         if (getWorld() != null && getWorld().isRemote) { // check this only clientside
             if (controllerTile == null && controllerPos != null) {
@@ -71,6 +76,7 @@ public abstract class MetaTileEntityMultiblockPart extends MetaTileEntity
         if (controllerTile != null
                 && (controllerTile.getHolder() == null
                         || !controllerTile.isValid()
+                        || controllerTile.isUnloaded()
                         || !(getWorld().isRemote
                                 || controllerTile.getMultiblockParts().contains(this)))) {
             // tile can become invalid for many reasons, and can also forgot to remove us once we aren't in structure
@@ -177,14 +183,27 @@ public abstract class MetaTileEntityMultiblockPart extends MetaTileEntity
 
     @Override
     public void addToMultiBlock(MultiblockControllerBase controllerBase) {
+        if (!holders.contains(controllerBase)) holders.add(controllerBase);
         setController(controllerBase);
         scheduleRenderUpdate();
     }
 
     @Override
     public void removeFromMultiBlock(MultiblockControllerBase controllerBase) {
+        holders.remove(controllerBase);
         setController(null);
         scheduleRenderUpdate();
+    }
+
+    @Override
+    public void onOwnPartUnloading() {
+        super.onOwnPartUnloading();
+        // Whatever a controller hands this part from now on is not saved, and the part that loads in its place is
+        // another object. Every structure that holds it is set aside, with its work kept, until the part is back.
+        for (MultiblockControllerBase holder : new ArrayList<>(holders)) {
+            if (holder.isValid() && !holder.isUnloaded()) holder.suspendStructure();
+        }
+        holders.clear();
     }
 
     @Override

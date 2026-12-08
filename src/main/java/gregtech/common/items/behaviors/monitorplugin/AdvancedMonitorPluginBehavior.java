@@ -26,7 +26,6 @@ import gregtech.client.utils.TrackedDummyWorld;
 import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityCentralMonitor;
 import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityMonitorScreen;
 import java.util.*;
-import java.util.stream.Collectors;
 import javax.vecmath.Vector3f;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.GlStateManager;
@@ -271,9 +270,7 @@ public class AdvancedMonitorPluginBehavior extends ProxyHolderPluginBehavior {
                                     entity.getUpwardsFacing(),
                                     entity.allowsFlip());
                             if (result != null) {
-                                validPos = entity.structurePattern.cache.keySet().stream()
-                                        .map(BlockPos::fromLong)
-                                        .collect(Collectors.toSet());
+                                validPos = new HashSet<>(entity.structurePattern.cache.keySet());
                                 writePluginData(GregtechDataCodes.UPDATE_ADVANCED_VALID_POS, buf -> {
                                     buf.writeVarInt(validPos.size());
                                     for (BlockPos pos : validPos) {
