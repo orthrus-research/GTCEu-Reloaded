@@ -51,16 +51,17 @@ locks = ["gradle"]
 memory = 6
 steps = [["{gradle}", "build", "--console=plain"]]
 
-# A game for checking GTCEuR's own behaviour in a session, resolved by `wb play gtceur:check` or lab.resolve: GTCEuR
-# and the mods it requires at runtime, every member by SHA-256 from the worktree's set revision and GTCEuR from the
-# Store by the tree CI built, on Cubature's standalone world (a local creative server on 127.0.0.1 and one offline
-# client whose player is an operator). An open session takes server console lines from its commands.txt and client
+# A game for checking GTCEuR's own behaviour in a session, resolved by `wb play gtceur:check` or lab.resolve: GTCEuR,
+# Cubature, under which it always runs, and the mods it requires at runtime, every member by SHA-256 from the
+# worktree's set revision and GTCEuR from the Store by the tree CI built, on Cubature's standalone world (a local
+# creative server on 127.0.0.1 and one offline client whose player is an operator). The standalone world is a base
+# and brings no mod: without Cubature among the members the world is not cubic. An open session takes server console lines from its commands.txt and client
 # requests through Workbench's drive agent (wbdrive), which stays idle unless the session turns it on with
 # client:-Dwb.driver=true and points client:-Dwb.driver.inbox and client:-Dwb.driver.outbox under the out root, where
 # drive.send writes. Fugue is a coremod that must sort before the other mod files.
 [launch.check]
-members = ["gtceur:mod@both", "orthlib:mod@both", "modularui@both", "codechickenlib@both", "fugue@both",
-           "scalar@both", "wbdrive@client"]
+members = ["gtceur:mod@both", "cubature:mod@both", "orthlib:mod@both", "modularui@both", "codechickenlib@both",
+           "fugue@both", "scalar@both", "wbdrive@client"]
 runtime = "cleanroom"
 base = "cubature:standalone"
 place = { "fugue@both" = "+Fugue-0.25.5.jar" }
