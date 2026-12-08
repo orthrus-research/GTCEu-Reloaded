@@ -3,7 +3,8 @@
 Artifact: `gtceu-reloaded-3.0.0-reloaded.1-alpha.1.jar`, 12,221,370 bytes.
 SHA-256: `505577d9a6c90d347bb1447a4d4b3b8bd0ad9f971ab8798ae6b7094b37395ece`.
 Built from `b33254ee3` on `feat/render-interface-release` and first named by set revision `b7ef0a5a2`;
-`set.pin` names a later revision, `9954ed719`, which names the same bytes. Validated December 7, 2026.
+revision `9954ed719` names the same bytes. Validated December 7, 2026. `set.pin` has moved on since: the revision
+it names now carries a later build of this branch and a later Cubature, which this report does not cover.
 
 Its companion files are the development JAR `gtceu-reloaded-3.0.0-reloaded.1-alpha.1-mcp.jar`
 (12,092,539 bytes, `65b8bd15167fcb6fee4220079bdb53ed6aeb1e1a3e8a8ea9399ac3565aa5b479`) and the
