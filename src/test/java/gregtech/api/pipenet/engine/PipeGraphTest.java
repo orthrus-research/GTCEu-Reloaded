@@ -381,78 +381,7 @@ class PipeGraphTest {
             });
             for (int step = 0; step < 120; step++) {
                 At at = new At(random.nextInt(sx), random.nextInt(sy), random.nextInt(sz));
-                Spec spec = pipes.get(at);
-                PipeNode node = graph.at(at.x(), at.y(), at.z());
-                assertEquals(spec == null, node == null);
-                if (spec == null) {
-                    spec = randomSpec(random);
-                    spec.endpoints = 0;
-                    if (random.nextBoolean()) {
-                        // a pipe put in to carry a line on: open only where another pipe looks at it
-                        int towards = 0;
-                        for (int face = 0; face < 6; face++) {
-                            Spec other = pipes.get(at.to(face));
-                            if (other != null && (other.open & (1 << (face ^ 1))) != 0) towards |= 1 << face;
-                        }
-                        spec.open = towards;
-                        spec.blocked = 0;
-                    }
-                    pipes.put(at, spec);
-                    node = graph.add(at.x(), at.y(), at.z(), spec.open, spec.blocked, spec.mark, spec.weight);
-                    graph.setKind(node, kindOf(spec));
-                } else {
-                    switch (random.nextInt(13)) {
-                        case 0 -> {
-                            pipes.remove(at);
-                            pinned.remove(at);
-                            held.remove(at);
-                            graph.remove(node);
-                        }
-                        case 7 -> {
-                            spec.kind = random.nextInt(2);
-                            graph.setKind(node, kindOf(spec));
-                        }
-                        case 8 -> {
-                            if (random.nextInt(4) == 0) {
-                                pinned.add(at);
-                                graph.pin(node);
-                            } else if (held.contains(at)) {
-                                held.remove(at);
-                                graph.hold(node, false);
-                            } else {
-                                held.add(at);
-                                graph.hold(node, true);
-                            }
-                        }
-                        case 9, 10, 11, 12 -> {
-                            spec.open = joins(pipes, at);
-                            spec.blocked = 0;
-                            graph.setOpen(node, spec.open);
-                            graph.setBlocked(node, 0);
-                        }
-                        case 1 -> {
-                            spec.open ^= 1 << random.nextInt(6);
-                            graph.setOpen(node, spec.open);
-                        }
-                        case 2 -> {
-                            spec.blocked ^= 1 << random.nextInt(6);
-                            graph.setBlocked(node, spec.blocked);
-                        }
-                        case 3 -> {
-                            spec.mark = random.nextInt(3);
-                            graph.setMark(node, spec.mark);
-                        }
-                        case 4 -> {
-                            spec.weight = random.nextInt(4);
-                            graph.setWeight(node, spec.weight);
-                        }
-                        default -> {
-                            int face = random.nextInt(6);
-                            spec.endpoints ^= 1 << face;
-                            graph.setEndpoint(node, face, (spec.endpoints & (1 << face)) != 0);
-                        }
-                    }
-                }
+                edit(random, pipes, graph, pinned, held, at);
                 if (pipes.isEmpty()) continue;
                 List<At> now = new ArrayList<>(pipes.keySet());
                 Collections.shuffle(now, random);
@@ -488,6 +417,165 @@ class PipeGraphTest {
         }
         assertTrue(runsSeen > 500, "the edited networks have runs to check: " + runsSeen);
         assertTrue(ended.size() > 100, "and edits that end them: " + ended.size());
+    }
+
+    /** Makes one random change at a position, to the pipes as the test knows them and to the graph alike. */
+    private static void edit(Random random, Map<At, Spec> pipes, PipeGraph graph, Set<At> pinned, Set<At> held, At at) {
+        Spec spec = pipes.get(at);
+        PipeNode node = graph.at(at.x(), at.y(), at.z());
+        assertEquals(spec == null, node == null);
+        if (spec == null) {
+            spec = randomSpec(random);
+            spec.endpoints = 0;
+            if (random.nextBoolean()) {
+                // a pipe put in to carry a line on: open only where another pipe looks at it
+                int towards = 0;
+                for (int face = 0; face < 6; face++) {
+                    Spec other = pipes.get(at.to(face));
+                    if (other != null && (other.open & (1 << (face ^ 1))) != 0) towards |= 1 << face;
+                }
+                spec.open = towards;
+                spec.blocked = 0;
+            }
+            pipes.put(at, spec);
+            node = graph.add(at.x(), at.y(), at.z(), spec.open, spec.blocked, spec.mark, spec.weight);
+            graph.setKind(node, kindOf(spec));
+        } else {
+            switch (random.nextInt(13)) {
+                case 0 -> {
+                    pipes.remove(at);
+                    pinned.remove(at);
+                    held.remove(at);
+                    graph.remove(node);
+                }
+                case 7 -> {
+                    spec.kind = random.nextInt(2);
+                    graph.setKind(node, kindOf(spec));
+                }
+                case 8 -> {
+                    if (random.nextInt(4) == 0) {
+                        pinned.add(at);
+                        graph.pin(node);
+                    } else if (held.contains(at)) {
+                        held.remove(at);
+                        graph.hold(node, false);
+                    } else {
+                        held.add(at);
+                        graph.hold(node, true);
+                    }
+                }
+                case 9, 10, 11, 12 -> {
+                    spec.open = joins(pipes, at);
+                    spec.blocked = 0;
+                    graph.setOpen(node, spec.open);
+                    graph.setBlocked(node, 0);
+                }
+                case 1 -> {
+                    spec.open ^= 1 << random.nextInt(6);
+                    graph.setOpen(node, spec.open);
+                }
+                case 2 -> {
+                    spec.blocked ^= 1 << random.nextInt(6);
+                    graph.setBlocked(node, spec.blocked);
+                }
+                case 3 -> {
+                    spec.mark = random.nextInt(3);
+                    graph.setMark(node, spec.mark);
+                }
+                case 4 -> {
+                    spec.weight = random.nextInt(4);
+                    graph.setWeight(node, spec.weight);
+                }
+                default -> {
+                    int face = random.nextInt(6);
+                    spec.endpoints ^= 1 << face;
+                    graph.setEndpoint(node, face, (spec.endpoints & (1 << face)) != 0);
+                }
+            }
+        }
+    }
+
+    /**
+     * A search stands through a change that touched nothing it had looked at, and goes on from where it was. Searches
+     * from the same pipes are kept in hand here through many changes, each asked for some of its routes after every
+     * change, and what they answer is what a graph built from nothing answers: the same routes, in the same order,
+     * by the same ways.
+     */
+    @Test
+    void aSearchKeptThroughChangesAnswersAsOneMadeAfterThem() {
+        Random random = new Random(11);
+        int kept = 0;
+        int keptAndWentOn = 0;
+        int remade = 0;
+        for (int round = 0; round < 36; round++) {
+            // flat and wide, so that most changes are far from most searches
+            int sx = round % 3 == 0 ? 40 : 14;
+            int sy = round % 3 == 2 ? 2 : 1;
+            int sz = round % 3 == 0 ? 2 : 14;
+            Map<At, Spec> pipes = random(random, sx, sy, sz, 0.8);
+            // most pipes open towards every pipe beside them and unmarked, so that nearly all are one group
+            for (Map.Entry<At, Spec> pipe : pipes.entrySet()) {
+                if (random.nextInt(8) == 0) continue;
+                pipe.getValue().mark = 0;
+                for (int face = 0; face < 6; face++) {
+                    if (pipes.containsKey(pipe.getKey().to(face))) pipe.getValue().open |= 1 << face;
+                }
+            }
+            tidy(pipes, random, 0.9);
+            if (pipes.size() < 20) continue;
+            PipeGraph graph = build(pipes, new ArrayList<>(pipes.keySet()));
+            Set<At> pinned = new HashSet<>();
+            Set<At> held = new HashSet<>();
+            List<At> sources = new ArrayList<>(pipes.keySet());
+            Collections.shuffle(sources, random);
+            sources = new ArrayList<>(sources.subList(0, 10));
+            Map<At, RouteSearch> inHand = new HashMap<>();
+            Map<RouteSearch, Integer> asked = new HashMap<>();
+            for (int step = 0; step < 100; step++) {
+                At at = new At(random.nextInt(sx), random.nextInt(sy), random.nextInt(sz));
+                // sources stay: a search whose pipe is gone has nothing to be compared with
+                if (sources.contains(at) && step % 7 != 0) continue;
+                edit(random, pipes, graph, pinned, held, at);
+                sources.removeIf(source -> !pipes.containsKey(source));
+                if (sources.isEmpty()) break;
+                List<At> now = new ArrayList<>(pipes.keySet());
+                Collections.shuffle(now, random);
+                PipeGraph fresh = build(pipes, now);
+                String when = "round " + round + " step " + step;
+                for (At source : sources) {
+                    if (random.nextInt(3) == 0) continue; // not every search is asked after every change
+                    pinned.add(source);
+                    RouteSearch search = graph.routes(graph.at(source.x(), source.y(), source.z()));
+                    boolean same = inHand.put(source, search) == search;
+                    List<Route> expected = allRoutes(fresh, source);
+                    int before = asked.getOrDefault(search, 0);
+                    // some of its routes, sometimes all and one past the last, and never fewer than it gave before
+                    int want = Math.max(before, random.nextInt(expected.size() + 2));
+                    for (int index = 0; index < want; index++) {
+                        Route route = search.get(index, NO_BOUND);
+                        if (index >= expected.size()) {
+                            assertNull(route, when + ": no route past the last, from " + source);
+                            continue;
+                        }
+                        assertNotNull(route, when + ": route " + index + " from " + source);
+                        assertEquals(found(expected.get(index)), found(route), when + ": from " + source);
+                        assertEquals(pathOf(expected.get(index)), pathOf(route), when + ": the way from " + source);
+                    }
+                    asked.put(search, Math.min(want, expected.size() + 1));
+                    if (same) {
+                        kept++;
+                        if (want > before) keptAndWentOn++;
+                    } else {
+                        remade++;
+                    }
+                    assertFalse(search.stale(), when);
+                }
+                checkRuns(pipes, graph, junctions(pinned, held), when);
+            }
+        }
+        assertTrue(remade > 5000, "changes near a search make it anew: " + remade);
+        assertTrue(kept > remade * 3 / 2, "most changes leave a search standing: " + kept + " to " + remade);
+        assertTrue(keptAndWentOn > 3500, "and it goes on finding routes afterwards: " + keptAndWentOn);
     }
 
     /** A line of pipes along x from 0, each open to both sides, the last one with an endpoint on its east face. */
@@ -544,19 +632,159 @@ class PipeGraphTest {
     }
 
     @Test
-    void anEndpointThatAppearsMakesSearchesStaleWithoutAnyPipeChanging() {
+    void anEndpointThatAppearsMakesTheSearchesThatHadComeByItStaleWithoutAnyPipeChanging() {
         PipeGraph graph = line(10, 1);
         PipeNode source = graph.at(0, 0, 0);
         RouteSearch search = graph.routes(source);
         assertEquals(10, search.get(0, NO_BOUND).cost);
         PipeNode middle = graph.at(5, 0, 0);
         graph.setOpen(middle, middle.open() | 0b000010);
+        assertTrue(search.stale(), "a face opened on a stretch the search had crossed");
         RouteSearch afterOpening = graph.routes(source);
+        assertEquals(10, afterOpening.get(0, NO_BOUND).cost, "past the open face, where nothing takes anything yet");
         graph.setEndpoint(middle, 1, true);
-        assertTrue(afterOpening.stale());
+        assertTrue(afterOpening.stale(), "it had come by the pipe where the endpoint appeared");
         assertEquals(6, graph.routes(source).get(0, NO_BOUND).cost, "the nearer endpoint now comes first");
         graph.setEndpoint(middle, 1, true);
         assertFalse(graph.routes(source).stale(), "saying the same again changes nothing");
+    }
+
+    /**
+     * A search goes only as far as it is asked to, and a change beyond that is nothing to it: it stands, keeps what
+     * its owner worked out, and when it comes to where the change was it finds things as they are now.
+     */
+    @Test
+    void aChangeBeyondWhatASearchHasReachedLeavesItStanding() {
+        PipeGraph graph = line(60, 1);
+        for (int x = 9; x < 50; x += 10) {
+            PipeNode node = graph.at(x, 0, 0);
+            graph.setOpen(node, node.open() | 0b000010);
+            graph.setEndpoint(node, 1, true);
+        }
+        PipeNode source = graph.at(0, 0, 0);
+        RouteSearch search = graph.routes(source);
+        assertEquals(10, search.get(0, NO_BOUND).cost);
+        search.memo = "worked out";
+        int explored = search.explored();
+
+        // the search has looked as far as the second tap, at 19. Beyond it: the tap at 39 stops taking, a pipe
+        // between 39 and 49 gets heavier, and one past 49 is taken out
+        graph.setEndpoint(graph.at(39, 0, 0), 1, false);
+        graph.setWeight(graph.at(45, 0, 0), 5);
+        graph.remove(graph.at(55, 0, 0));
+        assertFalse(search.stale(), "none of it was anything the search had reached");
+        assertSame(search, graph.routes(source));
+        assertEquals("worked out", search.memo);
+        assertEquals(explored, search.explored(), "and making sure of that explored nothing");
+        assertEquals(20, search.get(1, NO_BOUND).cost);
+        assertEquals(30, search.get(2, NO_BOUND).cost);
+        Route beyond = search.get(3, NO_BOUND);
+        assertSame(graph.at(49, 0, 0), beyond.target, "the tap at 39 takes nothing now");
+        assertEquals(54, beyond.cost, "and the way to the next is over the heavier pipe");
+        assertNull(search.get(4, NO_BOUND), "the end of the line is cut off");
+        assertEquals(55, graph.groupSize(source));
+
+        // a stretch counts as looked at from the junctions at its ends: the search has been to 49, so a change
+        // between 49 and the gap is one to it, though no route of its goes there
+        graph.setWeight(graph.at(52, 0, 0), 2);
+        assertTrue(search.stale());
+        assertEquals(10, search.get(0, NO_BOUND).cost, "what it had found is still there to read");
+        RouteSearch fresh = graph.routes(source);
+        assertNotSame(search, fresh);
+        assertNull(fresh.memo);
+        assertEquals(10, fresh.get(0, NO_BOUND).cost);
+
+        // and a change at a junction it has reached
+        graph.setEndpoint(graph.at(9, 0, 0), 1, false);
+        assertTrue(fresh.stale());
+        assertEquals(20, graph.routes(source).get(0, NO_BOUND).cost);
+    }
+
+    /**
+     * What an owner works out from a search hangs on which pipes the search has as junctions. So a search is made
+     * anew when a pipe it has reached is held or let go, or when the owner says the pipe changed, though the routes
+     * through the pipe are the same before and after; one that has not come that far stands.
+     */
+    @Test
+    void aSearchIsMadeAnewWhenAJunctionItHasReachedIsLetGoOrSaidToHaveChanged() {
+        PipeGraph graph = line(30, 1);
+        // taps at 4, 10 and 15: the search for the first looks as far as the second and no further
+        for (int x : new int[] {4, 10, 15}) {
+            PipeNode node = graph.at(x, 0, 0);
+            graph.setOpen(node, node.open() | 0b000010);
+            graph.setEndpoint(node, 1, true);
+        }
+        PipeNode tap = graph.at(4, 0, 0);
+        PipeNode near = graph.at(2, 0, 0);
+        PipeNode far = graph.at(20, 0, 0);
+        // the pipes beside the near one are held too, so that it stands between junctions and no stretch ends at it
+        graph.hold(graph.at(1, 0, 0), true);
+        graph.hold(near, true);
+        graph.hold(graph.at(3, 0, 0), true);
+        graph.hold(far, true);
+        PipeNode source = graph.at(0, 0, 0);
+        RouteSearch search = graph.routes(source);
+        assertSame(tap, search.get(0, NO_BOUND).target);
+
+        graph.renew(far);
+        graph.hold(far, false);
+        graph.hold(far, true);
+        assertFalse(search.stale(), "the search has not come as far as the pipe at 20");
+        graph.renew(near);
+        assertTrue(search.stale(), "the pipe at 2 is a junction on its way");
+
+        search = graph.routes(source);
+        assertSame(tap, search.get(0, NO_BOUND).target);
+        graph.hold(near, false);
+        assertTrue(search.stale(), "let go, the pipe at 2 is a junction no longer");
+
+        search = graph.routes(source);
+        assertEquals(5, search.get(0, NO_BOUND).pipes);
+        graph.hold(near, true);
+        assertTrue(search.stale(), "held again, it splits the stretch the search crossed");
+    }
+
+    /** A search that keeps a table of the pipes it has reached goes on into pipes added after the table was made. */
+    @Test
+    void aSearchGoesOnIntoPipesAddedSinceItBegan() {
+        PipeGraph graph = line(16, 1);
+        for (int x = 3; x < 16; x += 3) {
+            PipeNode node = graph.at(x, 0, 0);
+            graph.setOpen(node, node.open() | 0b000010);
+            graph.setEndpoint(node, 1, true);
+        }
+        PipeNode source = graph.at(0, 0, 0);
+        RouteSearch search = graph.routes(source);
+        assertSame(graph.at(3, 0, 0), search.get(0, NO_BOUND).target);
+        assertEquals(16, graph.idLimit());
+
+        // the line goes on from a new pipe east of its end, with two more taps; the end's own endpoint goes
+        graph.setEndpoint(graph.at(15, 0, 0), 5, false);
+        for (int x = 16; x < 22; x++) graph.add(x, 0, 0, 0b110000, 0, 0, 1);
+        for (int x = 17; x < 22; x += 2) {
+            PipeNode node = graph.at(x, 0, 0);
+            graph.setOpen(node, node.open() | 0b000010);
+            graph.setEndpoint(node, 1, true);
+        }
+        assertFalse(search.stale(), "all of it beyond what the search had reached");
+        List<Integer> targets = new ArrayList<>();
+        for (Route route = search.get(1, NO_BOUND); route != null; route = search.get(targets.size() + 1, NO_BOUND)) {
+            targets.add(route.target.x);
+        }
+        assertEquals(List.of(6, 9, 12, 15, 17, 19, 21), targets);
+    }
+
+    /** A pipe taken out gives its number up to the next one added, so the numbers stay as few as the pipes were. */
+    @Test
+    void thePipesOfAGraphThatComeAndGoKeepTheirNumbersFew() {
+        PipeGraph graph = line(20, 1);
+        for (int round = 0; round < 50; round++) {
+            for (int x = 5; x < 15; x++) graph.remove(graph.at(x, 0, 0));
+            for (int x = 5; x < 15; x++) graph.add(x, 0, 0, 0b110000, 0, 0, 1);
+        }
+        assertEquals(20, graph.size());
+        assertEquals(20, graph.idLimit());
+        assertEquals(20, graph.routes(graph.at(0, 0, 0)).get(0, NO_BOUND).pipes);
     }
 
     @Test
