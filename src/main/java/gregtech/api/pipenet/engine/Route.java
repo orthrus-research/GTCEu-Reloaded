@@ -10,6 +10,12 @@ public final class Route {
     /** How many pipes the route crosses, the first and the last included. */
     public final int pipes;
 
+    /**
+     * Whatever the owner of the graph works out once for the route and wants to find again, such as the least rating
+     * of the pipes on it. A route is found anew after any change to its group, so what is kept here goes with it.
+     */
+    public Object memo;
+
     private final RouteSearch search;
     private final int slot;
 

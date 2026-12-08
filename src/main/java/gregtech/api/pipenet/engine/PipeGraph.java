@@ -39,6 +39,13 @@ public final class PipeGraph {
 
     private Consumer<Run> runEnded;
 
+    private long changes;
+
+    /** A number that is different after any pipe was added, taken out or changed. */
+    public long changes() {
+        return changes;
+    }
+
     /**
      * Names what is to be told of every run that ends while it has a {@link Run#payload}, so that what was kept for
      * the run can be handed on to its pipes. It is called before the change that ends the run is made, or right after;
@@ -292,6 +299,7 @@ public final class PipeGraph {
      * and, when the change can make new joins, after it as well.
      */
     private void endRunsAround(PipeNode node) {
+        changes++;
         endRunsAt(node);
         for (int face = 0; face < FACES; face++) {
             PipeNode other = node.joined[face];

@@ -31,8 +31,14 @@ public final class RouteSearch {
     /** For each face, how the position on its far side ranks among the six, least first: the face a way enters by. */
     private static final int[] RANK = {1, 4, 2, 3, 0, 5};
 
-    /** Junctions the search has reached: their slot, by the pipe's number in the group. */
-    private final Int2IntOpenHashMap slotOf = new Int2IntOpenHashMap();
+    /**
+     * Junctions the search has reached: their slot, by the pipe's number in the group. A search that stays near its
+     * source keeps them in a small map; one that has reached an eighth of its group has a table of the whole group,
+     * which is quicker to look in and by then no larger.
+     */
+    private Int2IntOpenHashMap slotOf = new Int2IntOpenHashMap();
+
+    private int[] slotTable;
 
     private PipeNode[] node = new PipeNode[8];
     private long[] cost = new long[8];
@@ -53,6 +59,11 @@ public final class RouteSearch {
     private long[] heapCost = new long[8];
 
     private int[] heapPipes = new int[8];
+    /** Where each entry's junction stands, kept beside the entry so that equal entries are ordered without a look. */
+    private int[] heapX = new int[8];
+
+    private int[] heapY = new int[8];
+    private int[] heapZ = new int[8];
     private int[] heapSlot = new int[8];
     private int heapSize;
 
@@ -157,7 +168,7 @@ public final class RouteSearch {
                 if ((next.blocked & (1 << enter)) != 0) continue;
                 nextCost += next.weight;
                 nextPipes++;
-                int nextSlot = slotOf.get(next.index);
+                int nextSlot = slotTable != null ? slotTable[next.index] : slotOf.get(next.index);
                 if (nextSlot < 0) {
                     push(reach(next, nextCost, nextPipes, slot, run, along, enter));
                 } else if (!settled[nextSlot]) {
@@ -201,7 +212,16 @@ public final class RouteSearch {
         via[slot] = run;
         forwards[slot] = along;
         entered[slot] = (byte) enter;
-        slotOf.put(pipe.index, slot);
+        if (slotTable != null) {
+            slotTable[pipe.index] = slot;
+        } else if (slots > group.size >> 3) {
+            slotTable = new int[group.size];
+            Arrays.fill(slotTable, -1);
+            for (int reached = 0; reached < slots; reached++) slotTable[node[reached].index] = reached;
+            slotOf = null;
+        } else {
+            slotOf.put(pipe.index, slot);
+        }
         return slot;
     }
 
@@ -227,18 +247,22 @@ public final class RouteSearch {
             int size = heapSize * 2;
             heapCost = Arrays.copyOf(heapCost, size);
             heapPipes = Arrays.copyOf(heapPipes, size);
+            heapX = Arrays.copyOf(heapX, size);
+            heapY = Arrays.copyOf(heapY, size);
+            heapZ = Arrays.copyOf(heapZ, size);
             heapSlot = Arrays.copyOf(heapSlot, size);
         }
         long entryCost = cost[slot];
         int entryPipes = pipes[slot];
+        PipeNode pipe = node[slot];
         int at = heapSize++;
         while (at > 0) {
             int up = (at - 1) >> 1;
-            if (!less(entryCost, entryPipes, slot, heapCost[up], heapPipes[up], heapSlot[up])) break;
+            if (!less(entryCost, entryPipes, pipe.x, pipe.y, pipe.z, up)) break;
             move(up, at);
             at = up;
         }
-        set(at, entryCost, entryPipes, slot);
+        set(at, entryCost, entryPipes, pipe.x, pipe.y, pipe.z, slot);
     }
 
     private void pop() {
@@ -246,6 +270,9 @@ public final class RouteSearch {
         if (last == 0) return;
         long entryCost = heapCost[last];
         int entryPipes = heapPipes[last];
+        int x = heapX[last];
+        int y = heapY[last];
+        int z = heapZ[last];
         int slot = heapSlot[last];
         int at = 0;
         while (true) {
@@ -255,39 +282,46 @@ public final class RouteSearch {
                     && less(
                             heapCost[child + 1],
                             heapPipes[child + 1],
-                            heapSlot[child + 1],
-                            heapCost[child],
-                            heapPipes[child],
-                            heapSlot[child])) {
+                            heapX[child + 1],
+                            heapY[child + 1],
+                            heapZ[child + 1],
+                            child)) {
                 child++;
             }
-            if (!less(heapCost[child], heapPipes[child], heapSlot[child], entryCost, entryPipes, slot)) break;
+            if (less(entryCost, entryPipes, x, y, z, child)) break;
             move(child, at);
             at = child;
         }
-        set(at, entryCost, entryPipes, slot);
+        set(at, entryCost, entryPipes, x, y, z, slot);
     }
 
-    /** Whether one heap entry comes before another: by cost, then pipes, then where its junction stands. */
-    private boolean less(long aCost, int aPipes, int aSlot, long bCost, int bPipes, int bSlot) {
-        if (aCost != bCost) return aCost < bCost;
-        if (aPipes != bPipes) return aPipes < bPipes;
-        PipeNode a = node[aSlot];
-        PipeNode b = node[bSlot];
-        if (a.x != b.x) return a.x < b.x;
-        if (a.y != b.y) return a.y < b.y;
-        return a.z < b.z;
+    /**
+     * Whether an entry comes before the one at {@code other} in the heap: by cost, then pipes, then where its
+     * junction stands. No two entries that count are equal in all of these, a junction having one entry that counts.
+     */
+    private boolean less(long aCost, int aPipes, int x, int y, int z, int other) {
+        if (aCost != heapCost[other]) return aCost < heapCost[other];
+        if (aPipes != heapPipes[other]) return aPipes < heapPipes[other];
+        if (x != heapX[other]) return x < heapX[other];
+        if (y != heapY[other]) return y < heapY[other];
+        return z < heapZ[other];
     }
 
     private void move(int from, int to) {
         heapCost[to] = heapCost[from];
         heapPipes[to] = heapPipes[from];
+        heapX[to] = heapX[from];
+        heapY[to] = heapY[from];
+        heapZ[to] = heapZ[from];
         heapSlot[to] = heapSlot[from];
     }
 
-    private void set(int at, long entryCost, int entryPipes, int slot) {
+    private void set(int at, long entryCost, int entryPipes, int x, int y, int z, int slot) {
         heapCost[at] = entryCost;
         heapPipes[at] = entryPipes;
+        heapX[at] = x;
+        heapY[at] = y;
+        heapZ[at] = z;
         heapSlot[at] = slot;
     }
 }
