@@ -1,7 +1,14 @@
 package gregtech.common.pipelike.expectations;
 
 import gregtech.api.capability.GregtechCapabilities;
+import gregtech.api.capability.GregtechTileCapabilities;
+import gregtech.api.capability.IDataAccessHatch;
 import gregtech.api.capability.IEnergyContainer;
+import gregtech.api.capability.ILaserContainer;
+import gregtech.api.capability.IOpticalComputationProvider;
+import gregtech.api.capability.IOpticalDataAccessHatch;
+import gregtech.api.recipes.Recipe;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.item.ItemStack;
@@ -305,6 +312,168 @@ final class PipeProbes {
         @Override
         public long getInputVoltage() {
             return voltage;
+        }
+    }
+
+    /**
+     * A machine that takes laser power: up to {@code amperesACall} amperes of each packet. It offers its capability
+     * only while {@code offers} is set, and can be switched without any pipe being told.
+     */
+    static final class LaserSink extends TileEntity implements ILaserContainer {
+
+        static final long CAPACITY = 1_000_000;
+
+        private final long amperesACall;
+        boolean offers = true;
+        long received;
+        long packets;
+        long stored;
+
+        LaserSink(long amperesACall) {
+            this.amperesACall = amperesACall;
+        }
+
+        @Override
+        public boolean hasCapability(Capability<?> capability, EnumFacing side) {
+            return offers && capability == GregtechTileCapabilities.CAPABILITY_LASER
+                    || super.hasCapability(capability, side);
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> T getCapability(Capability<T> capability, EnumFacing side) {
+            if (capability == GregtechTileCapabilities.CAPABILITY_LASER) return offers ? (T) this : null;
+            return super.getCapability(capability, side);
+        }
+
+        @Override
+        public long acceptEnergyFromNetwork(EnumFacing side, long voltage, long amperes) {
+            packets++;
+            long accepted = Math.min(amperes, amperesACall);
+            received += accepted * voltage;
+            return accepted;
+        }
+
+        @Override
+        public boolean inputsEnergy(EnumFacing side) {
+            return true;
+        }
+
+        @Override
+        public long changeEnergy(long difference) {
+            stored += difference;
+            return difference;
+        }
+
+        @Override
+        public long getEnergyStored() {
+            return stored;
+        }
+
+        @Override
+        public long getEnergyCapacity() {
+            return CAPACITY;
+        }
+
+        @Override
+        public long getInputAmperage() {
+            return amperesACall;
+        }
+
+        @Override
+        public long getInputVoltage() {
+            return 128;
+        }
+    }
+
+    /**
+     * A machine that gives computation: up to {@code most} units a request. It offers its capability only while
+     * {@code offers} is set, and can be switched without any pipe being told.
+     */
+    static final class ComputeSource extends TileEntity implements IOpticalComputationProvider {
+
+        private final int most;
+        boolean offers = true;
+        long given;
+        long requests;
+
+        ComputeSource(int most) {
+            this.most = most;
+        }
+
+        @Override
+        public boolean hasCapability(Capability<?> capability, EnumFacing side) {
+            return offers && capability == GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER
+                    || super.hasCapability(capability, side);
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> T getCapability(Capability<T> capability, EnumFacing side) {
+            if (capability == GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER) {
+                return offers ? (T) this : null;
+            }
+            return super.getCapability(capability, side);
+        }
+
+        @Override
+        public int requestCWUt(int units, boolean simulate, Collection<IOpticalComputationProvider> seen) {
+            seen.add(this);
+            requests++;
+            int granted = Math.min(units, most);
+            if (!simulate) given += granted;
+            return granted;
+        }
+
+        @Override
+        public int getMaxCWUt(Collection<IOpticalComputationProvider> seen) {
+            seen.add(this);
+            return most;
+        }
+
+        @Override
+        public boolean canBridge(Collection<IOpticalComputationProvider> seen) {
+            seen.add(this);
+            return true;
+        }
+    }
+
+    /** A machine that holds research data: it knows every recipe while {@code knows} is set. */
+    static final class DataBank extends TileEntity implements IOpticalDataAccessHatch {
+
+        boolean knows = true;
+        boolean transmits = true;
+        long asked;
+
+        @Override
+        public boolean hasCapability(Capability<?> capability, EnumFacing side) {
+            return capability == GregtechTileCapabilities.CAPABILITY_DATA_ACCESS
+                    || super.hasCapability(capability, side);
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> T getCapability(Capability<T> capability, EnumFacing side) {
+            return capability == GregtechTileCapabilities.CAPABILITY_DATA_ACCESS
+                    ? (T) this
+                    : super.getCapability(capability, side);
+        }
+
+        @Override
+        public boolean isRecipeAvailable(Recipe recipe, Collection<IDataAccessHatch> seen) {
+            seen.add(this);
+            asked++;
+            return knows;
+        }
+
+        @Override
+        public boolean isCreative() {
+            return false;
+        }
+
+        @Override
+        public boolean isTransmitter() {
+            return transmits;
         }
     }
 }

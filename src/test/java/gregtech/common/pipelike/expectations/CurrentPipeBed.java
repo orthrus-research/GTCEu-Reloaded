@@ -16,6 +16,7 @@ import gregtech.common.covers.CoverItemFilter;
 import gregtech.common.covers.CoverShutter;
 import gregtech.common.covers.DistributionMode;
 import gregtech.common.covers.ItemFilterMode;
+import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
 import gregtech.common.pipelike.cable.BlockCable;
 import gregtech.common.pipelike.cable.Insulation;
 import gregtech.common.pipelike.cable.net.WorldENet;
@@ -28,6 +29,16 @@ import gregtech.common.pipelike.itempipe.BlockItemPipe;
 import gregtech.common.pipelike.itempipe.ItemPipeType;
 import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipe;
+import gregtech.common.pipelike.laser.BlockLaserPipe;
+import gregtech.common.pipelike.laser.LaserPipeProperties;
+import gregtech.common.pipelike.laser.LaserPipeType;
+import gregtech.common.pipelike.laser.net.WorldLaserPipeNet;
+import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
+import gregtech.common.pipelike.optical.BlockOpticalPipe;
+import gregtech.common.pipelike.optical.OpticalPipeProperties;
+import gregtech.common.pipelike.optical.OpticalPipeType;
+import gregtech.common.pipelike.optical.net.WorldOpticalPipeNet;
+import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -60,6 +71,8 @@ final class CurrentPipeBed implements PipeBed {
     static final int FLUID_BASE_THROUGHPUT = 10;
 
     private static int blocks;
+    private static BlockLaserPipe laserBlock;
+    private static BlockOpticalPipe opticalBlock;
 
     final PipeBedWorld world = new PipeBedWorld();
 
@@ -172,12 +185,47 @@ final class CurrentPipeBed implements PipeBed {
         placed(pos, cable);
     }
 
-    /** Joins a new pipe to the pipes of its family already beside it, as placing a pipe does. */
+    @Override
+    public void laserPipe(BlockPos pos) {
+        if (laserBlock == null) {
+            laserBlock = new BlockLaserPipe(LaserPipeType.NORMAL);
+            laserBlock.setRegistryName("gregtech", "pipe_bed_laser");
+        }
+        TileEntityLaserPipe pipe = new TileEntityLaserPipe();
+        world.put(pos, pipe, laserBlock.getDefaultState());
+        pipe.setPipeData(laserBlock, LaserPipeType.NORMAL);
+        WorldLaserPipeNet.getWorldPipeNet(world).addNode(pos, LaserPipeProperties.INSTANCE, 0, 0, false);
+        placed(pos, pipe);
+    }
+
+    @Override
+    public void opticalPipe(BlockPos pos) {
+        if (opticalBlock == null) {
+            opticalBlock = new BlockOpticalPipe(OpticalPipeType.NORMAL);
+            opticalBlock.setRegistryName("gregtech", "pipe_bed_optical");
+        }
+        TileEntityOpticalPipe pipe = new TileEntityOpticalPipe();
+        world.put(pos, pipe, opticalBlock.getDefaultState());
+        pipe.setPipeData(opticalBlock, OpticalPipeType.NORMAL);
+        WorldOpticalPipeNet.getWorldPipeNet(world).addNode(pos, OpticalPipeProperties.INSTANCE, 0, 0, false);
+        placed(pos, pipe);
+    }
+
+    @Override
+    public boolean lit(BlockPos pos) {
+        return ((TileEntityBeamPipe<?, ?, ?>) pipe(pos)).isActive();
+    }
+
+    /**
+     * Joins a new pipe to the pipes of its family already beside it, as placing a pipe does: one that is open towards
+     * the new pipe is joined as it stands, and any other as a pipe placed against it is.
+     */
     private void placed(BlockPos pos, TileEntityPipeBase<?, ?> pipe) {
         pipes.put(pos, pipe);
         for (EnumFacing side : EnumFacing.VALUES) {
             TileEntityPipeBase<?, ?> neighbour = pipes.get(pos.offset(side));
-            if (neighbour != null && neighbour.getClass() == pipe.getClass()) pipe.setConnection(side, true, false);
+            if (neighbour == null || neighbour.getClass() != pipe.getClass()) continue;
+            pipe.setConnection(side, true, neighbour.isConnected(side.getOpposite()));
         }
     }
 

@@ -73,6 +73,21 @@ interface PipeBed {
     /** The same conductor without insulation: overheated it burns, where a cable first loses its insulation. */
     void wire(BlockPos pos, long voltage, int amperage, int lossPerBlock);
 
+    /**
+     * A laser pipe. A line of them holds nothing: what a machine asks of one end is answered, during the call, by
+     * the machine at the other end. A laser line runs straight.
+     */
+    void laserPipe(BlockPos pos);
+
+    /**
+     * An optical pipe: as a laser pipe, for data and computation. Its line may turn corners, and joins no more than
+     * two neighbours.
+     */
+    void opticalPipe(BlockPos pos);
+
+    /** Whether a laser or optical pipe glows, as its line does for a while after a machine answered through it. */
+    boolean lit(BlockPos pipe);
+
     /** Puts a foreign tile, such as a machine or a tank of another mod, into the world. */
     void endpoint(BlockPos pos, TileEntity tile);
 
@@ -189,6 +204,14 @@ interface PipeBed {
 
     default void wireLine(BlockPos from, EnumFacing direction, int count, long voltage, int amperage, int loss) {
         for (int i = 0; i < count; i++) wire(from.offset(direction, i), voltage, amperage, loss);
+    }
+
+    default void laserLine(BlockPos from, EnumFacing direction, int count) {
+        for (int i = 0; i < count; i++) laserPipe(from.offset(direction, i));
+    }
+
+    default void opticalLine(BlockPos from, EnumFacing direction, int count) {
+        for (int i = 0; i < count; i++) opticalPipe(from.offset(direction, i));
     }
 
     default void cableLine(BlockPos from, EnumFacing direction, int count, long voltage, int amperage, int loss) {
