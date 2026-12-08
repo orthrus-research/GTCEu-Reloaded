@@ -43,10 +43,8 @@ public final class ItemGraphRoutes {
         this.entry = entry;
     }
 
-    /** The routes from a face of a pipe, or from the pipe as a whole; null if the pipe is not in its graph. */
-    public static @Nullable ItemGraphRoutes of(TileEntityItemPipe pipe, @Nullable EnumFacing facing) {
-        PipeNode source = pipe.graphNode();
-        if (source == null) return null;
+    /** The routes from a face of a pipe, or from the pipe as a whole, given the pipe in its graph. */
+    public static ItemGraphRoutes of(TileEntityItemPipe pipe, PipeNode source, @Nullable EnumFacing facing) {
         RouteSearch search = pipe.pipeGraph().routes(source);
         search.lastUsed = pipe.getWorld().getTotalWorldTime();
         ItemGraphRoutes[] bySide;

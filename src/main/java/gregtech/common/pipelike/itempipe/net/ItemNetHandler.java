@@ -3,6 +3,7 @@ package gregtech.common.pipelike.itempipe.net;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverHolder;
+import gregtech.api.pipenet.engine.PipeNode;
 import gregtech.api.util.FacingPos;
 import gregtech.api.util.GTTransferUtils;
 import gregtech.api.util.ItemStackHashStrategy;
@@ -33,6 +34,9 @@ import org.jetbrains.annotations.NotNull;
 public class ItemNetHandler implements IItemHandler {
 
     private ItemPipeNet net;
+    /** Where item pipes run on a graph, this handler's pipe in it, as looked up for the insert in hand. */
+    private PipeNode source;
+
     private TileEntityItemPipe pipe;
     private final EnumFacing facing;
     private final Object2IntMap<FacingPos> simulatedTransfersGlobalRoundRobin = new Object2IntOpenHashMap<>();
@@ -119,7 +123,8 @@ public class ItemNetHandler implements IItemHandler {
                 && pipe.getCoverableImplementation().getCoverAtSide(facing) == null) return false;
         if (pipe.runsOnGraph()) {
             this.net = null;
-            return pipe.graphNode() != null;
+            this.source = pipe.graphNode();
+            return source != null;
         }
         this.net = pipe.getItemPipeNet();
         return net != null && net.isValid();
@@ -139,8 +144,9 @@ public class ItemNetHandler implements IItemHandler {
     /** Every inventory this face reaches, the least reluctant route first. */
     private List<ItemRoutePath> routePaths() {
         if (!pipe.runsOnGraph()) return net.getNetData(pipe.getPipePos(), facing);
-        ItemGraphRoutes routes = ItemGraphRoutes.of(pipe, facing);
-        return routes == null ? Collections.emptyList() : routes.all();
+        return source == null
+                ? Collections.emptyList()
+                : ItemGraphRoutes.of(pipe, source, facing).all();
     }
 
     public ItemStack insertFirst(ItemStack stack, boolean simulate) {
@@ -158,7 +164,7 @@ public class ItemNetHandler implements IItemHandler {
      * anew, and the stack goes on to the inventories they lead to that were not offered it yet.
      */
     private ItemStack insertFirstOnGraph(ItemStack stack, boolean simulate) {
-        ItemGraphRoutes routes = ItemGraphRoutes.of(pipe, facing);
+        ItemGraphRoutes routes = source == null ? null : ItemGraphRoutes.of(pipe, source, facing);
         List<ItemRoutePath> offered = null;
         int renewals = 0;
         for (int index = 0; routes != null; index++) {
@@ -167,7 +173,9 @@ public class ItemNetHandler implements IItemHandler {
                 if (!routes.stale() || ++renewals > MAX_ROUTE_RENEWALS) break;
                 if (offered == null) offered = new ArrayList<>();
                 for (int seen = 0; seen < index; seen++) offered.add(routes.get(seen));
-                routes = ItemGraphRoutes.of(pipe, facing);
+                // the pipe itself may be what was taken away
+                source = pipe.graphNode();
+                routes = source == null ? null : ItemGraphRoutes.of(pipe, source, facing);
                 index = -1;
                 continue;
             }
