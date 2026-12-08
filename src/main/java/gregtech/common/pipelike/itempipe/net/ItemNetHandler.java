@@ -39,6 +39,8 @@ public class ItemNetHandler implements IItemHandler {
     private int simulatedTransfers = 0;
     private int copiedTransfers;
     private final ItemStackHandler testHandler = new ItemPipeCoverTestHandler();
+    /** How often one insert reads its routes anew because an inventory changed the network while taking items. */
+    private static final int MAX_ROUTE_RENEWALS = 8;
 
     public ItemNetHandler(ItemPipeNet net, TileEntityItemPipe pipe, EnumFacing facing) {
         this.net = net;
@@ -142,22 +144,46 @@ public class ItemNetHandler implements IItemHandler {
     }
 
     public ItemStack insertFirst(ItemStack stack, boolean simulate) {
-        if (pipe.runsOnGraph()) {
-            // routes are looked for only as far as there are items left to place
-            ItemGraphRoutes routes = ItemGraphRoutes.of(pipe, facing);
-            if (routes == null) return stack;
-            for (int index = 0; ; index++) {
-                ItemRoutePath inv = routes.get(index);
-                if (inv == null) return stack;
-                stack = insert(inv, stack, simulate);
-                if (stack.isEmpty()) return ItemStack.EMPTY;
-            }
-        }
+        if (pipe.runsOnGraph()) return insertFirstOnGraph(stack, simulate);
         for (ItemRoutePath inv : net.getNetData(pipe.getPipePos(), facing)) {
             stack = insert(inv, stack, simulate);
             if (stack.isEmpty()) return ItemStack.EMPTY;
         }
         return stack;
+    }
+
+    /**
+     * Offers a stack to the inventories of this face's routes in their order, looking for routes only as far as there
+     * are items left to place. An inventory may change the network while it takes its share; the routes are then read
+     * anew, and the stack goes on to the inventories they lead to that were not offered it yet.
+     */
+    private ItemStack insertFirstOnGraph(ItemStack stack, boolean simulate) {
+        ItemGraphRoutes routes = ItemGraphRoutes.of(pipe, facing);
+        List<ItemRoutePath> offered = null;
+        int renewals = 0;
+        for (int index = 0; routes != null; index++) {
+            ItemRoutePath inv = routes.get(index);
+            if (inv == null) {
+                if (!routes.stale() || ++renewals > MAX_ROUTE_RENEWALS) break;
+                if (offered == null) offered = new ArrayList<>();
+                for (int seen = 0; seen < index; seen++) offered.add(routes.get(seen));
+                routes = ItemGraphRoutes.of(pipe, facing);
+                index = -1;
+                continue;
+            }
+            if (offered != null && wasOffered(offered, inv)) continue;
+            stack = insert(inv, stack, simulate);
+            if (stack.isEmpty()) return ItemStack.EMPTY;
+        }
+        return stack;
+    }
+
+    private static boolean wasOffered(List<ItemRoutePath> offered, ItemRoutePath route) {
+        for (ItemRoutePath seen : offered) {
+            if (seen.getTargetFacing() == route.getTargetFacing()
+                    && seen.getTargetPipePos().equals(route.getTargetPipePos())) return true;
+        }
+        return false;
     }
 
     public ItemStack insertRoundRobin(ItemStack stack, boolean simulate, boolean global) {

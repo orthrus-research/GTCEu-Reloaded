@@ -67,7 +67,8 @@ public final class ItemGraphRoutes {
 
     /**
      * The route at {@code index}, or null when there is none: either the last one has been passed, or the network
-     * changed while its routes were being read, in which case what was found so far is all this answers with.
+     * changed while its routes were being read and these are {@link #stale()}, in which case what was found so far
+     * is all this answers with.
      */
     public @Nullable ItemRoutePath get(int index) {
         while (found.size() <= index) {
@@ -79,6 +80,11 @@ public final class ItemGraphRoutes {
             if (path != null) found.add(path);
         }
         return found.get(index);
+    }
+
+    /** Whether the network has changed since these routes were begun, so that no more of them will be found. */
+    public boolean stale() {
+        return search.stale();
     }
 
     /** Every route, read to the end. */
