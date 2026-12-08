@@ -787,6 +787,14 @@ public class ConfigHolder {
 
     public static class ToolOptions {
 
+        @Config.Comment({
+            "How many blocks above and below its holder a prospector looks for ores.",
+            "A prospector looks only at the part of the world that is loaded, and no further than the world goes.",
+            "Default: 256"
+        })
+        @Config.RangeInt(min = 1, max = 65536)
+        public int prospectorDepth = 256;
+
         @Config.RequiresMcRestart
         @Config.Name("NanoSaber Options")
         public NanoSaber nanoSaber = new NanoSaber();

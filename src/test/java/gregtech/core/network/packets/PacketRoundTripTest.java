@@ -130,7 +130,18 @@ class PacketRoundTripTest {
         ores.addBlock(0, 12, 0, "oreCopper");
         ores.addBlock(0, 30, 0, "oreTin");
         ores.addBlock(15, 5, 7, "oreDiamond");
-        assertFieldsEqual(ores, PacketProspecting.readPacketData(ores.writePacketData()), "ore prospecting");
+        // a world that loads in cubes holds blocks far above the old top and below zero
+        ores.addBlock(15, 300, 7, "oreDiamond");
+        ores.addBlock(15, -40, 7, "oreTin");
+        ores.addBlock(3, -1_000_000, 9, "oreCopper");
+        ores.addBlock(3, 1_000_000_000, 9, "oreCopper");
+        // and one column of it can hold more ores than a byte counts
+        for (int y = 0; y < 300; y++) ores.addBlock(8, y, 8, "oreIron");
+        PacketProspecting read = PacketProspecting.readPacketData(ores.writePacketData());
+        assertFieldsEqual(ores, read, "ore prospecting");
+        assertEquals(300, read.map[8][8].size());
+        assertEquals("oreTin", read.map[15][7].get(-40));
+        assertEquals("oreCopper", read.map[3][9].get(1_000_000_000));
 
         PacketProspecting fluids = new PacketProspecting(0, 0, 1, 1, 8, 8, ProspectorMode.FLUID);
         fluids.addBlock(0, 1, 0, "oil");

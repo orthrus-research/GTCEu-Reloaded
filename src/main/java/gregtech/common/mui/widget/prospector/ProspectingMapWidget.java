@@ -15,6 +15,7 @@ import gregtech.api.worldgen.config.WorldGenRegistry;
 import gregtech.api.worldgen.filler.FillerEntry;
 import gregtech.core.network.packets.PacketProspecting;
 import gregtech.integration.xaero.ColorUtility;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.awt.Color;
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -63,6 +64,8 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
         ColorUtility.getLab(new Color(255, 255, 255)),
     };
 
+    private static final int NO_HEIGHT = Integer.MIN_VALUE;
+
     private final int chunkRadius;
     private final ProspectorMode mode;
     private final Queue<PacketProspecting> packets = new ArrayDeque<>();
@@ -72,7 +75,9 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
 
     private long lastClicked;
     private final List<String> hoveredNames = new ArrayList<>();
-    private int hoveredOreHeight;
+    /** The mean height of the ores under the mouse, or {@link #NO_HEIGHT}; zero is a height like any other. */
+    private int hoveredOreHeight = NO_HEIGHT;
+
     private int color;
 
     public ProspectingMapWidget(int chunkRadius, @NotNull ProspectorMode mode, ProspectingOreListWidget oreList) {
@@ -147,7 +152,7 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
 
     private void buildTooltip(RichTooltip tooltip) {
         hoveredNames.clear();
-        hoveredOreHeight = 0;
+        hoveredOreHeight = NO_HEIGHT;
         int[] chunk = hoveredChunk();
         if (texture == null || chunk == null) return;
         int cX = chunk[0];
@@ -158,12 +163,13 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
         if (this.mode == ProspectorMode.ORE) {
             tooltip.addLine(I18n.format("terminal.prospector.ore"));
             Map<String, Integer> oreInfo = new HashMap<>();
-            Map<String, Integer> oreHeight = new HashMap<>();
+            // heights are summed as long numbers: a world can hold blocks a thousand million high or deep
+            Map<String, Long> oreHeight = new HashMap<>();
             for (int i = 0; i < 16; i++) {
                 for (int j = 0; j < 16; j++) {
-                    Map<Byte, String> data = texture.map[cX * 16 + i][cZ * 16 + j];
+                    Int2ObjectMap<String> data = texture.map[cX * 16 + i][cZ * 16 + j];
                     if (data == null) continue;
-                    for (Map.Entry<Byte, String> entry : data.entrySet()) {
+                    for (Int2ObjectMap.Entry<String> entry : data.int2ObjectEntrySet()) {
                         String dict = entry.getValue();
                         if (!ProspectingTexture.SELECTED_ALL.equals(texture.getSelected())
                                 && !texture.getSelected().equals(dict)) {
@@ -171,7 +177,7 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
                         }
                         String name = OreDictUnifier.get(dict).getDisplayName();
                         oreInfo.merge(name, 1, Integer::sum);
-                        oreHeight.merge(name, Byte.toUnsignedInt(entry.getKey()), Integer::sum);
+                        oreHeight.merge(name, (long) entry.getIntKey(), Long::sum);
                         if (oreInfo.get(name) > maxAmount) {
                             maxAmount = oreInfo.get(name);
                             MaterialStack m = OreDictUnifier.getMaterial(OreDictUnifier.get(dict));
@@ -183,33 +189,31 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
                 }
             }
             int totalCount = 0;
-            for (Map.Entry<String, Integer> entry : oreHeight.entrySet()) {
-                hoveredOreHeight += entry.getValue();
+            long totalHeight = 0;
+            for (Map.Entry<String, Long> entry : oreHeight.entrySet()) {
+                totalHeight += entry.getValue();
                 int count = oreInfo.getOrDefault(entry.getKey(), 0);
                 totalCount += count;
-                entry.setValue(count != 0 ? entry.getValue() / count : 0);
+                entry.setValue(count != 0 ? Math.floorDiv(entry.getValue(), count) : 0);
             }
             if (totalCount != 0) {
-                hoveredOreHeight /= totalCount;
+                hoveredOreHeight = (int) Math.floorDiv(totalHeight, totalCount);
             }
             oreInfo.forEach((name, count) -> {
-                tooltip.addLine(name + " --- §e" + count + "§r, §cy" + oreHeight.getOrDefault(name, 0) + "§r");
+                tooltip.addLine(name + " --- §e" + count + "§r, §cy" + oreHeight.getOrDefault(name, 0L) + "§r");
                 hoveredNames.add(name);
             });
         } else if (this.mode == ProspectorMode.FLUID) {
             tooltip.addLine(I18n.format("terminal.prospector.fluid"));
-            Map<Byte, String> data = texture.map[cX][cZ];
+            Int2ObjectMap<String> data = texture.map[cX][cZ];
             if (data != null
                     && !data.isEmpty()
                     && (ProspectingTexture.SELECTED_ALL.equals(texture.getSelected())
-                            || texture.getSelected().equals(data.get((byte) 1)))) {
-                FluidStack fluidStack = FluidRegistry.getFluidStack(data.get((byte) 1), 1);
+                            || texture.getSelected().equals(data.get(1)))) {
+                FluidStack fluidStack = FluidRegistry.getFluidStack(data.get(1), 1);
                 if (fluidStack != null) {
                     tooltip.addLine(I18n.format(
-                            "terminal.prospector.fluid.info",
-                            fluidStack.getLocalizedName(),
-                            data.get((byte) 2),
-                            data.get((byte) 3)));
+                            "terminal.prospector.fluid.info", fluidStack.getLocalizedName(), data.get(2), data.get(3)));
                     hoveredNames.add(fluidStack.getLocalizedName());
                     color = fluidStack.getFluid().getColor(fluidStack);
                 }
@@ -237,7 +241,7 @@ public class ProspectingMapWidget extends Widget<ProspectingMapWidget> implement
         Minecraft mc = Minecraft.getMinecraft();
         int xPos = ((mc.player.chunkCoordX + xDiff) << 4) + 8;
         int zPos = ((mc.player.chunkCoordZ + zDiff) << 4) + 8;
-        int yPos = hoveredOreHeight != 0 ? hoveredOreHeight : mc.world.getHeight(xPos, zPos);
+        int yPos = hoveredOreHeight != NO_HEIGHT ? hoveredOreHeight : mc.world.getHeight(xPos, zPos);
         BlockPos b = new BlockPos(xPos, yPos, zPos);
         trimHoveredNames();
 

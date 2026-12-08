@@ -63,6 +63,9 @@ public interface GTConfigView {
     /** Whether a miner makes the parts of the world in its reach that were never generated. */
     boolean minersGenerateWorld();
 
+    /** How many blocks above and below its holder a prospector looks for ores. */
+    int prospectorDepth();
+
     /** Whether assembly line recipes can require research. */
     boolean enableResearch();
 

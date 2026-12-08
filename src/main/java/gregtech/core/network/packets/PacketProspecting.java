@@ -2,7 +2,10 @@ package gregtech.core.network.packets;
 
 import gregtech.common.mui.widget.prospector.ProspectorMode;
 import io.netty.buffer.Unpooled;
-import java.util.HashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.nbt.NBTTagCompound;
@@ -17,7 +20,12 @@ public class PacketProspecting {
     public int posX;
     public int posZ;
     public ProspectorMode mode;
-    public HashMap<Byte, String>[][] map;
+    /**
+     * What was found, by place in the chunk and then by height. In fluid mode there is one place, and the heights 1,
+     * 2 and 3 hold the fluid's name, its yield and how much of the vein is left.
+     */
+    public Int2ObjectMap<String>[][] map;
+
     public Set<String> ores;
 
     @SuppressWarnings("unused")
@@ -34,15 +42,20 @@ public class PacketProspecting {
         this.mode = mode;
         if (mode == ProspectorMode.FLUID) {
             // noinspection unchecked
-            map = new HashMap[1][1];
+            map = new Int2ObjectMap[1][1];
         } else {
             // noinspection unchecked
-            map = new HashMap[16][16];
+            map = new Int2ObjectMap[16][16];
         }
 
         ores = new HashSet<>();
     }
 
+    /**
+     * Reads what {@link #writePacketData(PacketBuffer)} wrote.
+     *
+     * @return the packet, or null where the count at its end does not match what was read
+     */
     public static PacketProspecting readPacketData(PacketBuffer buffer) {
         PacketProspecting packet = new PacketProspecting(
                 buffer.readInt(),
@@ -52,18 +65,20 @@ public class PacketProspecting {
                 buffer.readInt(),
                 buffer.readInt(),
                 ProspectorMode.VALUES[buffer.readInt()]);
-        int aSize = 0;
-        if (packet.mode == ProspectorMode.ORE) aSize = 16;
-        else if (packet.mode == ProspectorMode.FLUID) aSize = 1;
+        String[] names = new String[buffer.readVarInt()];
+        for (int i = 0; i < names.length; i++) names[i] = buffer.readString(1000);
+        int aSize = packet.map.length;
         int checkOut = 0;
         for (int i = 0; i < aSize; i++)
             for (int j = 0; j < aSize; j++) {
-                byte kSize = buffer.readByte();
+                int kSize = buffer.readVarInt();
                 if (kSize == 0) continue;
-                packet.map[i][j] = new HashMap<>();
+                packet.map[i][j] = new Int2ObjectOpenHashMap<>(kSize);
                 for (int k = 0; k < kSize; k++) {
-                    byte y = buffer.readByte();
-                    String name = buffer.readString(1000);
+                    int y = unfold(buffer.readVarInt());
+                    int index = buffer.readVarInt();
+                    if (index < 0 || index >= names.length) return null;
+                    String name = names[index];
                     packet.map[i][j].put(y, name);
                     if (packet.mode == ProspectorMode.ORE || y == 1) packet.ores.add(name);
                     checkOut++;
@@ -74,6 +89,15 @@ public class PacketProspecting {
             return null;
         }
         return packet;
+    }
+
+    /** Folds a height so that one near zero, above it or below it, takes few bytes as a variable-length number. */
+    private static int fold(int y) {
+        return (y << 1) ^ (y >> 31);
+    }
+
+    private static int unfold(int folded) {
+        return (folded >>> 1) ^ -(folded & 1);
     }
 
     public static PacketProspecting readPacketData(NBTTagCompound nbt) {
@@ -93,6 +117,11 @@ public class PacketProspecting {
         return nbt;
     }
 
+    /**
+     * Writes the packet. A name is written once, and each block names it by its place in that list: a column holds
+     * the same few ores many times over. A height is written whole, so a block may lie at any height a world holds
+     * and a column may hold any number of them.
+     */
     public void writePacketData(PacketBuffer buffer) {
         buffer.writeInt(chunkX);
         buffer.writeInt(chunkZ);
@@ -101,18 +130,26 @@ public class PacketProspecting {
         buffer.writeInt(posX);
         buffer.writeInt(posZ);
         buffer.writeInt(mode.ordinal());
-        int aSize = 0;
-        if (this.mode == ProspectorMode.ORE) aSize = 16;
-        else if (this.mode == ProspectorMode.FLUID) aSize = 1;
+        Object2IntMap<String> places = new Object2IntLinkedOpenHashMap<>();
+        for (Int2ObjectMap<String>[] row : map) {
+            for (Int2ObjectMap<String> cell : row) {
+                if (cell == null) continue;
+                for (String name : cell.values()) {
+                    if (!places.containsKey(name)) places.put(name, places.size());
+                }
+            }
+        }
+        buffer.writeVarInt(places.size());
+        for (String name : places.keySet()) buffer.writeString(name);
         int checkOut = 0;
-        for (int i = 0; i < aSize; i++)
-            for (int j = 0; j < aSize; j++) {
-                if (map[i][j] == null) buffer.writeByte(0);
+        for (Int2ObjectMap<String>[] row : map)
+            for (Int2ObjectMap<String> cell : row) {
+                if (cell == null) buffer.writeVarInt(0);
                 else {
-                    buffer.writeByte(map[i][j].keySet().size());
-                    for (byte key : map[i][j].keySet()) {
-                        buffer.writeByte(key);
-                        buffer.writeString(map[i][j].get(key));
+                    buffer.writeVarInt(cell.size());
+                    for (Int2ObjectMap.Entry<String> entry : cell.int2ObjectEntrySet()) {
+                        buffer.writeVarInt(fold(entry.getIntKey()));
+                        buffer.writeVarInt(places.getInt(entry.getValue()));
                         checkOut++;
                     }
                 }
@@ -121,16 +158,8 @@ public class PacketProspecting {
     }
 
     public void addBlock(int x, int y, int z, String orePrefix) {
-        if (this.mode == ProspectorMode.ORE) {
-            if (map[x][z] == null) map[x][z] = new HashMap<>();
-            map[x][z].put((byte) y, orePrefix);
-            ores.add(orePrefix);
-        } else if (this.mode == ProspectorMode.FLUID) {
-            if (map[x][z] == null) map[x][z] = new HashMap<>();
-            map[x][z].put((byte) y, orePrefix);
-            if (y == 1) {
-                ores.add(orePrefix);
-            }
-        }
+        if (map[x][z] == null) map[x][z] = new Int2ObjectOpenHashMap<>();
+        map[x][z].put(y, orePrefix);
+        if (this.mode == ProspectorMode.ORE || y == 1) ores.add(orePrefix);
     }
 }

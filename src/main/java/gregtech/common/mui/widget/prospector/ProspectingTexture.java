@@ -4,11 +4,11 @@ import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.stack.MaterialStack;
 import gregtech.client.utils.RenderUtil;
 import gregtech.core.network.packets.PacketProspecting;
-import it.unimi.dsi.fastutil.bytes.Byte2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.awt.image.WritableRaster;
-import java.util.Map;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -27,8 +27,8 @@ public class ProspectingTexture extends AbstractTexture {
     private boolean darkMode;
     private int imageWidth = -1;
     private int imageHeight = -1;
-    public final Map<Byte, String>[][] map;
-    public static Map<Byte, String> emptyTag = new Byte2ObjectOpenHashMap<>();
+    public final Int2ObjectMap<String>[][] map;
+    public static Int2ObjectMap<String> emptyTag = Int2ObjectMaps.emptyMap();
     private int playerXGui;
     private int playerYGui;
     private final ProspectorMode mode;
@@ -38,14 +38,14 @@ public class ProspectingTexture extends AbstractTexture {
         this.darkMode = darkMode;
         this.radius = radius;
         this.mode = mode;
-        // the cells hold the maps the server's packets carry, which are not fastutil maps, so the array's element
-        // type must be the interface: an array of a map class throws as soon as a chunk with ore arrives
+        // the cells hold the maps the server's packets carry, so the array's element type must be the interface: an
+        // array of a map class throws as soon as a chunk with ore arrives
         if (this.mode == ProspectorMode.FLUID) {
             // noinspection unchecked
-            map = new Map[(radius * 2 - 1)][(radius * 2 - 1)];
+            map = new Int2ObjectMap[(radius * 2 - 1)][(radius * 2 - 1)];
         } else {
             // noinspection unchecked
-            map = new Map[(radius * 2 - 1) * 16][(radius * 2 - 1) * 16];
+            map = new Int2ObjectMap[(radius * 2 - 1) * 16][(radius * 2 - 1) * 16];
         }
     }
 
@@ -101,7 +101,7 @@ public class ProspectingTexture extends AbstractTexture {
 
         for (int i = 0; i < wh; i++) {
             for (int j = 0; j < wh; j++) {
-                Map<Byte, String> data = this.map[this.mode == ProspectorMode.ORE ? i : i / 16][
+                Int2ObjectMap<String> data = this.map[this.mode == ProspectorMode.ORE ? i : i / 16][
                         this.mode == ProspectorMode.ORE ? j : j / 16];
                 // draw bg
                 image.setRGB(i, j, ((data == null) ^ darkMode) ? Color.darkGray.getRGB() : Color.WHITE.getRGB());
@@ -162,7 +162,7 @@ public class ProspectingTexture extends AbstractTexture {
             for (int cx = 0; cx < this.radius * 2 - 1; cx++) {
                 for (int cz = 0; cz < this.radius * 2 - 1; cz++) {
                     if (this.map[cx][cz] != null && !this.map[cx][cz].isEmpty()) {
-                        Fluid fluid = FluidRegistry.getFluid(this.map[cx][cz].get((byte) 1));
+                        Fluid fluid = FluidRegistry.getFluid(this.map[cx][cz].get(1));
                         if (selected.equals(SELECTED_ALL) || selected.equals(fluid.getName())) {
                             RenderUtil.drawFluidForGui(
                                     new FluidStack(fluid, 1), 1, x + cx * 16 + 1, y + cz * 16 + 1, 16, 16);

@@ -89,6 +89,11 @@ public final class ConfigHolderView implements GTConfigView {
     }
 
     @Override
+    public int prospectorDepth() {
+        return ConfigHolder.tools.prospectorDepth;
+    }
+
+    @Override
     public boolean enableResearch() {
         return ConfigHolder.machines.enableResearch;
     }
