@@ -14,6 +14,7 @@ import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTTransferUtils;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import java.util.Collections;
@@ -37,6 +38,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class MinerLogic {
 
@@ -44,6 +46,8 @@ public class MinerLogic {
     private static final byte POWER = 5;
     private static final byte TICK_TOLERANCE = 20;
     private static final double DIVIDEND = MAX_SPEED * Math.pow(TICK_TOLERANCE, POWER);
+    /** How many blocks of its pipe a miner draws; a pipe that reaches deeper is drawn this far. */
+    private static final int DRAWN_PIPE_LENGTH = 256;
 
     protected final MetaTileEntity metaTileEntity;
     protected final IMiner miner;
@@ -54,7 +58,7 @@ public class MinerLogic {
 
     private final ICubeRenderer PIPE_TEXTURE;
 
-    private final LinkedList<BlockPos> blocksToMine = new LinkedList<>();
+    final LinkedList<BlockPos> blocksToMine = new LinkedList<>();
 
     private final AtomicInteger x = new AtomicInteger(Integer.MAX_VALUE);
     private final AtomicInteger y = new AtomicInteger(Integer.MAX_VALUE);
@@ -166,13 +170,15 @@ public class MinerLogic {
         }
 
         // drill a hole beneath the miner and extend the pipe downwards by one
-        WorldServer world = (WorldServer) metaTileEntity.getWorld();
+        World world = metaTileEntity.getWorld();
         if (mineY.get() < pipeY.get()) {
             var pipePos = new BlockPos(
                     metaTileEntity.getPos().getX(),
                     pipeY.get(),
                     metaTileEntity.getPos().getZ());
-            if (world.getTileEntity(pipePos) == null
+            // where the world cannot be brought in the pipe goes on and leaves what is there as it is
+            if (reaches(world, pipePos)
+                    && world.getTileEntity(pipePos) == null
                     && world.getBlockState(pipePos).getBlockHardness(world, pipePos) >= 0)
                 world.destroyBlock(pipePos, false);
             pipeY.decrementAndGet();
@@ -183,24 +189,18 @@ public class MinerLogic {
         checkBlocksToMine();
 
         // if there are blocks to mine and the correct amount of time has passed, do the mining
-        if (metaTileEntity.getOffsetTimer() % this.speed == 0 && !blocksToMine.isEmpty()) {
-            NonNullList<ItemStack> blockDrops = NonNullList.create();
-            IBlockState blockState = metaTileEntity.getWorld().getBlockState(blocksToMine.getFirst());
-
-            // check to make sure the ore is still there,
-            while (!GTUtility.isOre(GTUtility.toItem(blockState))) {
-                blocksToMine.removeFirst();
-                if (blocksToMine.isEmpty()) break;
-                blockState = metaTileEntity.getWorld().getBlockState(blocksToMine.getFirst());
-            }
+        if (metaTileEntity.getOffsetTimer() % this.speed == 0) {
+            IBlockState ore = nextOre(world);
             // When we are here we have an ore to mine! I'm glad we aren't threaded
-            if (!blocksToMine.isEmpty() && GTUtility.isOre(GTUtility.toItem(blockState))) {
+            if (ore != null) {
+                NonNullList<ItemStack> blockDrops = NonNullList.create();
+                WorldServer server = (WorldServer) world;
                 // get the small ore drops, if a small ore
-                getSmallOreBlockDrops(blockDrops, world, blocksToMine.getFirst(), blockState);
+                getSmallOreBlockDrops(blockDrops, server, blocksToMine.getFirst(), ore);
                 // get the block's drops.
-                getRegularBlockDrops(blockDrops, world, blocksToMine.getFirst(), blockState);
+                getRegularBlockDrops(blockDrops, server, blocksToMine.getFirst(), ore);
                 // try to insert them
-                mineAndInsertItems(blockDrops, world);
+                mineAndInsertItems(blockDrops, server);
             }
         }
 
@@ -221,6 +221,42 @@ public class MinerLogic {
                 this.setActive(false);
             }
         }
+    }
+
+    /**
+     * Drops from the front of the list what is no longer an ore, up to the first that still is.
+     *
+     * @return the ore at the front of the list, or null when there is none to mine now: the list ran out, or its
+     *         first ore lies where the world cannot be brought in, and stays in the list to be looked at again
+     */
+    @Nullable
+    IBlockState nextOre(@NotNull World world) {
+        while (!blocksToMine.isEmpty()) {
+            BlockPos next = blocksToMine.getFirst();
+            if (!reaches(world, next)) return null;
+            IBlockState state = world.getBlockState(next);
+            if (GTUtility.isOre(GTUtility.toItem(state))) return state;
+            blocksToMine.removeFirst();
+        }
+        return null;
+    }
+
+    /**
+     * Whether the miner can read and change a position now. A miner works on the world it reaches, so it brings in a
+     * part that was saved; a part that was never made it makes only where the configuration lets miners do so.
+     */
+    private static boolean reaches(@NotNull World world, @NotNull BlockPos pos) {
+        return GTConfig.get().minersGenerateWorld() ? LoadedWorld.make(world, pos) : LoadedWorld.loadSaved(world, pos);
+    }
+
+    /**
+     * The lowest layer the miner digs: as far below itself as the configuration sets, and never the lowest layer of
+     * the world. The world's depth is asked for here every time, since a world can be set up deeper or shallower
+     * between two runs of the game.
+     */
+    int lowestLayer(@NotNull World world) {
+        long deepest = (long) startY.get() - Math.max(1, GTConfig.get().minerDepth());
+        return (int) Math.max(LoadedWorld.minHeight(world) + 1L, deepest);
     }
 
     /**
@@ -378,27 +414,42 @@ public class MinerLogic {
      * @return a {@link LinkedList} of {@link BlockPos} for each ore to mine
      */
     private LinkedList<BlockPos> getBlocksToMine() {
-        LinkedList<BlockPos> blocks = new LinkedList<>();
-
         // determine how many blocks to retrieve this time
         double quotient = getQuotient(getMeanTickTime(metaTileEntity.getWorld()));
-        int calcAmount = quotient < 1 ? 1 : (int) (Math.min(quotient, Short.MAX_VALUE));
-        // the budget counts positions visited, not ores found: an area without ores must not be walked to the
-        // bottom in one tick, loading every chunk on the way
+        return scan(quotient < 1 ? 1 : (int) (Math.min(quotient, Short.MAX_VALUE)));
+    }
+
+    /**
+     * Walks on through the mining area from where the last walk stopped.
+     *
+     * @param budget how many positions to visit; it counts positions visited, not ores found: an area without ores
+     *               must not be walked to the bottom in one tick, bringing in all of the world on the way
+     * @return each ore met on the way
+     */
+    LinkedList<BlockPos> scan(int budget) {
+        LinkedList<BlockPos> blocks = new LinkedList<>();
+        World world = metaTileEntity.getWorld();
+        int lowestLayer = lowestLayer(world);
         int calculated = 0;
         scanComplete = false;
 
-        while (calculated < calcAmount) {
+        while (calculated < budget) {
             // moving down the y-axis
-            if (y.get() > 0) {
+            if (y.get() >= lowestLayer) {
                 // moving across the z-axis
                 if (z.get() <= startZ.get() + currentRadius * 2) {
                     // check every block along the x-axis
                     if (x.get() <= startX.get() + currentRadius * 2) {
                         BlockPos blockPos = new BlockPos(x.get(), y.get(), z.get());
-                        IBlockState state = metaTileEntity.getWorld().getBlockState(blockPos);
+                        if (!reaches(world, blockPos)) {
+                            // nothing in this part of the world can be read: go on where the next one begins
+                            x.set((x.get() | 15) + 1);
+                            calculated++;
+                            continue;
+                        }
+                        IBlockState state = world.getBlockState(blockPos);
                         if (state.getBlock().blockHardness >= 0
-                                && metaTileEntity.getWorld().getTileEntity(blockPos) == null
+                                && world.getTileEntity(blockPos) == null
                                 && GTUtility.isOre(GTUtility.toItem(state))) {
                             blocks.addLast(blockPos);
                         }
@@ -509,7 +560,7 @@ public class MinerLogic {
     @SideOnly(Side.CLIENT)
     public void renderPipe(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         Textures.PIPE_IN_OVERLAY.renderSided(EnumFacing.DOWN, renderState, translation, pipeline);
-        for (int i = 0; i < this.pipeLength; i++) {
+        for (int i = 0, drawn = Math.min(this.pipeLength, DRAWN_PIPE_LENGTH); i < drawn; i++) {
             translation.translate(0.0, -1.0, 0.0);
             getPipeTexture().render(renderState, translation, pipeline, IMiner.PIPE_CUBOID);
         }

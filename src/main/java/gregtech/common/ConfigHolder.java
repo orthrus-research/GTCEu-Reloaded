@@ -162,6 +162,21 @@ public class ConfigHolder {
         })
         public String replaceMinedBlocksWith = "minecraft:cobblestone";
 
+        @Config.Comment({
+            "How many blocks below itself a miner and a multiblock miner dig.",
+            "A miner stops above the lowest layer of the world where that is nearer.",
+            "Default: 256"
+        })
+        @Config.RangeInt(min = 1, max = 65536)
+        public int minerDepth = 256;
+
+        @Config.Comment({
+            "Whether a miner makes the parts of the world in its reach that were never generated.",
+            "When false a miner mines only what has been generated, and passes over the rest.",
+            "Default: false"
+        })
+        public boolean minersGenerateWorld = false;
+
         @Config.Comment({"Whether to enable Assembly Line research for recipes.", "Default: true"})
         @Config.RequiresMcRestart
         public boolean enableResearch = true;

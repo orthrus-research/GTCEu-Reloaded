@@ -32,6 +32,19 @@ public final class LoadedWorld {
          * @return whether the cube is loaded now
          */
         boolean loadSaved(@NotNull World world, @NotNull BlockPos pos);
+
+        /**
+         * Brings in the cube a position lies in, and makes it in full where it was never made.
+         *
+         * @return whether the cube is loaded now
+         */
+        boolean make(@NotNull World world, @NotNull BlockPos pos);
+
+        /** @return the height of the lowest block the world can hold, as the world is set up now */
+        int minHeight(@NotNull World world);
+
+        /** @return the height above the highest block the world can hold, as the world is set up now */
+        int maxHeight(@NotNull World world);
     }
 
     private static @Nullable Cubes cubes;
@@ -71,6 +84,39 @@ public final class LoadedWorld {
         if (!world.getChunkProvider().isChunkGeneratedAt(columnX, columnZ)) return false;
         world.getChunkProvider().provideChunk(columnX, columnZ);
         return true;
+    }
+
+    /**
+     * Brings in the part of the world a position lies in and makes it where it was never made, which is what a plain
+     * read does. It is for a machine that works on the world it reaches and is allowed to make it; nothing that only
+     * looks may call this.
+     *
+     * @return whether the position can be read now
+     */
+    public static boolean make(@NotNull World world, @NotNull BlockPos pos) {
+        if (isLoaded(world, pos)) return true;
+        Cubes cubes = LoadedWorld.cubes;
+        if (cubes != null && cubes.isCubic(world)) return cubes.make(world, pos);
+        world.getChunkProvider().provideChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        return true;
+    }
+
+    /**
+     * The height of the lowest block the world can hold. A cubic world is as deep as it is set up to be, and that can
+     * change between two runs of the game, so this is asked for where it is used and not kept.
+     */
+    public static int minHeight(@NotNull World world) {
+        Cubes cubes = LoadedWorld.cubes;
+        return cubes != null && cubes.isCubic(world) ? cubes.minHeight(world) : 0;
+    }
+
+    /**
+     * The height above the highest block the world can hold. Like {@link #minHeight}, it is asked for where it is
+     * used.
+     */
+    public static int maxHeight(@NotNull World world) {
+        Cubes cubes = LoadedWorld.cubes;
+        return cubes != null && cubes.isCubic(world) ? cubes.maxHeight(world) : world.getHeight();
     }
 
     /**

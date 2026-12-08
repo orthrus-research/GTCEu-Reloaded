@@ -79,6 +79,16 @@ public final class ConfigHolderView implements GTConfigView {
     }
 
     @Override
+    public int minerDepth() {
+        return ConfigHolder.machines.minerDepth;
+    }
+
+    @Override
+    public boolean minersGenerateWorld() {
+        return ConfigHolder.machines.minersGenerateWorld;
+    }
+
+    @Override
     public boolean enableResearch() {
         return ConfigHolder.machines.enableResearch;
     }

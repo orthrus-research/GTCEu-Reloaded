@@ -57,6 +57,12 @@ public interface GTConfigView {
     @NotNull
     String replaceMinedBlocksWith();
 
+    /** How many blocks below itself a miner digs, where the world is that deep. */
+    int minerDepth();
+
+    /** Whether a miner makes the parts of the world in its reach that were never generated. */
+    boolean minersGenerateWorld();
+
     /** Whether assembly line recipes can require research. */
     boolean enableResearch();
 
