@@ -24,6 +24,7 @@ import gregtech.api.cover.CoverDefinition;
 import gregtech.api.cover.CoverWithUI;
 import gregtech.api.cover.CoverableView;
 import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
@@ -108,6 +109,13 @@ public class CoverItemFilter extends CoverBase implements CoverWithUI {
     public void setFilterMode(ItemFilterMode filterMode) {
         this.filterMode = filterMode;
         getCoverableView().markDirty();
+        // a pipe on a graph reads its covers each time a route is used; only the old nets keep what they let by
+        if (getWorld() != null
+                && !getWorld().isRemote
+                && getTileEntityHere() instanceof TileEntityPipeBase<?, ?> pipe
+                && !pipe.runsOnGraph()) {
+            pipe.getPipeBlock().getWorldPipeNet(getWorld()).invalidateRoutes();
+        }
     }
 
     public ItemFilterMode getFilterMode() {
