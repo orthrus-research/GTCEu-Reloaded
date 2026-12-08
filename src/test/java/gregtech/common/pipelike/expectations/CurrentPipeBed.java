@@ -241,6 +241,24 @@ final class CurrentPipeBed implements PipeBed {
         return reload;
     }
 
+    /**
+     * How often the block or the tile of a place in an unloaded cube was read since the bed was made. The game answers
+     * such a read by loading the cube, and generating it if it never was.
+     */
+    long unloadedReads() {
+        return world.unloadedReads;
+    }
+
+    /** The places told, since the bed was made, that a block beside them changed; one entry a telling. */
+    List<BlockPos> told() {
+        return world.told;
+    }
+
+    /** Where the first of the {@link #unloadedReads} was made from; null if there was none. */
+    Throwable firstUnloadedRead() {
+        return world.firstUnloadedRead;
+    }
+
     /** How often the world was asked for a tile or whether a block is loaded, since the bed was made. */
     long worldQueries() {
         return world.tileReads + world.loadedQueries;
@@ -304,7 +322,9 @@ final class CurrentPipeBed implements PipeBed {
                         }
                         loaded.setWorld(world);
                         loaded.setPos(pos);
+                        world.readingSaved = true;
                         loaded.readFromNBT(saved.getValue());
+                        world.readingSaved = false;
                         fresh.add(loaded);
                     }
                     standing.put(pos, loaded);
@@ -442,6 +462,8 @@ final class CurrentPipeBed implements PipeBed {
         world.setTotalWorldTime(++time);
         WorldPipeGraphs.tick(world);
         TaskScheduler.onWorldTick(new TickEvent.WorldTickEvent(Side.SERVER, TickEvent.Phase.START, world));
+        // the game tells the tiles of what unloaded as it comes to update its tiles, after all of the above
+        world.tilesLeft();
         // a tile whose cube is unloaded is in none of the world's lists and is not ticked
         for (Ticked endpoint : ticked) {
             if (!(endpoint instanceof TileEntity tile) || world.isBlockLoaded(tile.getPos())) endpoint.newTick(time);

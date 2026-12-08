@@ -35,6 +35,7 @@ public final class LoadedBorderEvents {
         if (world == null || Mods.CubicChunks.isModLoaded() && CubeBorderEvents.isCubic(world)) return;
         IChunkProvider columns = world.getChunkProvider();
         Chunk column = event.getChunk();
+        if (!loaded) LoadedBorders.unloading(column.getTileEntityMap().values());
         LoadedBorders.columnChanged(
                 (x, z) -> {
                     Chunk beside = columns.getLoadedChunk(x, z);

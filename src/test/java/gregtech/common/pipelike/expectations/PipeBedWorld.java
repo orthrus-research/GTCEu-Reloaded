@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
@@ -38,6 +39,28 @@ final class PipeBedWorld extends DummyWorld {
     long tileReads;
     /** How often the world was asked whether a block is loaded since the bed was made. */
     long loadedQueries;
+    /**
+     * How many times the block or the tile of a place in an unloaded cube was read. The game answers such a read by
+     * loading the cube, and generating it if it never was.
+     */
+    long unloadedReads;
+    /** Where the first such read was made from; null if there was none. */
+    Throwable firstUnloadedRead;
+    /** The tiles of cubes that unloaded, which the game has not yet told that their cube did. */
+    private final List<TileEntity> leaving = new ArrayList<>();
+    /** The places told, since the bed was made, that a block beside them changed; one entry a telling. */
+    final List<BlockPos> told = new ArrayList<>();
+
+    /**
+     * Set while the bed reads a tile of a cube from what it saved. The bed's pipe blocks have no name to save, so a
+     * pipe finds its block by its place; in the game it is saved by name and the world is not asked.
+     */
+    boolean readingSaved;
+
+    private void readUnloaded(BlockPos pos) {
+        if (readingSaved) return;
+        if (unloadedReads++ == 0) firstUnloadedRead = new Throwable("read " + pos + ", which is not loaded");
+    }
     /**
      * Told when the game replaces the block at a position, as a melting wire does with fire. The new block gets no tile
      * here, so a cable that the game strips to its bare wire is gone from the bed where in the game it conducts on.
@@ -90,9 +113,10 @@ final class PipeBedWorld extends DummyWorld {
     }
 
     /**
-     * Unloads a cube as the game does. The tiles around it hear of it first, while the world still holds what
-     * unloads; then each tile of the cube is saved, taken out of the world and told that its cube unloaded. None is
-     * invalidated, the blocks stay, and no block beside the cube is told.
+     * Unloads a cube as the game does. Its tiles and the tiles around it hear of it first, while the world still
+     * holds what unloads; then each tile of the cube is saved and taken out of the world. The game tells a tile
+     * that its cube unloaded only at its next update of tiles: {@link #tilesLeft()}. None is invalidated, the
+     * blocks stay, and no block beside the cube is told.
      *
      * @param save what a tile saves, or null for one the bed keeps as the object it is
      * @return the tiles that stood in the cube with what each saved, by position
@@ -100,15 +124,28 @@ final class PipeBedWorld extends DummyWorld {
     Map<BlockPos, Map.Entry<TileEntity, NBTTagCompound>> unloadCube(
             BlockPos cube, Function<TileEntity, NBTTagCompound> save) {
         if (unloaded.contains(cube)) throw new IllegalStateException("the cube " + cube + " is unloaded already");
+        List<TileEntity> own = tilesOfCube(cube.getX(), cube.getY(), cube.getZ());
+        LoadedBorders.unloading(own);
         LoadedBorders.cubeChanged(this::tilesOfCube, cube.getX(), cube.getY(), cube.getZ(), false);
         Map<BlockPos, Map.Entry<TileEntity, NBTTagCompound>> gone = new LinkedHashMap<>();
-        for (TileEntity tile : tilesOfCube(cube.getX(), cube.getY(), cube.getZ())) {
+        for (TileEntity tile : own) {
             gone.put(tile.getPos(), new AbstractMap.SimpleImmutableEntry<>(tile, save.apply(tile)));
         }
         unloaded.add(cube);
         gone.keySet().forEach(tiles::remove);
-        gone.values().forEach(tile -> tile.getKey().onChunkUnload());
+        leaving.addAll(own);
         return gone;
+    }
+
+    /**
+     * The game's update of tiles begins: the tiles of the cubes that unloaded since the last one are told that their
+     * cube unloaded, also one whose cube has loaded again in between.
+     */
+    void tilesLeft() {
+        if (leaving.isEmpty()) return;
+        List<TileEntity> left = new ArrayList<>(leaving);
+        leaving.clear();
+        left.forEach(TileEntity::onChunkUnload);
     }
 
     /**
@@ -166,6 +203,19 @@ final class PipeBedWorld extends DummyWorld {
     }
 
     @Override
+    public void notifyNeighborsOfStateChange(BlockPos pos, Block block, boolean updateObservers) {
+        for (EnumFacing side : EnumFacing.VALUES) neighborChanged(pos.offset(side), block, pos);
+    }
+
+    @Override
+    public void neighborChanged(BlockPos pos, Block block, BlockPos from) {
+        if (told == null) return; // the World constructor runs before the field exists
+        // the game reads the block it tells
+        if (unloaded.contains(cubeOf(pos))) readUnloaded(pos);
+        told.add(pos);
+    }
+
+    @Override
     public boolean isBlockLoaded(BlockPos pos) {
         if (unloaded == null) return true; // the World constructor runs before the field exists
         loadedQueries++;
@@ -176,12 +226,15 @@ final class PipeBedWorld extends DummyWorld {
     public TileEntity getTileEntity(BlockPos pos) {
         if (tiles == null) return null; // the World constructor runs before this class's fields exist
         tileReads++;
+        if (unloaded.contains(cubeOf(pos))) readUnloaded(pos);
         return tiles.get(pos);
     }
 
     @Override
     public IBlockState getBlockState(BlockPos pos) {
-        return states == null ? Blocks.AIR.getDefaultState() : states.getOrDefault(pos, Blocks.AIR.getDefaultState());
+        if (states == null) return Blocks.AIR.getDefaultState();
+        if (unloaded.contains(cubeOf(pos))) readUnloaded(pos);
+        return states.getOrDefault(pos, Blocks.AIR.getDefaultState());
     }
 
     @Override

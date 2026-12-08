@@ -36,6 +36,7 @@ public final class CubeBorderEvents {
         if (world == null) return;
         ICubeProvider cubes = ((ICubicWorld) world).getCubeCache();
         ICube cube = event.getCube();
+        if (!loaded) LoadedBorders.unloading(cube.getTileEntityMap().values());
         LoadedBorders.cubeChanged(
                 (x, y, z) -> {
                     ICube beside = cubes.getLoadedCube(x, y, z);

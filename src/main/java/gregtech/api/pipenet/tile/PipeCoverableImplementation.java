@@ -100,6 +100,8 @@ public class PipeCoverableImplementation implements CoverHolder {
 
     public void onLoad() {
         for (EnumFacing side : EnumFacing.VALUES) {
+            // a side that is not loaded is not asked: asking would load it. It is read when it loads
+            if (!getWorld().isBlockLoaded(getPos().offset(side))) continue;
             this.sidedRedstoneInput[side.getIndex()] = GTUtility.getRedstonePower(getWorld(), getPos(), side);
         }
     }
@@ -112,8 +114,13 @@ public class PipeCoverableImplementation implements CoverHolder {
         return sidedRedstoneInput[side.getIndex()];
     }
 
+    /**
+     * Reads the redstone signal at every side that is loaded. A side that is not loaded keeps the signal it had: asking
+     * would load it, and a signal does not change because its source unloaded. It is read again when that side loads.
+     */
     public void updateInputRedstoneSignals() {
         for (EnumFacing side : EnumFacing.VALUES) {
+            if (!getWorld().isBlockLoaded(getPos().offset(side))) continue;
             int redstoneValue = GTUtility.getRedstonePower(getWorld(), getPos(), side);
             int currentValue = sidedRedstoneInput[side.getIndex()];
             if (redstoneValue != currentValue) {

@@ -40,7 +40,11 @@ classes an addon has to stop using.
   otherwise. A pipe at the edge of one is told when the cube or chunk beside it loads or is
   about to unload, above and below as well as to the sides: it looks at the tile that loaded,
   and a route that ended in a machine there ends with the unloading and is found again in the
-  tick of the loading. Nothing is handed to a tile that has unloaded.
+  tick of the loading. Nothing is handed to a tile that has unloaded. The pipes of a cube or
+  chunk that unloads are out of every route from that moment, before the game tells them at
+  its next update of tiles. A pipe reads no redstone signal from a side that is not loaded
+  and tells that side of no change, either of which would load it, and does both once it
+  loads.
 - Runtime-added cover ordinals and saved selections are kept (see
   [runtime cover transfer modes](#runtime-cover-transfer-modes)).
 - Fluid pipes keep their storage, distribution cadence, channels and hazards.

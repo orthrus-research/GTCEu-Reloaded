@@ -386,7 +386,8 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
      */
     public final @Nullable PipeNode graphNode() {
         PipeGraph graph = pipeGraph();
-        if (graph == null || isInvalid()) return null;
+        // a pipe whose part of the world unloads is in no graph, whoever still holds the tile and asks
+        if (graph == null || isInvalid() || isOwnPartUnloading()) return null;
         PipeNode node = graphNode;
         // another tile has taken this pipe's place, as its ticking twin does
         if (node != null && node.payload != this) return null;
@@ -492,11 +493,21 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     @Override
     public void onNeighborLoadChanged(@NotNull EnumFacing facing, boolean loaded) {
         super.onNeighborLoadChanged(facing, loaded);
+        // the signal of a side that was not loaded was not read
+        if (loaded && !getWorld().isRemote) coverableImplementation.updateInputRedstoneSignals();
         PipeNode node = graphNode;
         if (node == null || node.removed() || node.payload != this) return;
         if (loaded) checkEndpoint(node, facing);
         // nothing that unloads is a place for a route to end, and it is not looked at: the world still holds it
         else graph.setEndpoint(node, facing.getIndex(), false);
+    }
+
+    @MustBeInvokedByOverriders
+    @Override
+    public void onOwnPartUnloading() {
+        super.onOwnPartUnloading();
+        // no route runs through what unloads from now, not only from the game's next update of tiles
+        leaveGraph();
     }
 
     @MustBeInvokedByOverriders
@@ -737,7 +748,7 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
 
     @Override
     public void notifyBlockUpdate() {
-        getWorld().notifyNeighborsOfStateChange(getPos(), getBlockType(), true);
+        notifyLoadedNeighbors(true);
     }
 
     @Override
@@ -769,6 +780,11 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     @Override
     public void onChunkUnload() {
         super.onChunkUnload();
+        // the game tells of an unloading at its next update of tiles, and a chunk it kept may by then be back with
+        // the tiles it had: a pipe that stands loaded again stays in its graph
+        if (!isOwnPartUnloading()
+                && getWorld().isBlockLoaded(getPos())
+                && getWorld().getTileEntity(getPos()) == this) return;
         leaveGraph();
     }
 

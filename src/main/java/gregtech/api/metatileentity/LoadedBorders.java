@@ -59,6 +59,17 @@ public final class LoadedBorders {
         }
     }
 
+    /**
+     * Tells the tiles of a cube, or of a column, that it is unloading. To be called before they are saved, and before
+     * the tiles around are told.
+     */
+    public static void unloading(@Nullable Iterable<TileEntity> tiles) {
+        if (tiles == null) return;
+        for (TileEntity tile : tiles) {
+            if (tile instanceof NeighborCacheTileEntityBase own) own.onOwnPartUnloading();
+        }
+    }
+
     private static void tell(@Nullable Iterable<TileEntity> tiles, EnumFacing towards, boolean loaded) {
         if (tiles == null) return;
         for (TileEntity tile : tiles) {

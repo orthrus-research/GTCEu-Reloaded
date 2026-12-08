@@ -92,6 +92,13 @@ public class DummyWorld extends World {
     @Override
     public void updateObservingBlocksAt(@NotNull BlockPos pos, @NotNull Block blockType) {}
 
+    @Override
+    public void neighborChanged(@NotNull BlockPos pos, @NotNull Block blockType, @NotNull BlockPos fromPos) {}
+
+    @Override
+    public void observedNeighborChanged(
+            @NotNull BlockPos pos, @NotNull Block changedBlock, @NotNull BlockPos changedBlockPos) {}
+
     @NotNull
     @Override
     protected IChunkProvider createChunkProvider() {

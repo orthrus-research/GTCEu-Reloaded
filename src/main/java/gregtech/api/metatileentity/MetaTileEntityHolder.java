@@ -129,7 +129,7 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
 
     @Override
     public void notifyBlockUpdate() {
-        getWorld().notifyNeighborsOfStateChange(pos, getBlockType(), false);
+        notifyLoadedNeighbors(false);
     }
 
     @Override
@@ -405,6 +405,13 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
         if (metaTileEntity != null) {
             metaTileEntity.onLoad();
         }
+    }
+
+    @Override
+    public void onNeighborLoadChanged(@NotNull EnumFacing facing, boolean loaded) {
+        super.onNeighborLoadChanged(facing, loaded);
+        // the signal of a side that was not loaded was not read
+        if (loaded && metaTileEntity != null && !getWorld().isRemote) metaTileEntity.updateInputRedstoneSignals();
     }
 
     @Override

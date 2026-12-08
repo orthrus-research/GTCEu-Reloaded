@@ -24,6 +24,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -70,12 +71,24 @@ class PipesBesideAnUnloadedCubeTest {
 
     /** A line of fluid pipes with a feed before it and a tap after it, half of it in each of two cubes. */
     private void line(EnumFacing direction, int border) {
+        if (bed != null) nothingUnloadedWasRead();
         this.direction = direction;
         this.origin = startFor(direction, border, BORDER);
         bed = new CurrentPipeBed();
         bed.fluidLine(origin, direction, LENGTH, 1);
         feed = bed.attach(origin, direction.getOpposite(), new FluidFeed(direction, FluidRegistry.WATER, 50, false));
         tap = bed.attach(at(LENGTH - 1), direction, new FluidTap(Integer.MAX_VALUE, null));
+    }
+
+    /**
+     * Nothing in a test read a block or a tile of a cube that was unloaded: the game would have loaded that cube to
+     * answer, and generated it if it never was.
+     */
+    @AfterEach
+    void nothingUnloadedWasRead() {
+        if (bed.unloadedReads() == 0) return;
+        throw new AssertionError(
+                bed.unloadedReads() + " reads of a place in an unloaded cube, " + where(), bed.firstUnloadedRead());
     }
 
     private BlockPos at(int along) {
@@ -121,6 +134,159 @@ class PipesBesideAnUnloadedCubeTest {
                 assertSame(bed.pipeAt(at(BORDER)), stays.getNeighbor(direction), where());
             });
         }
+    }
+
+    @Test
+    void aPipeThatLoadsBesideAnUnloadedCubeReadsNothingOfIt() {
+        eachWayAcrossABorder(() -> {
+            run(20);
+            CurrentPipeBed.Reload far = unloadTheFarHalf();
+            CurrentPipeBed.Reload near = bed.unload(at(BORDER - 1));
+            near.run();
+            run(20);
+            nothingUnloadedWasRead();
+            far.run();
+            run(20);
+        });
+    }
+
+    @Test
+    void aPipeReadsNoRedstoneSignalFromAnUnloadedCubeAndKeepsTheSignalItHad() {
+        eachWayAcrossABorder(() -> {
+            TileEntityPipeBase<?, ?> stays = bed.pipeAt(at(BORDER - 1));
+            CurrentPipeBed.Reload far = unloadTheFarHalf();
+            int had = stays.getCoverableImplementation().getInputRedstoneSignal(direction, true);
+            stays.getCoverableImplementation().updateInputRedstoneSignals();
+            nothingUnloadedWasRead();
+            assertEquals(had, stays.getCoverableImplementation().getInputRedstoneSignal(direction, true), where());
+            far.run();
+        });
+    }
+
+    /** A line of cables, half of it in each of two cubes, with a machine after it and a face to feed it at. */
+    private IEnergyContainer cablesAcrossABorder(EnumFacing way, EnergyLoad machine) {
+        if (bed != null) nothingUnloadedWasRead();
+        direction = way;
+        origin = startFor(way, 16, BORDER);
+        bed = new CurrentPipeBed();
+        bed.cableLine(origin, way, LENGTH, VOLTAGE, 4, 0);
+        bed.attach(at(LENGTH - 1), way, machine);
+        bed.open(origin, way.getOpposite());
+        return bed.face(origin, way.getOpposite(), GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER);
+    }
+
+    @Test
+    void noRouteRunsThroughThePipesOfACubeFromTheMomentItUnloads() {
+        for (EnumFacing way : EnumFacing.VALUES) {
+            EnergyLoad machine = new EnergyLoad(VOLTAGE, 1);
+            IEnergyContainer face = cablesAcrossABorder(way, machine);
+            bed.tick();
+            assertEquals(1, face.acceptEnergyFromNetwork(way.getOpposite(), VOLTAGE, 1), where());
+            assertEquals(1, machine.packets, where());
+            TileEntityPipeBase<?, ?> stays = bed.pipeAt(at(BORDER - 1));
+            TileEntityPipeBase<?, ?> gone = bed.pipeAt(at(BORDER));
+            assertSame(gone.graphNode(), stays.graphNode().joined(way.getIndex()), where());
+
+            // the game tells the tiles of the cube that it unloaded only at its next update of tiles
+            CurrentPipeBed.Reload load = unloadTheFarHalf();
+            assertNull(stays.graphNode().joined(way.getIndex()), "it is joined to nothing beyond, " + where());
+            assertEquals(0, face.acceptEnergyFromNetwork(way.getOpposite(), VOLTAGE, 1), "before that update");
+            assertNull(gone.graphNode(), "a pipe that unloaded enters no graph when it is still asked, " + where());
+            nothingUnloadedWasRead();
+            run(5);
+            assertNull(gone.graphNode(), where());
+            assertEquals(0, face.acceptEnergyFromNetwork(way.getOpposite(), VOLTAGE, 1), "and after, " + where());
+            assertEquals(1, machine.packets, "a machine that unloaded is sent nothing, " + where());
+
+            EnergyLoad loaded = new EnergyLoad(VOLTAGE, 1);
+            load.replacing(at(LENGTH), loaded).run();
+            assertSame(
+                    bed.pipeAt(at(BORDER)).graphNode(),
+                    stays.graphNode().joined(way.getIndex()),
+                    "it is joined to the pipe that loaded, " + where());
+            assertEquals(1, face.acceptEnergyFromNetwork(way.getOpposite(), VOLTAGE, 1), "in the tick it loads");
+            assertEquals(1, loaded.packets, where());
+            assertEquals(1, machine.packets, where());
+        }
+    }
+
+    @Test
+    void aPipeOfACubeThatLoadsAgainBeforeTheGameToldItOfUnloadingStaysOutOfTheGraphOfThePipeThatLoaded() {
+        for (EnumFacing way : EnumFacing.VALUES) {
+            EnergyLoad machine = new EnergyLoad(VOLTAGE, 1);
+            IEnergyContainer face = cablesAcrossABorder(way, machine);
+            bed.tick();
+            TileEntityPipeBase<?, ?> gone = bed.pipeAt(at(BORDER));
+
+            EnergyLoad loaded = new EnergyLoad(VOLTAGE, 1);
+            unloadTheFarHalf().replacing(at(LENGTH), loaded).run();
+            TileEntityPipeBase<?, ?> back = bed.pipeAt(at(BORDER));
+            assertNotSame(gone, back, where());
+            // the game now tells the pipes that unloaded, with those that loaded standing where they stood
+            run(2);
+            assertNull(gone.graphNode(), where());
+            assertSame(back, back.graphNode().payload, "the pipe that loaded is the one in the graph, " + where());
+            assertEquals(1, face.acceptEnergyFromNetwork(way.getOpposite(), VOLTAGE, 1), where());
+            assertEquals(1, loaded.packets, where());
+        }
+    }
+
+    @Test
+    void aCableOfACubeTheGameKeptCarriesAgainOnceThatCubeIsBack() {
+        for (EnumFacing way : new EnumFacing[] {EnumFacing.EAST, EnumFacing.UP}) {
+            // a cube may be back before the game has told its tiles that it unloaded
+            for (int ticksUnloaded : new int[] {0, 3}) {
+                EnergyLoad machine = new EnergyLoad(VOLTAGE, 1);
+                IEnergyContainer face = cablesAcrossABorder(way, machine);
+                bed.tick();
+                assertEquals(1, face.acceptEnergyFromNetwork(way.getOpposite(), VOLTAGE, 1), where());
+                TileEntityPipeBase<?, ?> kept = bed.pipeAt(at(BORDER));
+
+                CurrentPipeBed.Reload back = unloadTheFarHalf().kept();
+                run(ticksUnloaded);
+                back.run();
+                run(2);
+                String when = "after " + ticksUnloaded + " ticks unloaded, " + where();
+                assertSame(kept, bed.pipeAt(at(BORDER)), when);
+                assertSame(kept, kept.graphNode().payload, "the pipe that is back is in its graph, " + when);
+                assertEquals(1, face.acceptEnergyFromNetwork(way.getOpposite(), VOLTAGE, 1), when);
+                assertEquals(2, machine.packets, when);
+            }
+        }
+    }
+
+    @Test
+    void aPipeThatChangesTellsOnlyTheSidesThatAreLoadedAndTellsTheOtherOnceItLoads() {
+        eachWayAcrossABorder(() -> {
+            TileEntityPipeBase<?, ?> stays = bed.pipeAt(at(BORDER - 1));
+            BlockPos beyond = at(BORDER);
+            List<BlockPos> told = bed.told();
+            int from = told.size();
+            stays.notifyBlockUpdate();
+            assertEquals(6, told.size() - from, "every side is told while every side is loaded, " + where());
+            assertTrue(told.subList(from, told.size()).contains(beyond), where());
+
+            CurrentPipeBed.Reload load = unloadTheFarHalf();
+            from = told.size();
+            stays.notifyBlockUpdate();
+            stays.notifyBlockUpdate();
+            nothingUnloadedWasRead();
+            assertEquals(10, told.size() - from, "the five sides that are loaded are told each time, " + where());
+            assertFalse(told.subList(from, told.size()).contains(beyond), where());
+            run(3);
+            assertFalse(told.subList(from, told.size()).contains(beyond), "not while it is unloaded, " + where());
+
+            from = told.size();
+            load.run();
+            run(1);
+            assertEquals(List.of(beyond), told.subList(from, told.size()), "it is told once it loads, " + where());
+            run(3);
+            assertEquals(1, told.size() - from, "and once only, " + where());
+            from = told.size();
+            unloadTheFarHalf().run();
+            run(3);
+            assertEquals(from, told.size(), "a side that missed nothing is told nothing when it loads, " + where());
+        });
     }
 
     @Test
