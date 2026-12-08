@@ -41,9 +41,9 @@ The fork began at upstream commit `52c04cd7b`, after GTCEu 2.8.10. In summary:
   ([docs/recipe-conditions.md](docs/recipe-conditions.md)), composable startup recipe modifiers
   ([docs/recipe-modifiers.md](docs/recipe-modifiers.md)), and alternatives tried without consuming
   rejected inputs.
-- Pipes: repaired transport accounting and persistence for item, fluid, energy, optical and laser
-  networks, with state kept independent across copies and dimensions
-  ([docs/pipenet-compatibility.md](docs/pipenet-compatibility.md)).
+- Pipes: cables, item pipes, laser pipes and optical pipes route over pipe graphs made of the
+  loaded pipes, with least-cost routes, repaired transport accounting and state kept independent
+  across copies and dimensions ([docs/pipenet-compatibility.md](docs/pipenet-compatibility.md)).
 - Fewer idle costs: skipped idle recipe callbacks, auto-output probes and unchanged energy
   notifications, and lighter pipe chunk accounting.
 
@@ -76,10 +76,11 @@ still has the asynchronous completion stall. The reproducible dependency repair 
 The public API is `gregtech.api`. The 3.0 line uses typed Java definitions and a thin
 Groovy frontend. CT-specific APIs are removed; see [the migration guide](docs/ct-migration.md)
 for replacements and intentional source changes. Existing recipe
-conditions, recipe modifier providers and the PipeNet extension points are described in their
+conditions, recipe modifier providers and the pipe extension points are described in their
 documents. [docs/pipenet-compatibility.md](docs/pipenet-compatibility.md) states what pipe
-networks guarantee to addon handlers and where those guarantees end, and
-[docs/helper-library-map.md](docs/helper-library-map.md) maps the PipeNet helpers and their owners.
+networks guarantee to their neighbours, what changed from the pipe nets and which classes were
+removed, and [docs/helper-library-map.md](docs/helper-library-map.md) maps the pipe helpers and
+their owners.
 
 ## Building from source
 
@@ -120,8 +121,8 @@ ModularUI development/production artifact pair and CodeChickenLib release used f
 | [docs/ae-processing-buffers.md](docs/ae-processing-buffers.md) | ME processing pattern buffers and proxies |
 | [docs/recipe-conditions.md](docs/recipe-conditions.md) | Recipe conditions and processing holds |
 | [docs/recipe-modifiers.md](docs/recipe-modifiers.md) | The startup recipe modifier API |
-| [docs/pipenet-compatibility.md](docs/pipenet-compatibility.md) | The PipeNet compatibility contract |
-| [docs/helper-library-map.md](docs/helper-library-map.md) | PipeNet helpers and ownership |
+| [docs/pipenet-compatibility.md](docs/pipenet-compatibility.md) | Pipe networks: what holds and what changed |
+| [docs/helper-library-map.md](docs/helper-library-map.md) | Pipe helpers and ownership |
 | [CHANGELOG.md](CHANGELOG.md) | Changes since the fork |
 | [NOTICE.md](NOTICE.md) | License, credited works and permissions |
 
