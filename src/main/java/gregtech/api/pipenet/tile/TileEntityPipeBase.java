@@ -385,6 +385,7 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         graph.setMark(node, getCableMark());
         graph.setWeight(node, graphWeight());
         graph.setKind(node, graphKind());
+        graph.hold(node, coversShapeRoutes() && coverableImplementation.hasAnyCover());
         if (look) checkEndpoints();
         return node;
     }
@@ -425,6 +426,22 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
      */
     protected @Nullable Object graphKind() {
         return getNodeData();
+    }
+
+    /**
+     * Whether a cover on this kind of pipe decides what its routes let by. Where it does, a pipe with a cover is kept
+     * a junction of its graph, so that whoever reads a route comes by every covered face on it, and the routes of its
+     * group are made anew whenever a cover is fitted or taken off.
+     */
+    protected boolean coversShapeRoutes() {
+        return false;
+    }
+
+    @Override
+    public void onCoversChanged() {
+        if (!coversShapeRoutes()) return;
+        PipeNode node = graphNode();
+        if (node != null) graph.renew(node);
     }
 
     /** Whether what stands at an open face takes what this kind of pipe carries, so that routes end there. */

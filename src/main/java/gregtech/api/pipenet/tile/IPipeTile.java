@@ -92,6 +92,9 @@ public interface IPipeTile<PipeType extends Enum<PipeType> & IPipeType<NodeDataT
 
     void notifyBlockUpdate();
 
+    /** Told after a cover has been fitted to this pipe or taken off it. */
+    default void onCoversChanged() {}
+
     void writeCoverCustomData(int id, Consumer<PacketBuffer> writer);
 
     void markAsDirty();

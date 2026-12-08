@@ -18,6 +18,7 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
@@ -114,6 +115,10 @@ public class ItemNetHandler implements IItemHandler {
         if (facing != null
                 && !pipe.isConnected(facing)
                 && pipe.getCoverableImplementation().getCoverAtSide(facing) == null) return false;
+        if (pipe.runsOnGraph()) {
+            this.net = null;
+            return pipe.graphNode() != null;
+        }
         this.net = pipe.getItemPipeNet();
         return net != null && net.isValid();
     }
@@ -129,7 +134,25 @@ public class ItemNetHandler implements IItemHandler {
         return true;
     }
 
+    /** Every inventory this face reaches, the least reluctant route first. */
+    private List<ItemRoutePath> routePaths() {
+        if (!pipe.runsOnGraph()) return net.getNetData(pipe.getPipePos(), facing);
+        ItemGraphRoutes routes = ItemGraphRoutes.of(pipe, facing);
+        return routes == null ? Collections.emptyList() : routes.all();
+    }
+
     public ItemStack insertFirst(ItemStack stack, boolean simulate) {
+        if (pipe.runsOnGraph()) {
+            // routes are looked for only as far as there are items left to place
+            ItemGraphRoutes routes = ItemGraphRoutes.of(pipe, facing);
+            if (routes == null) return stack;
+            for (int index = 0; ; index++) {
+                ItemRoutePath inv = routes.get(index);
+                if (inv == null) return stack;
+                stack = insert(inv, stack, simulate);
+                if (stack.isEmpty()) return ItemStack.EMPTY;
+            }
+        }
         for (ItemRoutePath inv : net.getNetData(pipe.getPipePos(), facing)) {
             stack = insert(inv, stack, simulate);
             if (stack.isEmpty()) return ItemStack.EMPTY;
@@ -138,7 +161,7 @@ public class ItemNetHandler implements IItemHandler {
     }
 
     public ItemStack insertRoundRobin(ItemStack stack, boolean simulate, boolean global) {
-        List<ItemRoutePath> routePaths = net.getNetData(pipe.getPipePos(), facing);
+        List<ItemRoutePath> routePaths = routePaths();
         if (routePaths.isEmpty()) return stack;
         if (routePaths.size() == 1) return insert(routePaths.get(0), stack, simulate);
         List<ItemRoutePath> routePathsCopy = new ArrayList<>(routePaths);

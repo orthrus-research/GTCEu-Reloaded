@@ -17,6 +17,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
@@ -76,9 +77,31 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
         return owner;
     }
 
+    /** What crossing this pipe adds to a route's reluctance. */
+    @Override
+    protected long graphWeight() {
+        return getNodeData().getPriority();
+    }
+
+    /** A shutter or a filter between two item pipes decides what a route through them lets by. */
+    @Override
+    protected boolean coversShapeRoutes() {
+        return true;
+    }
+
+    /** A route ends where a pipe is open towards something that is not an item pipe and takes items there. */
+    @Override
+    protected boolean isGraphEndpoint(EnumFacing face) {
+        TileEntity neighbour = getNeighbor(face);
+        return neighbour != null
+                && !(neighbour instanceof TileEntityItemPipe)
+                && neighbour.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, face.getOpposite()) != null;
+    }
+
     private void initHandlers() {
-        ItemPipeNet net = getItemPipeNet();
-        if (net == null) {
+        // on a graph a handler finds its routes through this pipe and needs no net
+        ItemPipeNet net = runsOnGraph() ? null : getItemPipeNet();
+        if (net == null && !runsOnGraph()) {
             return;
         }
         for (EnumFacing facing : EnumFacing.values()) {
@@ -102,7 +125,7 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
     }
 
     public void checkNetwork() {
-        if (defaultHandler != null) {
+        if (defaultHandler != null && !runsOnGraph()) {
             ItemPipeNet current = getItemPipeNet();
             if (defaultHandler.getNet() != current) {
                 defaultHandler.updateNetwork(current);
@@ -114,7 +137,7 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
     }
 
     public ItemPipeNet getItemPipeNet() {
-        if (world == null || world.isRemote) return null;
+        if (world == null || world.isRemote || runsOnGraph()) return null;
         ItemPipeNet currentPipeNet = this.currentPipeNet.get();
         if (currentPipeNet != null && currentPipeNet.isValid() && currentPipeNet.containsNode(getPipePos()))
             return currentPipeNet; // if current net is valid and does contain position, return it

@@ -70,6 +70,7 @@ public class PipeCoverableImplementation implements CoverHolder {
             }
         }
 
+        holder.onCoversChanged();
         holder.notifyBlockUpdate();
         holder.markAsDirty();
     }
@@ -85,6 +86,7 @@ public class PipeCoverableImplementation implements CoverHolder {
         if (cover.shouldAutoConnectToPipes()) {
             holder.setConnection(side, false, false);
         }
+        holder.onCoversChanged();
         holder.notifyBlockUpdate();
         holder.markAsDirty();
     }
