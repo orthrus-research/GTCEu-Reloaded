@@ -84,7 +84,9 @@ final class CurrentPipeBed implements PipeBed {
 
     @Override
     public Set<Revision> revisions() {
-        return cablesOnGraph ? EnumSet.of(Revision.LEAST_COST_ROUTES) : EnumSet.noneOf(Revision.class);
+        return cablesOnGraph
+                ? EnumSet.of(Revision.LEAST_COST_ROUTES, Revision.READINGS_ARE_TRUE_AVERAGES)
+                : EnumSet.noneOf(Revision.class);
     }
 
     @Override

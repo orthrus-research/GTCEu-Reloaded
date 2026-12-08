@@ -384,8 +384,15 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         graph.setBlocked(node, getBlockedConnections());
         graph.setMark(node, getCableMark());
         graph.setWeight(node, graphWeight());
+        graph.setKind(node, graphKind());
         if (look) checkEndpoints();
         return node;
+    }
+
+    /** This pipe in its graph as it was last entered, without telling the graph anything; null if it is not in one. */
+    protected final @Nullable PipeNode enteredGraphNode() {
+        PipeNode node = graphNode;
+        return node == null || node.removed() || node.payload != this ? null : node;
     }
 
     /** Looks at what stands at each open face that no pipe is joined at, and tells the graph where routes can end. */
@@ -410,6 +417,14 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     /** What crossing this pipe costs a route through its graph. */
     protected long graphWeight() {
         return 0;
+    }
+
+    /**
+     * What makes this pipe the same as another to whatever is kept for a whole stretch of pipes: pipes whose kinds
+     * are not equal are never put in one run of the graph.
+     */
+    protected @Nullable Object graphKind() {
+        return getNodeData();
     }
 
     /** Whether what stands at an open face takes what this kind of pipe carries, so that routes end there. */

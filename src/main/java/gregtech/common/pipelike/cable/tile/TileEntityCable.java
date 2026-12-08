@@ -10,6 +10,8 @@ import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.metatileentity.IDataInfoProvider;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.material.TileEntityMaterialPipeBase;
+import gregtech.api.pipenet.engine.PipeNode;
+import gregtech.api.pipenet.engine.Run;
 import gregtech.api.unification.material.properties.WireProperties;
 import gregtech.api.util.TaskScheduler;
 import gregtech.api.util.TextFormattingUtil;
@@ -19,8 +21,11 @@ import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.pipelike.cable.BlockCable;
 import gregtech.common.pipelike.cable.Insulation;
 import gregtech.common.pipelike.cable.net.CableEnergyHandler;
+import gregtech.common.pipelike.cable.net.CableFlows;
 import gregtech.common.pipelike.cable.net.EnergyNet;
 import gregtech.common.pipelike.cable.net.EnergyNetHandler;
+import gregtech.common.pipelike.cable.net.FlowTally;
+import gregtech.common.pipelike.cable.net.RunFlow;
 import gregtech.common.pipelike.cable.net.WorldENet;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -60,6 +65,7 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
     @SideOnly(Side.CLIENT)
     private GTOverheatParticle particle;
 
+    private FlowTally ownFlow;
     private int heatQueue;
     private int temperature = getDefaultTemp();
     private boolean isTicking = false;
@@ -112,6 +118,25 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
      * @return if the cable should be destroyed
      */
     public boolean incrementAmperage(long amps, long voltage) {
+        if (runsOnGraph()) {
+            long now = getWorld().getTotalWorldTime();
+            FlowTally own = ownFlowBegun();
+            own.add(now, amps, voltage, 1);
+            own.peak(now, voltage);
+            long carried = own.amperesAt(now);
+            RunFlow run = runFlow(now, true);
+            if (run != null) {
+                // what this cable counts for itself adds to what its run counted for all its cables
+                run.memberTallied(now, carried);
+                carried += run.amperesAt(now);
+            }
+            int dif = (int) (carried - getMaxAmperage());
+            if (dif > 0) {
+                applyHeat(dif * 40);
+                return true;
+            }
+            return false;
+        }
         if (voltage > maxVoltageCounter.get(getWorld())) {
             maxVoltageCounter.set(getWorld(), voltage);
         }
@@ -243,15 +268,60 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
         }
     }
 
+    /** What this cable counted for itself where cables run on a graph; null if it has counted nothing yet. */
+    public @Nullable FlowTally ownFlow() {
+        return ownFlow;
+    }
+
+    /** {@link #ownFlow()}, begun if there was none. */
+    public FlowTally ownFlowBegun() {
+        if (ownFlow == null) ownFlow = new FlowTally();
+        return ownFlow;
+    }
+
+    /**
+     * What the run this cable is inside keeps for all its cables; null for a cable that is a junction, and for one
+     * whose run has kept nothing unless {@code begin}.
+     */
+    private @Nullable RunFlow runFlow(long now, boolean begin) {
+        PipeNode node = enteredGraphNode();
+        Run run = node == null ? null : node.run();
+        if (run == null) return null;
+        if (run.payload instanceof RunFlow flow) return flow;
+        return begin ? CableFlows.of(pipeGraph(), getWorld()).of(run, now) : null;
+    }
+
     public double getAverageAmperage() {
+        if (runsOnGraph()) {
+            long now = getWorld().getTotalWorldTime();
+            long amperes = ownFlow == null ? 0 : ownFlow.amperes(now);
+            RunFlow run = runFlow(now, false);
+            if (run != null) amperes += run.amperes(now);
+            return amperes / (double) FlowTally.TICKS;
+        }
         return averageAmperageCounter.getAverage(getWorld());
     }
 
     public long getCurrentMaxVoltage() {
+        if (runsOnGraph()) {
+            long now = getWorld().getTotalWorldTime();
+            long peak = ownFlow != null && ownFlow.hasPeak(now) ? Math.max(0, ownFlow.peak()) : 0;
+            RunFlow run = runFlow(now, false);
+            return run == null
+                    ? peak
+                    : Math.max(peak, run.peak(now, enteredGraphNode().placeInRun()));
+        }
         return maxVoltageCounter.get(getWorld());
     }
 
     public double getAverageVoltage() {
+        if (runsOnGraph()) {
+            long now = getWorld().getTotalWorldTime();
+            long volts = ownFlow == null ? 0 : ownFlow.volts(now);
+            RunFlow run = runFlow(now, false);
+            if (run != null) volts += run.volts(now, enteredGraphNode().placeInRun());
+            return volts / (double) FlowTally.TICKS;
+        }
         return averageVoltageCounter.getAverage(getWorld());
     }
 
