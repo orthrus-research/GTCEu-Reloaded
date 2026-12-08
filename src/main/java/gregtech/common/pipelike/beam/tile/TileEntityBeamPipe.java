@@ -1,18 +1,14 @@
 package gregtech.common.pipelike.beam.tile;
 
 import gregtech.api.pipenet.block.IPipeType;
-import gregtech.api.pipenet.engine.PipeGraph;
 import gregtech.api.pipenet.engine.PipeNode;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.util.TaskScheduler;
 import gregtech.common.pipelike.beam.net.BeamNetHandler;
 import gregtech.common.pipelike.beam.net.BeamPipeNet;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.lang.ref.WeakReference;
-import java.util.ArrayDeque;
 import java.util.EnumMap;
-import java.util.Set;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
@@ -166,11 +162,6 @@ public abstract class TileEntityBeamPipe<
         return tile instanceof TileEntityBeamPipe<?, ?, ?> other && other.getPipeTypeClass() == getPipeTypeClass();
     }
 
-    /** What decides how far a line's glow goes: pipes glow together where their paint is the same or one has none. */
-    private int paintMark() {
-        return isPainted() ? getPaintingColor() : 0;
-    }
-
     /**
      * Lights this pipe and the pipes of its line on the graph, as far as their paint lets the glow go, after a request
      * through the line reached its endpoint. Every request arrives here; lighting once a second keeps a line lit.
@@ -178,26 +169,12 @@ public abstract class TileEntityBeamPipe<
     public void lightLine() {
         long now = getWorld().getTotalWorldTime();
         if (everLit && now >= lastLit && now - lastLit < 20) return;
-        PipeNode start = lineNode();
-        if (start == null) return;
-        Set<PipeNode> reached = new ReferenceOpenHashSet<>();
-        ArrayDeque<PipeNode> open = new ArrayDeque<>();
-        reached.add(start);
-        open.add(start);
-        while (!open.isEmpty()) {
-            PipeNode node = open.poll();
-            if (!(node.payload instanceof TileEntityBeamPipe<?, ?, ?> line)) continue;
+        forEachPaintedAlike(pipe -> {
+            TileEntityBeamPipe<?, ?, ?> line = (TileEntityBeamPipe<?, ?, ?>) pipe;
             line.lastLit = now;
             line.everLit = true;
             line.setActive(true, 100);
-            int mark = line.paintMark();
-            for (int face = 0; face < PipeGraph.FACES; face++) {
-                PipeNode next = node.joined(face);
-                if (next == null || !isOfThisFamily(next.payload)) continue;
-                int nextMark = ((TileEntityBeamPipe<?, ?, ?>) next.payload).paintMark();
-                if ((mark == nextMark || mark == 0 || nextMark == 0) && reached.add(next)) open.add(next);
-            }
-        }
+        });
     }
 
     @Override

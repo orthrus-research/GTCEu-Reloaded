@@ -41,6 +41,12 @@ public class TileEntityFluidPipe extends TileEntityMaterialPipeBase<FluidPipeTyp
         return false;
     }
 
+    /** Fluid goes from each pipe's tanks to the pipes and tanks beside it, so no route is ever asked for. */
+    @Override
+    protected boolean joinsGraph() {
+        return false;
+    }
+
     public int getCapacityPerTank() {
         return getNodeData().getThroughput() * 20;
     }

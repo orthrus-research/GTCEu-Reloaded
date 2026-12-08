@@ -258,6 +258,11 @@ public abstract class BlockPipe<
             @NotNull BlockPos observerPos,
             @NotNull Block changedBlock,
             @NotNull BlockPos changedBlockPos) {
+        // a pipe on a graph looks at the face itself when it is told its neighbour changed
+        if (getPipeTileEntity(world, observerPos) instanceof TileEntityPipeBase<?, ?> onGraph
+                && onGraph.runsOnGraph()) {
+            return;
+        }
         PipeNet<NodeDataType> net = getWorldPipeNet(world).getNetFromPos(observerPos);
         if (net != null) {
             net.onNeighbourUpdate(changedBlockPos);
@@ -293,6 +298,7 @@ public abstract class BlockPipe<
     public void updateActiveNodeStatus(
             @NotNull World worldIn, BlockPos pos, IPipeTile<PipeType, NodeDataType> pipeTile) {
         if (worldIn.isRemote) return;
+        if (pipeTile instanceof TileEntityPipeBase<?, ?> onGraph && onGraph.runsOnGraph()) return;
 
         PipeNet<NodeDataType> pipeNet = getWorldPipeNet(worldIn).getNetFromPos(pos);
         if (pipeNet != null && pipeTile != null) {

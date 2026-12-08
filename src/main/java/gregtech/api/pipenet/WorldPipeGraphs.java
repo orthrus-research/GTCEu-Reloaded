@@ -11,9 +11,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The pipe graphs of one world, one for each kind of pipe that runs on a graph there. It hangs on the world's data
- * so that it lives as long as the world does, and it is never saved: a graph is made of the pipes that are loaded,
- * each of which enters it when its tile loads and leaves when its tile unloads or is removed.
+ * The pipe graphs of one world, one for each kind of pipe that runs on a graph. It hangs on the world's data so that
+ * it lives as long as the world does, and it is never saved: a graph is made of the pipes that are loaded, each of
+ * which enters it when its tile loads and leaves when its tile unloads or is removed.
  */
 public final class WorldPipeGraphs extends WorldSavedData {
 
@@ -40,16 +40,12 @@ public final class WorldPipeGraphs extends WorldSavedData {
     }
 
     /**
-     * The graph of a kind of pipe in a world, named by the pipe type's class; null where pipes of that kind do not
-     * run on a graph.
+     * The graph of a kind of pipe in a world, named by the pipe type's class and made when first asked for; null on
+     * the client and in a world that keeps no data, such as the one a preview is drawn from, where pipes carry
+     * nothing.
      */
     public static @Nullable PipeGraph graph(World world, Class<?> pipeTypeClass) {
-        WorldPipeGraphs graphs = of(world, false);
-        return graphs == null ? null : graphs.graphs.get(pipeTypeClass);
-    }
-
-    /** Puts a kind of pipe on a graph in a world. Only for a world that has no pipe of that kind loaded yet. */
-    public static PipeGraph enable(World world, Class<?> pipeTypeClass) {
+        if (world.isRemote || world.getMapStorage() == null) return null;
         return of(world, true).graphs.computeIfAbsent(pipeTypeClass, ignored -> new PipeGraph());
     }
 
@@ -61,7 +57,7 @@ public final class WorldPipeGraphs extends WorldSavedData {
     public static void tick(World world) {
         long now = world.getTotalWorldTime();
         if (now % ENDPOINT_CHECK_TICKS != 0) return;
-        WorldPipeGraphs graphs = of(world, false);
+        WorldPipeGraphs graphs = world.getMapStorage() == null ? null : of(world, false);
         if (graphs == null) return;
         for (PipeGraph graph : graphs.graphs.values()) {
             graph.forEach(node -> {
@@ -77,7 +73,7 @@ public final class WorldPipeGraphs extends WorldSavedData {
      * leave.
      */
     public static void unload(World world) {
-        WorldPipeGraphs graphs = of(world, false);
+        WorldPipeGraphs graphs = world.getMapStorage() == null ? null : of(world, false);
         if (graphs != null) graphs.graphs.replaceAll((pipeTypeClass, old) -> new PipeGraph());
     }
 

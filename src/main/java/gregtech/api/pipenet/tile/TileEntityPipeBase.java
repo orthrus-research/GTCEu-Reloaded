@@ -16,6 +16,9 @@ import gregtech.api.pipenet.engine.PipeGraph;
 import gregtech.api.pipenet.engine.PipeNode;
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.TaskScheduler;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import java.util.ArrayDeque;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -336,20 +339,58 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         return paintingColor == -1 ? 0 : paintingColor;
     }
 
-    /** The graph pipes of this kind run on in this world; null on the client and where they run on the old nets. */
+    /**
+     * The graph pipes of this kind run on in this world; null on the client, in a world that keeps no data, and for
+     * a kind of pipe that {@link #joinsGraph() joins none}.
+     */
     public final @Nullable PipeGraph pipeGraph() {
         if (!graphLookedUp) {
             World world = getWorld();
             if (world == null || world.isRemote) return null;
-            graph = WorldPipeGraphs.graph(world, getPipeTypeClass());
+            graph = joinsGraph() ? WorldPipeGraphs.graph(world, getPipeTypeClass()) : null;
             graphLookedUp = true;
         }
         return graph;
     }
 
+    /**
+     * Whether pipes of this kind find where to send what they carry by routes through a graph. A kind that hands on
+     * from pipe to pipe, as fluid pipes do, needs none and keeps out of one.
+     */
+    protected boolean joinsGraph() {
+        return true;
+    }
+
     /** Whether this pipe's routes come from a graph rather than from the old nets. */
     public final boolean runsOnGraph() {
         return pipeGraph() != null;
+    }
+
+    /**
+     * Calls the action for this pipe and for every pipe joined to it, directly or through others, across joins
+     * whose two pipes are painted alike or of which one is unpainted. Paint parts no routes; what is lit or shown
+     * for a whole line of pipes stops where the colour changes. Does nothing for a pipe that is in no graph.
+     */
+    public final void forEachPaintedAlike(Consumer<? super TileEntityPipeBase<?, ?>> action) {
+        PipeNode start = enteredGraphNode();
+        if (start == null) start = graphNode();
+        if (start == null) return;
+        Set<PipeNode> reached = new ReferenceOpenHashSet<>();
+        ArrayDeque<PipeNode> open = new ArrayDeque<>();
+        reached.add(start);
+        open.add(start);
+        while (!open.isEmpty()) {
+            PipeNode node = open.poll();
+            if (!(node.payload instanceof TileEntityPipeBase<?, ?> pipe)) continue;
+            action.accept(pipe);
+            int mark = pipe.getCableMark();
+            for (int face = 0; face < PipeGraph.FACES; face++) {
+                PipeNode next = node.joined(face);
+                if (next == null || !(next.payload instanceof TileEntityPipeBase<?, ?> joined)) continue;
+                int nextMark = joined.getCableMark();
+                if ((mark == nextMark || mark == 0 || nextMark == 0) && reached.add(next)) open.add(next);
+            }
+        }
     }
 
     /**

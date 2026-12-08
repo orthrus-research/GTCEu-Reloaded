@@ -24,8 +24,6 @@ import gregtech.api.metatileentity.multiblock.ui.MultiblockUIFactory;
 import gregtech.api.pattern.BlockPattern;
 import gregtech.api.pattern.FactoryBlockPattern;
 import gregtech.api.pattern.PatternMatchContext;
-import gregtech.api.pipenet.tile.IPipeTile;
-import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.util.FacingPos;
 import gregtech.api.util.KeyUtil;
 import gregtech.client.renderer.ICubeRenderer;
@@ -36,10 +34,7 @@ import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.covers.CoverDigitalInterface;
 import gregtech.common.metatileentities.MetaTileEntities;
-import gregtech.common.pipelike.cable.net.EnergyNet;
-import gregtech.common.pipelike.cable.net.WorldENet;
 import gregtech.common.pipelike.cable.tile.TileEntityCable;
-import java.lang.ref.WeakReference;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
@@ -69,9 +64,6 @@ public class MetaTileEntityCentralMonitor extends MultiblockWithDisplayBase impl
     public static final int MAX_WIDTH = 14;
     // run-time data
     public int width;
-    private long lastUpdate;
-    private WeakReference<EnergyNet> currentEnergyNet;
-    private List<BlockPos> activeNodes;
     private Set<FacingPos> netCovers;
     private Set<FacingPos> remoteCovers;
 
@@ -88,47 +80,6 @@ public class MetaTileEntityCentralMonitor extends MultiblockWithDisplayBase impl
         super(metaTileEntityId);
     }
 
-    private EnergyNet getEnergyNet() {
-        if (!this.getWorld().isRemote) {
-            TileEntity te = getNeighbor(frontFacing.getOpposite());
-            if (te instanceof TileEntityCable) {
-                TileEntityPipeBase<?, ?> tileEntityCable = (TileEntityCable) te;
-                EnergyNet currentEnergyNet = this.currentEnergyNet.get();
-                if (currentEnergyNet != null
-                        && currentEnergyNet.isValid()
-                        && currentEnergyNet.containsNode(tileEntityCable.getPipePos())) {
-                    return currentEnergyNet; // return current net if it is still valid
-                }
-                WorldENet worldENet =
-                        (WorldENet) tileEntityCable.getPipeBlock().getWorldPipeNet(tileEntityCable.getPipeWorld());
-                currentEnergyNet = worldENet.getNetFromPos(tileEntityCable.getPipePos());
-                if (currentEnergyNet != null) {
-                    this.currentEnergyNet = new WeakReference<>(currentEnergyNet);
-                }
-                return currentEnergyNet;
-            }
-        }
-        return null;
-    }
-
-    private void updateNodes() {
-        EnergyNet energyNet = getEnergyNet();
-        if (energyNet == null) {
-            activeNodes.clear();
-            return;
-        }
-        if (energyNet.getLastUpdate() == lastUpdate) {
-            return;
-        }
-        lastUpdate = energyNet.getLastUpdate();
-        activeNodes.clear();
-        energyNet.getAllNodes().forEach((pos, node) -> {
-            if (node.isActive) {
-                activeNodes.add(pos);
-            }
-        });
-    }
-
     public void addRemoteCover(FacingPos cover) {
         if (remoteCovers != null) {
             if (remoteCovers.add(cover)) {
@@ -139,28 +90,28 @@ public class MetaTileEntityCentralMonitor extends MultiblockWithDisplayBase impl
 
     private boolean checkCovers() {
         boolean dirty = false;
-        updateNodes();
         Set<FacingPos> checkCovers = new HashSet<>();
         World world = this.getWorld();
-        for (BlockPos pos : activeNodes) {
-            TileEntity tileEntityCable = world.getTileEntity(pos);
-            if (!(tileEntityCable instanceof TileEntityPipeBase)) {
-                continue;
-            }
-            for (EnumFacing facing : EnumFacing.VALUES) {
-                if (((IPipeTile<?, ?>) tileEntityCable).isConnected(facing)) {
-                    TileEntity tileEntity = world.getTileEntity(pos.offset(facing));
-                    if (tileEntity instanceof IGregTechTileEntity) {
-                        MetaTileEntity metaTileEntity = ((IGregTechTileEntity) tileEntity).getMetaTileEntity();
-                        if (metaTileEntity != null) {
-                            Cover cover = metaTileEntity.getCoverAtSide(facing.getOpposite());
-                            if (cover instanceof CoverDigitalInterface digitalInterface && digitalInterface.isProxy()) {
-                                checkCovers.add(new FacingPos(metaTileEntity.getPos(), cover.getAttachedSide()));
+        // the cables behind the screen and all those joined to them through paint that agrees, as one net once was
+        if (!world.isRemote && getNeighbor(frontFacing.getOpposite()) instanceof TileEntityCable behind) {
+            behind.forEachPaintedAlike(cable -> {
+                for (EnumFacing facing : EnumFacing.VALUES) {
+                    if (cable.isConnected(facing)) {
+                        TileEntity tileEntity =
+                                world.getTileEntity(cable.getPos().offset(facing));
+                        if (tileEntity instanceof IGregTechTileEntity) {
+                            MetaTileEntity metaTileEntity = ((IGregTechTileEntity) tileEntity).getMetaTileEntity();
+                            if (metaTileEntity != null) {
+                                Cover cover = metaTileEntity.getCoverAtSide(facing.getOpposite());
+                                if (cover instanceof CoverDigitalInterface digitalInterface
+                                        && digitalInterface.isProxy()) {
+                                    checkCovers.add(new FacingPos(metaTileEntity.getPos(), cover.getAttachedSide()));
+                                }
                             }
                         }
                     }
                 }
-            }
+            });
         }
         Iterator<FacingPos> iterator = remoteCovers.iterator();
         while (iterator.hasNext()) {
@@ -465,9 +416,6 @@ public class MetaTileEntityCentralMonitor extends MultiblockWithDisplayBase impl
     @Override
     protected void formStructure(PatternMatchContext context) {
         super.formStructure(context);
-        lastUpdate = 0;
-        currentEnergyNet = new WeakReference<>(null);
-        activeNodes = new ArrayList<>();
         netCovers = new HashSet<>();
         remoteCovers = new HashSet<>();
         inputEnergy = new EnergyContainerList(this.getAbilities(MultiblockAbility.INPUT_ENERGY));
