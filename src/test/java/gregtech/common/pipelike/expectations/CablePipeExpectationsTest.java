@@ -491,4 +491,38 @@ class CablePipeExpectationsTest {
         over.tick();
         for (int i = 0; i < 5; i++) assertEquals(76, over.cableHeat(ORIGIN.east(i)), "and for the ampere, cable " + i);
     }
+
+    /**
+     * Two machines as near a generator as each other, one down a branch to the west and one down a branch to the
+     * north, and power for one. Whichever was built first, the same machine is served every tick. With
+     * {@link PipeBed.Revision#LEAST_COST_ROUTES} it is the one whose cable stands at the lesser position, here the
+     * west one; the network as it was serves the one its walk meets first, here the north one.
+     */
+    @ParameterizedTest
+    @MethodSource("beds")
+    void ofTwoMachinesEquallyNearTheSameOneIsServedEveryTime(PipeBeds.Named named) {
+        for (boolean northBuiltFirst : new boolean[] {false, true}) {
+            PipeBed bed = named.make().get();
+            boolean leastCost = bed.revisions().contains(PipeBed.Revision.LEAST_COST_ROUTES);
+            BlockPos centre = ORIGIN.add(2, 0, 2);
+            bed.cable(centre, VOLTAGE, AMPERAGE, LOSS);
+            EnergyLoad west = new EnergyLoad(VOLTAGE, 1);
+            EnergyLoad north = new EnergyLoad(VOLTAGE, 1);
+            for (boolean northNow : new boolean[] {northBuiltFirst, !northBuiltFirst}) {
+                EnumFacing way = northNow ? EnumFacing.NORTH : EnumFacing.WEST;
+                bed.cableLine(centre.offset(way), way, 2, VOLTAGE, AMPERAGE, LOSS);
+                bed.attach(centre.offset(way, 2), EnumFacing.UP, northNow ? north : west);
+            }
+            bed.open(centre, EnumFacing.DOWN);
+            IEnergyContainer face = bed.face(centre, EnumFacing.DOWN, GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER);
+            assertNotNull(face);
+            for (int tick = 0; tick < 5; tick++) {
+                bed.tick();
+                assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.DOWN, VOLTAGE, 1));
+            }
+            String built = northBuiltFirst ? "with the north branch built first" : "with the west branch built first";
+            assertEquals(leastCost ? 5 : 0, west.packets, "the west machine, " + built);
+            assertEquals(leastCost ? 0 : 5, north.packets, "the north machine, " + built);
+        }
+    }
 }

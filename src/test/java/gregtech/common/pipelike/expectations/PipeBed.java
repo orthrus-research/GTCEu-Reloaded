@@ -24,7 +24,9 @@ interface PipeBed {
         /**
          * Where pipes form a mesh, a route is the cheapest one: for cables the one that loses least, with the fewest
          * cables among equals. Before, it was whichever winding way the network's walk happened to take. Machines are
-         * also served in the order of what their routes lose, where before it was the order the walk met them.
+         * also served in the order of what their routes lose, where before it was the order the walk met them; of
+         * machines whose routes lose the same and cross as many cables, the one whose cable stands at the lesser
+         * position (x, then y, then z) is served first, and on one cable the one at the lesser face.
          */
         LEAST_COST_ROUTES,
         /**
