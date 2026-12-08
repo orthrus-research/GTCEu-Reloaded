@@ -34,7 +34,14 @@ import org.jetbrains.annotations.NotNull;
 
 public class CoverStorage extends CoverBase implements CoverWithUI {
 
-    private final ItemStackHandler storageHandler = new ItemStackHandler(9);
+    private final ItemStackHandler storageHandler = new ItemStackHandler(9) {
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            // the cover is saved with what it stands on, which nothing else marks when a slot changes
+            markDirty();
+        }
+    };
     private static final int MAX_WIDTH = 176;
     private static final int MAX_HEIGHT = 126;
     private static final int SLOT_SIZE = 18;

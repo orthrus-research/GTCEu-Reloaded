@@ -21,6 +21,7 @@ public class FluidTankList implements IMultipleTankHandler, INBTSerializable<NBT
 
     private final ITankEntry[] fluidTanks;
     private final boolean allowSameFluidFill;
+    private @Nullable Runnable toldOfChanges;
 
     public FluidTankList(boolean allowSameFluidFill, IFluidTank... fluidTanks) {
         ArrayList<MultiFluidTankEntry> list = new ArrayList<>();
@@ -42,6 +43,19 @@ public class FluidTankList implements IMultipleTankHandler, INBTSerializable<NBT
         for (IFluidTank tank : additionalTanks) list.add(wrapIntoEntry(tank));
         this.fluidTanks = list.toArray(new ITankEntry[0]);
         this.allowSameFluidFill = allowSameFluidFill;
+    }
+
+    /**
+     * Names who is told whenever a tank of this list is really filled or drained through the list, by whomever: a
+     * machine names itself to be marked for saving, since a plain tank tells nobody that its contents changed.
+     */
+    public void tellOfChanges(@Nullable Runnable toldOfChanges) {
+        this.toldOfChanges = toldOfChanges;
+    }
+
+    private void changed() {
+        Runnable told = this.toldOfChanges;
+        if (told != null) told.run();
     }
 
     private MultiFluidTankEntry wrapIntoEntry(IFluidTank tank) {
@@ -325,7 +339,13 @@ public class FluidTankList implements IMultipleTankHandler, INBTSerializable<NBT
 
         @Override
         public int fill(FluidStack resource, boolean doFill) {
-            return delegate.fill(resource, doFill);
+            int filled = delegate.fill(resource, doFill);
+            if (doFill && filled > 0) changed();
+            return filled;
+        }
+
+        private void changed() {
+            if (tank instanceof FluidTankList list) list.changed();
         }
 
         @Nullable
@@ -335,7 +355,9 @@ public class FluidTankList implements IMultipleTankHandler, INBTSerializable<NBT
                 return null;
             }
             if (delegate instanceof IFluidHandler fluidHandler) {
-                return fluidHandler.drain(resource, doDrain);
+                FluidStack drained = fluidHandler.drain(resource, doDrain);
+                if (doDrain && drained != null) changed();
+                return drained;
             }
             // just imitate the logic
             FluidStack fluid = delegate.getFluid();
@@ -345,7 +367,9 @@ public class FluidTankList implements IMultipleTankHandler, INBTSerializable<NBT
         @Nullable
         @Override
         public FluidStack drain(int maxDrain, boolean doDrain) {
-            return delegate.drain(maxDrain, doDrain);
+            FluidStack drained = delegate.drain(maxDrain, doDrain);
+            if (doDrain && drained != null) changed();
+            return drained;
         }
 
         @Override

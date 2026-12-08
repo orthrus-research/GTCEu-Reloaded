@@ -77,12 +77,28 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
     private final IDrawable WORKSTATION =
             new ItemDrawable(getStackForm()).asIcon().size(16);
 
-    private final ItemStackHandler craftingGrid = new SingleItemStackHandler(9);
+    private final ItemStackHandler craftingGrid = new SingleItemStackHandler(9) {
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            super.onContentsChanged(slot);
+            markDirty();
+        }
+    };
     private final ItemStackHandler internalInventory = new GTItemStackHandler(this, 18);
-    private final ItemStackHandler toolInventory = new ToolItemStackHandler(9);
+    private final ItemStackHandler toolInventory = new ToolItemStackHandler(9) {
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            super.onContentsChanged(slot);
+            markDirty();
+        }
+    };
 
     private ItemHandlerList combinedInventory;
     private ItemHandlerList connectedInventory;
+    /** The sides whose part of the world is unloading or unloaded, a bit for each. */
+    private int facesOutOfReach;
 
     private final CraftingRecipeMemory recipeMemory = new CraftingRecipeMemory(9, this.craftingGrid);
     private CraftingRecipeLogic recipeLogic = null;
@@ -176,6 +192,7 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
     private ItemHandlerList computeConnectedInventory() {
         ArrayList<IItemHandler> handlers = new ArrayList<>();
         for (var facing : EnumFacing.VALUES) {
+            if ((facesOutOfReach & 1 << facing.getIndex()) != 0) continue;
             var neighbor = getNeighbor(facing);
             if (neighbor == null) continue;
             var handler = neighbor.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, facing.getOpposite());
@@ -190,6 +207,16 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
         if (!getWorld().isRemote) {
             writeCustomData(GregtechDataCodes.UPDATE_CLIENT_HANDLER, this::sendHandlerToClient);
         }
+    }
+
+    @Override
+    public void onNeighborLoadChanged(@NotNull EnumFacing facing, boolean loaded) {
+        // The inventory that loads beside the station is another object than the one that unloaded there, and
+        // one that is unloading is saved as it is and can still be found for a moment. Either way the station
+        // lets go of what it held and looks again, leaving out the side that is on its way out.
+        if (loaded) facesOutOfReach &= ~(1 << facing.getIndex());
+        else facesOutOfReach |= 1 << facing.getIndex();
+        if (this.recipeLogic != null) onNeighborChanged();
     }
 
     // this is called on client and server

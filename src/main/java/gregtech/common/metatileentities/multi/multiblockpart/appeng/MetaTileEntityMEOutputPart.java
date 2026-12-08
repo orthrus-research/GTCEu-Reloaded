@@ -100,14 +100,20 @@ public abstract class MetaTileEntityMEOutputPart<
     }
 
     private void returnBuffer(IMEMonitor<T> monitor) {
+        boolean handedOver = false;
         for (T stack : this.internalBuffer) {
+            long held = stack.getStackSize();
+            if (held <= 0) continue;
             T notInserted = monitor.injectItems(stack.copy(), Actionable.MODULATE, getActionSource());
             if (notInserted != null && notInserted.getStackSize() > 0) {
                 stack.setStackSize(notInserted.getStackSize());
             } else {
                 stack.reset();
             }
+            if (stack.getStackSize() != held) handedOver = true;
         }
+        // what went into the network is no longer here: saved as it was, it would be handed over a second time
+        if (handedOver) markDirty();
     }
 
     @Override

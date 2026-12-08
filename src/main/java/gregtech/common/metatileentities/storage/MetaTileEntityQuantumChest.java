@@ -593,6 +593,8 @@ public class MetaTileEntityQuantumChest extends MetaTileEntityQuantumStorage<IIt
         }
 
         protected void updateClient() {
+            // every change of the stored count comes through here, and the count is saved with the chest
+            markDirty();
             if (isValid() && !getSyncManager().isClient()) {
                 syncToClient(1, buffer -> {
                     buffer.writeInt((int) itemsStoredInside);

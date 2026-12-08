@@ -188,6 +188,17 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
         this.fluidInventory = new FluidHandlerProxy(importFluids, exportFluids);
     }
 
+    /**
+     * Called once the machine has its tile. A plain tank tells nobody that it was filled or drained, so the
+     * machine's tank lists tell the machine, which marks itself for saving.
+     */
+    void tanksMarkTheMachine() {
+        Runnable mark = this::markDirty;
+        if (importFluids instanceof FluidTankList list) list.tellOfChanges(mark);
+        if (exportFluids instanceof FluidTankList list) list.tellOfChanges(mark);
+        if (fluidInventory instanceof FluidTankList list) list.tellOfChanges(mark);
+    }
+
     public IGregTechTileEntity getHolder() {
         return holder;
     }
@@ -831,6 +842,13 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     }
 
     public void onNeighborChanged() {}
+
+    /**
+     * Called on the server when the part of the world a face looks into loads, or is about to unload. What stood
+     * there before is not what stands there now: a machine that keeps hold of its neighbours lets go of them here
+     * and looks again. Where {@code loaded} is false the neighbour is not to be looked at.
+     */
+    public void onNeighborLoadChanged(@NotNull EnumFacing facing, boolean loaded) {}
 
     /**
      * Reads the redstone signal at every side that is loaded. A side that is not loaded keeps the signal it had: asking

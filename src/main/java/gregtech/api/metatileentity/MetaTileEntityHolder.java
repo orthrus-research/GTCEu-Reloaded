@@ -117,6 +117,7 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
     protected void setRawMetaTileEntity(MetaTileEntity metaTileEntity) {
         this.metaTileEntity = metaTileEntity;
         this.metaTileEntity.holder = this;
+        this.metaTileEntity.tanksMarkTheMachine();
     }
 
     private void updateBlockOpacity() {
@@ -411,7 +412,9 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
     public void onNeighborLoadChanged(@NotNull EnumFacing facing, boolean loaded) {
         super.onNeighborLoadChanged(facing, loaded);
         // the signal of a side that was not loaded was not read
-        if (loaded && metaTileEntity != null && !getWorld().isRemote) metaTileEntity.updateInputRedstoneSignals();
+        if (metaTileEntity == null || getWorld().isRemote) return;
+        if (loaded) metaTileEntity.updateInputRedstoneSignals();
+        metaTileEntity.onNeighborLoadChanged(facing, loaded);
     }
 
     @Override

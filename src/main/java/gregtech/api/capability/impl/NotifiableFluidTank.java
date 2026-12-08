@@ -20,6 +20,9 @@ public class NotifiableFluidTank extends FluidTank implements INotifiableHandler
     @Override
     protected void onContentsChanged() {
         super.onContentsChanged();
+        // the first is the machine the tank is in: it is marked, so that what the tank now holds is saved
+        MetaTileEntity owner = notifiableEntities.isEmpty() ? null : notifiableEntities.get(0);
+        if (owner != null) owner.markDirty();
         for (MetaTileEntity metaTileEntity : notifiableEntities) {
             if (metaTileEntity != null && metaTileEntity.isValid()) {
                 addToNotifiedList(metaTileEntity, this, isExport);
