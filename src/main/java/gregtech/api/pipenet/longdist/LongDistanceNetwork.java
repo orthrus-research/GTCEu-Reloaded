@@ -1,6 +1,7 @@
 package gregtech.api.pipenet.longdist;
 
 import gregtech.api.util.TaskScheduler;
+import gregtech.api.util.world.LoadedWorld;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
@@ -374,6 +375,8 @@ public class LongDistanceNetwork {
                     if (!ld.endpointPoss.isEmpty()) {
                         ld.endpoints.clear();
                         for (BlockPos pos : ld.endpointPoss) {
+                            // an endpoint is where a player built it; the world is not made to look for one
+                            if (!LoadedWorld.loadSaved(world, pos)) continue;
                             ILDEndpoint endpoint = ILDEndpoint.tryGet(world, pos);
                             if (endpoint != null) {
                                 ld.addEndpoint(endpoint);

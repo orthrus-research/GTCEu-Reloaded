@@ -1,6 +1,8 @@
 package gregtech.api.pipenet.longdist;
 
 import gregtech.api.util.function.Task;
+import gregtech.api.util.world.LoadedWorld;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -39,6 +41,7 @@ public class NetworkBuilder implements Task {
     private final List<ILDEndpoint> endpoints = new ArrayList<>();
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
     private final ObjectOpenHashSet<Chunk> loadedChunks = new ObjectOpenHashSet<>();
+    private final LongOpenHashSet unmadeCubes = new LongOpenHashSet();
     private boolean started;
     private boolean walking;
     private boolean cancelled;
@@ -142,9 +145,20 @@ public class NetworkBuilder implements Task {
 
     /**
      * Special method which can get block state which are far away. It temporarily loads the chunk for that.
+     * <p>
+     * A cubic world is read cube by cube: a cube that was saved is loaded, and the game unloads it again when
+     * nothing holds it; a cube that was never made holds no pipeline and reads as air without being made.
      */
     private IBlockState getBlockState(BlockPos pos) {
         if (this.world.isOutsideBuildHeight(pos)) return Blocks.AIR.getDefaultState();
+        if (LoadedWorld.isCubic(this.world)) {
+            // every block around a pipeline is read, so a cube found unmade is remembered for the rest of the walk
+            long cube = new BlockPos(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4).toLong();
+            if (this.unmadeCubes.contains(cube)) return Blocks.AIR.getDefaultState();
+            if (LoadedWorld.loadSaved(this.world, pos)) return this.world.getBlockState(pos);
+            this.unmadeCubes.add(cube);
+            return Blocks.AIR.getDefaultState();
+        }
         IChunkProvider chunkProvider = this.world.getChunkProvider();
         Chunk chunk = chunkProvider.getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
         // chunk is not loaded, try to load it
