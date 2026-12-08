@@ -47,6 +47,10 @@ public final class PipeNode {
     long touched;
     /** The routes last searched from this pipe. */
     RouteSearch search;
+    /** This pipe's place among the graph's pipes that have a search; -1 while it has none. */
+    int searchedAt = -1;
+    /** This pipe's place among the graph's pipes that are open towards something that is no pipe; -1 if it is not. */
+    int openToOthersAt = -1;
 
     PipeNode(int x, int y, int z) {
         this.x = x;

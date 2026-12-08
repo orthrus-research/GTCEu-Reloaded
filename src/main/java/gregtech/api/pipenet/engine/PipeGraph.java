@@ -50,6 +50,12 @@ public final class PipeGraph {
 
     private int nextId;
 
+    /** The pipes with a face open towards something that is no pipe of this graph, in no particular order. */
+    private final ArrayList<PipeNode> openToOthers = new ArrayList<>();
+
+    /** The pipes routes were searched from and whose search has not been dropped, in no particular order. */
+    private final ArrayList<PipeNode> searched = new ArrayList<>();
+
     /** A number that is different after any pipe was added, taken out or changed. */
     public long changes() {
         return changes;
@@ -78,6 +84,7 @@ public final class PipeGraph {
         node.weight = weight;
         rejoin(node);
         endRunsAround(node);
+        noteOpenToOthers(node);
         return node;
     }
 
@@ -136,7 +143,10 @@ public final class PipeGraph {
             if (other == null) continue;
             unjoin(node, face, other);
             changed(other);
+            noteOpenToOthers(other);
         }
+        noteOpenToOthers(node);
+        dropSearch(node);
     }
 
     /** Sets the faces a pipe is open at. */
@@ -149,6 +159,7 @@ public final class PipeGraph {
         changed(node);
         rejoin(node);
         endRunsAround(node);
+        noteOpenToOthers(node);
     }
 
     /** Sets the faces nothing may enter a pipe through. */
@@ -248,6 +259,10 @@ public final class PipeGraph {
         if (search == null || search.stale()) {
             search = new RouteSearch(this, group(source), source);
             source.search = search;
+            if (source.searchedAt < 0) {
+                source.searchedAt = searched.size();
+                searched.add(source);
+            }
         }
         return search;
     }
@@ -270,6 +285,45 @@ public final class PipeGraph {
     }
 
     /**
+     * Every pipe that has a face open towards something that is no pipe of this graph, in no particular order: the
+     * pipes a route can end at, now or once something stands at such a face. The action may tell the graph where
+     * routes end; if it changes pipes or faces, a pipe may be passed by or come up twice.
+     */
+    public void forEachOpenToOthers(Consumer<PipeNode> action) {
+        for (int i = openToOthers.size() - 1; i >= 0; i--) {
+            if (i < openToOthers.size()) action.accept(openToOthers.get(i));
+        }
+    }
+
+    /** Puts a pipe among those open to others, or takes it out, to match its faces and joins as they are now. */
+    private void noteOpenToOthers(PipeNode node) {
+        boolean is = !node.removed && (node.open & ~node.joins) != 0;
+        if (is == (node.openToOthersAt >= 0)) return;
+        if (is) {
+            node.openToOthersAt = openToOthers.size();
+            openToOthers.add(node);
+        } else {
+            node.openToOthersAt = takeOut(openToOthers, node.openToOthersAt, true);
+        }
+    }
+
+    /** Takes the pipe at a place out of one of the two lists, moving the last into its place; answers -1. */
+    private static int takeOut(ArrayList<PipeNode> list, int place, boolean openToOthers) {
+        PipeNode last = list.remove(list.size() - 1);
+        if (place < list.size()) {
+            list.set(place, last);
+            if (openToOthers) last.openToOthersAt = place;
+            else last.searchedAt = place;
+        }
+        return -1;
+    }
+
+    private void dropSearch(PipeNode node) {
+        node.search = null;
+        if (node.searchedAt >= 0) node.searchedAt = takeOut(searched, node.searchedAt, false);
+    }
+
+    /**
      * Drops every search that was last used before {@code tick} or that a change has made stale, for an owner that
      * calls this now and then. A search is as large as the part of its group it has reached, and one that nobody
      * asks for again would otherwise be kept for as long as its pipe stands. A search dropped is made again when it
@@ -279,10 +333,11 @@ public final class PipeGraph {
      */
     public int forgetSearchesUnusedSince(long tick) {
         int dropped = 0;
-        for (PipeNode node : nodes.values()) {
+        for (int i = searched.size() - 1; i >= 0; i--) {
+            PipeNode node = searched.get(i);
             RouteSearch search = node.search;
-            if (search != null && (search.lastUsed < tick || search.stale())) {
-                node.search = null;
+            if (search.lastUsed < tick || search.stale()) {
+                dropSearch(node);
                 dropped++;
             }
         }
@@ -291,7 +346,7 @@ public final class PipeGraph {
 
     /** Drops the search of a pipe, for an owner that sees it has not been used for long. */
     public void forget(PipeNode node) {
-        node.search = null;
+        dropSearch(node);
     }
 
     /**
@@ -313,12 +368,15 @@ public final class PipeGraph {
                 node.joins |= 1 << face;
                 other.joins |= 1 << (face ^ 1);
                 changed(other);
+                noteOpenToOthers(other);
             } else {
                 unjoin(node, face, joined);
                 changed(joined);
+                noteOpenToOthers(joined);
             }
             changed(node);
         }
+        noteOpenToOthers(node);
     }
 
     private static void unjoin(PipeNode node, int face, PipeNode other) {

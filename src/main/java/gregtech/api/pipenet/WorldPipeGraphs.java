@@ -51,9 +51,9 @@ public final class WorldPipeGraphs extends WorldSavedData {
     }
 
     /**
-     * To be called once a tick for a world: every {@value #ENDPOINT_CHECK_TICKS} ticks each pipe looks again at what
-     * stands at its open faces, which finds what appeared there without the pipe being told, and the routes that no
-     * pipe has asked for in the last {@value #SEARCH_KEEP_TICKS} ticks are dropped.
+     * To be called once a tick for a world: every {@value #ENDPOINT_CHECK_TICKS} ticks each pipe with a face open
+     * to something that is no pipe looks again at what stands there, which finds what appeared without the pipe being
+     * told, and the routes that no pipe has asked for in the last {@value #SEARCH_KEEP_TICKS} ticks are dropped.
      */
     public static void tick(World world) {
         long now = world.getTotalWorldTime();
@@ -61,7 +61,8 @@ public final class WorldPipeGraphs extends WorldSavedData {
         WorldPipeGraphs graphs = world.getMapStorage() == null ? null : of(world, false);
         if (graphs == null) return;
         for (PipeGraph graph : graphs.graphs.values()) {
-            graph.forEach(node -> {
+            // only a pipe with a face open to something that is no pipe has anything to look at
+            graph.forEachOpenToOthers(node -> {
                 if (node.payload instanceof TileEntityPipeBase<?, ?> pipe) pipe.checkEndpoints();
             });
             graph.forgetSearchesUnusedSince(now - SEARCH_KEEP_TICKS);

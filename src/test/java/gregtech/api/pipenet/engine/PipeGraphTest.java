@@ -387,6 +387,7 @@ class PipeGraphTest {
                 Collections.shuffle(now, random);
                 PipeGraph fresh = build(pipes, now);
                 assertEquals(pipes.size(), graph.size());
+                assertEquals(openToOthers(pipes), openToOthers(graph), "round " + round + " step " + step);
                 for (int i = 0; i < 3; i++) {
                     // a search makes the pipe it starts at a junction for good, so mostly start at what is one already
                     At source = now.get(random.nextInt(now.size()));
@@ -417,6 +418,22 @@ class PipeGraphTest {
         }
         assertTrue(runsSeen > 500, "the edited networks have runs to check: " + runsSeen);
         assertTrue(ended.size() > 100, "and edits that end them: " + ended.size());
+    }
+
+    /** The pipes with a face that is open and that no pipe is joined at, as the test knows them. */
+    private static Set<At> openToOthers(Map<At, Spec> pipes) {
+        Set<At> open = new HashSet<>();
+        for (Map.Entry<At, Spec> pipe : pipes.entrySet()) {
+            if ((pipe.getValue().open & ~joins(pipes, pipe.getKey())) != 0) open.add(pipe.getKey());
+        }
+        return open;
+    }
+
+    /** The pipes the graph passes as open to others, each of which it must pass once. */
+    private static Set<At> openToOthers(PipeGraph graph) {
+        Set<At> open = new HashSet<>();
+        graph.forEachOpenToOthers(node -> assertTrue(open.add(at(node)), node + " is passed once"));
+        return open;
     }
 
     /** Makes one random change at a position, to the pipes as the test knows them and to the graph alike. */
@@ -1125,5 +1142,39 @@ class PipeGraphTest {
         graph.renew(graph.at(5, 0, 0));
         assertEquals(2, graph.forgetSearchesUnusedSince(0));
         assertEquals(0, graph.forgetSearchesUnusedSince(Long.MAX_VALUE), "nothing is left to drop");
+    }
+
+    @Test
+    void theSearchOfAPipeTakenOutOrLetGoIsNotCountedAmongThoseDropped() {
+        PipeGraph graph = line(10, 1);
+        graph.routes(graph.at(0, 0, 0));
+        graph.routes(graph.at(9, 0, 0));
+        RouteSearch middle = graph.routes(graph.at(5, 0, 0));
+        graph.remove(graph.at(0, 0, 0));
+        graph.forget(graph.at(5, 0, 0));
+        assertNotSame(middle, graph.routes(graph.at(5, 0, 0)), "a search let go is made again when asked for");
+        // the search of the pipe taken out went with it: two are left to drop, not three
+        assertEquals(2, graph.forgetSearchesUnusedSince(Long.MAX_VALUE));
+        assertEquals(0, graph.forgetSearchesUnusedSince(Long.MAX_VALUE));
+        assertEquals(5, graph.routes(graph.at(5, 0, 0)).get(0, NO_BOUND).pipes, "and the graph goes on answering");
+    }
+
+    @Test
+    void onlyPipesWithAFaceOpenToSomethingThatIsNoPipeAreAskedToLookForEndpoints() {
+        // a line open along itself only, with one pipe open upwards as well
+        PipeGraph graph = new PipeGraph();
+        for (int x = 0; x < 10; x++) {
+            int along = (x > 0 ? 1 << 4 : 0) | (x < 9 ? 1 << 5 : 0);
+            graph.add(x, 0, 0, x == 3 ? along | 2 : along, 0, PipeGraph.DEFAULT_MARK, 1);
+        }
+        assertEquals(Set.of(new At(3, 0, 0)), openToOthers(graph));
+        graph.remove(graph.at(6, 0, 0));
+        assertEquals(
+                Set.of(new At(3, 0, 0), new At(5, 0, 0), new At(7, 0, 0)),
+                openToOthers(graph),
+                "the pipes beside a gap look into it");
+        graph.add(6, 0, 0, (1 << 4) | (1 << 5), 0, PipeGraph.DEFAULT_MARK, 1);
+        graph.setOpen(graph.at(3, 0, 0), (1 << 4) | (1 << 5));
+        assertEquals(Set.of(), openToOthers(graph), "mended and closed, none looks anywhere");
     }
 }

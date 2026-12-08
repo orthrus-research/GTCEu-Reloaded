@@ -40,8 +40,11 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  * <p>Runs only with {@code GTCEUR_PIPE_SCALE=1} in the environment; {@code GTCEUR_PIPE_SCALE_SIZES} takes a
  * comma-separated list of network sizes (powers of two), {@code GTCEUR_PIPE_SCALE_ENDS} a list of how many sources and
  * as many sinks to try, {@code GTCEUR_PIPE_SCALE_SHAPES} a list of shapes (trunk, comb, grid),
- * {@code GTCEUR_PIPE_SCALE_AMPERES} how many amperes each energy source offers a tick (a sink takes one), and
- * {@code GTCEUR_PIPE_SCALE_BEDS} a list of words of which a bed's name must contain one. Rows go to
+ * {@code GTCEUR_PIPE_SCALE_AMPERES} how many amperes each energy source offers a tick (a sink takes one),
+ * {@code GTCEUR_PIPE_SCALE_BEDS} a list of words of which a bed's name must contain one,
+ * {@code GTCEUR_PIPE_SCALE_FAMILIES} a list of families (energy, item, fluid), {@code GTCEUR_PIPE_SCALE_CASES} a list
+ * of cases (carry, edit, and for fluid flowing, stalled, empty), and {@code GTCEUR_PIPE_SCALE_LONGER} a whole number
+ * to multiply the measured ticks and edits by, for a run a profiler is to watch. Rows go to
  * {@code build/pipe-scale/scale.tsv} as each case finishes. The test task gives these runs a larger heap, since the largest networks do not fit the usual one.
  *
  * <p>The world here is a map in memory, so a time in a row is the pipes' own work on one thread with a warm cache and
@@ -73,6 +76,19 @@ class PipeScaleExperiments {
                     .split(","))
             .map(shape -> shape.trim().toUpperCase(java.util.Locale.ROOT))
             .toList();
+
+    private static final List<String> FAMILIES = listed("GTCEUR_PIPE_SCALE_FAMILIES", "energy,item,fluid");
+
+    private static final List<String> CASES = listed("GTCEUR_PIPE_SCALE_CASES", "carry,edit,flowing,stalled,empty");
+
+    /** What the measured ticks and edits of every case are multiplied by. */
+    private static final int LONGER = Integer.parseInt(System.getenv().getOrDefault("GTCEUR_PIPE_SCALE_LONGER", "1"));
+
+    private static List<String> listed(String variable, String all) {
+        return Arrays.stream(System.getenv().getOrDefault(variable, all).split(","))
+                .map(word -> word.trim().toLowerCase(Locale.ROOT))
+                .toList();
+    }
 
     private static final String HEADER = String.join(
             "\t",
@@ -186,6 +202,7 @@ class PipeScaleExperiments {
             int sinks,
             int otherNets,
             Runnable body) {
+        if (!FAMILIES.contains(family.label()) || !CASES.contains(scenario)) return;
         heapBefore = heapInUse();
         heapHeld = -1;
         String failure = null;
@@ -360,8 +377,9 @@ class PipeScaleExperiments {
             rig.offer.run();
         }
         long before = rig.delivered.getAsLong();
-        Timed timed = time(rig.bed, 600, rig.offer);
-        double delivered = (rig.delivered.getAsLong() - before) / 600.0;
+        int measured = 600 * LONGER;
+        Timed timed = time(rig.bed, measured, rig.offer);
+        double delivered = (rig.delivered.getAsLong() - before) / (double) measured;
         assertTrue(delivered > 0, family + " arrives on " + shape + " of " + size);
         String unit = family == Family.ENERGY ? "A" : "items";
         row(
@@ -407,9 +425,10 @@ class PipeScaleExperiments {
         for (int i = 0; i < warmUp; i++) bed.tick();
         long pushedBefore = feeds.stream().mapToLong(feed -> feed.pushed).sum();
         long receivedBefore = taps.stream().mapToLong(tap -> tap.received).sum();
-        Timed timed = time(bed, 400, () -> {});
-        double offered = (feeds.stream().mapToLong(feed -> feed.pushed).sum() - pushedBefore) / 400.0;
-        double delivered = (taps.stream().mapToLong(tap -> tap.received).sum() - receivedBefore) / 400.0;
+        int measured = 400 * LONGER;
+        Timed timed = time(bed, measured, () -> {});
+        double offered = (feeds.stream().mapToLong(feed -> feed.pushed).sum() - pushedBefore) / (double) measured;
+        double delivered = (taps.stream().mapToLong(tap -> tap.received).sum() - receivedBefore) / (double) measured;
         if (state.equals("flowing")) assertTrue(delivered > 0, "fluid arrives on " + shape + " of " + size);
         String note = "held " + bed.fluidHeld() + " L; offered is what the pipes took from the feeds";
         row(
@@ -449,7 +468,7 @@ class PipeScaleExperiments {
         int index = size / 2 + 1;
         while (taken.contains(rig.pipes.get(index))) index++;
         BlockPos middle = rig.pipes.get(index);
-        int cycles = 15;
+        int cycles = 15 * LONGER;
         long[] breaks = new long[cycles];
         long[] places = new long[cycles];
         long[] ticksAfter = new long[cycles * 2];
