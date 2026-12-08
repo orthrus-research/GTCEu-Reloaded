@@ -1,0 +1,36 @@
+package gregtech.api.pipenet.engine;
+
+/** A way from the pipe a search started at to an endpoint: the face {@link #face} of the pipe {@link #target}. */
+public final class Route {
+
+    public final PipeNode target;
+    public final int face;
+    /** The weights of every pipe on the route, the first and the last included. */
+    public final long cost;
+    /** How many pipes the route crosses, the first and the last included. */
+    public final int pipes;
+
+    private final RouteSearch search;
+    private final int slot;
+
+    Route(RouteSearch search, int slot, PipeNode target, int face, long cost, int pipes) {
+        this.search = search;
+        this.slot = slot;
+        this.target = target;
+        this.face = face;
+        this.cost = cost;
+        this.pipes = pipes;
+    }
+
+    /** The pipes of the route in order, from the pipe the search started at to {@link #target}. */
+    public PipeNode[] path() {
+        PipeNode[] path = new PipeNode[pipes];
+        search.fillPath(slot, path);
+        return path;
+    }
+
+    @Override
+    public String toString() {
+        return "route to face " + face + " of " + target + ", cost " + cost + ", " + pipes + " pipes";
+    }
+}
