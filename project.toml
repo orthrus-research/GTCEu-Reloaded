@@ -9,6 +9,7 @@ name = "gtceur"
 
 [uses]
 orthlib = { artifacts = ["mod", "mcp"] }
+cubature = { artifacts = ["mod"] }
 modularui = "compile"
 codechickenlib = "compile"
 

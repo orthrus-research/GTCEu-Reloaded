@@ -36,6 +36,11 @@ classes an addon has to stop using.
 - A machine or inventory placed beside a pipe is found on the next tick when its placing
   notifies the pipe, and within 200 ticks when it does not, as when a tile starts to offer a
   capability without a block update.
+- A world loads and unloads in cubes of sixteen blocks a side under Cubature, and in chunks
+  otherwise. A pipe at the edge of one is told when the cube or chunk beside it loads or is
+  about to unload, above and below as well as to the sides: it looks at the tile that loaded,
+  and a route that ended in a machine there ends with the unloading and is found again in the
+  tick of the loading. Nothing is handed to a tile that has unloaded.
 - Runtime-added cover ordinals and saved selections are kept (see
   [runtime cover transfer modes](#runtime-cover-transfer-modes)).
 - Fluid pipes keep their storage, distribution cadence, channels and hazards.
@@ -128,7 +133,7 @@ What the classes of a family built on the pipe nets become:
 | A `PipeNetWalker` subclass that collects routes | `pipeGraph().routes(graphNode())`, asked for anew on every use. `RouteSearch.get(index, bound)` gives the routes in order of cost and looks for them only as far as it is asked; `graphWeight()` on the tile says what crossing a pipe costs |
 | A route class holding the least rating of the pipes on a route, and what covers let by | Read from the search once and kept in `Route.memo`: from `route.end()` back by `RouteSearch.before(place)`, with `pipe(place)` for each junction and `leftBy(place)` and `enteredBy(place)` for the faces between two of them. Only junctions need asking: the pipes of a run are of the kind of the junctions at its ends and bear no cover when `coversShapeRoutes()` answers true. A route and its memo are made anew whenever a pipe or a cover of its network changes |
 | A handler that hands on what is offered at a face | The same, made from the pipe and the face and returned from `getCapabilityInternal`; it skips the route that ends at the face it was filled through |
-| The walker's test for where a route ends | `isGraphEndpoint(face)` on the tile. The graph is told when a face opens or shuts and when the block beside it changes, and looks again every 200 ticks |
+| The walker's test for where a route ends | `isGraphEndpoint(face)` on the tile. The graph is told when a face opens or shuts, when the block beside it changes and when the cube or chunk beside it loads or unloads, and looks again every 200 ticks |
 | A block class with three type parameters | Two: the pipe type and its node data |
 | Mixins into `TileEntityPipeBase.setConnection` and into a block's `canPipesConnect` that let pipes of two families open to each other, and an interface added to `IPipeTile` for them to ask | `getCarriedCapability()` or `joinsOtherFamily(side, other)` on the tile, as below. The Mixins are to be deleted: what they matched in `setConnection` is no longer there, and a pipe of another family is no longer put to `canPipesConnect` |
 

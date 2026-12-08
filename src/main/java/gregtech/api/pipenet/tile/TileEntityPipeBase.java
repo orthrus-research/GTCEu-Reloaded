@@ -490,6 +490,17 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
 
     @MustBeInvokedByOverriders
     @Override
+    public void onNeighborLoadChanged(@NotNull EnumFacing facing, boolean loaded) {
+        super.onNeighborLoadChanged(facing, loaded);
+        PipeNode node = graphNode;
+        if (node == null || node.removed() || node.payload != this) return;
+        if (loaded) checkEndpoint(node, facing);
+        // nothing that unloads is a place for a route to end, and it is not looked at: the world still holds it
+        else graph.setEndpoint(node, facing.getIndex(), false);
+    }
+
+    @MustBeInvokedByOverriders
+    @Override
     public void invalidate() {
         super.invalidate();
         leaveGraph();

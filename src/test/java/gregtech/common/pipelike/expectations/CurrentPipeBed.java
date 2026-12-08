@@ -33,10 +33,10 @@ import gregtech.common.pipelike.optical.BlockOpticalPipe;
 import gregtech.common.pipelike.optical.OpticalPipeType;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,7 +48,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -216,65 +215,109 @@ final class CurrentPipeBed implements PipeBed {
     }
 
     /**
-     * Unloads the pipes at these positions as the unloading of their chunk does. A chunk unloads whole, so these are
-     * to be all the pipes of the bed that stand in the chunks of any of them.
+     * Unloads the cubes these positions stand in, as the game does: whole, with every pipe and every other tile of
+     * the bed that stands in them.
      *
-     * @return what loads them again from what they saved, as other tiles of their classes
+     * @return what loads the cubes again
      */
-    Runnable unload(BlockPos... positions) {
-        return unload(false, positions);
-    }
-
-    /** Tile lookups made through the world since the bed was made. */
-    long tileReads() {
-        return world.tileReads;
-    }
-
-    /**
-     * Unloads the pipes at these positions into a chunk the game keeps, as it does where it is set to keep some
-     * unloaded chunks for a quicker return.
-     *
-     * @return what brings the chunk back: the same tiles stand there again, loaded and not validated anew
-     */
-    Runnable unloadKept(BlockPos... positions) {
-        return unload(true, positions);
-    }
-
-    private Runnable unload(boolean kept, BlockPos... positions) {
-        Set<ChunkPos> chunks = new HashSet<>();
-        for (BlockPos pos : positions) chunks.add(new ChunkPos(pos));
-        Set<BlockPos> going = new HashSet<>(Arrays.asList(positions));
-        for (BlockPos pos : pipes.keySet()) {
-            if (chunks.contains(new ChunkPos(pos)) && !going.contains(pos)) {
-                throw new IllegalArgumentException("the pipe at " + pos + " stands in a chunk that unloads");
+    Reload unload(BlockPos... positions) {
+        Set<BlockPos> cubes = new LinkedHashSet<>();
+        for (BlockPos pos : positions) cubes.add(PipeBedWorld.cubeOf(pos));
+        Reload reload = new Reload();
+        for (BlockPos cube : cubes) {
+            // a pipe is saved, as the game saves every tile of a cube; the bed's other tiles are no tiles the game
+            // knows how to save, and come back as the objects they were
+            Map<BlockPos, Map.Entry<TileEntity, NBTTagCompound>> gone = world.unloadCube(
+                    cube,
+                    tile -> tile instanceof TileEntityPipeBase<?, ?> ? tile.writeToNBT(new NBTTagCompound()) : null);
+            reload.cubes.put(cube, gone);
+            for (Map.Entry<BlockPos, Map.Entry<TileEntity, NBTTagCompound>> tile : gone.entrySet()) {
+                TileEntity old = tile.getValue().getKey();
+                if (pipes.remove(tile.getKey()) == null) continue;
+                if (ticking.remove(old)) reload.tickingPipes.add(tile.getKey());
+                fluidPipes.remove(old);
             }
         }
-        List<Runnable> loads = new ArrayList<>();
-        for (BlockPos pos : positions) {
-            TileEntityPipeBase<?, ?> old = pipes.remove(pos);
-            if (old == null) throw new IllegalArgumentException("no pipe at " + pos);
-            boolean ticks = ticking.remove(old);
-            fluidPipes.remove(old);
-            NBTTagCompound saved = world.unload(pos);
-            loads.add(() -> {
-                TileEntityPipeBase<?, ?> loaded;
-                if (kept) {
-                    loaded = old;
-                    world.bringBack(pos, old);
-                } else {
-                    try {
-                        loaded = old.getClass().getDeclaredConstructor().newInstance();
-                    } catch (ReflectiveOperationException e) {
-                        throw new IllegalStateException(e);
+        return reload;
+    }
+
+    /** How often the world was asked for a tile or whether a block is loaded, since the bed was made. */
+    long worldQueries() {
+        return world.tileReads + world.loadedQueries;
+    }
+
+    /** What loads again the cubes an {@link #unload} took out of the world. */
+    final class Reload implements Runnable {
+
+        private final Map<BlockPos, Map<BlockPos, Map.Entry<TileEntity, NBTTagCompound>>> cubes = new LinkedHashMap<>();
+        private final Set<BlockPos> tickingPipes = new HashSet<>();
+        private final Map<BlockPos, TileEntity> replaced = new HashMap<>();
+        private boolean kept;
+        private boolean toldFirst;
+
+        /**
+         * The cubes come back as a chunk does that the game kept after unloading it, where it is set to keep some
+         * for a quicker return: the tiles that unloaded stand there again, loaded and not validated anew.
+         */
+        Reload kept() {
+            kept = true;
+            return this;
+        }
+
+        /**
+         * The tiles around hear of each cube before its own tiles are told they loaded, as happens when a cube
+         * loads while the world is ticking its tiles.
+         */
+        Reload toldFirst() {
+            toldFirst = true;
+            return this;
+        }
+
+        /**
+         * What loads at a position in place of the tile that unloaded there. A pipe loads as another tile of its
+         * class from what it saved; any other tile of the bed comes back as the object it was unless one is given
+         * here, which stands for a tile of another mod read from what it saved.
+         */
+        Reload replacing(BlockPos pos, TileEntity loaded) {
+            replaced.put(pos, loaded);
+            return this;
+        }
+
+        /** Loads the cubes. */
+        @Override
+        public void run() {
+            cubes.forEach((cube, gone) -> {
+                Map<BlockPos, TileEntity> standing = new LinkedHashMap<>();
+                Set<TileEntity> fresh = new HashSet<>();
+                gone.forEach((pos, saved) -> {
+                    TileEntity old = saved.getKey();
+                    TileEntity loaded = replaced.getOrDefault(pos, old);
+                    if (loaded != old) {
+                        fresh.add(loaded);
+                        if (old instanceof Ticked was) CurrentPipeBed.this.ticked.remove(was);
+                        if (loaded instanceof Ticked now) CurrentPipeBed.this.ticked.add(now);
+                    } else if (!kept && old instanceof TileEntityPipeBase<?, ?>) {
+                        try {
+                            loaded = old.getClass().getDeclaredConstructor().newInstance();
+                        } catch (ReflectiveOperationException e) {
+                            throw new IllegalStateException(e);
+                        }
+                        loaded.setWorld(world);
+                        loaded.setPos(pos);
+                        loaded.readFromNBT(saved.getValue());
+                        fresh.add(loaded);
                     }
-                    world.load(pos, loaded, saved);
-                }
-                pipes.put(pos, loaded);
-                if (ticks) ticking.add((ITickable) loaded);
-                if (loaded instanceof TileEntityFluidPipeTickable fluidPipe) fluidPipes.add(fluidPipe);
+                    standing.put(pos, loaded);
+                });
+                world.loadCube(cube, standing, fresh, toldFirst);
+                standing.forEach((pos, loaded) -> {
+                    if (!(loaded instanceof TileEntityPipeBase<?, ?> pipe)) return;
+                    pipes.put(pos, pipe);
+                    if (tickingPipes.contains(pos)) ticking.add((ITickable) pipe);
+                    if (pipe instanceof TileEntityFluidPipeTickable fluidPipe) fluidPipes.add(fluidPipe);
+                });
             });
         }
-        return () -> loads.forEach(Runnable::run);
     }
 
     /** The pipe at a position as it is now; a pipe is replaced by another tile when it takes to ticking. */
@@ -399,7 +442,10 @@ final class CurrentPipeBed implements PipeBed {
         world.setTotalWorldTime(++time);
         WorldPipeGraphs.tick(world);
         TaskScheduler.onWorldTick(new TickEvent.WorldTickEvent(Side.SERVER, TickEvent.Phase.START, world));
-        for (Ticked endpoint : ticked) endpoint.newTick(time);
+        // a tile whose cube is unloaded is in none of the world's lists and is not ticked
+        for (Ticked endpoint : ticked) {
+            if (!(endpoint instanceof TileEntity tile) || world.isBlockLoaded(tile.getPos())) endpoint.newTick(time);
+        }
         for (int i = 0; i < ticking.size(); i++) ticking.get(i).update();
     }
 

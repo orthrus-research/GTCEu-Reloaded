@@ -20,11 +20,6 @@ public abstract class NeighborCacheTileEntityBase extends SyncedTileEntityBase i
     private final List<WeakReference<TileEntity>> neighbors =
             Arrays.asList(INVALID, INVALID, INVALID, INVALID, INVALID, INVALID);
     private boolean neighborsInvalidated = false;
-    /**
-     * Set when this tile's chunk unloads. The game neither invalidates such a tile nor tells its neighbours, and the
-     * tile that loads at its position later is another object, so whoever still holds this one asks here.
-     */
-    private boolean chunkUnloaded;
 
     public NeighborCacheTileEntityBase() {
         invalidateNeighbors();
@@ -62,24 +57,8 @@ public abstract class NeighborCacheTileEntityBase extends SyncedTileEntityBase i
 
     @MustBeInvokedByOverriders
     @Override
-    public void validate() {
-        super.validate();
-        chunkUnloaded = false;
-    }
-
-    @MustBeInvokedByOverriders
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        // a chunk the game kept after unloading it comes back with the tiles it had, and those are not validated again
-        chunkUnloaded = false;
-    }
-
-    @MustBeInvokedByOverriders
-    @Override
     public void onChunkUnload() {
         super.onChunkUnload();
-        chunkUnloaded = true;
         invalidateNeighbors();
     }
 
@@ -96,23 +75,10 @@ public abstract class NeighborCacheTileEntityBase extends SyncedTileEntityBase i
         if (ref == INVALID) return true;
         if (ref == NULL) return false;
         TileEntity te = ref.get();
-        // a tile that has been collected was unloaded: the world holds every tile that stands in it
-        if (te == null || te.isInvalid()) return true;
-        // a neighbour in this tile's own chunk unloads with it, and this tile is told of that
-        if (!looksIntoAnotherChunk(facing)) return false;
-        // a chunk unload neither invalidates its tiles nor notifies neighbours, so check it here
-        return (te instanceof NeighborCacheTileEntityBase own && own.chunkUnloaded)
-                || !te.getWorld().isBlockLoaded(te.getPos());
-    }
-
-    private boolean looksIntoAnotherChunk(EnumFacing facing) {
-        return switch (facing) {
-            case WEST -> (pos.getX() & 15) == 0;
-            case EAST -> (pos.getX() & 15) == 15;
-            case NORTH -> (pos.getZ() & 15) == 0;
-            case SOUTH -> (pos.getZ() & 15) == 15;
-            default -> false;
-        };
+        // a tile that has been collected left the world: the world holds every tile that stands in it. One that
+        // left with the unloading of its part of the world is not invalidated, and is let go in
+        // onNeighborLoadChanged
+        return te == null || te.isInvalid();
     }
 
     @NotNull
@@ -137,6 +103,23 @@ public abstract class NeighborCacheTileEntityBase extends SyncedTileEntityBase i
     }
 
     public void onNeighborChanged(@NotNull EnumFacing facing) {
+        this.neighbors.set(facing.getIndex(), INVALID);
+    }
+
+    /**
+     * Told when the part of the world this tile looks into at a face has loaded or is unloading while this tile
+     * stays: the cube beside this tile's own, or the column beside it in a world of whole columns. The game neither
+     * invalidates the tiles of a part that unloads nor tells the blocks beside it, and the tile that loads at a
+     * position later is another object, so what was kept of that face is let go here.
+     * <p>
+     * A part that is unloading can still be read from the world while this is called. Whoever overrides this is
+     * not to look at the neighbour when {@code loaded} is false: it would find what is about to be gone.
+     *
+     * @param facing the face that looks into that part
+     * @param loaded true once the part has loaded, false as it unloads
+     */
+    @MustBeInvokedByOverriders
+    public void onNeighborLoadChanged(@NotNull EnumFacing facing, boolean loaded) {
         this.neighbors.set(facing.getIndex(), INVALID);
     }
 }
