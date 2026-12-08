@@ -1,6 +1,7 @@
 package gregtech.common.pipelike.expectations;
 
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -13,6 +14,25 @@ import net.minecraftforge.common.capabilities.Capability;
  * implementation that can stand behind a bed. {@link CurrentPipeBed} is the bed for today's implementation.
  */
 interface PipeBed {
+
+    /**
+     * A change to what a pipe's neighbours can expect that was decided on and given a name. A bed says which of them
+     * its pipes have; an expectation that a revision changes asserts the old figures for a bed without it and the new
+     * ones for a bed with it.
+     */
+    enum Revision {
+        /**
+         * Where pipes form a mesh, a route is the cheapest one: for cables the one that loses least, with the fewest
+         * cables among equals. Before, it was whichever winding way the network's walk happened to take. Machines are
+         * also served in the order of what their routes lose, where before it was the order the walk met them.
+         */
+        LEAST_COST_ROUTES
+    }
+
+    /** The named revisions this bed's pipes have; none for the pipes as they were. */
+    default Set<Revision> revisions() {
+        return Set.of();
+    }
 
     /** A fluid pipe: {@code channels} is how many different fluids it carries at once (1, 4 or 9). */
     void fluidPipe(BlockPos pos, int channels);

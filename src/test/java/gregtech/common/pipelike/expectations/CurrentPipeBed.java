@@ -1,6 +1,7 @@
 package gregtech.common.pipelike.expectations;
 
 import gregtech.Bootstrap;
+import gregtech.api.pipenet.WorldPipeGraphs;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.material.properties.FluidPipeProperties;
@@ -20,10 +21,12 @@ import gregtech.common.pipelike.itempipe.ItemPipeType;
 import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipe;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -65,8 +68,23 @@ final class CurrentPipeBed implements PipeBed {
     private final Map<String, BlockCable> cableBlocks = new HashMap<>();
     private long time;
 
+    private final boolean cablesOnGraph;
+
+    /** The pipes as they are today. */
     CurrentPipeBed() {
+        this(false);
+    }
+
+    /** @param cablesOnGraph whether cables find their routes on a pipe graph instead of the old nets */
+    CurrentPipeBed(boolean cablesOnGraph) {
         Bootstrap.perform();
+        this.cablesOnGraph = cablesOnGraph;
+        if (cablesOnGraph) WorldPipeGraphs.enable(world, Insulation.class);
+    }
+
+    @Override
+    public Set<Revision> revisions() {
+        return cablesOnGraph ? EnumSet.of(Revision.LEAST_COST_ROUTES) : EnumSet.noneOf(Revision.class);
     }
 
     @Override
@@ -131,7 +149,7 @@ final class CurrentPipeBed implements PipeBed {
         TileEntityCable cable = new TileEntityCable();
         world.put(pos, cable, block.getDefaultState());
         cable.setPipeData(block, insulation, Materials.Copper);
-        WorldENet.getWorldENet(world).addNode(pos, cable.getNodeData(), 0, 0, false);
+        if (!cablesOnGraph) WorldENet.getWorldENet(world).addNode(pos, cable.getNodeData(), 0, 0, false);
         placed(pos, cable);
     }
 
@@ -167,7 +185,7 @@ final class CurrentPipeBed implements PipeBed {
         fluidPipes.remove(pipe);
         ticking.remove(pipe);
         world.take(pos);
-        pipe.getPipeBlock().getWorldPipeNet(world).removeNode(pos);
+        if (!pipe.runsOnGraph()) pipe.getPipeBlock().getWorldPipeNet(world).removeNode(pos);
     }
 
     @Override
@@ -184,6 +202,7 @@ final class CurrentPipeBed implements PipeBed {
     @Override
     public void tick() {
         world.setTotalWorldTime(++time);
+        WorldPipeGraphs.tick(world);
         TaskScheduler.onWorldTick(new TickEvent.WorldTickEvent(Side.SERVER, TickEvent.Phase.START, world));
         for (Ticked endpoint : ticked) endpoint.newTick(time);
         for (int i = 0; i < ticking.size(); i++) ticking.get(i).update();
@@ -218,7 +237,12 @@ final class CurrentPipeBed implements PipeBed {
         Map<String, NBTTagCompound> saved = new LinkedHashMap<>();
         saved.put("fluid", WorldFluidPipeNet.getWorldPipeNet(world).writeToNBT(new NBTTagCompound()));
         saved.put("item", WorldItemPipeNet.getWorldPipeNet(world).writeToNBT(new NBTTagCompound()));
-        saved.put("energy", WorldENet.getWorldENet(world).writeToNBT(new NBTTagCompound()));
+        // cables on a graph save nothing beyond what each cable's own tile saves
+        saved.put(
+                "energy",
+                cablesOnGraph
+                        ? new NBTTagCompound()
+                        : WorldENet.getWorldENet(world).writeToNBT(new NBTTagCompound()));
         return saved;
     }
 

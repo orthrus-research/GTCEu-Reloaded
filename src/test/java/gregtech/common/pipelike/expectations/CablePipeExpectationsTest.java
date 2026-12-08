@@ -74,17 +74,19 @@ class CablePipeExpectationsTest {
 
     /**
      * Where cables form a mesh there are many routes to a machine, and the loss is that of the route the network
-     * settles on. A machine can rely on losing no less than the shortest route costs. Today's network does not take the
-     * shortest route: it follows one winding route through the mesh, so a machine three cables from its generator can
-     * lose seventeen volts, and one far enough across a mesh gets nothing. The figures below are today's; a network
-     * that finds the shortest route changes them, and that is a change to name when it is made.
+     * settles on. A machine can rely on losing no less than the shortest route costs. The network as it was does not
+     * take the shortest route: it follows one winding route through the mesh, so a machine three cables from its
+     * generator can lose seventeen volts, and one far enough across a mesh gets nothing; the figures in the table are
+     * its. With {@link PipeBed.Revision#LEAST_COST_ROUTES} the route taken is the one that loses least, so the loss
+     * is the shortest route's and the far machine is reached.
      */
     @ParameterizedTest
     @MethodSource("beds")
     void acrossAMeshAPacketLosesWhatTheRouteTakenCostsNotTheShortest(PipeBeds.Named named) {
+        boolean leastCost = named.make().get().revisions().contains(PipeBed.Revision.LEAST_COST_ROUTES);
         long voltage = 512;
         int side = 8;
-        // generator x, z; machine x, z; volts lost today
+        // generator x, z; machine x, z; volts lost on the winding route
         int[][] cases = {{1, 0, 3, 0, 17}, {1, 1, 3, 1, 5}, {0, 0, 7, 0, 42}, {0, 0, 7, 7, 47}, {7, 7, 6, 7, 2}};
         for (int[] c : cases) {
             PipeBed bed = named.make().get();
@@ -103,7 +105,10 @@ class CablePipeExpectationsTest {
             long lost = voltage - load.lowestVoltage;
             int shortest = (Math.abs(c[0] - c[2]) + Math.abs(c[1] - c[3]) + 1) * LOSS;
             assertTrue(lost >= shortest, route + " lost " + lost + ", less than the shortest route's " + shortest);
-            assertEquals(c[4], lost, "volts lost " + route + " (the shortest route costs " + shortest + ")");
+            assertEquals(
+                    leastCost ? shortest : c[4],
+                    lost,
+                    "volts lost " + route + " (the shortest route costs " + shortest + ")");
         }
 
         // a larger mesh: 32 cables along one side would cost 32 volts of 512, and the route taken costs them all
@@ -116,8 +121,13 @@ class CablePipeExpectationsTest {
         IEnergyContainer face = bed.face(ORIGIN, EnumFacing.UP, GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER);
         assertNotNull(face);
         bed.tick();
-        assertEquals(0, face.acceptEnergyFromNetwork(EnumFacing.UP, voltage, 1), "nothing is taken");
-        assertEquals(0, far.packets, "the machine along the side of a 32 by 32 mesh gets nothing");
+        if (leastCost) {
+            assertEquals(1, face.acceptEnergyFromNetwork(EnumFacing.UP, voltage, 1), "the far machine is reached");
+            assertEquals(voltage - 32, far.lowestVoltage, "along the side, losing a volt a cable");
+        } else {
+            assertEquals(0, face.acceptEnergyFromNetwork(EnumFacing.UP, voltage, 1), "nothing is taken");
+            assertEquals(0, far.packets, "the machine along the side of a 32 by 32 mesh gets nothing");
+        }
     }
 
     @ParameterizedTest

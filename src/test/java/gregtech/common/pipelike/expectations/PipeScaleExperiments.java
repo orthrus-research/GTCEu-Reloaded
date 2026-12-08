@@ -44,7 +44,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  *
  * <p>Runs only with {@code GTCEUR_PIPE_SCALE=1} in the environment; {@code GTCEUR_PIPE_SCALE_SIZES} takes a
  * comma-separated list of network sizes (powers of two), {@code GTCEUR_PIPE_SCALE_ENDS} a list of how many sources and
- * as many sinks to try, and {@code GTCEUR_PIPE_SCALE_SHAPES} a list of shapes (trunk, comb, grid). Rows go to
+ * as many sinks to try, {@code GTCEUR_PIPE_SCALE_SHAPES} a list of shapes (trunk, comb, grid), and
+ * {@code GTCEUR_PIPE_SCALE_BEDS} a list of words of which a bed's name must contain one. Rows go to
  * {@code build/pipe-scale/scale.tsv} as each case finishes. The test task gives these runs a larger heap, since the largest networks do not fit the usual one.
  *
  * <p>The world here is a map in memory, so a time in a row is the pipes' own work on one thread with a warm cache and
@@ -117,7 +118,12 @@ class PipeScaleExperiments {
                 .toArray();
         Files.createDirectories(OUT.getParent());
         Files.write(OUT, List.of(HEADER));
+        String[] wanted =
+                System.getenv().getOrDefault("GTCEUR_PIPE_SCALE_BEDS", "").split(",");
         for (PipeBeds.Named bed : PipeBeds.all()) {
+            if (Arrays.stream(wanted)
+                    .map(String::trim)
+                    .noneMatch(word -> bed.name().contains(word))) continue;
             recording = false;
             runAll(bed, new int[] {256});
             recording = true;

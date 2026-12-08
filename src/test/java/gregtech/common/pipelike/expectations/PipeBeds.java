@@ -17,6 +17,8 @@ final class PipeBeds {
     }
 
     static List<Named> all() {
-        return List.of(new Named("current", CurrentPipeBed::new));
+        return List.of(
+                new Named("current", CurrentPipeBed::new),
+                new Named("cables on a graph", () -> new CurrentPipeBed(true)));
     }
 }
