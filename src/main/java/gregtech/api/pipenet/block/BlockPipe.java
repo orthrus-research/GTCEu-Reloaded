@@ -20,6 +20,7 @@ import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.PipeCoverableImplementation;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.common.blocks.BlockFrame;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.items.MetaItems;
@@ -645,6 +646,10 @@ public abstract class BlockPipe<PipeType extends Enum<PipeType> & IPipeType<Node
     }
 
     public boolean canConnect(IPipeTile<PipeType, NodeDataType> selfTile, EnumFacing facing) {
+        // what stands in a part of the world that is not loaded is unknown, so the face stays as it is
+        if (!LoadedWorld.isLoaded(selfTile.getPipeWorld(), selfTile.getPipePos().offset(facing))) {
+            return selfTile.isConnected(facing);
+        }
         if (selfTile.getPipeWorld()
                         .getBlockState(selfTile.getPipePos().offset(facing))
                         .getBlock()

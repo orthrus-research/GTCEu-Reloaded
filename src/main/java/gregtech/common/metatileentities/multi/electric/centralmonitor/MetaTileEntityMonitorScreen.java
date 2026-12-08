@@ -41,6 +41,7 @@ import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.PipeCoverableImplementation;
 import gregtech.api.util.FacingPos;
 import gregtech.api.util.GTLog;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.handler.BlockPosHighlightRenderer;
 import gregtech.client.utils.RenderUtil;
 import gregtech.common.covers.CoverDigitalInterface;
@@ -195,7 +196,7 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
         CoverHolder coverHolder = null;
         IGregTechTileEntity holder = getHolderFromPos(posFacing.getPos());
         if (holder == null) {
-            TileEntity te = this.getWorld() == null ? null : this.getWorld().getTileEntity(posFacing.getPos());
+            TileEntity te = this.getWorld() == null ? null : LoadedWorld.getTile(this.getWorld(), posFacing.getPos());
             if (te instanceof IPipeTile<?, ?> pipeTile) {
                 coverHolder = pipeTile.getCoverableImplementation();
             }
@@ -212,8 +213,7 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     }
 
     public IGregTechTileEntity getHolderFromPos(BlockPos pos) {
-        TileEntity te =
-                this.getWorld() == null || pos == null ? null : this.getWorld().getTileEntity(pos);
+        TileEntity te = this.getWorld() == null || pos == null ? null : LoadedWorld.getTile(this.getWorld(), pos);
         if (te instanceof IGregTechTileEntity && ((IGregTechTileEntity) te).isValid()) {
             return (IGregTechTileEntity) te;
         }
@@ -366,6 +366,10 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
 
     public boolean isActive() {
         if (this.coverPos != null && this.mode != CoverDigitalInterface.MODE.PROXY) {
+            // a cover in a part of the world that is not loaded shows nothing, and stays the cover of this screen
+            if (coverTMP == null && getWorld() != null && !LoadedWorld.isLoaded(getWorld(), this.coverPos.getPos())) {
+                return false;
+            }
             CoverDigitalInterface cover = coverTMP != null ? coverTMP : this.getCoverFromPosSide(this.coverPos);
             if (cover != null) {
                 if (cover.isProxy()) {

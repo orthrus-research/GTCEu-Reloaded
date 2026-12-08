@@ -26,6 +26,7 @@ import gregtech.api.util.BlockUtility;
 import gregtech.api.util.GTTransferUtils;
 import gregtech.api.util.GregFakePlayer;
 import gregtech.api.util.function.TriPredicate;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.RenderUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -121,6 +122,8 @@ public class MetaTileEntityBlockBreaker extends TieredMetaTileEntity {
     protected void tryBreakBlock(@NotNull World world) {
         BlockPos selfPos = getPos();
         BlockPos lookingAtPos = selfPos.offset(getFrontFacing());
+        // a block in a part of the world that is not loaded waits, with the progress made on it, until it is
+        if (!LoadedWorld.isLoaded(world, lookingAtPos)) return;
         FakePlayer fakePlayer = GregFakePlayer.get((WorldServer) world, getOwner());
 
         for (TriPredicate<World, BlockPos, FakePlayer> predicate : PREDICATE_LIST) {

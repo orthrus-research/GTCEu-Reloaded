@@ -11,6 +11,7 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.TieredMetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -208,8 +209,9 @@ public class MetaTileEntityMagicEnergyAbsorber extends TieredMetaTileEntity {
     }
 
     private void updateDragonEggStatus() {
-        IBlockState blockState = getWorld().getBlockState(getPos().up());
-        this.hasDragonEggAmplifier = blockState.getBlock() instanceof BlockDragonEgg;
+        // an egg in a part of the world that is not loaded keeps amplifying, and none there keeps not
+        IBlockState blockState = LoadedWorld.getState(getWorld(), getPos().up());
+        if (blockState != null) this.hasDragonEggAmplifier = blockState.getBlock() instanceof BlockDragonEgg;
     }
 
     @Override

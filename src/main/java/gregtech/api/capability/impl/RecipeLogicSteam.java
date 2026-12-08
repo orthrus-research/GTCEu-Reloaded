@@ -9,6 +9,7 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.logic.OCParams;
 import gregtech.api.recipes.logic.OCResult;
 import gregtech.api.recipes.logic.RecipeFailureReason;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.core.advancement.AdvancementTriggers;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -124,6 +125,8 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
         BlockPos machinePos = metaTileEntity.getPos();
         EnumFacing ventingSide = getVentingSide();
         BlockPos ventingBlockPos = machinePos.offset(ventingSide);
+        // a vent into a part of the world that is not loaded is neither clear nor stuck: the steam waits
+        if (!LoadedWorld.isLoaded(metaTileEntity.getWorld(), ventingBlockPos)) return;
         if (SteamVenting.clearVent(metaTileEntity.getWorld(), ventingBlockPos)) {
             performVentingAnimation(ventingBlockPos, machinePos, ventingSide);
         } else if (!ventingStuck) {

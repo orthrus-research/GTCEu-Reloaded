@@ -28,6 +28,7 @@ import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.util.KeyUtil;
 import gregtech.api.util.RelativeDirection;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing.MetalCasingType;
@@ -55,6 +56,8 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
     private final int tier;
     private final boolean isExtreme;
     private boolean boostAllowed;
+    /** What the intake face last showed while all of it stood in a loaded part of the world. */
+    private boolean intakesObstructed;
 
     public MetaTileEntityLargeCombustionEngine(ResourceLocation metaTileEntityId, int tier) {
         super(metaTileEntityId, RecipeMaps.COMBUSTION_GENERATOR_FUELS, tier);
@@ -219,6 +222,7 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
     }
 
     private boolean checkIntakesObstructed() {
+        boolean allKnown = true;
         for (int left = -1; left <= 1; left++) {
             for (int up = -1; up <= 1; up++) {
                 if (left == 0 && up == 0) {
@@ -228,13 +232,17 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
 
                 final BlockPos checkPos = RelativeDirection.offsetPos(
                         getPos(), getFrontFacing(), getUpwardsFacing(), isFlipped(), up, left, 1);
-                final IBlockState state = getWorld().getBlockState(checkPos);
-                if (!state.getBlock().isAir(state, getWorld(), checkPos)) {
-                    return true;
+                final IBlockState state = LoadedWorld.getState(getWorld(), checkPos);
+                if (state == null) {
+                    allKnown = false;
+                } else if (!state.getBlock().isAir(state, getWorld(), checkPos)) {
+                    return this.intakesObstructed = true;
                 }
             }
         }
-        return false;
+        // with part of the intake face in a part of the world that is not loaded, the last answer stands
+        if (allKnown) this.intakesObstructed = false;
+        return this.intakesObstructed;
     }
 
     @Override

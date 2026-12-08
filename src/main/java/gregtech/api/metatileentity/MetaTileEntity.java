@@ -54,6 +54,7 @@ import gregtech.api.util.GTTransferUtils;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.Mods;
 import gregtech.api.util.input.ModifierKeys;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.RenderUtil;
 import gregtech.common.creativetab.GTCreativeTabs;
@@ -1632,6 +1633,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
                 && energyContainer.getEnergyStored() != 0) {
             if (GTValues.RNG.nextInt(1000) == 0) {
                 for (EnumFacing side : EnumFacing.VALUES) {
+                    if (!LoadedWorld.isLoaded(world, getPos().offset(side))) continue;
                     Block block =
                             getWorld().getBlockState(getPos().offset(side)).getBlock();
                     if (block == Blocks.FIRE
@@ -1690,6 +1692,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     public void setOnFire(double additionalFireChance) {
         boolean isFirstFireSpawned = false;
         for (EnumFacing side : EnumFacing.VALUES) {
+            if (!LoadedWorld.isLoaded(getWorld(), getPos().offset(side))) continue;
             if (getWorld().isAirBlock(getPos().offset(side))) {
                 if (!isFirstFireSpawned) {
                     getWorld().setBlockState(getPos().offset(side), Blocks.FIRE.getDefaultState(), 11);

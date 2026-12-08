@@ -215,6 +215,12 @@ final class PipeBedWorld extends DummyWorld {
         told.add(pos);
     }
 
+    /** A cubic world is built far below zero and far above the height a column world ends at. */
+    @Override
+    public boolean isOutsideBuildHeight(BlockPos pos) {
+        return pos.getY() < -4096 || pos.getY() >= 4096;
+    }
+
     @Override
     public boolean isBlockLoaded(BlockPos pos) {
         if (unloaded == null) return true; // the World constructor runs before the field exists

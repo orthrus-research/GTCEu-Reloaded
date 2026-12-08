@@ -5,6 +5,7 @@ import gregtech.api.configuration.ConfigurationAdapter;
 import gregtech.api.configuration.PipeConfigurationAdapter;
 import gregtech.api.pipenet.block.material.TileEntityMaterialPipeBase;
 import gregtech.api.unification.material.properties.FluidPipeProperties;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.common.pipelike.fluidpipe.FluidPipeType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -59,6 +60,7 @@ public class TileEntityFluidPipe extends TileEntityMaterialPipeBase<FluidPipeTyp
         for (EnumFacing side : EnumFacing.VALUES) {
             if (!GTValues.RNG.nextBoolean()) continue;
             BlockPos blockPos = selfPos.offset(side);
+            if (!LoadedWorld.isLoaded(world, blockPos)) continue;
             IBlockState blockState = world.getBlockState(blockPos);
             if (blockState.getBlock().isAir(blockState, world, blockPos)
                     || blockState.getBlock().isFlammable(world, blockPos, side.getOpposite())) {

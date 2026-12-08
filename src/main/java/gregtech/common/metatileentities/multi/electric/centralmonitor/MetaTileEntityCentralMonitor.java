@@ -26,6 +26,7 @@ import gregtech.api.pattern.FactoryBlockPattern;
 import gregtech.api.pattern.PatternMatchContext;
 import gregtech.api.util.FacingPos;
 import gregtech.api.util.KeyUtil;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.RenderUtil;
@@ -98,7 +99,7 @@ public class MetaTileEntityCentralMonitor extends MultiblockWithDisplayBase impl
                 for (EnumFacing facing : EnumFacing.VALUES) {
                     if (cable.isConnected(facing)) {
                         TileEntity tileEntity =
-                                world.getTileEntity(cable.getPos().offset(facing));
+                                LoadedWorld.getTile(world, cable.getPos().offset(facing));
                         if (tileEntity instanceof IGregTechTileEntity) {
                             MetaTileEntity metaTileEntity = ((IGregTechTileEntity) tileEntity).getMetaTileEntity();
                             if (metaTileEntity != null) {
@@ -112,10 +113,15 @@ public class MetaTileEntityCentralMonitor extends MultiblockWithDisplayBase impl
                     }
                 }
             });
+            // a cover in a part of the world that is not loaded stays listed as it was known
+            for (FacingPos known : netCovers) {
+                if (!LoadedWorld.isLoaded(world, known.getPos())) checkCovers.add(known);
+            }
         }
         Iterator<FacingPos> iterator = remoteCovers.iterator();
         while (iterator.hasNext()) {
             FacingPos blockPosFace = iterator.next();
+            if (!LoadedWorld.isLoaded(world, blockPosFace.getPos())) continue;
             TileEntity tileEntity = world.getTileEntity(blockPosFace.getPos());
             if (tileEntity instanceof IGregTechTileEntity) {
                 MetaTileEntity metaTileEntity = ((IGregTechTileEntity) tileEntity).getMetaTileEntity();

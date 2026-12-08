@@ -20,6 +20,7 @@ import gregtech.api.metatileentity.ITieredMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.texture.Textures;
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
@@ -173,6 +174,8 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
                 return storage;
             }
         }
+        // a storage in a part of the world that is not loaded is out of reach, and still part of the network
+        if (!LoadedWorld.isLoaded(getWorld(), pos)) return null;
         // need to make sure it still exists
         MetaTileEntity mte = GTUtility.getMetaTileEntity(getWorld(), pos);
         if (mte instanceof IQuantumStorage<?> storage) {
@@ -300,6 +303,7 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
             for (EnumFacing facing : EnumFacing.VALUES) {
                 BlockPos offsetPos = pos.offset(facing);
                 if (checked.contains(offsetPos) || getPos().equals(offsetPos)) continue;
+                if (!LoadedWorld.isLoaded(getWorld(), offsetPos)) continue;
                 state = getWorld().getBlockState(offsetPos);
                 if (state.getBlock().isAir(state, getWorld(), offsetPos)) continue;
 
@@ -314,6 +318,12 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
 
         // check old posses to disconnect the storages
         for (BlockPos pos : oldPositions) {
+
+            // a storage in a part of the world that is not loaded stays in the network as it was known
+            if (!LoadedWorld.isLoaded(getWorld(), pos)) {
+                storagePositions.add(pos);
+                continue;
+            }
 
             // if we already checked this pos before, don't check it again
             if (checked.contains(pos)) continue;

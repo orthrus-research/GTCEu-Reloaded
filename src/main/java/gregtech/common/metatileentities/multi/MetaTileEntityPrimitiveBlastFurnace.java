@@ -27,6 +27,7 @@ import gregtech.api.pattern.FactoryBlockPattern;
 import gregtech.api.pattern.TraceabilityPredicate;
 import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.particle.VanillaParticleEffects;
 import gregtech.client.renderer.CubeRendererState;
 import gregtech.client.renderer.ICubeRenderer;
@@ -205,8 +206,8 @@ public class MetaTileEntityPrimitiveBlastFurnace extends RecipeMapPrimitiveMulti
                 .forEach(entity -> entity.attackEntityFrom(DamageSource.LAVA, 3.0f));
 
         if (getOffsetTimer() % 10 == 0) {
-            IBlockState state = getWorld().getBlockState(middlePos);
-            GTUtility.tryBreakSnow(getWorld(), middlePos, state, true);
+            IBlockState state = LoadedWorld.getState(getWorld(), middlePos);
+            if (state != null) GTUtility.tryBreakSnow(getWorld(), middlePos, state, true);
         }
     }
 

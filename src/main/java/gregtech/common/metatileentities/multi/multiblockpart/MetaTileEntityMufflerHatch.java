@@ -10,6 +10,7 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.*;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.particle.VanillaParticleEffects;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.TooltipHelper;
@@ -65,7 +66,9 @@ public class MetaTileEntityMufflerHatch extends MetaTileEntityMultiblockPart
 
     private boolean checkFrontFaceFree() {
         BlockPos frontPos = getPos().offset(getFrontFacing());
-        IBlockState blockState = getWorld().getBlockState(frontPos);
+        IBlockState blockState = LoadedWorld.getState(getWorld(), frontPos);
+        // with the block in front in a part of the world that is not loaded, the last answer stands
+        if (blockState == null) return this.frontFaceFree;
 
         // break a snow layer if it exists, and if this machine is running
         if (getController() instanceof MultiblockWithDisplayBase controller && controller.isActive()) {

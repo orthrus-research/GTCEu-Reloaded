@@ -3,6 +3,7 @@ package gregtech.api.capability;
 import gregtech.api.cover.CoverableView;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.util.world.LoadedWorld;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
@@ -31,6 +32,7 @@ public interface IQuantumStorage<T> extends CoverableView {
     default void tryFindNetwork() {
         for (EnumFacing facing : EnumFacing.VALUES) {
             var offset = getPos().offset(facing);
+            if (!LoadedWorld.isLoaded(getWorld(), offset)) continue;
             var state = getWorld().getBlockState(offset);
             if (state.getBlock().isAir(state, getWorld(), offset)) continue;
             MetaTileEntity mte;

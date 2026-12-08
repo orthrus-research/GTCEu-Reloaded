@@ -13,6 +13,7 @@ import gregtech.api.pipenet.block.IPipeType;
 import gregtech.api.pipenet.engine.PipeGraph;
 import gregtech.api.pipenet.engine.PipeNode;
 import gregtech.api.unification.material.Material;
+import gregtech.api.util.world.LoadedWorld;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.Set;
@@ -527,7 +528,7 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         float selfThickness = getPipeType().getThickness();
         for (EnumFacing facing : EnumFacing.values()) {
             if (isConnected(facing)) {
-                if (world.getTileEntity(pos.offset(facing)) instanceof IPipeTile<?, ?> pipeTile
+                if (LoadedWorld.getTile(world, pos.offset(facing)) instanceof IPipeTile<?, ?> pipeTile
                         && pipeTile.isConnected(facing.getOpposite())
                         && pipeTile.getPipeType().getThickness() < selfThickness) {
                     connections |= 1 << (facing.getIndex() + 6);

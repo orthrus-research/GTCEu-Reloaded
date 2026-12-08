@@ -22,11 +22,13 @@ import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuis;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.util.GTTransferUtils;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.texture.Textures;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
@@ -117,8 +119,11 @@ public class MetaTileEntityFisher extends TieredMetaTileEntity {
             for (int x = 0; x < edgeSize; x++) {
                 for (int z = 0; z < edgeSize; z++) {
                     BlockPos waterCheckPos = getPos().down().add(x - edgeSize / 2, 0, z - edgeSize / 2);
-                    if (world.getBlockState(waterCheckPos).getBlock() instanceof BlockLiquid
-                            && world.getBlockState(waterCheckPos).getMaterial() == Material.WATER) {
+                    // water in a part of the world that is not loaded is not fished in
+                    IBlockState water = LoadedWorld.getState(world, waterCheckPos);
+                    if (water != null
+                            && water.getBlock() instanceof BlockLiquid
+                            && water.getMaterial() == Material.WATER) {
                         waterCount++;
                     }
                 }

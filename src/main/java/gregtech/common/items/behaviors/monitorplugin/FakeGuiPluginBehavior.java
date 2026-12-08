@@ -15,6 +15,7 @@ import gregtech.api.metatileentity.multiblock.IMultiblockPart;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.pattern.PatternMatchContext;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.utils.RenderUtil;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -64,6 +65,8 @@ public class FakeGuiPluginBehavior extends ProxyHolderPluginBehavior {
         MetaTileEntity target = this.holder.getMetaTileEntity();
         if (target instanceof MultiblockControllerBase multi && partIndex > 0) {
             if (partPos != null) {
+                // a part in a part of the world that is not loaded is out of reach, and stays the part shown
+                if (!LoadedWorld.isLoaded(this.screen.getWorld(), partPos)) return null;
                 TileEntity entity = this.screen.getWorld().getTileEntity(partPos);
                 if (entity instanceof IGregTechTileEntity) {
                     return ((IGregTechTileEntity) entity).getMetaTileEntity();

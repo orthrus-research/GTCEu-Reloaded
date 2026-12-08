@@ -29,6 +29,7 @@ import gregtech.api.mui.GTGuis;
 import gregtech.api.mui.TextStandards;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.KeyUtil;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleSidedCubeRenderer;
 import gregtech.common.ConfigHolder;
@@ -375,6 +376,8 @@ public class SteamMiner extends MetaTileEntity implements IMiner, IControllable,
         BlockPos machinePos = this.getPos();
         EnumFacing ventingSide = EnumFacing.UP;
         BlockPos ventingBlockPos = machinePos.offset(ventingSide);
+        // a vent into a part of the world that is not loaded is neither clear nor blocked: the steam waits
+        if (!LoadedWorld.isLoaded(this.getWorld(), ventingBlockPos)) return;
         IBlockState blockOnPos = this.getWorld().getBlockState(ventingBlockPos);
         if (blockOnPos.getCollisionBoundingBox(this.getWorld(), ventingBlockPos) == Block.NULL_AABB) {
             this.getWorld()

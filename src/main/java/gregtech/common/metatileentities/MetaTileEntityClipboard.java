@@ -22,6 +22,7 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.mui.factory.MetaTileEntityGuiFactory;
 import gregtech.api.util.GTLog;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.texture.custom.ClipboardRenderer;
 import gregtech.common.items.behaviors.ClipboardBehavior;
 import java.util.ArrayList;
@@ -230,6 +231,8 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
     public void onNeighborChanged() {
         if (!getWorld().isRemote && didSetFacing) {
             BlockPos pos = getPos().offset(getFrontFacing());
+            // a wall in a part of the world that is not loaded is still taken to hold the clipboard
+            if (!LoadedWorld.isLoaded(getWorld(), pos)) return;
             IBlockState state = getWorld().getBlockState(pos);
             if (state.getBlock().isAir(state, getWorld(), pos)
                     || !state.isSideSolid(getWorld(), pos, getFrontFacing())) {

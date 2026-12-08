@@ -26,6 +26,7 @@ import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuis;
 import gregtech.api.util.RelativeDirection;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.items.behaviors.AbstractMaterialPartBehavior;
 import gregtech.common.items.behaviors.TurbineRotorBehavior;
@@ -184,17 +185,21 @@ public class MetaTileEntityRotorHolder extends MetaTileEntityMultiblockNotifiabl
         // this can be anything really, as long as it is not up/down when on Y axis
         final EnumFacing upwards = front.getAxis() == EnumFacing.Axis.Y ? EnumFacing.NORTH : EnumFacing.UP;
 
+        boolean allKnown = true;
         for (int left = -1; left <= 1; left++) {
             for (int up = -1; up <= 1; up++) {
                 // flip doesn't affect anything here since we are checking a square anyway
                 final BlockPos checkPos = RelativeDirection.offsetPos(getPos(), front, upwards, false, up, left, 1);
-                final IBlockState state = getWorld().getBlockState(checkPos);
-                if (!state.getBlock().isAir(state, getWorld(), checkPos)) {
+                final IBlockState state = LoadedWorld.getState(getWorld(), checkPos);
+                if (state == null) {
+                    allKnown = false;
+                } else if (!state.getBlock().isAir(state, getWorld(), checkPos)) {
                     return false;
                 }
             }
         }
-        return true;
+        // with part of the face in a part of the world that is not loaded, the last answer stands
+        return allKnown || this.frontFaceFree;
     }
 
     private boolean onRotorHolderInteract(@NotNull EntityPlayer player) {

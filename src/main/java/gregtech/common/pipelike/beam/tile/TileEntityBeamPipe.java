@@ -5,6 +5,7 @@ import gregtech.api.pipenet.engine.PipeNode;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.util.TaskScheduler;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.common.pipelike.beam.net.BeamNetHandler;
 import java.util.EnumMap;
 import net.minecraft.nbt.NBTTagCompound;
@@ -132,7 +133,7 @@ public abstract class TileEntityBeamPipe<PipeType extends Enum<PipeType> & IPipe
             if (!acceptsConnection(this, side)) return;
 
             // check the same for the targeted pipe
-            TileEntity tile = getWorld().getTileEntity(getPos().offset(side));
+            TileEntity tile = LoadedWorld.getTile(getWorld(), getPos().offset(side));
             if (tile instanceof IPipeTile<?, ?> pipeTile
                     && pipeTile.getPipeType().getClass() == this.getPipeType().getClass()
                     && !acceptsConnection(pipeTile, side.getOpposite())) {

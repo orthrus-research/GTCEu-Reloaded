@@ -5,6 +5,7 @@ import gregtech.api.metatileentity.multiblock.RecipeMapSteamMultiblockController
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.logic.RecipeFailureReason;
+import gregtech.api.util.world.LoadedWorld;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fluids.FluidTank;
@@ -157,7 +158,8 @@ public class SteamMultiblockRecipeLogic extends AbstractRecipeLogic {
     private void ventSteam() {
         BlockPos machinePos = metaTileEntity.getPos();
         EnumFacing ventingSide = metaTileEntity.getFrontFacing();
-        if (SteamVenting.clearVent(metaTileEntity.getWorld(), machinePos.offset(ventingSide))) {
+        if (LoadedWorld.isLoaded(metaTileEntity.getWorld(), machinePos.offset(ventingSide))
+                && SteamVenting.clearVent(metaTileEntity.getWorld(), machinePos.offset(ventingSide))) {
             SteamVenting.playEffects(metaTileEntity, machinePos, ventingSide);
         }
     }

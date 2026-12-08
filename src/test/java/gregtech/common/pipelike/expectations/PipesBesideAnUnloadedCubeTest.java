@@ -10,7 +10,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.metatileentity.LoadedBorders;
+import gregtech.api.pipenet.block.BlockPipe;
+import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.common.pipelike.expectations.PipeProbes.EnergyLoad;
 import gregtech.common.pipelike.expectations.PipeProbes.FluidFeed;
 import gregtech.common.pipelike.expectations.PipeProbes.FluidTap;
@@ -287,6 +290,60 @@ class PipesBesideAnUnloadedCubeTest {
             run(3);
             assertEquals(from, told.size(), "a side that missed nothing is told nothing when it loads, " + where());
         });
+    }
+
+    @Test
+    void whatIsNotLoadedIsNeitherReadNorTakenForAir() {
+        eachWayAcrossABorder(() -> {
+            BlockPos beyond = at(BORDER);
+            assertTrue(LoadedWorld.isLoaded(bed.world, beyond), where());
+            assertSame(bed.pipeAt(beyond), LoadedWorld.getTile(bed.world, beyond), where());
+            assertNotSame(Blocks.AIR, LoadedWorld.getState(bed.world, beyond).getBlock(), where());
+
+            CurrentPipeBed.Reload load = unloadTheFarHalf();
+            assertFalse(LoadedWorld.isLoaded(bed.world, beyond), where());
+            assertNull(LoadedWorld.getState(bed.world, beyond), "unknown, which is not air, " + where());
+            assertNull(LoadedWorld.getTile(bed.world, beyond), where());
+            assertTrue(LoadedWorld.isLoaded(bed.world, at(BORDER - 1)), "the near side stays readable, " + where());
+            nothingUnloadedWasRead();
+
+            load.run();
+            assertSame(bed.pipeAt(beyond), LoadedWorld.getTile(bed.world, beyond), where());
+        });
+    }
+
+    @Test
+    void whatLiesOutsideTheHeightsOfTheWorldIsReadAsTheAirItIs() {
+        BlockPos below = new BlockPos(5, -5000, 5);
+        assertTrue(LoadedWorld.isLoaded(bed.world, below));
+        assertSame(Blocks.AIR, LoadedWorld.getState(bed.world, below).getBlock());
+    }
+
+    @Test
+    void aPipeAskedWhetherItCanConnectIntoAnUnloadedCubeKeepsItsFaceAsItIs() {
+        eachWayAcrossABorder(() -> {
+            TileEntityPipeBase<?, ?> stays = bed.pipeAt(at(BORDER - 1));
+            assertTrue(stays.isConnected(direction), where());
+            assertTrue(canConnect(stays, direction), where());
+
+            CurrentPipeBed.Reload load = unloadTheFarHalf();
+            assertTrue(canConnect(stays, direction), "an open face stays open, " + where());
+            stays.getVisualConnections();
+            nothingUnloadedWasRead();
+            load.run();
+
+            bed.close(at(BORDER - 1), direction);
+            load = unloadTheFarHalf();
+            assertFalse(canConnect(stays, direction), "a closed face stays closed, " + where());
+            nothingUnloadedWasRead();
+            load.run();
+            assertTrue(canConnect(stays, direction), "and can open once the pipe beside it is back, " + where());
+        });
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static boolean canConnect(TileEntityPipeBase<?, ?> pipe, EnumFacing side) {
+        return ((BlockPipe) pipe.getPipeBlock()).canConnect((IPipeTile) pipe, side);
     }
 
     @Test

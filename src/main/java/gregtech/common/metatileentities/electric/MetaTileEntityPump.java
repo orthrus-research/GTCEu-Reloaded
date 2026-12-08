@@ -28,6 +28,7 @@ import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuis;
 import gregtech.api.mui.sync.GTFluidSyncHandler;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.mui.widget.GTFluidSlot;
 import java.util.ArrayDeque;
@@ -250,7 +251,8 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
         if (fluidSourceBlocks.isEmpty()) {
             if (getOffsetTimer() % 20 == 0) {
                 BlockPos downPos = selfPos.down(1);
-                if (downPos.getY() >= 0) {
+                // the head stays where it is at the floor of the world and above a part that is not loaded
+                if (!getWorld().isOutsideBuildHeight(downPos) && getWorld().isBlockLoaded(downPos)) {
                     IBlockState downBlock = getWorld().getBlockState(downPos);
                     if (downBlock.getBlock() instanceof BlockLiquid
                             || downBlock.getBlock() instanceof IFluidBlock
@@ -308,6 +310,11 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
     private void tryPumpFirstBlock() {
         BlockPos fluidBlockPos = fluidSourceBlocks.poll();
         if (fluidBlockPos == null) return;
+        if (!LoadedWorld.isLoaded(getWorld(), fluidBlockPos)) {
+            // a source in a part of the world that is not loaded is tried again after the other known sources
+            this.fluidSourceBlocks.addLast(fluidBlockPos);
+            return;
+        }
         IBlockState blockHere = getWorld().getBlockState(fluidBlockPos);
         if (blockHere.getBlock() instanceof BlockLiquid || blockHere.getBlock() instanceof IFluidBlock) {
             IFluidHandler fluidHandler = FluidUtil.getFluidHandler(getWorld(), fluidBlockPos, null);

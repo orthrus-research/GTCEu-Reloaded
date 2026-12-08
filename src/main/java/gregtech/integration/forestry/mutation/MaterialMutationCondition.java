@@ -11,6 +11,7 @@ import gregtech.api.unification.material.Material;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.api.util.LocalizationUtils;
+import gregtech.api.util.world.LoadedWorld;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.block.Block;
@@ -58,8 +59,8 @@ public class MaterialMutationCondition implements IMutationCondition {
             tile = TileUtil.getTile(world, pos);
         } while (tile instanceof IBeeHousing);
 
-        IBlockState blockState = world.getBlockState(pos);
-        return this.acceptedBlocks.contains(blockState) ? 1.0F : 0.0F;
+        IBlockState blockState = LoadedWorld.getState(world, pos);
+        return blockState != null && this.acceptedBlocks.contains(blockState) ? 1.0F : 0.0F;
     }
 
     @Override
