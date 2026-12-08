@@ -40,6 +40,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
@@ -208,6 +209,35 @@ final class CurrentPipeBed implements PipeBed {
         world.put(pos, pipe, state);
         pipes.put(pos, pipe);
         return pipe;
+    }
+
+    /**
+     * Unloads the pipes at these positions as the unloading of their chunk does.
+     *
+     * @return what loads them again from what they saved, as other tiles of their classes
+     */
+    Runnable unload(BlockPos... positions) {
+        List<Runnable> loads = new ArrayList<>();
+        for (BlockPos pos : positions) {
+            TileEntityPipeBase<?, ?> old = pipes.remove(pos);
+            if (old == null) throw new IllegalArgumentException("no pipe at " + pos);
+            boolean ticks = ticking.remove(old);
+            fluidPipes.remove(old);
+            NBTTagCompound saved = world.unload(pos);
+            loads.add(() -> {
+                TileEntityPipeBase<?, ?> loaded;
+                try {
+                    loaded = old.getClass().getDeclaredConstructor().newInstance();
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+                world.load(pos, loaded, saved);
+                pipes.put(pos, loaded);
+                if (ticks) ticking.add((ITickable) loaded);
+                if (loaded instanceof TileEntityFluidPipeTickable fluidPipe) fluidPipes.add(fluidPipe);
+            });
+        }
+        return () -> loads.forEach(Runnable::run);
     }
 
     /** The pipe at a position as it is now; a pipe is replaced by another tile when it takes to ticking. */

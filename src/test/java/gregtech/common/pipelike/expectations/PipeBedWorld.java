@@ -3,10 +3,13 @@ package gregtech.common.pipelike.expectations;
 import gregtech.api.metatileentity.NeighborCacheTileEntityBase;
 import gregtech.api.util.world.DummyWorld;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -23,6 +26,7 @@ final class PipeBedWorld extends DummyWorld {
     private final Map<BlockPos, TileEntity> tiles = new HashMap<>();
     private final Map<BlockPos, IBlockState> states = new HashMap<>();
     private final Map<String, WorldSavedData> savedData = new HashMap<>();
+    private final Set<BlockPos> unloaded = new HashSet<>();
     /** Tile lookups made through the world since the bed was made. */
     long tileReads;
     /**
@@ -60,6 +64,31 @@ final class PipeBedWorld extends DummyWorld {
         notifyNeighbours(pos);
     }
 
+    /**
+     * Unloads the tile at a position as the unloading of its chunk does: the tile is saved, told that its chunk
+     * unloads and dropped. It is not invalidated, its block stays, and no neighbour is told.
+     *
+     * @return what the tile saved
+     */
+    NBTTagCompound unload(BlockPos pos) {
+        TileEntity tile = tiles.remove(pos);
+        NBTTagCompound saved = tile.writeToNBT(new NBTTagCompound());
+        unloaded.add(pos);
+        tile.onChunkUnload();
+        return saved;
+    }
+
+    /** Loads a tile at a position from what one saved there, as the loading of its chunk does; no neighbour is told. */
+    void load(BlockPos pos, TileEntity tile, NBTTagCompound saved) {
+        tile.setWorld(this);
+        tile.setPos(pos);
+        tile.readFromNBT(saved);
+        unloaded.remove(pos);
+        tiles.put(pos, tile);
+        tile.validate();
+        tile.onLoad();
+    }
+
     private void notifyNeighbours(BlockPos pos) {
         for (EnumFacing side : EnumFacing.VALUES) {
             TileEntity neighbour = tiles.get(pos.offset(side));
@@ -93,7 +122,7 @@ final class PipeBedWorld extends DummyWorld {
 
     @Override
     public boolean isBlockLoaded(BlockPos pos) {
-        return true;
+        return unloaded == null || !unloaded.contains(pos); // the World constructor runs before the field exists
     }
 
     @Override

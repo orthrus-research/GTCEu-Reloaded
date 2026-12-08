@@ -20,6 +20,11 @@ public abstract class NeighborCacheTileEntityBase extends SyncedTileEntityBase i
     private final List<WeakReference<TileEntity>> neighbors =
             Arrays.asList(INVALID, INVALID, INVALID, INVALID, INVALID, INVALID);
     private boolean neighborsInvalidated = false;
+    /**
+     * Set when this tile's chunk unloads. The game neither invalidates such a tile nor tells its neighbours, and the
+     * tile that loads at its position later is another object, so whoever still holds this one asks here.
+     */
+    private boolean chunkUnloaded;
 
     public NeighborCacheTileEntityBase() {
         invalidateNeighbors();
@@ -57,8 +62,16 @@ public abstract class NeighborCacheTileEntityBase extends SyncedTileEntityBase i
 
     @MustBeInvokedByOverriders
     @Override
+    public void validate() {
+        super.validate();
+        chunkUnloaded = false;
+    }
+
+    @MustBeInvokedByOverriders
+    @Override
     public void onChunkUnload() {
         super.onChunkUnload();
+        chunkUnloaded = true;
         invalidateNeighbors();
     }
 
@@ -73,15 +86,24 @@ public abstract class NeighborCacheTileEntityBase extends SyncedTileEntityBase i
     private boolean invalidRef(EnumFacing facing) {
         WeakReference<TileEntity> ref = getRef(facing);
         if (ref == INVALID) return true;
+        if (ref == NULL) return false;
         TileEntity te = ref.get();
-        // a chunk unload neither invalidates its tiles nor notifies neighbours, so check it here
-        return te != null && (te.isInvalid() || !te.getWorld().isBlockLoaded(te.getPos()));
+        // a chunk unload neither invalidates its tiles nor notifies neighbours, so check it here. A tile that has
+        // been collected was unloaded too: the world holds every tile that stands in it
+        return te == null
+                || te.isInvalid()
+                || (te instanceof NeighborCacheTileEntityBase own && own.chunkUnloaded)
+                || !te.getWorld().isBlockLoaded(te.getPos());
     }
 
     @NotNull
     private WeakReference<TileEntity> computeNeighbor(EnumFacing facing) {
-        // an unloaded neighbour is neither loaded for this nor cached as absent: look again once it loads
-        if (!world.isBlockLoaded(pos.offset(facing))) return NULL;
+        // an unloaded neighbour is neither loaded for this nor cached as absent: look again once it loads. The tile
+        // kept from before is let go, since the one that loads there is another object
+        if (!world.isBlockLoaded(pos.offset(facing))) {
+            this.neighbors.set(facing.getIndex(), INVALID);
+            return NULL;
+        }
         TileEntity te = super.getNeighbor(facing);
         // avoid making new references to null TEs
         WeakReference<TileEntity> ref = te == null ? NULL : new WeakReference<>(te);
