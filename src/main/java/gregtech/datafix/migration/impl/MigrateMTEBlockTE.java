@@ -7,6 +7,7 @@ import gregtech.api.block.machines.BlockMachine;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.datafix.migration.api.MTEMigrator;
+import gregtech.integration.cubicchunks.CubeSectionBlocks;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.util.Map;
 import net.minecraft.nbt.NBTTagCompound;
@@ -91,7 +92,8 @@ public class MigrateMTEBlockTE implements IFixableData {
      * <p>
      * The level tag is that of a chunk, which names its place by {@code xPos} and {@code zPos} and gives each section
      * its height in {@code Y}, or that of a cube of a cubic world, which names its place by {@code x}, {@code y} and
-     * {@code z} and holds one section that carries no height of its own.
+     * {@code z} and holds one section that carries no height of its own. A cube saved in the second cube format holds
+     * its blocks as a palette and packed values instead of {@code Blocks}, {@code Data} and {@code Add}.
      *
      * @param level  the level tag
      * @param mteIds the MTEs present in the chunk section
@@ -102,7 +104,6 @@ public class MigrateMTEBlockTE implements IFixableData {
             return;
         }
 
-        var blockStateIDMap = GameData.getBlockStateIDMap();
         boolean cube = !level.hasKey(X_POS, Constants.NBT.TAG_INT)
                 && level.hasKey(X, Constants.NBT.TAG_INT)
                 && level.hasKey(Y, Constants.NBT.TAG_INT)
@@ -115,6 +116,11 @@ public class MigrateMTEBlockTE implements IFixableData {
             NBTTagCompound chunkSectionTag = sectionTagList.getCompoundTagAt(i);
 
             int sectionY = cube ? level.getInteger(Y) : chunkSectionTag.getByte(CHUNK_SECTION_Y);
+            // The key is a constant, so testing for it does not load the class that names the cubic world's API.
+            if (cube && chunkSectionTag.hasKey(CubeSectionBlocks.PALETTED_KEY, Constants.NBT.TAG_LONG_ARRAY)) {
+                processPalettedSection(chunkSectionTag, chunkPos, sectionY, mteIds);
+                continue;
+            }
             byte[] blockIDs = chunkSectionTag.getByteArray(CHUNK_SECTION_BLOCKS);
             NibbleArray blockData = new NibbleArray(chunkSectionTag.getByteArray(CHUNK_SECTION_DATA));
             NibbleArray extendedIDs = chunkSectionTag.hasKey(CHUNK_SECTION_ADD, Constants.NBT.TAG_BYTE_ARRAY)
@@ -131,17 +137,10 @@ public class MigrateMTEBlockTE implements IFixableData {
                     continue;
                 }
 
-                // a machine of a mod that is no longer installed keeps its block and its data
-                MTERegistry registry = GregTechAPI.mteManager.findRegistry(mteID.getNamespace());
-                MetaTileEntity mte = registry == null ? null : registry.getObject(mteID);
-                if (mte == null) {
+                int newStateID = machineState(mteID);
+                if (newStateID < 0) {
                     continue;
                 }
-
-                // Keep the opacity the machine was placed with; the default state is opaque, which a quantum
-                // chest or tank is not.
-                int newStateID = blockStateIDMap.get(
-                        mte.getBlock().getDefaultState().withProperty(BlockMachine.OPAQUE, mte.isOpaqueCube()));
                 byte newBlockID = (byte) (newStateID >> 4 & 0xFF);
                 byte newBlockIDExt = (byte) (newStateID >> 12 & 0x0F);
                 byte newBlockData = (byte) (newStateID & 0x0F);
@@ -162,5 +161,46 @@ public class MigrateMTEBlockTE implements IFixableData {
                 chunkSectionTag.setByteArray(CHUNK_SECTION_ADD, extendedIDs.getData());
             }
         }
+    }
+
+    /** The second cube format's section: its blocks as block state ids, rewritten only if a machine's changed. */
+    private static void processPalettedSection(
+            @NotNull NBTTagCompound section,
+            @NotNull ChunkPos chunkPos,
+            int sectionY,
+            @NotNull Map<BlockPos, ResourceLocation> mteIds) {
+        int[] ids = CubeSectionBlocks.readIds(section);
+        boolean changed = false;
+        for (int j = 0; j < BLOCKS_PER_SECTION; j++) {
+            ResourceLocation mteID =
+                    mteIds.get(chunkPos.getBlock(j & 0x0F, (sectionY << 4) + (j >> 8 & 0x0F), j >> 4 & 0x0F));
+            if (mteID == null) {
+                continue;
+            }
+            int newStateID = machineState(mteID);
+            if (newStateID >= 0 && ids[j] != newStateID) {
+                ids[j] = newStateID;
+                changed = true;
+            }
+        }
+        if (changed) {
+            CubeSectionBlocks.writeIds(section, ids);
+        }
+    }
+
+    /**
+     * The block state id a machine's block takes, or -1 for a machine of a mod that is no longer installed, which
+     * keeps its block and its data.
+     */
+    private static int machineState(@NotNull ResourceLocation mteID) {
+        MTERegistry registry = GregTechAPI.mteManager.findRegistry(mteID.getNamespace());
+        MetaTileEntity mte = registry == null ? null : registry.getObject(mteID);
+        if (mte == null) {
+            return -1;
+        }
+        // Keep the opacity the machine was placed with; the default state is opaque, which a quantum chest or tank
+        // is not.
+        return GameData.getBlockStateIDMap()
+                .get(mte.getBlock().getDefaultState().withProperty(BlockMachine.OPAQUE, mte.isOpaqueCube()));
     }
 }

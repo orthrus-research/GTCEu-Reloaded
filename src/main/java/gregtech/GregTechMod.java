@@ -32,7 +32,10 @@ import net.minecraftforge.fml.common.event.FMLServerStoppingEvent;
         dependencies = "required:cleanroom@[0.7.14-alpha,);" + "required-after:codechickenlib@[3.3.10];"
                 + "required-after:modularui@["
                 + GTInternalTags.MODULAR_UI_VERSION + "];" + "required-after:orthlib@["
-                + GTInternalTags.ORTHLIB_VERSION + ",);" + "after:appliedenergistics2;"
+                + GTInternalTags.ORTHLIB_VERSION + ",);"
+                // The first Cubature whose cubes keep their blocks as the game holds them, which the data fixers read.
+                + "after:cubicchunks@[1.12.2-0.1.5.0,);"
+                + "after:appliedenergistics2;"
                 + "after:forestry;"
                 + "after:extrabees;" + "after:extratrees;" + "after:genetics;" + "after:magicbees;"
                 + "after:jei@[4.36.1,);"
