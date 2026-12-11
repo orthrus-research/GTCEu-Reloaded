@@ -100,6 +100,24 @@ each layer:
 | Configuration keys | Free to change in the redesign. Old configuration files are not read. |
 | Network | Client and server must run the same GTCEu: Reloaded version. There is no network compatibility across versions. |
 
+Minecraft loads a world and drops registry entries it cannot find, so the refusal of old worlds is an explicit
+check. The rename table is published for pack authors, the script checker ships with the mod, and the IDs locked
+at the first redesign release come with fresh golden ID lists.
+
+Rules that keep this promise:
+
+- Release requirements cover Reloaded's documented APIs and pack capabilities. Compatibility with
+  upstream GTCEu addons and existing packs must be documented and tested separately;
+  see [release acceptance](docs/release-readiness.md).
+- The `gregtech` mod ID and the `gregtech` packages stay as they are.
+- Until the redesign, the golden ID lists in `src/test/resources/gregtech/golden` guard the 3.0
+  alpha's saved identities.
+- The 3.0 line replaces CT-specific APIs with typed Java and Groovy APIs. Document
+  intentional API changes and migration paths, and test the functionality of affected integrations.
+  Do not retain a legacy adapter solely to preserve the old API.
+- A feature that changes existing behavior is opt-in or defaults off unless its document says
+  otherwise, and its document states where its guarantees end.
+
 ## Building from source
 
 The 3.0 build requires JDK 26 and uses CleanroomGradle. Product code and tests target
@@ -121,10 +139,40 @@ hashes. In a Workbench worktree the folder's `.set` comes first.
 To build against your own OrthLib build, pass `-Pset.with.orthlib=<its folder>`; a build made that way is a
 development build, whose bytes are not checked against the set.
 
-The build writes the mod JAR to `build/libs`. [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks a
+The build writes the mod JAR to `build/libs`. [Checks](#checks) lists the checks a
 change must pass.
 `check` also writes `build/reports/runtime-baseline.json`, verifying the Java target and the
 ModularUI development/production artifact pair and CodeChickenLib release used for native qualification.
+
+### Checks
+
+Code and tests target Java 26 through CleanroomGradle. Do not introduce a Java 8 compatibility lane.
+The mixin configurations stay at `JAVA_25`, the highest compatibility level CleanMix 0.9.0 defines.
+
+Build with the tests and the formatting check (JDK 26):
+
+```sh
+./gradlew test build spotlessCheck
+```
+
+The standard `test` task includes authoring lifecycle regressions for Java and both Groovy modes,
+recipe replacement/disable/re-enable, and restoration ordering.
+
+CI runs the gate's checks in [project.toml](project.toml), `format` (`spotlessCheck`) and `build`, in Workbench
+on the set's Gradle and JDK. `wb check` in a worktree runs them from a clean clone (the uncommitted working tree
+included), and the pre-push hook refuses a push whose tree has not passed them. This project's set-named branch
+moves only by landing (`wb land`), which records its commit and the SHA-256 of its JARs in the Set.
+
+On a pull request into `main` the same jobs run as the `wb/gate` check. It waits until an
+organization owner or a member of the research team authorises the pull request's current commit,
+by commenting `/wb check <commit>` with the commit's full id; the check says which line to post.
+The jobs then run in a throwaway sandbox by `main`'s own `actions.toml`, so a pull request cannot
+change what it is judged by. A new push needs a new comment naming the new commit.
+
+`./gradlew spotlessApply` applies the formatting. Follow [CODESTYLE.md](CODESTYLE.md) and
+`.editorconfig`. A change to machines, pipes, recipes or saves also needs a check in a game that exercises it,
+such as a pack built with the JAR or a Workbench session (`wb play gtceur:check`); say in the pull request what
+was run.
 
 ## Documentation
 
@@ -144,6 +192,12 @@ ModularUI development/production artifact pair and CodeChickenLib release used f
 | [CHANGELOG.md](CHANGELOG.md) | Changes since the fork |
 | [NOTICE.md](NOTICE.md) | License, credited works and permissions |
 
+- One reviewed change per commit. The message says what changed and why.
+- Describe a change in the document that owns its area (`docs/`), and add a line to
+  [CHANGELOG.md](CHANGELOG.md) when it changes what players or addons see.
+- Run output and evidence stay out of the repository. Local tooling configuration stays
+  local (see `.gitignore`).
+
 ## Community
 
 Questions and discussion: [Discord](https://discord.gg/qCVqhXtSzR). Bugs and requests for GTCEu:
@@ -156,6 +210,9 @@ GTCEu: Reloaded: [orthrus.cc/projects/gtceu-reloaded](https://orthrus.cc/project
 GTCEu: Reloaded keeps GTCEu's terms: [LGPL-3.0](LICENSE). Original authorship and copyright
 headers are intact. [NOTICE.md](NOTICE.md) credits the textures and code adapted from other
 projects and records the permissions behind the GregTech name and assets.
+
+Upstream authorship, copyright headers and license notices stay intact. Material adapted from
+another project names its source and license in [NOTICE.md](NOTICE.md).
 
 ## Upstream
 

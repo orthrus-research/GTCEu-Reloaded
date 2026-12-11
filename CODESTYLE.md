@@ -27,4 +27,4 @@ as the build does. Follow `.editorconfig` for other files.
 - Prefer the widget system for interfaces over direct drawing.
 
 Run `./gradlew spotlessApply` before submitting a change, then run the checks in
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[the README](README.md#checks).
