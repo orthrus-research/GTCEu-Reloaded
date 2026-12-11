@@ -15,7 +15,7 @@ The current results are in [release validation](pre-delivery-qualification.md).
 It records the tested artifact, supported runtime and known limits. Earlier candidates do not
 extend that qualification to different artifacts or integrations.
 
-The current candidate targets Java 26, CodeChickenLib 3.3.10, ModularUI 3.1.6, OrthLib 0.5.0,
+The current candidate targets Java 26, CodeChickenLib 3.3.10, ModularUI 3.1.6, OrthLib 0.5.0, Cubature 0.1.5.0,
 Cleanroom 0.7.14-alpha and the dependencies the set pins for the build. GroovyScript 1.5.0 is required for Groovy
 authoring and optional for Java-only consumers. Record runtime, source, configuration and artifact
 identities for each validation run. Additional JVM versions require separate validation.
@@ -80,12 +80,13 @@ The [validation report](pre-delivery-qualification.md) records the current outco
 ### Evidence for gates 5 to 8
 
 For `gtceu-reloaded-3.0.0-reloaded.1-alpha.1.jar`, SHA-256
-`505577d9a6c90d347bb1447a4d4b3b8bd0ad9f971ab8798ae6b7094b37395ece`, with OrthLib 0.5.0, December 7, 2026.
+`9a85a729a79183c617d2dadc1156164ff8ee9a120cf04d686023a1af8620af0f`, with OrthLib 0.5.0 and Cubature 0.1.5.0,
+December 10, 2026.
 The game tests are the `check` launch's drivers in `project.toml`; the validation report says how to rerun them.
 
 | Gate | Status | Evidence |
 | --- | --- | --- |
-| 5. Persistence | Pass for the tested scope | `server` game test (23 checks): machines keep their identity and name across saves and restarts of a dedicated server. `upgrade` game test (18 checks): a world saved by `main` loads under a Turkish locale, with ids written with a dotless i renamed and a removed mod's machine leaving its chunk loadable. JUnit covers saved-chunk upgrades from data version 3. Pipe, fluid, energy and player-data persistence is not rerun in game for this artifact. |
+| 5. Persistence | Pass for the tested scope | `server` game test (23 checks): machines keep their identity and name across saves and restarts of a dedicated server. `upgrade` game test (18 checks): a cubic world saved by `main` loads under a Turkish locale, with ids written with a dotless i renamed and a removed mod's machine keeping its block. JUnit covers saved chunk and cube upgrades from data version 3. Pipe, fluid, energy and player-data persistence is not rerun in game for this artifact. |
 | 6. Gameplay and networking | Pass for the tested scope | `client` game test (18 checks): a client on a dedicated server opens five machines' ModularUI screens, and an emissive texture renders lit at night. `clients` game test (16 checks): two separate clients, one reconnecting, keep opening screens. Recipe logic is covered by the JUnit suite; in-game processing, crafting and HEI are not rerun for this artifact. |
 | 7. Performance | Not rerun | The November 6 measurements are of an earlier artifact. This release makes no performance claim. |
 | 8. Delivery | Pending approval | The bytes, their supported versions, migration notes, known limits and this receipt are ready; the GitHub release and OrthLib 0.5.0's publication wait for approval. |
