@@ -12,9 +12,26 @@ what is specific to GTCEu: Reloaded. Report GTCEu: Reloaded problems here, not t
   upstream GTCEu addons and existing packs must be documented and tested separately;
   see [release acceptance](docs/release-readiness.md).
 
-- The `gregtech` mod ID, the `gregtech` packages, registry names, configuration keys, network
-  messages and the save format stay as they are. Renaming or removing any of them needs an
-  explicit migration and its own discussion.
+- The `gregtech` mod ID and the `gregtech` packages stay as they are.
+- The redesign keeps a compatibility promise of its own, one rule for each layer (see
+  [Compatibility](README.md#compatibility)):
+  - Worlds: the redesigned GTCEu: Reloaded refuses to load worlds from 2.8 or the 3.0 alpha.
+    Minecraft loads a world and drops registry entries it cannot find, so the refusal is an
+    explicit check: a world carries a GTCEu: Reloaded data-format marker, and a world whose marker
+    is old or missing stops with a clear message. There is no world converter.
+  - Item and block IDs: free to change in the redesign. A rename table (old ID to new ID, merged
+    or removed) is published for pack authors. From the first redesign release the new IDs are
+    locked again, with fresh golden ID lists.
+  - Scripts: old scripts do not carry over, GroovyScript scripts and 3.0 typed definitions alike.
+    A script checker ships with the mod; it uses the rename table to flag old IDs, and amounts
+    that are bare numbers or in millibuckets, with suggested replacements. The new script surface
+    is locked from the first redesign release.
+  - Addon API: open to change through the redesign's alphas and betas, and marked experimental in
+    code. From the first stable redesign release it follows semantic versioning: breaking changes
+    only in a major version, and anything removed is deprecated for one minor release first. The
+    unit display API falls under this contract.
+- Until the redesign, the golden ID lists in `src/test/resources/gregtech/golden` guard the 3.0
+  alpha's saved identities.
 - The 3.0 line replaces CT-specific APIs with typed Java and Groovy APIs. Document
   intentional API changes and migration paths, and test the functionality of affected integrations.
   Do not retain a legacy adapter solely to preserve the old API.
