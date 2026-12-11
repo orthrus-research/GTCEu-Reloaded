@@ -9,7 +9,8 @@
 GTCEu: Reloaded is a continuation of [GregTech CE Unofficial](https://github.com/GregTechCEu/GregTech)
 (GTCEu) for Minecraft 1.12.2, developed by Orthrus Research. It keeps GTCEu's machines, materials
 and progression, brings selected features from GregTech CEu: Modern and GregTech: New Horizons to
-1.12.2, with explicit migration paths for changed authoring APIs and saved content identities.
+1.12.2. A redesign is under way: it does not load older worlds or carry older scripts over, and
+[Compatibility](#compatibility) states what it promises instead.
 
 GTCEu: Reloaded is not an official GregTechCEu release and implies no endorsement by its
 maintainers.
@@ -19,7 +20,8 @@ maintainers.
 In development: the 3.0 alpha line targets Java 26 and Cleanroom 0.7.14-alpha.
 It replaces CraftTweaker integration with shared typed Java definitions and GroovyScript 1.5.0
 authoring. This is a breaking API/toolchain migration; existing packs and addons require review.
-Saved content retains its registry identities when declarations preserve their original IDs.
+In the 3.0 alpha, saved content keeps its registry identities when declarations preserve their
+original IDs; the redesign will not load 3.0 alpha worlds ([Compatibility](#compatibility)).
 See [the migration guide](docs/ct-migration.md), [typed definitions](docs/typed-definitions.md)
 and [cache behavior](docs/groovy-cache.md). No 3.0 release has been published yet.
 
@@ -50,9 +52,10 @@ The fork began at upstream commit `52c04cd7b`, after GTCEu 2.8.10. In summary:
 ## For players and pack makers
 
 GTCEu: Reloaded replaces GTCEu: install one or the other, never both. It keeps the `gregtech` mod
-ID and saved registry identities. The 3.0 line changes the authoring API and runtime requirements;
-it is not a drop-in upgrade for every GTCEu addon or pack. Preserve original content IDs, migrate
-scripts, rebuild affected addons and test a copied world before adopting it.
+ID. The 3.0 alpha keeps GTCEu's saved registry identities, changes the authoring API and runtime
+requirements, and is not a drop-in upgrade for every GTCEu addon or pack: preserve original content
+IDs, migrate scripts, rebuild affected addons and test a copied world before adopting it. The
+redesign that follows refuses 2.8 and 3.0 alpha worlds; see [Compatibility](#compatibility).
 
 | Component | Version | Notes |
 | --- | --- | --- |
@@ -80,7 +83,22 @@ conditions, recipe modifier providers and the pipe extension points are describe
 documents. [docs/pipenet-compatibility.md](docs/pipenet-compatibility.md) states what pipe
 networks guarantee to their neighbours, what changed from the pipe nets and which classes were
 removed, and [docs/helper-library-map.md](docs/helper-library-map.md) maps the pipe helpers and
-their owners.
+their owners. Through the redesign's alphas and betas the API may change and is marked experimental;
+from the first stable redesign release it follows semantic versioning ([Compatibility](#compatibility)).
+
+## Compatibility
+
+The redesign does not carry worlds, scripts or configuration files over from earlier versions. Its promise, one rule for
+each layer:
+
+| Layer | Promise |
+| --- | --- |
+| Worlds | Worlds from 2.8 or the 3.0 alpha are refused. A world carries a GTCEu: Reloaded data-format marker, and a world whose marker is old or missing stops with a clear message instead of loading with content dropped. There is no world converter. |
+| Item and block IDs | Free to change in the redesign. A rename table gives each old ID its new ID, or marks it merged or removed. From the first redesign release the new IDs are locked again. |
+| Scripts | GroovyScript scripts and 3.0 typed definitions written for earlier versions do not carry over. A script checker uses the rename table to flag old IDs, and amounts that are bare numbers or in millibuckets, and suggests replacements. The new script surface is locked from the first redesign release. |
+| Addon API | Open to change through the redesign's alphas and betas, and marked experimental in code. From the first stable redesign release it follows semantic versioning: breaking changes only in a major version, and anything removed is deprecated for one minor release first. The unit display API falls under this contract. |
+| Configuration keys | Free to change in the redesign. Old configuration files are not read. |
+| Network | Client and server must run the same GTCEu: Reloaded version. There is no network compatibility across versions. |
 
 ## Building from source
 
