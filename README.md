@@ -88,7 +88,7 @@ from the first stable redesign release it follows semantic versioning ([Compatib
 
 ## Compatibility
 
-The redesign does not carry worlds or scripts over from earlier versions. Its promise, one rule for
+The redesign does not carry worlds, scripts or configuration files over from earlier versions. Its promise, one rule for
 each layer:
 
 | Layer | Promise |
@@ -97,6 +97,8 @@ each layer:
 | Item and block IDs | Free to change in the redesign. A rename table gives each old ID its new ID, or marks it merged or removed. From the first redesign release the new IDs are locked again. |
 | Scripts | GroovyScript scripts and 3.0 typed definitions written for earlier versions do not carry over. A script checker uses the rename table to flag old IDs, and amounts that are bare numbers or in millibuckets, and suggests replacements. The new script surface is locked from the first redesign release. |
 | Addon API | Open to change through the redesign's alphas and betas, and marked experimental in code. From the first stable redesign release it follows semantic versioning: breaking changes only in a major version, and anything removed is deprecated for one minor release first. The unit display API falls under this contract. |
+| Configuration keys | Free to change in the redesign. Old configuration files are not read. |
+| Network | Client and server must run the same GTCEu: Reloaded version. There is no network compatibility across versions. |
 
 ## Building from source
 

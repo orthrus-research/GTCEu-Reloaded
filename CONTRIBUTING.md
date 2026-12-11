@@ -30,6 +30,9 @@ what is specific to GTCEu: Reloaded. Report GTCEu: Reloaded problems here, not t
     code. From the first stable redesign release it follows semantic versioning: breaking changes
     only in a major version, and anything removed is deprecated for one minor release first. The
     unit display API falls under this contract.
+  - Configuration keys: free to change in the redesign. Old configuration files are not read.
+  - Network: client and server must run the same GTCEu: Reloaded version. There is no network
+    compatibility across versions.
 - Until the redesign, the golden ID lists in `src/test/resources/gregtech/golden` guard the 3.0
   alpha's saved identities.
 - The 3.0 line replaces CT-specific APIs with typed Java and Groovy APIs. Document
