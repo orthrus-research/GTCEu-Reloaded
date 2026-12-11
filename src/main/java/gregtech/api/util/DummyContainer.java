@@ -2,7 +2,6 @@ package gregtech.api.util;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
-
 import org.jetbrains.annotations.NotNull;
 
 public class DummyContainer extends Container {

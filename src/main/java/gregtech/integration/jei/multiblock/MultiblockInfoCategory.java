@@ -1,12 +1,12 @@
 package gregtech.integration.jei.multiblock;
 
 import gregtech.api.GTValues;
-import gregtech.api.gui.GuiTextures;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
+import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.util.GTLog;
-
-import net.minecraft.client.resources.I18n;
-
+import java.util.LinkedList;
+import java.util.List;
+import java.util.stream.Collectors;
 import mezz.jei.api.IGuiHelper;
 import mezz.jei.api.IJeiHelpers;
 import mezz.jei.api.IModRegistry;
@@ -15,11 +15,8 @@ import mezz.jei.api.gui.IRecipeLayout;
 import mezz.jei.api.ingredients.IIngredients;
 import mezz.jei.api.recipe.IRecipeCategory;
 import mezz.jei.gui.recipes.RecipeLayout;
+import net.minecraft.client.resources.I18n;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.LinkedList;
-import java.util.List;
-import java.util.stream.Collectors;
 
 public class MultiblockInfoCategory implements IRecipeCategory<MultiblockInfoRecipeWrapper> {
 
@@ -33,8 +30,10 @@ public class MultiblockInfoCategory implements IRecipeCategory<MultiblockInfoRec
         this.guiHelper = helpers.getGuiHelper();
         this.background = this.guiHelper.createBlankDrawable(176, 186);
         PreviewLifecycle.register();
-        this.icon = guiHelper.drawableBuilder(GuiTextures.MULTIBLOCK_CATEGORY.imageLocation, 0, 0, 16, 16)
-                .setTextureSize(16, 16).build();
+        this.icon = guiHelper
+                .drawableBuilder(GTGuiTextures.MULTIBLOCK_CATEGORY.location, 0, 0, 16, 16)
+                .setTextureSize(16, 16)
+                .build();
     }
 
     public static final List<MultiblockControllerBase> REGISTER = new LinkedList<>();
@@ -44,9 +43,12 @@ public class MultiblockInfoCategory implements IRecipeCategory<MultiblockInfoRec
     }
 
     public static void registerRecipes(IModRegistry registry) {
-        registry.addRecipes(REGISTER.stream()
-                .filter(controller -> !gregtech.api.definition.MultiblockPreviews.isHidden(controller.metaTileEntityId))
-                .map(MultiblockInfoCategory::createWrapper).collect(Collectors.toList()),
+        registry.addRecipes(
+                REGISTER.stream()
+                        .filter(controller ->
+                                !gregtech.api.definition.MultiblockPreviews.isHidden(controller.metaTileEntityId))
+                        .map(MultiblockInfoCategory::createWrapper)
+                        .collect(Collectors.toList()),
                 UID);
     }
 
@@ -55,8 +57,8 @@ public class MultiblockInfoCategory implements IRecipeCategory<MultiblockInfoRec
             try {
                 return new EditableMultiblockInfoRecipeWrapper(controller);
             } catch (RuntimeException exception) {
-                GTLog.logger.warn("Using the read-only multiblock preview for {}", controller.metaTileEntityId,
-                        exception);
+                GTLog.logger.warn(
+                        "Using the read-only multiblock preview for {}", controller.metaTileEntityId, exception);
             }
         }
         return new MultiblockInfoRecipeWrapper(controller);
@@ -92,8 +94,10 @@ public class MultiblockInfoCategory implements IRecipeCategory<MultiblockInfoRec
     }
 
     @Override
-    public void setRecipe(@NotNull IRecipeLayout recipeLayout, MultiblockInfoRecipeWrapper recipeWrapper,
-                          @NotNull IIngredients ingredients) {
+    public void setRecipe(
+            @NotNull IRecipeLayout recipeLayout,
+            MultiblockInfoRecipeWrapper recipeWrapper,
+            @NotNull IIngredients ingredients) {
         recipeWrapper.setRecipeLayout((RecipeLayout) recipeLayout, this.guiHelper);
     }
 }

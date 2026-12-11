@@ -1,5 +1,7 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import static gregtech.api.util.RelativeDirection.*;
+
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.IHeatingCoilBlockStats;
@@ -32,7 +34,9 @@ import gregtech.common.blocks.BlockWireCoil.CoilType;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.metatileentities.MetaTileEntities;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.init.Blocks;
@@ -47,15 +51,8 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-
-import static gregtech.api.util.RelativeDirection.*;
 
 public class MetaTileEntityElectricBlastFurnace extends RecipeMapMultiblockController implements IHeatingCoil {
 
@@ -69,6 +66,12 @@ public class MetaTileEntityElectricBlastFurnace extends RecipeMapMultiblockContr
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
         return new MetaTileEntityElectricBlastFurnace(metaTileEntityId);
+    }
+
+    /** Offers paint groups and private input views; subclasses inherit this unless they override it. */
+    @Override
+    public boolean canUseRecipeInputViews() {
+        return true;
     }
 
     @Override
@@ -85,11 +88,10 @@ public class MetaTileEntityElectricBlastFurnace extends RecipeMapMultiblockContr
 
     private void addHeatCapacity(KeyManager keyManager, UISyncer syncer) {
         if (isStructureFormed()) {
-            var heatString = KeyUtil.number(TextFormatting.RED,
-                    syncer.syncInt(getCurrentTemperature()), "K");
+            var heatString = KeyUtil.number(TextFormatting.RED, syncer.syncInt(getCurrentTemperature()), "K");
 
-            keyManager.add(KeyUtil.lang(TextFormatting.GRAY,
-                    "gregtech.multiblock.blast_furnace.max_temperature", heatString));
+            keyManager.add(
+                    KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.blast_furnace.max_temperature", heatString));
         }
     }
 
@@ -99,8 +101,9 @@ public class MetaTileEntityElectricBlastFurnace extends RecipeMapMultiblockContr
         IHeatingCoilBlockStats type = context.getOrDefault("CoilType", CoilType.CUPRONICKEL);
         this.blastFurnaceTemperature = type.getCoilTemperature();
         // the subtracted tier gives the starting level (exclusive) of the +100K heat bonus
-        this.blastFurnaceTemperature += 100 *
-                Math.max(0, GTUtility.getFloorTierByVoltage(getEnergyContainer().getInputVoltage()) - GTValues.MV);
+        this.blastFurnaceTemperature += 100
+                * Math.max(
+                        0, GTUtility.getFloorTierByVoltage(getEnergyContainer().getInputVoltage()) - GTValues.MV);
     }
 
     @Override
@@ -114,16 +117,20 @@ public class MetaTileEntityElectricBlastFurnace extends RecipeMapMultiblockContr
         return checkRecipeTemperature(recipe);
     }
 
+    /**
+     * Skips candidates that need more heat than the furnace has. Subclasses inherit this; one whose checkRecipe
+     * accepts other temperatures overrides this too.
+     */
     @Override
     public boolean isRecipeEligible(@NotNull Recipe recipe) {
-        return getClass() != MetaTileEntityElectricBlastFurnace.class ||
-                checkRecipeTemperature(recipe);
+        return checkRecipeTemperature(recipe);
     }
 
     private boolean checkRecipeTemperature(Recipe recipe) {
         int required = recipe.getProperty(TemperatureProperty.getInstance(), 0);
-        return blastFurnaceTemperature >= required || recipeMapWorkable.recordRecipeFailure(
-                RecipeFailureReason.TEMPERATURE, required, blastFurnaceTemperature);
+        return blastFurnaceTemperature >= required
+                || recipeMapWorkable.recordRecipeFailure(
+                        RecipeFailureReason.TEMPERATURE, required, blastFurnaceTemperature);
     }
 
     @Override
@@ -133,8 +140,11 @@ public class MetaTileEntityElectricBlastFurnace extends RecipeMapMultiblockContr
                 .aisle("XXX", "C#C", "C#C", "XMX")
                 .aisle("XSX", "CCC", "CCC", "XXX")
                 .where('S', selfPredicate())
-                .where('X', states(getCasingState()).setMinGlobalLimited(9)
-                        .or(autoAbilities(true, true, true, true, true, true, false)))
+                .where(
+                        'X',
+                        states(getCasingState())
+                                .setMinGlobalLimited(9)
+                                .or(autoAbilities(true, true, true, true, true, true, false)))
                 .where('M', abilities(MultiblockAbility.MUFFLER_HATCH))
                 .where('C', heatingCoils())
                 .where('#', air())
@@ -152,8 +162,8 @@ public class MetaTileEntityElectricBlastFurnace extends RecipeMapMultiblockContr
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, world, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.electric_blast_furnace.tooltip.1"));
         tooltip.add(I18n.format("gregtech.machine.electric_blast_furnace.tooltip.2"));
@@ -187,9 +197,13 @@ public class MetaTileEntityElectricBlastFurnace extends RecipeMapMultiblockContr
         return GTSoundEvents.BREAKDOWN_ELECTRICAL;
     }
 
+    /**
+     * This structure meets the preview editor's contract. Subclasses inherit it; one whose structure, clones or
+     * snapshots no longer meet it overrides this to return false.
+     */
     @Override
     public boolean supportsPreviewEditing() {
-        return getClass() == MetaTileEntityElectricBlastFurnace.class;
+        return true;
     }
 
     @Override
@@ -208,11 +222,16 @@ public class MetaTileEntityElectricBlastFurnace extends RecipeMapMultiblockContr
                 .where('F', MetaTileEntities.FLUID_IMPORT_HATCH[GTValues.LV], EnumFacing.WEST)
                 .where('D', MetaTileEntities.FLUID_EXPORT_HATCH[GTValues.LV], EnumFacing.EAST)
                 .where('H', MetaTileEntities.MUFFLER_HATCH[GTValues.LV], EnumFacing.UP)
-                .where('M', () -> ConfigHolder.machines.enableMaintenance ? MetaTileEntities.MAINTENANCE_HATCH :
-                        MetaBlocks.METAL_CASING.getState(MetalCasingType.INVAR_HEATPROOF), EnumFacing.NORTH);
+                .where(
+                        'M',
+                        () -> ConfigHolder.machines.enableMaintenance
+                                ? MetaTileEntities.MAINTENANCE_HATCH
+                                : MetaBlocks.METAL_CASING.getState(MetalCasingType.INVAR_HEATPROOF),
+                        EnumFacing.NORTH);
         GregTechAPI.HEATING_COILS.entrySet().stream()
                 .sorted(Comparator.comparingInt(entry -> entry.getValue().getTier()))
-                .forEach(entry -> shapeInfo.add(builder.where('C', entry.getKey()).build()));
+                .forEach(entry ->
+                        shapeInfo.add(builder.where('C', entry.getKey()).build()));
         return shapeInfo;
     }
 
@@ -220,7 +239,8 @@ public class MetaTileEntityElectricBlastFurnace extends RecipeMapMultiblockContr
     @Override
     public List<ITextComponent> getDataInfo() {
         List<ITextComponent> list = super.getDataInfo();
-        list.add(new TextComponentTranslation("gregtech.multiblock.blast_furnace.max_temperature",
+        list.add(new TextComponentTranslation(
+                "gregtech.multiblock.blast_furnace.max_temperature",
                 new TextComponentTranslation(TextFormattingUtil.formatNumbers(blastFurnaceTemperature) + "K")
                         .setStyle(new Style().setColor(TextFormatting.RED))));
         return list;

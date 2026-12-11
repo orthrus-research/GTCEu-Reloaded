@@ -1,5 +1,8 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.capability.impl.RecipeFailureTest.assertReason;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.metatileentity.multiblock.CleanroomType;
@@ -8,20 +11,14 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.common.ConfigHolder;
-
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-import java.util.List;
-
-import static gregtech.api.capability.impl.RecipeFailureTest.assertReason;
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeFailureMultiblockTest {
 
@@ -33,7 +30,7 @@ class RecipeFailureMultiblockTest {
     @Test
     void mufflerGatePublishesWithoutTickingAndClearsBeforeTheNextActualCheck() {
         RecipeFailureTestController controller = new RecipeFailureTestController(RecipeFailureTest.map());
-        int[] ticks = { 0 };
+        int[] ticks = {0};
         MultiblockRecipeLogic logic = new MultiblockRecipeLogic(controller) {
 
             @Override
@@ -98,10 +95,10 @@ class RecipeFailureMultiblockTest {
     @Test
     void distinctBlockedBusesRetainTheirOwnReasonAndAValidAlternativeClearsIt() {
         RecipeMap<SimpleRecipeBuilder> map = RecipeFailureTest.map();
-        Recipe first = RecipeFailureTest.add(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .dimension(123456));
-        Recipe second = RecipeFailureTest.add(map, map.recipeBuilder().inputs(new ItemStack(Items.GOLD_INGOT))
-                .cleanroom(CleanroomType.CLEANROOM));
+        Recipe first = RecipeFailureTest.add(
+                map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).dimension(123456));
+        Recipe second = RecipeFailureTest.add(
+                map, map.recipeBuilder().inputs(new ItemStack(Items.GOLD_INGOT)).cleanroom(CleanroomType.CLEANROOM));
         RecipeFailureTestController controller = new RecipeFailureTestController(map);
         controller.distinct = true;
         ItemStackHandler iron = new ItemStackHandler(1);
@@ -109,7 +106,7 @@ class RecipeFailureMultiblockTest {
         iron.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 8));
         gold.setStackInSlot(0, new ItemStack(Items.GOLD_INGOT, 8));
         List<IItemHandlerModifiable> buses = Arrays.asList(iron, gold);
-        int[] prepared = { 0 };
+        int[] prepared = {0};
         MultiblockRecipeLogic logic = new MultiblockRecipeLogic(controller) {
 
             @Override

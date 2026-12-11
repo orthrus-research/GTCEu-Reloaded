@@ -1,9 +1,6 @@
 package gregtech.api.recipes.conditions;
 
-import net.minecraft.nbt.NBTBase;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-
+import gregtech.api.recipes.RecipeCallbackLog;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -12,6 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 
 /**
  * Immutable conjunction of source recipes. Same-type alternatives are resolved inside each source, never across append.
@@ -25,8 +25,8 @@ public final class RecipeConditionSet {
     private static final int MAX_NODES = 4096;
     private static final int MAX_DEPTH = 12;
 
-    public static final RecipeConditionSet EMPTY = new RecipeConditionSet(Collections.emptyList(),
-            Collections.emptyList());
+    public static final RecipeConditionSet EMPTY =
+            new RecipeConditionSet(Collections.emptyList(), Collections.emptyList());
 
     private final List<RecipeCondition<?>> primary;
     private final List<List<RecipeCondition<?>>> appended;
@@ -135,6 +135,7 @@ public final class RecipeConditionSet {
             }
             return new RecipeConditionSet(primary, sources);
         } catch (RuntimeException exception) {
+            RecipeCallbackLog.warnOnce("Reading saved recipe conditions", exception);
             return unavailable(input);
         }
     }
@@ -203,8 +204,8 @@ public final class RecipeConditionSet {
             Clause clause = new Clause(group);
             boolean present = false;
             for (Clause existing : target) {
-                if (existing.conditions.size() == clause.conditions.size() &&
-                        existing.conditions.containsAll(clause.conditions)) {
+                if (existing.conditions.size() == clause.conditions.size()
+                        && existing.conditions.containsAll(clause.conditions)) {
                     present = true;
                     break;
                 }

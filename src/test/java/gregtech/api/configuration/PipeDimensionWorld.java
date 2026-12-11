@@ -1,18 +1,16 @@
 package gregtech.api.configuration;
 
 import gregtech.api.util.world.DummyWorld;
-
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.storage.ISaveHandler;
 import net.minecraft.world.storage.MapStorage;
-
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
 
 /** Models Forge's shared global storage and independent dimension-local stores. */
 final class PipeDimensionWorld extends DummyWorld {
@@ -40,8 +38,10 @@ final class PipeDimensionWorld extends DummyWorld {
         return this.overridesSaveHandler ? this.legacySaveHandler : super.getSaveHandler();
     }
 
+    /** Puts a tile at a position; a tile it takes the place of is invalidated, as a chunk does with one. */
     void put(BlockPos pos, TileEntity tile, IBlockState state) {
-        this.tiles.put(pos, tile);
+        TileEntity before = this.tiles.put(pos, tile);
+        if (before != null && before != tile) before.invalidate();
         this.states.put(pos, state);
         tile.setWorld(this);
         tile.setPos(pos);
@@ -60,8 +60,9 @@ final class PipeDimensionWorld extends DummyWorld {
 
     @Override
     public IBlockState getBlockState(BlockPos pos) {
-        return this.states == null ? Blocks.AIR.getDefaultState() :
-                this.states.getOrDefault(pos, Blocks.AIR.getDefaultState());
+        return this.states == null
+                ? Blocks.AIR.getDefaultState()
+                : this.states.getOrDefault(pos, Blocks.AIR.getDefaultState());
     }
 
     @Override

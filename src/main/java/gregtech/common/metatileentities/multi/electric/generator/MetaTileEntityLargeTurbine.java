@@ -1,5 +1,9 @@
 package gregtech.common.metatileentities.multi.electric.generator;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.StringSyncValue;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IRotorHolder;
 import gregtech.api.capability.impl.FluidTankList;
@@ -18,7 +22,8 @@ import gregtech.api.pattern.PatternMatchContext;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.KeyUtil;
 import gregtech.client.renderer.ICubeRenderer;
-
+import java.util.List;
+import java.util.function.UnaryOperator;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -30,19 +35,11 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.StringSyncValue;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-import java.util.function.UnaryOperator;
-
 public class MetaTileEntityLargeTurbine extends FuelMultiblockController
-                                        implements ITieredMetaTileEntity, ProgressBarMultiblock {
+        implements ITieredMetaTileEntity, ProgressBarMultiblock {
 
     public final int tier;
 
@@ -56,9 +53,15 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
 
     public IFluidHandler exportFluidHandler;
 
-    public MetaTileEntityLargeTurbine(ResourceLocation metaTileEntityId, RecipeMap<?> recipeMap, int tier,
-                                      IBlockState casingState, IBlockState gearboxState, ICubeRenderer casingRenderer,
-                                      boolean hasMufflerHatch, ICubeRenderer frontOverlay) {
+    public MetaTileEntityLargeTurbine(
+            ResourceLocation metaTileEntityId,
+            RecipeMap<?> recipeMap,
+            int tier,
+            IBlockState casingState,
+            IBlockState gearboxState,
+            ICubeRenderer casingRenderer,
+            boolean hasMufflerHatch,
+            ICubeRenderer frontOverlay) {
         super(metaTileEntityId, recipeMap, tier);
         this.casingState = casingState;
         this.gearboxState = gearboxState;
@@ -72,14 +75,20 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
 
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
-        return new MetaTileEntityLargeTurbine(metaTileEntityId, recipeMap, tier, casingState, gearboxState,
-                casingRenderer, hasMufflerHatch, frontOverlay);
+        return new MetaTileEntityLargeTurbine(
+                metaTileEntityId,
+                recipeMap,
+                tier,
+                casingState,
+                gearboxState,
+                casingRenderer,
+                hasMufflerHatch,
+                frontOverlay);
     }
 
     public IRotorHolder getRotorHolder() {
         List<IRotorHolder> abilities = getAbilities(MultiblockAbility.ROTOR_HOLDER);
-        if (abilities.isEmpty())
-            return null;
+        if (abilities.isEmpty()) return null;
         return abilities.get(0);
     }
 
@@ -96,8 +105,7 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean isRotorFaceFree() {
         IRotorHolder rotorHolder = getRotorHolder();
-        if (rotorHolder != null)
-            return isStructureFormed() && getRotorHolder().isFrontFaceFree();
+        if (rotorHolder != null) return isStructureFormed() && getRotorHolder().isFrontFaceFree();
         return false;
     }
 
@@ -131,11 +139,9 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
                     int totalEfficiency = syncer.syncInt(() -> getRotorHolder().getTotalEfficiency());
 
                     if (rotorEfficiency > 0) {
-                        IKey efficiencyInfo = KeyUtil.number(TextFormatting.AQUA,
-                                totalEfficiency, "%");
-                        keyList.add(KeyUtil.lang(TextFormatting.GRAY,
-                                "gregtech.multiblock.turbine.efficiency",
-                                efficiencyInfo));
+                        IKey efficiencyInfo = KeyUtil.number(TextFormatting.AQUA, totalEfficiency, "%");
+                        keyList.add(KeyUtil.lang(
+                                TextFormatting.GRAY, "gregtech.multiblock.turbine.efficiency", efficiencyInfo));
                     }
                 })
                 .addFuelNeededLine(recipeLogic.getRecipeFluidInputInfo(), recipeLogic.getPreviousRecipeDuration())
@@ -145,15 +151,13 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
     @Override
     protected void configureWarningText(MultiblockUIBuilder builder) {
         builder.addCustom((keyList, syncer) -> {
-            if (!isStructureFormed() || syncer.syncBoolean(() -> getRotorHolder() == null))
-                return;
+            if (!isStructureFormed() || syncer.syncBoolean(() -> getRotorHolder() == null)) return;
 
             int rotorEfficiency = syncer.syncInt(() -> getRotorHolder().getRotorEfficiency());
             int rotorDurability = syncer.syncInt(() -> getRotorHolder().getRotorDurabilityPercent());
 
             if (rotorEfficiency > 0 && rotorDurability <= MIN_DURABILITY_TO_WARN) {
-                keyList.add(KeyUtil.lang(TextFormatting.YELLOW,
-                        "gregtech.multiblock.turbine.rotor_durability_low"));
+                keyList.add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.turbine.rotor_durability.low"));
             }
         });
         super.configureWarningText(builder);
@@ -163,20 +167,16 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
     protected void configureErrorText(MultiblockUIBuilder builder) {
         super.configureErrorText(builder);
         builder.addCustom((keyList, syncer) -> {
-            if (!isStructureFormed() || syncer.syncBoolean(() -> getRotorHolder() == null))
-                return;
+            if (!isStructureFormed() || syncer.syncBoolean(() -> getRotorHolder() == null)) return;
 
             if (syncer.syncBoolean(!isRotorFaceFree())) {
-                keyList.add(KeyUtil.lang(TextFormatting.RED,
-                        "gregtech.multiblock.turbine.obstructed"));
-                keyList.add(KeyUtil.lang(TextFormatting.GRAY,
-                        "gregtech.multiblock.turbine.obstructed.desc"));
+                keyList.add(KeyUtil.lang(TextFormatting.RED, "gregtech.multiblock.turbine.obstructed"));
+                keyList.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.turbine.obstructed.desc"));
             }
             int rotorEfficiency = syncer.syncInt(() -> getRotorHolder().getRotorEfficiency());
 
             if (rotorEfficiency <= 0) {
-                keyList.add(KeyUtil.lang(TextFormatting.RED,
-                        "gregtech.multiblock.turbine.no_rotor"));
+                keyList.add(KeyUtil.lang(TextFormatting.RED, "gregtech.multiblock.turbine.no_rotor"));
             }
         });
     }
@@ -197,21 +197,24 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
                 .where('S', selfPredicate())
                 .where('G', states(getGearBoxState()))
                 .where('C', states(getCasingState()))
-                .where('R', metaTileEntities(MultiblockAbility.REGISTRY.get(MultiblockAbility.ROTOR_HOLDER).stream()
-                        .filter(mte -> (mte instanceof ITieredMetaTileEntity) &&
-                                (((ITieredMetaTileEntity) mte).getTier() >= tier))
-                        .toArray(MetaTileEntity[]::new))
-                        .addTooltips("gregtech.multiblock.pattern.clear_amount_3")
-                        .addTooltip("gregtech.multiblock.pattern.error.limited.1", GTValues.VN[tier])
-                        .setExactLimit(1)
-                        .or(abilities(MultiblockAbility.OUTPUT_ENERGY)).setExactLimit(1))
+                .where(
+                        'R',
+                        metaTileEntities(MultiblockAbility.REGISTRY.get(MultiblockAbility.ROTOR_HOLDER).stream()
+                                        .filter(mte -> (mte instanceof ITieredMetaTileEntity)
+                                                && (((ITieredMetaTileEntity) mte).getTier() >= tier))
+                                        .toArray(MetaTileEntity[]::new))
+                                .addTooltips("gregtech.multiblock.pattern.clear_amount_3")
+                                .addTooltip("gregtech.multiblock.pattern.error.limited.1", GTValues.VN[tier])
+                                .setExactLimit(1)
+                                .or(abilities(MultiblockAbility.OUTPUT_ENERGY))
+                                .setExactLimit(1))
                 .where('H', states(getCasingState()).or(autoAbilities(false, true, false, false, true, true, true)))
                 .build();
     }
 
     @Override
     public String[] getDescription() {
-        return new String[] { I18n.format("gregtech.multiblock.large_turbine.description") };
+        return new String[] {I18n.format("gregtech.multiblock.large_turbine.description")};
     }
 
     public IBlockState getCasingState() {
@@ -323,30 +326,31 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
         syncManager.syncValue("rotor_durability", durabilityValue);
         syncManager.syncValue("rotor_efficiency", efficiencyValue);
 
-        bars.add(barTest -> barTest
-                .progress(() -> fuelValue.getValue(1) == 0 ? 0 :
-                        1.0 * fuelValue.getValue(0) / fuelValue.getValue(1))
+        bars.add(barTest -> barTest.progress(
+                        () -> fuelValue.getValue(1) == 0 ? 0 : 1.0 * fuelValue.getValue(0) / fuelValue.getValue(1))
                 .texture(GTGuiTextures.PROGRESS_BAR_LCE_FUEL)
                 .tooltipBuilder(t -> createFuelTooltip(t, fuelValue, fuelNameValue)));
 
-        bars.add(barTest -> barTest
-                .progress(() -> rotorMaxSpeedValue.getIntValue() == 0 ? 0 :
-                        1.0 * rotorSpeedValue.getIntValue() / rotorMaxSpeedValue.getIntValue())
+        bars.add(barTest -> barTest.progress(() -> rotorMaxSpeedValue.getIntValue() == 0
+                        ? 0
+                        : 1.0 * rotorSpeedValue.getIntValue() / rotorMaxSpeedValue.getIntValue())
                 .texture(GTGuiTextures.PROGRESS_BAR_TURBINE_ROTOR_SPEED)
                 .tooltipBuilder(t -> {
                     if (isStructureFormed()) {
                         int speed = rotorSpeedValue.getIntValue();
                         int maxSpeed = rotorMaxSpeedValue.getIntValue();
 
-                        t.addLine(KeyUtil.lang("gregtech.multiblock.turbine.rotor_speed",
-                                getSpeedFormat(maxSpeed, speed), speed, maxSpeed));
+                        t.addLine(KeyUtil.lang(
+                                "gregtech.multiblock.turbine.rotor_speed",
+                                getSpeedFormat(maxSpeed, speed),
+                                speed,
+                                maxSpeed));
                     } else {
                         t.addLine(IKey.lang("gregtech.multiblock.invalid_structure"));
                     }
                 }));
 
-        bars.add(barTest -> barTest
-                .progress(() -> durabilityValue.getIntValue() / 100.0)
+        bars.add(barTest -> barTest.progress(() -> durabilityValue.getIntValue() / 100.0)
                 .texture(GTGuiTextures.PROGRESS_BAR_TURBINE_ROTOR_DURABILITY)
                 .tooltipBuilder(t -> {
                     if (isStructureFormed()) {
@@ -356,14 +360,11 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
                             int durability = durabilityValue.getIntValue();
                             // TODO working dynamic color substitutions into IKey.lang
                             if (durability > 40) {
-                                t.addLine(IKey.lang("gregtech.multiblock.turbine.rotor_durability.high",
-                                        durability));
+                                t.addLine(IKey.lang("gregtech.multiblock.turbine.rotor_durability.high", durability));
                             } else if (durability > MIN_DURABILITY_TO_WARN) {
-                                t.addLine(IKey.lang("gregtech.multiblock.turbine.rotor_durability.medium",
-                                        durability));
+                                t.addLine(IKey.lang("gregtech.multiblock.turbine.rotor_durability.medium", durability));
                             } else {
-                                t.addLine(IKey.lang("gregtech.multiblock.turbine.rotor_durability.low",
-                                        durability));
+                                t.addLine(IKey.lang("gregtech.multiblock.turbine.rotor_durability.low", durability));
                             }
                         }
                     } else {

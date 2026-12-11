@@ -1,5 +1,13 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import static gregtech.api.util.RelativeDirection.*;
+
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.value.sync.BigIntSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.capability.GregtechDataCodes;
@@ -34,7 +42,15 @@ import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.BlockMetalCasing.MetalCasingType;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.metatileentities.MetaTileEntities;
-
+import java.math.BigInteger;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -45,34 +61,14 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.value.sync.BigIntSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
 
-import java.math.BigInteger;
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
-
-import static gregtech.api.util.RelativeDirection.*;
-
 public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
-                                           implements IControllable, ProgressBarMultiblock {
+        implements IControllable, ProgressBarMultiblock {
 
     // Structure Constants
     public static final int MAX_BATTERY_LAYERS = 18;
@@ -130,8 +126,8 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
 
         List<IBatteryData> parts = new ArrayList<>();
         for (Map.Entry<String, Object> battery : context.entrySet()) {
-            if (battery.getKey().startsWith(PMC_BATTERY_HEADER) &&
-                    battery.getValue() instanceof BatteryMatchWrapper wrapper) {
+            if (battery.getKey().startsWith(PMC_BATTERY_HEADER)
+                    && battery.getValue() instanceof BatteryMatchWrapper wrapper) {
                 for (int i = 0; i < wrapper.amount; i++) {
                     parts.add(wrapper.partType);
                 }
@@ -188,8 +184,8 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
                 netOutLastSec += energyPassiveDrained;
 
                 // Debank to Dynamo Hatches
-                long energyDebanked = energyBank
-                        .drain(outputHatches.getEnergyCapacity() - outputHatches.getEnergyStored());
+                long energyDebanked =
+                        energyBank.drain(outputHatches.getEnergyCapacity() - outputHatches.getEnergyStored());
                 outputHatches.changeEnergy(energyDebanked);
                 netOutLastSec += energyDebanked;
             }
@@ -247,16 +243,26 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
         return FactoryBlockPattern.start(RIGHT, FRONT, UP)
                 .aisle("XXSXX", "XXXXX", "XXXXX", "XXXXX", "XXXXX")
                 .aisle("XXXXX", "XCCCX", "XCCCX", "XCCCX", "XXXXX")
-                .aisle("GGGGG", "GBBBG", "GBBBG", "GBBBG", "GGGGG").setRepeatable(1, MAX_BATTERY_LAYERS)
+                .aisle("GGGGG", "GBBBG", "GBBBG", "GBBBG", "GGGGG")
+                .setRepeatable(1, MAX_BATTERY_LAYERS)
                 .aisle("GGGGG", "GGGGG", "GGGGG", "GGGGG", "GGGGG")
                 .where('S', selfPredicate())
                 .where('C', states(getCasingState()))
-                .where('X', states(getCasingState()).setMinGlobalLimited(MIN_CASINGS)
-                        .or(maintenancePredicate())
-                        .or(abilities(MultiblockAbility.INPUT_ENERGY, MultiblockAbility.SUBSTATION_INPUT_ENERGY,
-                                MultiblockAbility.INPUT_LASER).setMinGlobalLimited(1))
-                        .or(abilities(MultiblockAbility.OUTPUT_ENERGY, MultiblockAbility.SUBSTATION_OUTPUT_ENERGY,
-                                MultiblockAbility.OUTPUT_LASER).setMinGlobalLimited(1)))
+                .where(
+                        'X',
+                        states(getCasingState())
+                                .setMinGlobalLimited(MIN_CASINGS)
+                                .or(maintenancePredicate())
+                                .or(abilities(
+                                                MultiblockAbility.INPUT_ENERGY,
+                                                MultiblockAbility.SUBSTATION_INPUT_ENERGY,
+                                                MultiblockAbility.INPUT_LASER)
+                                        .setMinGlobalLimited(1))
+                                .or(abilities(
+                                                MultiblockAbility.OUTPUT_ENERGY,
+                                                MultiblockAbility.SUBSTATION_OUTPUT_ENERGY,
+                                                MultiblockAbility.OUTPUT_LASER)
+                                        .setMinGlobalLimited(1)))
                 .where('G', states(getGlassState()))
                 .where('B', BATTERY_PREDICATE.get())
                 .build();
@@ -278,9 +284,11 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
                 .where('N', MetaTileEntities.SUBSTATION_ENERGY_INPUT_HATCH[0], EnumFacing.SOUTH)
                 .where('O', MetaTileEntities.ENERGY_OUTPUT_HATCH[GTValues.HV], EnumFacing.SOUTH)
                 .where('T', MetaTileEntities.SUBSTATION_ENERGY_OUTPUT_HATCH[0], EnumFacing.SOUTH)
-                .where('M',
-                        () -> ConfigHolder.machines.enableMaintenance ? MetaTileEntities.MAINTENANCE_HATCH :
-                                MetaBlocks.METAL_CASING.getState(MetalCasingType.PALLADIUM_SUBSTATION),
+                .where(
+                        'M',
+                        () -> ConfigHolder.machines.enableMaintenance
+                                ? MetaTileEntities.MAINTENANCE_HATCH
+                                : MetaBlocks.METAL_CASING.getState(MetalCasingType.PALLADIUM_SUBSTATION),
                         EnumFacing.SOUTH);
 
         GregTechAPI.PSS_BATTERIES.entrySet().stream()
@@ -288,7 +296,8 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
                 // allowed in the predicate (so you can see them on right-click)
                 .filter(entry -> entry.getValue().getCapacity() > 0)
                 .sorted(Comparator.comparingInt(entry -> entry.getValue().getTier()))
-                .forEach(entry -> shapeInfo.add(builder.where('B', entry.getKey()).build()));
+                .forEach(entry ->
+                        shapeInfo.add(builder.where('B', entry.getKey()).build()));
 
         return shapeInfo;
     }
@@ -302,25 +311,28 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
     }
 
     protected static final Supplier<TraceabilityPredicate> BATTERY_PREDICATE = () -> new TraceabilityPredicate(
-            blockWorldState -> {
-                IBlockState state = blockWorldState.getBlockState();
-                if (GregTechAPI.PSS_BATTERIES.containsKey(state)) {
-                    IBatteryData battery = GregTechAPI.PSS_BATTERIES.get(state);
-                    // Allow unfilled batteries in the structure, but do not add them to match context.
-                    // This lets you use empty batteries as "filler slots" for convenience if desired.
-                    if (battery.getTier() != -1 && battery.getCapacity() > 0) {
-                        String key = PMC_BATTERY_HEADER + battery.getBatteryName();
-                        BatteryMatchWrapper wrapper = blockWorldState.getMatchContext().get(key);
-                        if (wrapper == null) wrapper = new BatteryMatchWrapper(battery);
-                        blockWorldState.getMatchContext().set(key, wrapper.increment());
-                    }
-                    return true;
-                }
-                return false;
-            }, () -> GregTechAPI.PSS_BATTERIES.entrySet().stream()
-                    .sorted(Comparator.comparingInt(entry -> entry.getValue().getTier()))
-                    .map(entry -> new BlockInfo(entry.getKey(), null))
-                    .toArray(BlockInfo[]::new))
+                    blockWorldState -> {
+                        IBlockState state = blockWorldState.getBlockState();
+                        if (GregTechAPI.PSS_BATTERIES.containsKey(state)) {
+                            IBatteryData battery = GregTechAPI.PSS_BATTERIES.get(state);
+                            // Allow unfilled batteries in the structure, but do not add them to match context.
+                            // This lets you use empty batteries as "filler slots" for convenience if desired.
+                            if (battery.getTier() != -1 && battery.getCapacity() > 0) {
+                                String key = PMC_BATTERY_HEADER + battery.getBatteryName();
+                                BatteryMatchWrapper wrapper =
+                                        blockWorldState.getMatchContext().get(key);
+                                if (wrapper == null) wrapper = new BatteryMatchWrapper(battery);
+                                blockWorldState.getMatchContext().set(key, wrapper.increment());
+                            }
+                            return true;
+                        }
+                        return false;
+                    },
+                    () -> GregTechAPI.PSS_BATTERIES.entrySet().stream()
+                            .sorted(Comparator.comparingInt(
+                                    entry -> entry.getValue().getTier()))
+                            .map(entry -> new BlockInfo(entry.getKey(), null))
+                            .toArray(BlockInfo[]::new))
             .addTooltips("gregtech.multiblock.pattern.error.batteries");
 
     @SideOnly(Side.CLIENT)
@@ -339,88 +351,104 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        getFrontOverlay().renderOrientedState(renderState, translation, pipeline, getFrontFacing(), this.isActive(),
-                this.isWorkingEnabled());
+        getFrontOverlay()
+                .renderOrientedState(
+                        renderState, translation, pipeline, getFrontFacing(), this.isActive(), this.isWorkingEnabled());
     }
 
     @Override
     protected void configureDisplayText(MultiblockUIBuilder builder) {
         builder.structureFormed(isStructureFormed());
         builder.setWorkingStatus(true, isActive() && isWorkingEnabled()); // transform into two-state system for display
-        builder.setWorkingStatusKeys("gregtech.multiblock.idling", "gregtech.multiblock.idling",
+        builder.setWorkingStatusKeys(
+                "gregtech.multiblock.idling",
+                "gregtech.multiblock.idling",
                 "gregtech.machine.active_transformer.routing");
         builder.addCustom((manager, syncer) -> {
-            if (isStructureFormed() && syncer.syncBoolean(energyBank != null)) {
-                BigInteger energyStored = syncer
-                        .syncBigInt(energyBank == null ? BigInteger.ZERO : energyBank.getStored());
-                BigInteger energyCapacity = syncer
-                        .syncBigInt(energyBank == null ? BigInteger.ZERO : energyBank.getCapacity());
+                    if (isStructureFormed() && syncer.syncBoolean(energyBank != null)) {
+                        BigInteger energyStored =
+                                syncer.syncBigInt(energyBank == null ? BigInteger.ZERO : energyBank.getStored());
+                        BigInteger energyCapacity =
+                                syncer.syncBigInt(energyBank == null ? BigInteger.ZERO : energyBank.getCapacity());
 
-                // Stored EU line
-                IKey storedFormatted = KeyUtil.string(
-                        TextFormattingUtil.formatNumbers(energyStored) + " EU");
+                        // Stored EU line
+                        IKey storedFormatted = KeyUtil.string(TextFormattingUtil.formatNumbers(energyStored) + " EU");
 
-                IKey truncated = KeyUtil.string(TextFormatting.GOLD,
-                        TextFormattingUtil.formatBigIntToCompactString(energyStored, 7) + " EU");
+                        IKey truncated = KeyUtil.string(
+                                TextFormatting.GOLD,
+                                TextFormattingUtil.formatBigIntToCompactString(energyStored, 7) + " EU");
 
-                IKey bodyStored = (KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.power_substation.stored",
-                        truncated));
+                        IKey bodyStored = (KeyUtil.lang(
+                                TextFormatting.GRAY, "gregtech.multiblock.power_substation.stored", truncated));
 
-                manager.add(KeyUtil.setHover(bodyStored, storedFormatted));
+                        manager.add(KeyUtil.setHover(bodyStored, storedFormatted));
 
-                // EU Capacity line
-                IKey capacityFormatted = KeyUtil.string(
-                        TextFormattingUtil.formatNumbers(energyCapacity) + " EU");
+                        // EU Capacity line
+                        IKey capacityFormatted =
+                                KeyUtil.string(TextFormattingUtil.formatNumbers(energyCapacity) + " EU");
 
-                IKey capCompact = KeyUtil.string(TextFormatting.GOLD,
-                        TextFormattingUtil.formatBigIntToCompactString(energyCapacity, 7) + " EU");
+                        IKey capCompact = KeyUtil.string(
+                                TextFormatting.GOLD,
+                                TextFormattingUtil.formatBigIntToCompactString(energyCapacity, 7) + " EU");
 
-                IKey bodyCap = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.power_substation.capacity",
-                        capCompact);
+                        IKey bodyCap = KeyUtil.lang(
+                                TextFormatting.GRAY, "gregtech.multiblock.power_substation.capacity", capCompact);
 
-                manager.add(KeyUtil.setHover(bodyCap, capacityFormatted));
+                        manager.add(KeyUtil.setHover(bodyCap, capacityFormatted));
 
-                // Passive Drain line
-                IKey passiveDrain = KeyUtil.string(TextFormatting.DARK_RED,
-                        TextFormattingUtil.formatNumbers(syncer.syncLong(getPassiveDrain())) + " EU/t");
-                manager.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.power_substation.passive_drain",
-                        passiveDrain));
+                        // Passive Drain line
+                        IKey passiveDrain = KeyUtil.string(
+                                TextFormatting.DARK_RED,
+                                TextFormattingUtil.formatNumbers(syncer.syncLong(getPassiveDrain())) + " EU/t");
+                        manager.add(KeyUtil.lang(
+                                TextFormatting.GRAY,
+                                "gregtech.multiblock.power_substation.passive_drain",
+                                passiveDrain));
 
-                // Average EU IN line
-                long avgIn = syncer.syncLong(averageInLastSec);
-                long avgOut = syncer.syncLong(averageOutLastSec);
+                        // Average EU IN line
+                        long avgIn = syncer.syncLong(averageInLastSec);
+                        long avgOut = syncer.syncLong(averageOutLastSec);
 
-                IKey avgValue = KeyUtil.number(TextFormatting.GREEN, avgIn, " EU/t");
-                IKey base = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.power_substation.average_in",
-                        avgValue);
-                IKey hover = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.power_substation.average_in_hover");
-                manager.add(KeyUtil.setHover(base, hover));
+                        IKey avgValue = KeyUtil.number(TextFormatting.GREEN, avgIn, " EU/t");
+                        IKey base = KeyUtil.lang(
+                                TextFormatting.GRAY, "gregtech.multiblock.power_substation.average_in", avgValue);
+                        IKey hover = KeyUtil.lang(
+                                TextFormatting.GRAY, "gregtech.multiblock.power_substation.average_in_hover");
+                        manager.add(KeyUtil.setHover(base, hover));
 
-                // Average EU OUT line
-                avgValue = KeyUtil.number(TextFormatting.RED, avgOut, " EU/t");
-                base = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.power_substation.average_out", avgValue);
-                hover = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.power_substation.average_out_hover");
-                manager.add(KeyUtil.setHover(base, hover));
+                        // Average EU OUT line
+                        avgValue = KeyUtil.number(TextFormatting.RED, avgOut, " EU/t");
+                        base = KeyUtil.lang(
+                                TextFormatting.GRAY, "gregtech.multiblock.power_substation.average_out", avgValue);
+                        hover = KeyUtil.lang(
+                                TextFormatting.GRAY, "gregtech.multiblock.power_substation.average_out_hover");
+                        manager.add(KeyUtil.setHover(base, hover));
 
-                // Time to fill/drain line
-                if (avgIn > avgOut) {
-                    IKey timeToFill = getTimeToFillDrainText(energyCapacity.subtract(energyStored)
-                            .divide(BigInteger.valueOf((avgIn - avgOut) * 20)))
-                            .style(TextFormatting.GREEN);
+                        // Time to fill/drain line
+                        if (avgIn > avgOut) {
+                            IKey timeToFill = getTimeToFillDrainText(energyCapacity
+                                            .subtract(energyStored)
+                                            .divide(BigInteger.valueOf((avgIn - avgOut) * 20)))
+                                    .style(TextFormatting.GREEN);
 
-                    manager.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.power_substation.time_to_fill",
-                            timeToFill));
+                            manager.add(KeyUtil.lang(
+                                    TextFormatting.GRAY,
+                                    "gregtech.multiblock.power_substation.time_to_fill",
+                                    timeToFill));
 
-                } else if (avgIn < avgOut) {
-                    IKey timeToDrain = getTimeToFillDrainText(
-                            energyStored.divide(BigInteger.valueOf((avgOut - avgIn) * 20)))
-                            .style(TextFormatting.RED);
+                        } else if (avgIn < avgOut) {
+                            IKey timeToDrain = getTimeToFillDrainText(
+                                            energyStored.divide(BigInteger.valueOf((avgOut - avgIn) * 20)))
+                                    .style(TextFormatting.RED);
 
-                    manager.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.power_substation.time_to_drain",
-                            timeToDrain));
-                }
-            }
-        }).addWorkingStatusLine();
+                            manager.add(KeyUtil.lang(
+                                    TextFormatting.GRAY,
+                                    "gregtech.multiblock.power_substation.time_to_drain",
+                                    timeToDrain));
+                        }
+                    }
+                })
+                .addWorkingStatusLine();
     }
 
     @Override
@@ -428,11 +456,11 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
         super.configureWarningText(builder);
         builder.addCustom((list, syncer) -> {
             if (isStructureFormed() && averageInLastSec < averageOutLastSec) {
-                BigInteger timeToDrainSeconds = energyBank.getStored()
-                        .divide(BigInteger.valueOf((averageOutLastSec - averageInLastSec) * 20));
+                BigInteger timeToDrainSeconds =
+                        energyBank.getStored().divide(BigInteger.valueOf((averageOutLastSec - averageInLastSec) * 20));
                 if (timeToDrainSeconds.compareTo(BigInteger.valueOf(60 * 60)) < 0) { // less than 1 hour left
-                    list.add(KeyUtil.lang(TextFormatting.YELLOW,
-                            "gregtech.multiblock.power_substation.under_one_hour_left"));
+                    list.add(KeyUtil.lang(
+                            TextFormatting.YELLOW, "gregtech.multiblock.power_substation.under_one_hour_left"));
                 }
             }
         });
@@ -525,15 +553,16 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         tooltip.add(I18n.format("gregtech.machine.power_substation.tooltip1"));
         tooltip.add(I18n.format("gregtech.machine.power_substation.tooltip2"));
         tooltip.add(I18n.format("gregtech.machine.power_substation.tooltip3", MAX_BATTERY_LAYERS));
         tooltip.add(I18n.format("gregtech.machine.power_substation.tooltip4"));
         tooltip.add(I18n.format("gregtech.machine.power_substation.tooltip5", PASSIVE_DRAIN_MAX_PER_STORAGE));
-        tooltip.add(I18n.format("gregtech.machine.power_substation.tooltip6") + TooltipHelper.RAINBOW_SLOW +
-                I18n.format("gregtech.machine.power_substation.tooltip6.5"));
+        tooltip.add(I18n.format("gregtech.machine.power_substation.tooltip6")
+                + TooltipHelper.RAINBOW_SLOW
+                + I18n.format("gregtech.machine.power_substation.tooltip6.5"));
     }
 
     public String getStored() {
@@ -579,25 +608,21 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
 
     @Override
     public void registerBars(List<UnaryOperator<TemplateBarBuilder>> bars, PanelSyncManager syncManager) {
-        BigIntSyncValue energyStoredValue = new BigIntSyncValue(
-                () -> energyBank == null ? BigInteger.ZERO : energyBank.getStored(), null);
-        BigIntSyncValue energyCapacityValue = new BigIntSyncValue(
-                () -> energyBank == null ? BigInteger.ZERO : energyBank.getCapacity(), null);
+        BigIntSyncValue energyStoredValue =
+                new BigIntSyncValue(() -> energyBank == null ? BigInteger.ZERO : energyBank.getStored(), null);
+        BigIntSyncValue energyCapacityValue =
+                new BigIntSyncValue(() -> energyBank == null ? BigInteger.ZERO : energyBank.getCapacity(), null);
         syncManager.syncValue("energy_stored", energyStoredValue);
         syncManager.syncValue("energy_capacity", energyCapacityValue);
 
-        bars.add(b -> b.progress(() -> {
-            BigInteger capacity = energyCapacityValue.getValue();
-            BigInteger stored = energyStoredValue.getValue();
-            if (stored.equals(BigInteger.ZERO)) return 0;
-            double factor = capacity.divide(stored).doubleValue();
-            if (factor == 0) return 0;
-            return 1 / factor;
-        })
+        bars.add(b -> b.progress(() -> PowerStationEnergyBank.fillFraction(
+                        energyStoredValue.getValue(), energyCapacityValue.getValue()))
                 .texture(GTGuiTextures.PROGRESS_BAR_MULTI_ENERGY_YELLOW)
                 .tooltipBuilder(t -> {
                     if (isStructureFormed()) {
-                        t.addLine(IKey.lang("gregtech.multiblock.energy_stored", energyStoredValue.getValue(),
+                        t.addLine(IKey.lang(
+                                "gregtech.multiblock.energy_stored",
+                                energyStoredValue.getValue(),
                                 energyCapacityValue.getValue()));
                     } else {
                         t.addLine(IKey.lang("gregtech.multiblock.invalid_structure"));
@@ -607,9 +632,7 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
 
     public static class PowerStationEnergyBank {
 
-        private static final String NBT_SIZE = "Size";
         private static final String NBT_STORED = "Stored";
-        private static final String NBT_MAX = "Max";
         // the following two fields represent ((a[0] << 63) | a[1])
         private final long[] stored = new long[2];
         private final long[] max = new long[2];
@@ -625,23 +648,12 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
             capacity = summarize(max);
         }
 
+        /** The capacity stays zero until {@link #rebuild(List)} gives the bank its batteries. */
         public PowerStationEnergyBank(NBTTagCompound storageTag) {
-            // legacy nbt handling
-            if (storageTag.hasKey(NBT_SIZE, Constants.NBT.TAG_INT)) {
-                int size = storageTag.getInteger(NBT_SIZE);
-                for (int i = 0; i < size; i++) {
-                    NBTTagCompound tag = storageTag.getCompoundTag(String.valueOf(i));
-                    if (tag.hasKey(NBT_STORED)) add(stored, tag.getLong(NBT_STORED));
-                    long store = tag.getLong(NBT_MAX);
-                    add(max, store);
-                    updateDrain(store);
-                }
-            } else {
-                stored[0] = storageTag.getLong(NBT_STORED + "0");
-                stored[1] = storageTag.getLong(NBT_STORED + "1");
-                drain = storageTag.getLong("drain");
-                drainMod = storageTag.getLong("drainMod");
-            }
+            stored[0] = storageTag.getLong(NBT_STORED + "0");
+            stored[1] = storageTag.getLong(NBT_STORED + "1");
+            drain = storageTag.getLong("drain");
+            drainMod = storageTag.getLong("drainMod");
             capacity = summarize(max);
         }
 
@@ -677,6 +689,7 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
             }
             Arrays.fill(max, 0);
             drain = 0;
+            drainMod = 0;
             for (IBatteryData i : batteries) {
                 add(max, i.getCapacity());
                 updateDrain(i.getCapacity());
@@ -736,7 +749,15 @@ public class MetaTileEntityPowerSubstation extends MultiblockWithDisplayBase
         }
 
         public boolean hasEnergy() {
-            return stored[0] != 0 && stored[1] != 0;
+            return stored[0] != 0 || stored[1] != 0;
+        }
+
+        /**
+         * @return how full a bank with this stored energy and capacity is, from 0 to 1
+         */
+        public static double fillFraction(@NotNull BigInteger stored, @NotNull BigInteger capacity) {
+            if (stored.signum() <= 0 || capacity.signum() <= 0) return 0;
+            return Math.min(1, stored.doubleValue() / capacity.doubleValue());
         }
 
         private static BigInteger summarize(long[] num) {

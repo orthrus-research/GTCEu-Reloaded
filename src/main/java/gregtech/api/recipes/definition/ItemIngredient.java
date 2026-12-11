@@ -2,15 +2,13 @@ package gregtech.api.recipes.definition;
 
 import gregtech.api.recipes.ingredients.GTRecipeInput;
 import gregtech.api.recipes.ingredients.GTRecipeItemInput;
-
-import net.minecraft.item.ItemStack;
-
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.item.ItemStack;
 
 /** Alternatives share one explicit NBT/capability policy. Inventory quantity never weakens either policy. */
-public record ItemIngredient(List<ItemValue> alternatives, int amount, boolean consumable, NbtPolicy nbt,
-                             CapabilityPolicy capabilities)
+public record ItemIngredient(
+        List<ItemValue> alternatives, int amount, boolean consumable, NbtPolicy nbt, CapabilityPolicy capabilities)
         implements ItemInput {
 
     public ItemIngredient {
@@ -20,8 +18,12 @@ public record ItemIngredient(List<ItemValue> alternatives, int amount, boolean c
     }
 
     public static ItemIngredient exact(ItemStack stack) {
-        return new ItemIngredient(List.of(ItemValue.of(stack)), stack.getCount(), true,
-                NbtPolicy.exact(stack.getTagCompound()), CapabilityPolicy.MATCH);
+        return new ItemIngredient(
+                List.of(ItemValue.of(stack)),
+                stack.getCount(),
+                true,
+                NbtPolicy.exact(stack.getTagCompound()),
+                CapabilityPolicy.MATCH);
     }
 
     /** Produces a native ingredient. No scripting engine, closure or reflective dispatch is retained. */

@@ -19,8 +19,8 @@ class MatchNode extends OreGlobNode {
 
     @Override
     public boolean isPropertyEqualTo(@NotNull OreGlobNode node) {
-        return node instanceof MatchNode match &&
-                (this.ignoreCase ? this.match.equalsIgnoreCase(match.match) : this.match.equals(match.match));
+        return node instanceof MatchNode match
+                && (this.ignoreCase ? this.match.equalsIgnoreCase(match.match) : this.match.equals(match.match));
     }
 
     @Override

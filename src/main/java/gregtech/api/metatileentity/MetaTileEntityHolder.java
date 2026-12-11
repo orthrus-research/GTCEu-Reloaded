@@ -1,10 +1,19 @@
 package gregtech.api.metatileentity;
 
+import static gregtech.api.capability.GregtechDataCodes.INITIALIZE_MTE;
+
+import appeng.api.networking.IGridNode;
+import appeng.api.networking.security.IActionHost;
+import appeng.api.util.AECableType;
+import appeng.api.util.AEPartLocation;
+import appeng.api.util.DimensionalCoord;
+import appeng.me.helpers.AENetworkProxy;
+import appeng.me.helpers.IGridProxyable;
+import com.google.common.base.Preconditions;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.machines.BlockMachine;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.cover.Cover;
-import gregtech.api.gui.IUIHolder;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.util.GTLog;
@@ -12,9 +21,9 @@ import gregtech.api.util.Mods;
 import gregtech.api.util.TextFormattingUtil;
 import gregtech.client.particle.GTNameTagParticle;
 import gregtech.client.particle.GTParticleManager;
-import gregtech.common.ConfigHolder;
 import gregtech.core.network.packets.PacketRecoverMTE;
-
+import java.text.DecimalFormat;
+import java.util.ArrayList;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
@@ -39,36 +48,31 @@ import net.minecraftforge.fml.common.Optional.InterfaceList;
 import net.minecraftforge.fml.common.Optional.Method;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import appeng.api.networking.IGridNode;
-import appeng.api.networking.security.IActionHost;
-import appeng.api.util.AECableType;
-import appeng.api.util.AEPartLocation;
-import appeng.api.util.DimensionalCoord;
-import appeng.me.helpers.AENetworkProxy;
-import appeng.me.helpers.IGridProxyable;
-import com.google.common.base.Preconditions;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.text.DecimalFormat;
-import java.util.ArrayList;
-
-import static gregtech.api.capability.GregtechDataCodes.INITIALIZE_MTE;
-
-@InterfaceList(value = {
-        @Interface(iface = "appeng.api.networking.security.IActionHost",
-                   modid = Mods.Names.APPLIED_ENERGISTICS2,
-                   striprefs = true),
-        @Interface(iface = "appeng.me.helpers.IGridProxyable",
-                   modid = Mods.Names.APPLIED_ENERGISTICS2,
-                   striprefs = true) })
-public class MetaTileEntityHolder extends TickableTileEntityBase implements IGregTechTileEntity, IUIHolder,
-                                  IWorldNameable, IActionHost, IGridProxyable {
+@InterfaceList(
+        value = {
+            @Interface(
+                    iface = "appeng.api.networking.security.IActionHost",
+                    modid = Mods.Names.APPLIED_ENERGISTICS2,
+                    striprefs = true),
+            @Interface(
+                    iface = "appeng.me.helpers.IGridProxyable",
+                    modid = Mods.Names.APPLIED_ENERGISTICS2,
+                    striprefs = true)
+        })
+public class MetaTileEntityHolder extends TickableTileEntityBase
+        implements IGregTechTileEntity, IWorldNameable, IActionHost, IGridProxyable {
 
     MetaTileEntity metaTileEntity;
     private boolean needToUpdateLightning = false;
+    private static final int RECOVER_REQUEST_INTERVAL = 20;
+    /** Ticks until a client holder without a meta tile entity asks the server for it again. */
+    private int recoverRequestCooldown;
+
     private String customName;
+
     @SideOnly(Side.CLIENT)
     private GTNameTagParticle nameTagParticle;
 
@@ -89,12 +93,11 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
      * Also can use certain data to preinit the block before data is synced
      */
     @Override
-    public MetaTileEntity setMetaTileEntity(@NotNull MetaTileEntity sampleMetaTileEntity,
-                                            @Nullable NBTTagCompound tagCompound) {
+    public MetaTileEntity setMetaTileEntity(
+            @NotNull MetaTileEntity sampleMetaTileEntity, @Nullable NBTTagCompound tagCompound) {
         Preconditions.checkNotNull(sampleMetaTileEntity, "metaTileEntity");
         setRawMetaTileEntity(sampleMetaTileEntity.createMetaTileEntity(this));
-        if (tagCompound != null && !tagCompound.isEmpty())
-            getMetaTileEntity().readFromNBT(tagCompound);
+        if (tagCompound != null && !tagCompound.isEmpty()) getMetaTileEntity().readFromNBT(tagCompound);
         if (hasWorld() && !getWorld().isRemote) {
             updateBlockOpacity();
             writeCustomData(INITIALIZE_MTE, buffer -> {
@@ -114,6 +117,7 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
     protected void setRawMetaTileEntity(MetaTileEntity metaTileEntity) {
         this.metaTileEntity = metaTileEntity;
         this.metaTileEntity.holder = this;
+        this.metaTileEntity.tanksMarkTheMachine();
     }
 
     private void updateBlockOpacity() {
@@ -126,7 +130,7 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
 
     @Override
     public void notifyBlockUpdate() {
-        getWorld().notifyNeighborsOfStateChange(pos, getBlockType(), false);
+        notifyLoadedNeighbors(false);
     }
 
     @Override
@@ -185,8 +189,8 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
 
     @Override
     public boolean hasCapability(@NotNull Capability<?> capability, @Nullable EnumFacing facing) {
-        Object metaTileEntityValue = metaTileEntity == null ? null :
-                metaTileEntity.getCoverCapability(capability, facing);
+        Object metaTileEntityValue =
+                metaTileEntity == null ? null : metaTileEntity.getCoverCapability(capability, facing);
         return metaTileEntityValue != null || super.hasCapability(capability, facing);
     }
 
@@ -203,7 +207,11 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
         if (metaTileEntity != null) {
             metaTileEntity.update();
         } else if (world.isRemote) { // recover the mte
-            GregTechAPI.networkHandler.sendToServer(new PacketRecoverMTE(world.provider.getDimension(), getPos()));
+            // the server answers each request, so ask about once a second rather than every tick
+            if (recoverRequestCooldown-- <= 0) {
+                recoverRequestCooldown = RECOVER_REQUEST_INTERVAL;
+                GregTechAPI.networkHandler.sendToServer(new PacketRecoverMTE(world.provider.getDimension(), getPos()));
+            }
         } else { // remove the block
             if (world.getBlockState(pos).getBlock() instanceof BlockMachine) {
                 world.setBlockToAir(pos);
@@ -222,9 +230,9 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
                 timeStatisticsIndex = (timeStatisticsIndex + 1) % timeStatistics.length;
             }
             if (tickTime > 100_000_000L && getMetaTileEntity().doTickProfileMessage() && lagWarningCount++ < 10)
-                GTLog.logger.warn("WARNING: Possible Lag Source at [" + getPos().getX() + ", " + getPos().getY() +
-                        ", " + getPos().getZ() + "] in Dimension " + world.provider.getDimension() + " with " +
-                        tickTime + "ns caused by an instance of " + getMetaTileEntity().getClass());
+                GTLog.logger.warn("WARNING: Possible Lag Source at [" + getPos().getX() + ", " + getPos().getY() + ", "
+                        + getPos().getZ() + "] in Dimension " + world.provider.getDimension() + " with " + tickTime
+                        + "ns caused by an instance of " + getMetaTileEntity().getClass());
         }
 
         // increment only after current tick, so meta tile entities will get first tick as timer == 0
@@ -236,20 +244,25 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
         ArrayList<ITextComponent> list = new ArrayList<>();
         if (logLevel > 2) {
             if (isValid()) {
-                list.add(new TextComponentTranslation("behavior.tricorder.debug_machine",
-                        new TextComponentTranslation(getMetaTileEntity().metaTileEntityId.toString())
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.debug_machine",
+                        new TextComponentTranslation(
+                                        getMetaTileEntity().metaTileEntityId.toString())
                                 .setStyle(new Style().setColor(TextFormatting.BLUE)),
                         new TextComponentTranslation("behavior.tricorder.debug_machine_valid")
                                 .setStyle(new Style().setColor(TextFormatting.GREEN))));
             } else if (metaTileEntity == null) {
                 // noinspection NoTranslation
-                list.add(new TextComponentTranslation("behavior.tricorder.debug_machine",
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.debug_machine",
                         new TextComponentTranslation("-1").setStyle(new Style().setColor(TextFormatting.BLUE)),
                         new TextComponentTranslation("behavior.tricorder.debug_machine_invalid_null")
                                 .setStyle(new Style().setColor(TextFormatting.RED))));
             } else {
-                list.add(new TextComponentTranslation("behavior.tricorder.debug_machine",
-                        new TextComponentTranslation(getMetaTileEntity().metaTileEntityId.toString())
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.debug_machine",
+                        new TextComponentTranslation(
+                                        getMetaTileEntity().metaTileEntityId.toString())
                                 .setStyle(new Style().setColor(TextFormatting.BLUE)),
                         new TextComponentTranslation("behavior.tricorder.debug_machine_invalid")
                                 .setStyle(new Style().setColor(TextFormatting.RED))));
@@ -261,20 +274,23 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
                 double averageTickTime = timeStats[0];
                 double worstTickTime = timeStats[1];
 
-                list.add(new TextComponentTranslation("behavior.tricorder.debug_cpu_load",
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.debug_cpu_load",
                         new TextComponentTranslation(
-                                TextFormattingUtil.formatNumbers(averageTickTime / timeStatistics.length))
+                                        TextFormattingUtil.formatNumbers(averageTickTime / timeStatistics.length))
                                 .setStyle(new Style().setColor(TextFormatting.YELLOW)),
                         new TextComponentTranslation(TextFormattingUtil.formatNumbers(timeStatistics.length))
                                 .setStyle(new Style().setColor(TextFormatting.GREEN)),
                         new TextComponentTranslation(TextFormattingUtil.formatNumbers(worstTickTime))
                                 .setStyle(new Style().setColor(TextFormatting.RED))));
-                list.add(new TextComponentTranslation("behavior.tricorder.debug_cpu_load_seconds",
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.debug_cpu_load_seconds",
                         tricorderFormat.format(worstTickTime / 1000000000)));
             }
 
             if (lagWarningCount > 0) {
-                list.add(new TextComponentTranslation("behavior.tricorder.debug_lag_count",
+                list.add(new TextComponentTranslation(
+                        "behavior.tricorder.debug_lag_count",
                         new TextComponentTranslation(TextFormattingUtil.formatNumbers(lagWarningCount))
                                 .setStyle(new Style().setColor(TextFormatting.RED)),
                         new TextComponentTranslation(TextFormattingUtil.formatNumbers(100_000_000L))
@@ -298,7 +314,7 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
                     worstTickTime = tickTime;
                 }
             }
-            return new double[] { averageTickTime, worstTickTime };
+            return new double[] {averageTickTime, worstTickTime};
         }
         return null;
     }
@@ -340,7 +356,16 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
         int networkId = buf.readVarInt();
         int metaTileEntityId = buf.readVarInt();
         MTERegistry registry = GregTechAPI.mteManager.getRegistry(networkId);
-        setMetaTileEntity(registry.getObjectById(metaTileEntityId));
+        MetaTileEntity sample = registry == null ? null : registry.getObjectById(metaTileEntityId);
+        if (sample == null) {
+            GTLog.logger.error(
+                    "Received unknown meta tile entity {} of registry {} at {}, ignoring it",
+                    metaTileEntityId,
+                    networkId,
+                    getPos());
+            return;
+        }
+        setMetaTileEntity(sample);
         this.metaTileEntity.onPlacement();
         this.metaTileEntity.receiveInitialSyncData(buf);
         scheduleRenderUpdate();
@@ -384,6 +409,23 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
     }
 
     @Override
+    public void onNeighborLoadChanged(@NotNull EnumFacing facing, boolean loaded) {
+        super.onNeighborLoadChanged(facing, loaded);
+        // the signal of a side that was not loaded was not read
+        if (metaTileEntity == null || getWorld().isRemote) return;
+        if (loaded) metaTileEntity.updateInputRedstoneSignals();
+        metaTileEntity.onNeighborLoadChanged(facing, loaded);
+    }
+
+    @Override
+    public void onOwnPartUnloading() {
+        super.onOwnPartUnloading();
+        if (metaTileEntity != null && world != null && !world.isRemote) {
+            metaTileEntity.onOwnPartUnloading();
+        }
+    }
+
+    @Override
     public void onChunkUnload() {
         super.onChunkUnload();
         if (metaTileEntity != null) {
@@ -395,8 +437,8 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
     }
 
     @Override
-    public boolean shouldRefresh(@NotNull World world, @NotNull BlockPos pos, IBlockState oldState,
-                                 IBlockState newState) {
+    public boolean shouldRefresh(
+            @NotNull World world, @NotNull BlockPos pos, IBlockState oldState, IBlockState newState) {
         return oldState.getBlock() != newState.getBlock(); // MetaTileEntityHolder should never refresh (until block
         // changes)
     }
@@ -463,15 +505,6 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
         return false;
     }
 
-    @Override
-    public int getUIColorOverride() {
-        if (metaTileEntity == null) return -1;
-        if (ConfigHolder.client.useSprayCanColorInUI) {
-            return metaTileEntity.getPaintingColor();
-        }
-        return -1;
-    }
-
     public void setCustomName(String customName) {
         if (!getName().equals(customName)) {
             this.customName = customName;
@@ -512,9 +545,11 @@ public class MetaTileEntityHolder extends TickableTileEntityBase implements IGre
     @NotNull
     @Override
     public ITextComponent getDisplayName() {
-        return this.hasCustomName() ? new TextComponentString(this.getName()) :
-                metaTileEntity != null ? new TextComponentTranslation(metaTileEntity.getMetaFullName()) :
-                        new TextComponentString(this.getName());
+        return this.hasCustomName()
+                ? new TextComponentString(this.getName())
+                : metaTileEntity != null
+                        ? new TextComponentTranslation(metaTileEntity.getMetaFullName())
+                        : new TextComponentString(this.getName());
     }
 
     @Nullable

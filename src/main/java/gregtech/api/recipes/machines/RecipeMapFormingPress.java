@@ -8,31 +8,34 @@ import gregtech.api.recipes.ui.RecipeMapUIFunction;
 import gregtech.api.util.GTUtility;
 import gregtech.common.items.MetaItems;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 @ApiStatus.Internal
 public class RecipeMapFormingPress extends RecipeMap<SimpleRecipeBuilder> {
 
     private static ItemStack NAME_MOLD = ItemStack.EMPTY;
 
-    public RecipeMapFormingPress(@NotNull String unlocalizedName, @NotNull SimpleRecipeBuilder defaultRecipeBuilder,
-                                 @NotNull RecipeMapUIFunction recipeMapUI) {
+    public RecipeMapFormingPress(
+            @NotNull String unlocalizedName,
+            @NotNull SimpleRecipeBuilder defaultRecipeBuilder,
+            @NotNull RecipeMapUIFunction recipeMapUI) {
         super(unlocalizedName, defaultRecipeBuilder, recipeMapUI, 6, 1, 0, 0);
         setSound(GTSoundEvents.COMPRESSOR);
     }
 
+    /**
+     * This map only adds dynamic recipes to the registered lookup, so registered alternatives obey its rules.
+     * Subclasses inherit this; one that changes how registered recipes are found overrides this to return false.
+     */
     @Override
     protected boolean supportsRecipeCandidateFallback() {
-        return getClass() == RecipeMapFormingPress.class;
+        return true;
     }
 
     @Override
@@ -57,8 +60,8 @@ public class RecipeMapFormingPress extends RecipeMap<SimpleRecipeBuilder> {
 
                 if (moldStack.isEmpty() && inputStack.isItemEqual(NAME_MOLD)) {
                     // only valid if the name mold has a name, which is stored in the "display" sub-compound
-                    if (inputStack.getTagCompound() != null &&
-                            inputStack.getTagCompound().hasKey("display", Constants.NBT.TAG_COMPOUND)) {
+                    if (inputStack.getTagCompound() != null
+                            && inputStack.getTagCompound().hasKey("display", Constants.NBT.TAG_COMPOUND)) {
                         moldStack = inputStack;
                     }
                 } else if (itemStack.isEmpty()) {
@@ -72,11 +75,13 @@ public class RecipeMapFormingPress extends RecipeMap<SimpleRecipeBuilder> {
                 output.setStackDisplayName(moldStack.getDisplayName());
                 return this.recipeBuilder()
                         .notConsumable(new GTRecipeItemInput(moldStack)) // recipe is reusable as long as mold stack
-                                                                         // matches
+                        // matches
                         .inputs(GTUtility.copy(1, itemStack))
                         .outputs(output)
-                        .duration(40).EUt(4)
-                        .build().getResult();
+                        .duration(40)
+                        .EUt(4)
+                        .build()
+                        .getResult();
             }
             return null;
         }

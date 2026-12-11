@@ -1,9 +1,7 @@
 package gregtech.api.block.coil;
 
 import gregtech.api.util.GTControlledRegistry;
-
 import net.minecraft.util.ResourceLocation;
-
 import org.jetbrains.annotations.NotNull;
 
 public class CoilRegistry extends GTControlledRegistry<ResourceLocation, CustomCoilBlock> implements BuilderFactory {
@@ -12,7 +10,7 @@ public class CoilRegistry extends GTControlledRegistry<ResourceLocation, CustomC
     private final int networkId;
 
     public CoilRegistry(String modId, int networkId) {
-        super(Short.MAX_VALUE);
+        super(Short.MAX_VALUE, false);
         this.modid = modId;
         this.networkId = networkId;
     }

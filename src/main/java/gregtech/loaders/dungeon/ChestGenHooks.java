@@ -1,10 +1,16 @@
 package gregtech.loaders.dungeon;
 
+import com.google.common.base.Preconditions;
+import com.google.common.collect.Lists;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTStringUtils;
 import gregtech.api.util.ItemStackHashStrategy;
 import gregtech.common.ConfigHolder;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
@@ -17,16 +23,7 @@ import net.minecraft.world.storage.loot.functions.LootFunction;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.LootTableLoadEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-
-import com.google.common.base.Preconditions;
-import com.google.common.collect.Lists;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Random;
 
 public final class ChestGenHooks {
 
@@ -71,8 +68,8 @@ public final class ChestGenHooks {
         }
     }
 
-    public static void addItem(@NotNull ResourceLocation lootTable, @NotNull ItemStack stack, int minAmount,
-                               int maxAmount, int weight) {
+    public static void addItem(
+            @NotNull ResourceLocation lootTable, @NotNull ItemStack stack, int minAmount, int maxAmount, int weight) {
         RandomWeightLootFunction lootFunction = new RandomWeightLootFunction(stack, minAmount, maxAmount);
         String modid = Objects.requireNonNull(stack.getItem().getRegistryName()).getNamespace();
         String entryName = createEntryName(stack, modid, weight, lootFunction);
@@ -90,10 +87,10 @@ public final class ChestGenHooks {
 
     private static final ItemStackHashStrategy HASH_STRATEGY = ItemStackHashStrategy.comparingAllButCount();
 
-    private static @NotNull String createEntryName(@NotNull ItemStack stack, @NotNull String modid, int weight,
-                                                   @NotNull RandomWeightLootFunction function) {
-        int hashCode = Objects.hash(HASH_STRATEGY.hashCode(stack), modid, weight, function.getMinAmount(),
-                function.getMaxAmount());
+    private static @NotNull String createEntryName(
+            @NotNull ItemStack stack, @NotNull String modid, int weight, @NotNull RandomWeightLootFunction function) {
+        int hashCode = Objects.hash(
+                HASH_STRATEGY.hashCode(stack), modid, weight, function.getMinAmount(), function.getMaxAmount());
         return String.format("#%s:loot_%s", modid, hashCode);
     }
 
@@ -101,9 +98,9 @@ public final class ChestGenHooks {
 
         private final ItemStack stack;
 
-        public GTLootEntryItem(@NotNull ItemStack stack, int weight, LootFunction lootFunction,
-                               @NotNull String entryName) {
-            super(stack.getItem(), weight, 1, new LootFunction[] { lootFunction }, NO_CONDITIONS, entryName);
+        public GTLootEntryItem(
+                @NotNull ItemStack stack, int weight, LootFunction lootFunction, @NotNull String entryName) {
+            super(stack.getItem(), weight, 1, new LootFunction[] {lootFunction}, NO_CONDITIONS, entryName);
             this.stack = stack;
         }
 
@@ -136,8 +133,8 @@ public final class ChestGenHooks {
         }
 
         @Override
-        public @NotNull ItemStack apply(@NotNull ItemStack itemStack, @NotNull Random rand,
-                                        @NotNull LootContext context) {
+        public @NotNull ItemStack apply(
+                @NotNull ItemStack itemStack, @NotNull Random rand, @NotNull LootContext context) {
             itemStack.setItemDamage(stack.getItemDamage());
             NBTTagCompound tagCompound = stack.getTagCompound();
             if (tagCompound != null) {

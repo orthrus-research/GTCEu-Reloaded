@@ -1,5 +1,7 @@
 package gregtech.api.recipes.conditions;
 
+import gregtech.api.recipes.IdentifierPatterns;
+import gregtech.api.recipes.RecipeCallbackLog;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
@@ -13,8 +15,12 @@ public final class RecipeCondition<T> {
     private final NBTTagCompound serialized;
     private final ConditionDescription description;
 
-    RecipeCondition(RecipeConditionType<T> type, T value, NBTTagCompound data, boolean inverted,
-                    ConditionDescription description) {
+    RecipeCondition(
+            RecipeConditionType<T> type,
+            T value,
+            NBTTagCompound data,
+            boolean inverted,
+            ConditionDescription description) {
         this.type = type;
         this.value = value;
         this.inverted = inverted;
@@ -34,10 +40,10 @@ public final class RecipeCondition<T> {
         this.inverted = false;
         this.serialized = unavailable.copy();
         String id = unavailable.getString("Type");
-        this.description = new ConditionDescription("gregtech.recipe.condition.unavailable",
-                id.length() <= 128 ? id : "invalid")
-                .withType(id.length() <= 128 && id.matches("[a-z0-9_.-]+:[a-z0-9_./-]+") ? id :
-                        "gregtech:invalid_condition");
+        this.description = new ConditionDescription(
+                        "gregtech.recipe.condition.unavailable", id.length() <= 128 ? id : "invalid")
+                .withType(
+                        id.length() <= 128 && IdentifierPatterns.isResourceId(id) ? id : "gregtech:invalid_condition");
     }
 
     public ConditionState test(RecipeConditionContext context) {
@@ -46,6 +52,7 @@ public final class RecipeCondition<T> {
             if (!context.isAvailable()) return ConditionState.UNAVAILABLE;
             return type.test(value, context).inverted(inverted);
         } catch (RuntimeException exception) {
+            RecipeCallbackLog.warnOnce("Recipe condition " + type.id(), exception);
             return ConditionState.UNAVAILABLE;
         }
     }
@@ -75,14 +82,21 @@ public final class RecipeCondition<T> {
             ConditionPayloads.requireTag(tag, "Version", 3);
             ConditionPayloads.requireTag(tag, "Inverted", 1);
             ConditionPayloads.requireTag(tag, "Data", 10);
-            if (tag.getInteger("Version") != 1 || (tag.getByte("Inverted") != 0 && tag.getByte("Inverted") != 1) ||
-                    !tag.getString("Type").matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
+            if (tag.getInteger("Version") != 1
+                    || (tag.getByte("Inverted") != 0 && tag.getByte("Inverted") != 1)
+                    || !IdentifierPatterns.isResourceId(tag.getString("Type"))) {
                 return new RecipeCondition<>(tag);
             }
             RecipeConditionType<?> type = RecipeConditions.type(new ResourceLocation(tag.getString("Type")));
-            return type == null ? new RecipeCondition<>(tag) :
-                    type.read(tag.getCompoundTag("Data"), tag.getBoolean("Inverted"));
+            return type == null
+                    ? new RecipeCondition<>(tag)
+                    : type.read(tag.getCompoundTag("Data"), tag.getBoolean("Inverted"));
         } catch (RuntimeException exception) {
+            String id = tag.getString("Type");
+            RecipeCallbackLog.warnOnce(
+                    "Reading a saved recipe condition of type "
+                            + (id.length() <= 128 && IdentifierPatterns.isResourceId(id) ? id : "<invalid>"),
+                    exception);
             return new RecipeCondition<>(tag);
         }
     }

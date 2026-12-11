@@ -1,7 +1,14 @@
 package gregtech.api.block.machines;
 
+import static gregtech.api.util.GTUtility.getMetaTileEntity;
+
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.raytracer.IndexedCuboid6;
+import codechicken.lib.raytracer.RayTracer;
+import codechicken.lib.vec.Cuboid6;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.BlockCustomParticle;
+import gregtech.api.block.IEmissiveLayerBlock;
 import gregtech.api.block.UnlistedIntegerProperty;
 import gregtech.api.block.UnlistedStringProperty;
 import gregtech.api.capability.GregtechDataCodes;
@@ -21,7 +28,13 @@ import gregtech.client.renderer.handler.MetaTileEntityRenderer;
 import gregtech.common.creativetab.GTCreativeTabs;
 import gregtech.common.items.MetaItems;
 import gregtech.integration.ctm.IFacadeWrapper;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.block.ITileEntityProvider;
 import net.minecraft.block.SoundType;
@@ -60,27 +73,13 @@ import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.common.property.IUnlistedProperty;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.raytracer.IndexedCuboid6;
-import codechicken.lib.raytracer.RayTracer;
-import codechicken.lib.vec.Cuboid6;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
-import java.util.Random;
-import java.util.Set;
-
-import static gregtech.api.util.GTUtility.getMetaTileEntity;
-
 @SuppressWarnings("deprecation")
-public class BlockMachine extends BlockCustomParticle implements ITileEntityProvider, IFacadeWrapper, IBlockAppearance {
+public class BlockMachine extends BlockCustomParticle
+        implements ITileEntityProvider, IFacadeWrapper, IBlockAppearance, IEmissiveLayerBlock {
 
     private static final List<IndexedCuboid6> EMPTY_COLLISION_BOX = Collections.emptyList();
     // used for rendering purposes of non-opaque machines like chests and tanks
@@ -123,8 +122,8 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
 
     @NotNull
     @Override
-    public IBlockState getActualState(@NotNull IBlockState state, @NotNull IBlockAccess worldIn,
-                                      @NotNull BlockPos pos) {
+    public IBlockState getActualState(
+            @NotNull IBlockState state, @NotNull IBlockAccess worldIn, @NotNull BlockPos pos) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(worldIn, pos);
         if (metaTileEntity == null) return state;
 
@@ -136,13 +135,13 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
     @NotNull
     @Override
     protected BlockStateContainer createBlockState() {
-        return new ExtendedBlockState(this, new IProperty[] { OPAQUE },
-                new IUnlistedProperty[] { HARVEST_TOOL, HARVEST_LEVEL });
+        return new ExtendedBlockState(
+                this, new IProperty[] {OPAQUE}, new IUnlistedProperty[] {HARVEST_TOOL, HARVEST_LEVEL});
     }
 
     @Override
-    public float getPlayerRelativeBlockHardness(@NotNull IBlockState state, @NotNull EntityPlayer player,
-                                                @NotNull World worldIn, @NotNull BlockPos pos) {
+    public float getPlayerRelativeBlockHardness(
+            @NotNull IBlockState state, @NotNull EntityPlayer player, @NotNull World worldIn, @NotNull BlockPos pos) {
         // make sure our extended block state info is here for callers (since forge does not do it for us in this case)
         state = state.getBlock().getActualState(state, worldIn, pos);
         return super.getPlayerRelativeBlockHardness(state, player, worldIn, pos);
@@ -160,8 +159,11 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull SpawnPlacementType type) {
         return false;
     }
 
@@ -172,8 +174,8 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
     }
 
     @Override
-    public float getExplosionResistance(@NotNull World world, @NotNull BlockPos pos, @Nullable Entity exploder,
-                                        @NotNull Explosion explosion) {
+    public float getExplosionResistance(
+            @NotNull World world, @NotNull BlockPos pos, @Nullable Entity exploder, @NotNull Explosion explosion) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(world, pos);
         return metaTileEntity == null ? 1.0f : metaTileEntity.getBlockResistance();
     }
@@ -188,18 +190,21 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
     }
 
     @Override
-    public boolean doesSideBlockRendering(@NotNull IBlockState state, @NotNull IBlockAccess world,
-                                          @NotNull BlockPos pos, @NotNull EnumFacing face) {
+    public boolean doesSideBlockRendering(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos, @NotNull EnumFacing face) {
         return state.isOpaqueCube() && getMetaTileEntity(world, pos) != null;
     }
 
     @NotNull
     @Override
-    public ItemStack getPickBlock(@NotNull IBlockState state, @NotNull RayTraceResult target, @NotNull World world,
-                                  @NotNull BlockPos pos, @NotNull EntityPlayer player) {
+    public ItemStack getPickBlock(
+            @NotNull IBlockState state,
+            @NotNull RayTraceResult target,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EntityPlayer player) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(world, pos);
-        if (metaTileEntity == null)
-            return ItemStack.EMPTY;
+        if (metaTileEntity == null) return ItemStack.EMPTY;
         if (target instanceof CuboidRayTraceResult) {
             return metaTileEntity.getPickItem((CuboidRayTraceResult) target, player);
         }
@@ -210,15 +215,19 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
     @Override
     public ItemStack getItem(@NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(world, pos);
-        if (metaTileEntity == null)
-            return ItemStack.EMPTY;
+        if (metaTileEntity == null) return ItemStack.EMPTY;
         return metaTileEntity.getStackForm();
     }
 
     @Override
-    public void addCollisionBoxToList(@NotNull IBlockState state, @NotNull World worldIn, @NotNull BlockPos pos,
-                                      @NotNull AxisAlignedBB entityBox, @NotNull List<AxisAlignedBB> collidingBoxes,
-                                      @Nullable Entity entityIn, boolean isActualState) {
+    public void addCollisionBoxToList(
+            @NotNull IBlockState state,
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull AxisAlignedBB entityBox,
+            @NotNull List<AxisAlignedBB> collidingBoxes,
+            @Nullable Entity entityIn,
+            boolean isActualState) {
         for (Cuboid6 axisAlignedBB : getCollisionBox(worldIn, pos)) {
             AxisAlignedBB offsetBox = axisAlignedBB.aabb().offset(pos);
             if (offsetBox.intersects(entityBox)) collidingBoxes.add(offsetBox);
@@ -227,8 +236,12 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
 
     @Nullable
     @Override
-    public RayTraceResult collisionRayTrace(@NotNull IBlockState blockState, @NotNull World worldIn,
-                                            @NotNull BlockPos pos, @NotNull Vec3d start, @NotNull Vec3d end) {
+    public RayTraceResult collisionRayTrace(
+            @NotNull IBlockState blockState,
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull Vec3d start,
+            @NotNull Vec3d end) {
         return RayTracer.rayTraceCuboidsClosest(start, end, pos, getCollisionBox(worldIn, pos));
     }
 
@@ -254,25 +267,27 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
     }
 
     @Override
-    public boolean recolorBlock(@NotNull World world, @NotNull BlockPos pos, @NotNull EnumFacing side,
-                                @NotNull EnumDyeColor color) {
+    public boolean recolorBlock(
+            @NotNull World world, @NotNull BlockPos pos, @NotNull EnumFacing side, @NotNull EnumDyeColor color) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(world, pos);
-        if (metaTileEntity == null || metaTileEntity.getPaintingColor() == color.colorValue)
-            return false;
+        if (metaTileEntity == null || metaTileEntity.getPaintingColor() == color.colorValue) return false;
         metaTileEntity.setPaintingColor(color.colorValue);
         return true;
     }
 
     @Override
-    public void onBlockPlacedBy(World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                @NotNull EntityLivingBase placer, ItemStack stack) {
-        IGregTechTileEntity holder = (IGregTechTileEntity) worldIn.getTileEntity(pos);
+    public void onBlockPlacedBy(
+            World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            @NotNull EntityLivingBase placer,
+            ItemStack stack) {
+        if (!(worldIn.getTileEntity(pos) instanceof IGregTechTileEntity holder)) return;
         MTERegistry registry = GregTechAPI.mteManager.getRegistry(
                 Objects.requireNonNull(stack.getItem().getRegistryName()).getNamespace());
 
         MetaTileEntity sampleMetaTileEntity = registry.getObjectById(stack.getItemDamage());
-        if (holder == null || sampleMetaTileEntity == null)
-            return;
+        if (sampleMetaTileEntity == null) return;
 
         // TODO Fix this
         if (stack.hasDisplayName() && holder instanceof MetaTileEntityHolder) {
@@ -284,10 +299,11 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
             if (stackTag.hasKey(GregtechDataCodes.BLOCK_ENTITY_TAG)) {
                 var blockTag = stackTag.getCompoundTag(GregtechDataCodes.BLOCK_ENTITY_TAG);
                 String customName = blockTag.getString(GregtechDataCodes.CUSTOM_NAME);
-                if (!customName.isEmpty())
-                    ((MetaTileEntityHolder) holder).setCustomName(customName);
+                if (!customName.isEmpty() && holder instanceof MetaTileEntityHolder mteHolder)
+                    mteHolder.setCustomName(customName);
 
-                mteTag = blockTag.getCompoundTag(GregtechDataCodes.TAG_KEY_MTE);
+                // a copy: getCompoundTag returns the stack's own tag, and a creative stack keeps its data
+                mteTag = blockTag.getCompoundTag(GregtechDataCodes.TAG_KEY_MTE).copy();
                 List<String> removed = new ArrayList<>();
                 for (var key : mteTag.getKeySet()) {
                     var trait = sampleMetaTileEntity.getMTETrait(key);
@@ -300,8 +316,7 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
         }
         MetaTileEntity metaTileEntity = holder.setMetaTileEntity(sampleMetaTileEntity, mteTag);
         if (mteTag == null) {
-            if (stackTag != null && !stackTag.isEmpty())
-                metaTileEntity.initFromItemStackData(stackTag);
+            if (stackTag != null && !stackTag.isEmpty()) metaTileEntity.initFromItemStackData(stackTag);
 
             if (metaTileEntity.isValidFrontFacing(EnumFacing.UP)) {
                 metaTileEntity.setFrontFacing(EnumFacing.getDirectionFromEntityLiving(pos, placer));
@@ -330,8 +345,10 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
             ItemStack offhand = placer.getHeldItemOffhand();
             for (int i = 0; i < EnumDyeColor.values().length; i++) {
                 if (offhand.isItemEqual(MetaItems.SPRAY_CAN_DYES[i].getStackForm())) {
-                    MetaItems.SPRAY_CAN_DYES[i].getBehaviours().get(0).onItemUse((EntityPlayer) placer, worldIn,
-                            pos, EnumHand.OFF_HAND, EnumFacing.UP, 0, 0, 0);
+                    MetaItems.SPRAY_CAN_DYES[i]
+                            .getBehaviours()
+                            .get(0)
+                            .onItemUse((EntityPlayer) placer, worldIn, pos, EnumHand.OFF_HAND, EnumFacing.UP, 0, 0, 0);
                     break;
                 }
             }
@@ -360,17 +377,25 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
     }
 
     @Override
-    public void getDrops(@NotNull NonNullList<ItemStack> drops, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                         @NotNull IBlockState state, int fortune) {
-        MetaTileEntity metaTileEntity = tileEntities.get() == null ? getMetaTileEntity(world, pos) : tileEntities.get();
+    public void getDrops(
+            @NotNull NonNullList<ItemStack> drops,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            int fortune) {
+        // breakBlock parks the removed machine for harvestBlock; a break without a harvest (an explosion,
+        // world.destroyBlock) leaves it behind, so use it only for this position and clear it once read
+        MetaTileEntity metaTileEntity = tileEntities.get();
+        tileEntities.remove();
+        if (metaTileEntity == null || !pos.equals(metaTileEntity.getPos()))
+            metaTileEntity = getMetaTileEntity(world, pos);
         if (metaTileEntity == null) return;
         if (!metaTileEntity.shouldDropWhenDestroyed()) return;
         ItemStack itemStack = metaTileEntity.getStackForm();
         NBTTagCompound tagCompound = new NBTTagCompound();
         metaTileEntity.writeItemStackData(tagCompound);
         // only set item tag if it's not empty, so newly created items will stack with dismantled
-        if (!tagCompound.isEmpty())
-            itemStack.setTagCompound(tagCompound);
+        if (!tagCompound.isEmpty()) itemStack.setTagCompound(tagCompound);
         // TODO Clean this up
         if (metaTileEntity.getHolder() instanceof MetaTileEntityHolder) {
             MetaTileEntityHolder holder = (MetaTileEntityHolder) metaTileEntity.getHolder();
@@ -383,9 +408,16 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
     }
 
     @Override
-    public boolean onBlockActivated(@NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                    @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull EnumFacing facing,
-                                    float hitX, float hitY, float hitZ) {
+    public boolean onBlockActivated(
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            @NotNull EntityPlayer playerIn,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(worldIn, pos);
         CuboidRayTraceResult rayTraceResult = (CuboidRayTraceResult) RayTracer.retraceBlock(worldIn, playerIn, pos);
         ItemStack itemStack = playerIn.getHeldItem(hand);
@@ -416,31 +448,39 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
     }
 
     @Override
-    public boolean canConnectRedstone(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                      @Nullable EnumFacing side) {
+    public boolean canConnectRedstone(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos, @Nullable EnumFacing side) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(world, pos);
         return metaTileEntity != null && metaTileEntity.canConnectRedstone(side == null ? null : side.getOpposite());
     }
 
     @Override
-    public boolean shouldCheckWeakPower(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                        @NotNull EnumFacing side) {
+    public boolean shouldCheckWeakPower(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos, @NotNull EnumFacing side) {
         // The check in World::getRedstonePower in the vanilla code base is reversed. Setting this to false will
         // actually cause getWeakPower to be called, rather than prevent it.
         return false;
     }
 
     @Override
-    public int getWeakPower(@NotNull IBlockState blockState, @NotNull IBlockAccess blockAccess, @NotNull BlockPos pos,
-                            @NotNull EnumFacing side) {
+    public int getWeakPower(
+            @NotNull IBlockState blockState,
+            @NotNull IBlockAccess blockAccess,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing side) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(blockAccess, pos);
-        return metaTileEntity == null ? 0 :
-                metaTileEntity.getOutputRedstoneSignal(side == null ? null : side.getOpposite());
+        return metaTileEntity == null
+                ? 0
+                : metaTileEntity.getOutputRedstoneSignal(side == null ? null : side.getOpposite());
     }
 
     @Override
-    public void neighborChanged(@NotNull IBlockState state, @NotNull World worldIn, @NotNull BlockPos pos,
-                                @NotNull Block blockIn, @NotNull BlockPos fromPos) {
+    public void neighborChanged(
+            @NotNull IBlockState state,
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull Block blockIn,
+            @NotNull BlockPos fromPos) {
         TileEntity holder = worldIn.getTileEntity(pos);
         if (holder instanceof IGregTechTileEntity gregTechTile) {
             EnumFacing facing = GTUtility.getFacingToNeighbor(pos, fromPos);
@@ -467,14 +507,13 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
      * Covers must be removed first, since normal block removal would drop them. This is a server-thread
      * operation, not a transaction over arbitrary world callbacks.
      */
-    public static boolean replaceRetainedMachine(MetaTileEntity source, MetaTileEntity target,
-                                                 NBTTagCompound machineData) {
+    public static boolean replaceRetainedMachine(
+            MetaTileEntity source, MetaTileEntity target, NBTTagCompound machineData) {
         World world = source.getWorld();
         if (world == null || world.isRemote || !source.keepsInventory()) return false;
         BlockPos pos = source.getPos();
-        if (!(world.getTileEntity(pos) instanceof MetaTileEntityHolder oldHolder) ||
-                oldHolder.getMetaTileEntity() != source)
-            return false;
+        if (!(world.getTileEntity(pos) instanceof MetaTileEntityHolder oldHolder)
+                || oldHolder.getMetaTileEntity() != source) return false;
         for (EnumFacing side : EnumFacing.VALUES) {
             if (source.getCoverAtSide(side) != null) return false;
         }
@@ -504,8 +543,13 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
     protected final ThreadLocal<MetaTileEntity> tileEntities = new ThreadLocal<>();
 
     @Override
-    public void harvestBlock(@NotNull World worldIn, @NotNull EntityPlayer player, @NotNull BlockPos pos,
-                             @NotNull IBlockState state, @Nullable TileEntity te, @NotNull ItemStack stack) {
+    public void harvestBlock(
+            @NotNull World worldIn,
+            @NotNull EntityPlayer player,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            @Nullable TileEntity te,
+            @NotNull ItemStack stack) {
         tileEntities.set(te == null ? tileEntities.get() : ((IGregTechTileEntity) te).getMetaTileEntity());
         super.harvestBlock(worldIn, player, pos, state, te, stack);
         tileEntities.remove();
@@ -529,6 +573,14 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
         return true;
     }
 
+    /**
+     * Any machine may draw emissive overlays, and its covers too; which it draws is the machine's, not the state's.
+     */
+    @Override
+    public boolean isInEmissiveLayer(@NotNull IBlockState state) {
+        return true;
+    }
+
     @Override
     public boolean isOpaqueCube(IBlockState state) {
         return state.getValue(OPAQUE);
@@ -541,8 +593,11 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
 
     @NotNull
     @Override
-    public BlockFaceShape getBlockFaceShape(@NotNull IBlockAccess worldIn, @NotNull IBlockState state,
-                                            @NotNull BlockPos pos, @NotNull EnumFacing face) {
+    public BlockFaceShape getBlockFaceShape(
+            @NotNull IBlockAccess worldIn,
+            @NotNull IBlockState state,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing face) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(worldIn, pos);
         return metaTileEntity == null ? BlockFaceShape.SOLID : metaTileEntity.getCoverFaceShape(face);
     }
@@ -563,8 +618,8 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
 
     @Override
     public void getSubBlocks(@NotNull CreativeTabs tab, @NotNull NonNullList<ItemStack> items) {
-        MTERegistry registry = GregTechAPI.mteManager
-                .getRegistry(Objects.requireNonNull(getRegistryName()).getNamespace());
+        MTERegistry registry = GregTechAPI.mteManager.getRegistry(
+                Objects.requireNonNull(getRegistryName()).getNamespace());
 
         for (MetaTileEntity metaTileEntity : registry) {
             if (metaTileEntity.isInCreativeTab(tab)) {
@@ -575,8 +630,8 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
 
     @NotNull
     @Override
-    public IBlockState getFacade(@NotNull IBlockAccess world, @NotNull BlockPos pos, @Nullable EnumFacing side,
-                                 @NotNull BlockPos otherPos) {
+    public IBlockState getFacade(
+            @NotNull IBlockAccess world, @NotNull BlockPos pos, @Nullable EnumFacing side, @NotNull BlockPos otherPos) {
         return getFacade(world, pos, side);
     }
 
@@ -611,20 +666,20 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
     }
 
     @Override
-    public boolean canEntityDestroy(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull Entity entity) {
+    public boolean canEntityDestroy(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos, @NotNull Entity entity) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(world, pos);
         if (metaTileEntity == null) {
             return super.canEntityDestroy(state, world, pos, entity);
         }
-        return !((entity instanceof EntityWither || entity instanceof EntityWitherSkull) &&
-                metaTileEntity.getWitherProof());
+        return !((entity instanceof EntityWither || entity instanceof EntityWitherSkull)
+                && metaTileEntity.getWitherProof());
     }
 
     @SideOnly(Side.CLIENT)
     @Override
-    public void randomDisplayTick(@NotNull IBlockState stateIn, @NotNull World worldIn, @NotNull BlockPos pos,
-                                  @NotNull Random rand) {
+    public void randomDisplayTick(
+            @NotNull IBlockState stateIn, @NotNull World worldIn, @NotNull BlockPos pos, @NotNull Random rand) {
         super.randomDisplayTick(stateIn, worldIn, pos, rand);
         MetaTileEntity metaTileEntity = getMetaTileEntity(worldIn, pos);
         if (metaTileEntity != null) metaTileEntity.randomDisplayTick();
@@ -632,8 +687,8 @@ public class BlockMachine extends BlockCustomParticle implements ITileEntityProv
 
     @NotNull
     @Override
-    public SoundType getSoundType(@NotNull IBlockState state, @NotNull World world, @NotNull BlockPos pos,
-                                  @Nullable Entity entity) {
+    public SoundType getSoundType(
+            @NotNull IBlockState state, @NotNull World world, @NotNull BlockPos pos, @Nullable Entity entity) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(world, pos);
         if (metaTileEntity == null) return getSoundType();
         return metaTileEntity.getSoundType();

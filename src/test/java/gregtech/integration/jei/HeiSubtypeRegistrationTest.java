@@ -1,21 +1,18 @@
 package gregtech.integration.jei;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.common.items.MetaItems;
-
-import net.minecraft.item.Item;
-
-import mezz.jei.api.IModPlugin;
-import mezz.jei.api.ISubtypeRegistry;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.lang.reflect.Proxy;
 import java.util.IdentityHashMap;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.ISubtypeRegistry;
+import net.minecraft.item.Item;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class HeiSubtypeRegistrationTest {
 
@@ -28,11 +25,11 @@ class HeiSubtypeRegistrationTest {
     void heiCallbackRegistersEveryNativeMetaItemInterpreter() {
         Map<Item, ISubtypeRegistry.ISubtypeInterpreter> interpreters = new IdentityHashMap<>();
         ISubtypeRegistry registry = (ISubtypeRegistry) Proxy.newProxyInstance(
-                ISubtypeRegistry.class.getClassLoader(), new Class<?>[] { ISubtypeRegistry.class },
+                ISubtypeRegistry.class.getClassLoader(),
+                new Class<?>[] {ISubtypeRegistry.class},
                 (proxy, method, arguments) -> {
                     assertEquals("registerSubtypeInterpreter", method.getName());
-                    interpreters.put((Item) arguments[0],
-                            (ISubtypeRegistry.ISubtypeInterpreter) arguments[1]);
+                    interpreters.put((Item) arguments[0], (ISubtypeRegistry.ISubtypeInterpreter) arguments[1]);
                     return null;
                 });
         IModPlugin plugin = new JustEnoughItemsModule();

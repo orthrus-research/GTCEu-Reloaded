@@ -1,5 +1,8 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.capability.impl.RecipeModifierRuntimeTest.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.metatileentity.multiblock.ParallelLogicType;
 import gregtech.api.recipes.Recipe;
@@ -13,21 +16,15 @@ import gregtech.api.recipes.modifiers.RecipeModifier;
 import gregtech.api.recipes.modifiers.RecipeModifierCopies;
 import gregtech.api.recipes.modifiers.RecipeModifierList;
 import gregtech.api.recipes.properties.impl.ConditionProperty;
-
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static gregtech.api.capability.impl.RecipeModifierRuntimeTest.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeModifierParallelTest {
 
@@ -39,13 +36,19 @@ class RecipeModifierParallelTest {
     @Test
     void appendUsesAdjustedRatiosAndCachesRepeatedSourceAcrossSlots() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe source = recipe(map).inputs(new ItemStack(Items.IRON_INGOT)).build().getResult();
+        Recipe source =
+                recipe(map).inputs(new ItemStack(Items.IRON_INGOT)).build().getResult();
         assertTrue(map.compileRecipe(source));
         ModifierRuntimeMachine machine = machine(4);
         machine.getImportItems().setStackInSlot(1, new ItemStack(Items.IRON_INGOT, 4));
         AtomicInteger calls = new AtomicInteger();
-        machine.modifiers = pipeline(calls, RecipeModification.builder().itemInputs(2, 0).itemOutputs(2, 0)
-                .duration(2, 0).build());
+        machine.modifiers = pipeline(
+                calls,
+                RecipeModification.builder()
+                        .itemInputs(2, 0)
+                        .itemOutputs(2, 0)
+                        .duration(2, 0)
+                        .build());
         ModifierRuntimeLogic logic = append(machine, map, 3);
         logic.trySearchNewRecipe();
         assertEquals(1, logic.getProgress());
@@ -60,11 +63,18 @@ class RecipeModifierParallelTest {
 
     @Test
     void appendKeepsEarlierAdmissionWhenLaterSourceCancelsOverflowsOrHasIncompatibleMetadata() {
-        for (String rejection : new String[] { "cancel", "overflow", "metadata" }) {
+        for (String rejection : new String[] {"cancel", "overflow", "metadata"}) {
             RecipeMap<SimpleRecipeBuilder> map = map();
-            Recipe first = recipe(map).inputs(new ItemStack(Items.IRON_INGOT)).dimension(0).build().getResult();
-            SimpleRecipeBuilder secondBuilder = recipe(map).inputs(new ItemStack(Items.GOLD_INGOT)).clearOutputs()
-                    .outputs(new ItemStack(Items.APPLE)).dimension(0);
+            Recipe first = recipe(map)
+                    .inputs(new ItemStack(Items.IRON_INGOT))
+                    .dimension(0)
+                    .build()
+                    .getResult();
+            SimpleRecipeBuilder secondBuilder = recipe(map)
+                    .inputs(new ItemStack(Items.GOLD_INGOT))
+                    .clearOutputs()
+                    .outputs(new ItemStack(Items.APPLE))
+                    .dimension(0);
             if (rejection.equals("metadata")) secondBuilder.dimension(1);
             Recipe second = secondBuilder.build().getResult();
             assertTrue(map.compileRecipe(first));
@@ -77,10 +87,15 @@ class RecipeModifierParallelTest {
                 calls.incrementAndGet();
                 if (view.itemOutputs().get(0).getItem() == Items.APPLE) {
                     if (rejection.equals("cancel")) return RecipeModification.cancel("test.cancel_later");
-                    if (rejection.equals("overflow")) return RecipeModification.builder().itemOutputs(1,
-                            Integer.MAX_VALUE).build();
+                    if (rejection.equals("overflow"))
+                        return RecipeModification.builder()
+                                .itemOutputs(1, Integer.MAX_VALUE)
+                                .build();
                 }
-                return RecipeModification.builder().itemInputs(2, 0).itemOutputs(2, 0).build();
+                return RecipeModification.builder()
+                        .itemInputs(2, 0)
+                        .itemOutputs(2, 0)
+                        .build();
             }));
             ModifierRuntimeLogic logic = append(machine, map, 4);
             logic.previousRecipe = first;
@@ -89,7 +104,8 @@ class RecipeModifierParallelTest {
             assertEquals(2, calls.get(), rejection);
             assertTrue(machine.getImportItems().getStackInSlot(0).isEmpty(), rejection);
             assertEquals(4, machine.getImportItems().getStackInSlot(1).getCount(), rejection);
-            assertEquals(4, logic.itemOutputs.stream().mapToInt(ItemStack::getCount).sum(), rejection);
+            assertEquals(
+                    4, logic.itemOutputs.stream().mapToInt(ItemStack::getCount).sum(), rejection);
             assertEquals(2, logic.getParallelRecipesPerformed(), rejection);
             assertTrue(logic.itemOutputs.stream().allMatch(stack -> stack.getItem() == Items.GOLD_NUGGET));
             assertEquals(1, second.getOutputs().get(0).getCount());
@@ -98,12 +114,16 @@ class RecipeModifierParallelTest {
 
     @Test
     void laterChanceOrDuplicateIdentityOutputsCannotEraseEarlierViableAppendWork() {
-        for (boolean duplicateOverflow : new boolean[] { false, true }) {
+        for (boolean duplicateOverflow : new boolean[] {false, true}) {
             RecipeMap<SimpleRecipeBuilder> map = map();
-            Recipe first = recipe(map).inputs(new ItemStack(Items.IRON_INGOT)).build().getResult();
-            SimpleRecipeBuilder secondBuilder = recipe(map).inputs(new ItemStack(Items.GOLD_INGOT)).clearOutputs();
-            if (duplicateOverflow) secondBuilder.outputs(new ItemStack(Items.GOLD_NUGGET, Integer.MAX_VALUE),
-                    new ItemStack(Items.GOLD_NUGGET, Integer.MAX_VALUE));
+            Recipe first =
+                    recipe(map).inputs(new ItemStack(Items.IRON_INGOT)).build().getResult();
+            SimpleRecipeBuilder secondBuilder =
+                    recipe(map).inputs(new ItemStack(Items.GOLD_INGOT)).clearOutputs();
+            if (duplicateOverflow)
+                secondBuilder.outputs(
+                        new ItemStack(Items.GOLD_NUGGET, Integer.MAX_VALUE),
+                        new ItemStack(Items.GOLD_NUGGET, Integer.MAX_VALUE));
             else secondBuilder.chancedOutput(new ItemStack(Items.APPLE, 64), 5000, 0);
             Recipe second = secondBuilder.build().getResult();
             assertTrue(map.compileRecipe(first));
@@ -132,9 +152,13 @@ class RecipeModifierParallelTest {
     @Test
     void laterFluidOutputSourceIsAnExplicitAppendBoundaryAndEarlierItemsStillStart() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe first = recipe(map).inputs(new ItemStack(Items.IRON_INGOT)).build().getResult();
-        Recipe second = recipe(map).inputs(new ItemStack(Items.GOLD_INGOT))
-                .fluidOutputs(new FluidStack(FluidRegistry.WATER, 10)).build().getResult();
+        Recipe first =
+                recipe(map).inputs(new ItemStack(Items.IRON_INGOT)).build().getResult();
+        Recipe second = recipe(map)
+                .inputs(new ItemStack(Items.GOLD_INGOT))
+                .fluidOutputs(new FluidStack(FluidRegistry.WATER, 10))
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(first));
         assertTrue(map.compileRecipe(second));
         ModifierRuntimeMachine machine = machine(1);
@@ -153,13 +177,22 @@ class RecipeModifierParallelTest {
     @Test
     void parallelRetainsFlatChanceLogicAndAndedConditionsAfterLegacySpeedDiscount() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe source = recipe(map).inputs(new ItemStack(Items.IRON_INGOT)).clearOutputs()
-                .chancedOutput(new ItemStack(Items.APPLE), 5000, 5).chancedOutputLogic(ChancedOutputLogic.AND)
-                .conditionHeight(60, 70).build().getResult();
+        Recipe source = recipe(map)
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .clearOutputs()
+                .chancedOutput(new ItemStack(Items.APPLE), 5000, 5)
+                .chancedOutputLogic(ChancedOutputLogic.AND)
+                .conditionHeight(60, 70)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(source));
         ModifierRuntimeMachine machine = machine(8);
-        machine.modifiers = pipeline(new AtomicInteger(), RecipeModification.builder().itemInputs(2, 0)
-                .conditions(RecipeConditionSet.EMPTY.add(RecipeConditions.daytime(false))).build());
+        machine.modifiers = pipeline(
+                new AtomicInteger(),
+                RecipeModification.builder()
+                        .itemInputs(2, 0)
+                        .conditions(RecipeConditionSet.EMPTY.add(RecipeConditions.daytime(false)))
+                        .build());
         ModifierRuntimeLogic logic = new ModifierRuntimeLogic(machine, map);
         logic.setParallelLimit(3);
         logic.setSpeedBonus(.5);
@@ -169,18 +202,29 @@ class RecipeModifierParallelTest {
         assertEquals(3, logic.prepared.getChancedOutputs().getChancedEntries().size());
         assertSame(ChancedOutputLogic.AND, logic.prepared.getChancedOutputs().getChancedOutputLogic());
         assertEquals(4, logic.prepared.getDuration());
-        assertEquals(2,
-                logic.prepared.getProperty(ConditionProperty.getInstance(), RecipeConditionSet.EMPTY).clauseCount());
-        assertEquals(1, source.getProperty(ConditionProperty.getInstance(), RecipeConditionSet.EMPTY).clauseCount());
+        assertEquals(
+                2,
+                logic.prepared
+                        .getProperty(ConditionProperty.getInstance(), RecipeConditionSet.EMPTY)
+                        .clauseCount());
+        assertEquals(
+                1,
+                source.getProperty(ConditionProperty.getInstance(), RecipeConditionSet.EMPTY)
+                        .clauseCount());
     }
 
     @Test
     void hugeConfiguredParallelIsBoundedBeforeLegacyChanceExpansion() {
         for (ParallelLogicType type : ParallelLogicType.values()) {
             RecipeMap<SimpleRecipeBuilder> map = map();
-            Recipe source = recipe(map).inputs(new ItemStack(Items.IRON_INGOT)).duration(1).clearOutputs()
+            Recipe source = recipe(map)
+                    .inputs(new ItemStack(Items.IRON_INGOT))
+                    .duration(1)
+                    .clearOutputs()
                     .chancedOutput(new ItemStack(Items.APPLE), 1, 0)
-                    .chancedOutput(new ItemStack(Items.BREAD), 1, 0).build().getResult();
+                    .chancedOutput(new ItemStack(Items.BREAD), 1, 0)
+                    .build()
+                    .getResult();
             assertTrue(map.compileRecipe(source));
             ModifierRuntimeMachine machine = machine(Integer.MAX_VALUE);
             // Synthetic bulk provider: ordinary Forge slots intentionally cap extractItem at a vanilla stack.
@@ -209,9 +253,12 @@ class RecipeModifierParallelTest {
             int operations = RecipeModifierCopies.MAX_PREPARED_CHANCE_ENTRIES / 2;
             assertEquals(1, logic.getProgress(), type.name());
             assertEquals(operations, logic.getParallelRecipesPerformed());
-            assertEquals(RecipeModifierCopies.MAX_PREPARED_CHANCE_ENTRIES,
+            assertEquals(
+                    RecipeModifierCopies.MAX_PREPARED_CHANCE_ENTRIES,
                     logic.prepared.getChancedOutputs().getChancedEntries().size());
-            assertEquals(Integer.MAX_VALUE - operations, machine.getImportItems().getStackInSlot(0).getCount());
+            assertEquals(
+                    Integer.MAX_VALUE - operations,
+                    machine.getImportItems().getStackInSlot(0).getCount());
             assertEquals(2, source.getChancedOutputs().getChancedEntries().size());
         }
     }

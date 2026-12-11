@@ -1,13 +1,12 @@
 package gregtech.api.recipes.logic;
 
-import org.jetbrains.annotations.NotNull;
-import org.junit.jupiter.api.Test;
-
 import static gregtech.api.GTValues.*;
 import static gregtech.api.recipes.logic.OverclockingLogic.*;
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.lessThanOrEqualTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.Test;
 
 class OverclockingTest {
 
@@ -23,8 +22,8 @@ class OverclockingTest {
         OCResult oc = testOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
         // 0 overclocks
-        assertThat(oc.eut(), is(recipeVoltage));
-        assertThat(oc.duration(), is(recipeDuration));
+        assertEquals(recipeVoltage, oc.eut());
+        assertEquals(recipeDuration, oc.duration());
 
         // ULV recipe, MV machine
         machineTier = MV;
@@ -32,8 +31,8 @@ class OverclockingTest {
         oc = testOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
         // 1 overclock
-        assertThat(oc.eut(), is(recipeVoltage * 4));
-        assertThat(oc.duration(), is(recipeDuration / 2));
+        assertEquals(recipeVoltage * 4, oc.eut());
+        assertEquals(recipeDuration / 2, oc.duration());
 
         // ULV recipe, HV machine
         machineTier = HV;
@@ -41,8 +40,8 @@ class OverclockingTest {
         oc = testOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
         // 2 overclocks
-        assertThat(oc.eut(), is(recipeVoltage * 4 * 4));
-        assertThat(oc.duration(), is(recipeDuration / (2 * 2)));
+        assertEquals(recipeVoltage * 4 * 4, oc.eut());
+        assertEquals(recipeDuration / (2 * 2), oc.duration());
     }
 
     @Test
@@ -57,8 +56,8 @@ class OverclockingTest {
         OCResult oc = testOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
         // 0 overclocks
-        assertThat(oc.eut(), is(recipeVoltage));
-        assertThat(oc.duration(), is(recipeDuration));
+        assertEquals(recipeVoltage, oc.eut());
+        assertEquals(recipeDuration, oc.duration());
 
         // ULV recipe, MV machine
         machineTier = MV;
@@ -66,8 +65,8 @@ class OverclockingTest {
         oc = testOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
         // 1 overclock
-        assertThat(oc.eut(), is(recipeVoltage * 4));
-        assertThat(oc.duration(), is(recipeDuration / 2));
+        assertEquals(recipeVoltage * 4, oc.eut());
+        assertEquals(recipeDuration / 2, oc.duration());
 
         // ULV recipe, HV machine
         machineTier = HV;
@@ -75,8 +74,8 @@ class OverclockingTest {
         oc = testOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
         // 2 overclocks
-        assertThat(oc.eut(), is(recipeVoltage * 4 * 4));
-        assertThat(oc.duration(), is(recipeDuration / (2 * 2)));
+        assertEquals(recipeVoltage * 4 * 4, oc.eut());
+        assertEquals(recipeDuration / (2 * 2), oc.duration());
     }
 
     @Test
@@ -90,24 +89,24 @@ class OverclockingTest {
 
         OCResult oc = testOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage));
-        assertThat(oc.duration(), is(recipeDuration));
+        assertEquals(recipeVoltage, oc.eut());
+        assertEquals(recipeDuration, oc.duration());
 
         // LV recipe, MV machine
         machineTier = MV;
 
         oc = testOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage * 4));
-        assertThat(oc.duration(), is(recipeDuration / 2));
+        assertEquals(recipeVoltage * 4, oc.eut());
+        assertEquals(recipeDuration / 2, oc.duration());
 
         // LV recipe, HV machine
         machineTier = HV;
 
         oc = testOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage * 4 * 4));
-        assertThat(oc.duration(), is(recipeDuration / (2 * 2)));
+        assertEquals(recipeVoltage * 4 * 4, oc.eut());
+        assertEquals(recipeDuration / (2 * 2), oc.duration());
     }
 
     @Test
@@ -121,38 +120,38 @@ class OverclockingTest {
 
         OCResult oc = testSubTickParallelOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage));
-        assertThat(oc.duration(), is(recipeDuration));
-        assertThat(oc.parallel(), lessThanOrEqualTo(1));
+        assertEquals(recipeVoltage, oc.eut());
+        assertEquals(recipeDuration, oc.duration());
+        assertTrue(oc.parallel() <= 1);
 
         // LV recipe, MV machine
         machineTier = MV;
 
         oc = testSubTickParallelOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage * 4));
-        assertThat(oc.duration(), is(recipeDuration / 2));
-        assertThat(oc.parallel(), lessThanOrEqualTo(1));
+        assertEquals(recipeVoltage * 4, oc.eut());
+        assertEquals(recipeDuration / 2, oc.duration());
+        assertTrue(oc.parallel() <= 1);
 
         // LV recipe, HV machine
         machineTier = HV;
 
         oc = testSubTickParallelOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage * 4));
-        assertThat(oc.duration(), is(1));
-        assertThat(oc.parallel(), is(2));
-        assertThat(oc.parallelEUt(), is(recipeVoltage * 4 * 4));
+        assertEquals(recipeVoltage * 4, oc.eut());
+        assertEquals(1, oc.duration());
+        assertEquals(2, oc.parallel());
+        assertEquals(recipeVoltage * 4 * 4, oc.parallelEUt());
 
         // LV recipe, EV machine
         machineTier = EV;
 
         oc = testSubTickParallelOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage * 4));
-        assertThat(oc.duration(), is(1));
-        assertThat(oc.parallel(), is(2 * 2));
-        assertThat(oc.parallelEUt(), is(recipeVoltage * 4 * 4 * 4));
+        assertEquals(recipeVoltage * 4, oc.eut());
+        assertEquals(1, oc.duration());
+        assertEquals(2 * 2, oc.parallel());
+        assertEquals(recipeVoltage * 4 * 4 * 4, oc.parallelEUt());
     }
 
     @Test
@@ -164,42 +163,42 @@ class OverclockingTest {
         // LV recipe, LV machine
         int machineTier = LV;
 
-        OCResult oc = testSubTickParallelPerfectOC(recipeDuration, recipeTier, recipeVoltage, machineTier,
-                V[machineTier]);
+        OCResult oc =
+                testSubTickParallelPerfectOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage));
-        assertThat(oc.duration(), is(recipeDuration));
-        assertThat(oc.parallel(), lessThanOrEqualTo(1));
+        assertEquals(recipeVoltage, oc.eut());
+        assertEquals(recipeDuration, oc.duration());
+        assertTrue(oc.parallel() <= 1);
 
         // LV recipe, MV machine
         machineTier = MV;
 
         oc = testSubTickParallelPerfectOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage));
-        assertThat(oc.duration(), is(recipeDuration));
-        assertThat(oc.parallel(), is(4));
-        assertThat(oc.parallelEUt(), is(recipeVoltage * 4));
+        assertEquals(recipeVoltage, oc.eut());
+        assertEquals(recipeDuration, oc.duration());
+        assertEquals(4, oc.parallel());
+        assertEquals(recipeVoltage * 4, oc.parallelEUt());
 
         // LV recipe, HV machine
         machineTier = HV;
 
         oc = testSubTickParallelPerfectOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage));
-        assertThat(oc.duration(), is(recipeDuration));
-        assertThat(oc.parallel(), is(4 * 4));
-        assertThat(oc.parallelEUt(), is(recipeVoltage * 4 * 4));
+        assertEquals(recipeVoltage, oc.eut());
+        assertEquals(recipeDuration, oc.duration());
+        assertEquals(4 * 4, oc.parallel());
+        assertEquals(recipeVoltage * 4 * 4, oc.parallelEUt());
 
         // LV recipe, HV machine
         machineTier = EV;
 
         oc = testSubTickParallelPerfectOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage));
-        assertThat(oc.duration(), is(recipeDuration));
-        assertThat(oc.parallel(), is(4 * 4 * 4));
-        assertThat(oc.parallelEUt(), is(recipeVoltage * 4 * 4 * 4));
+        assertEquals(recipeVoltage, oc.eut());
+        assertEquals(recipeDuration, oc.duration());
+        assertEquals(4 * 4 * 4, oc.parallel());
+        assertEquals(recipeVoltage * 4 * 4 * 4, oc.parallelEUt());
     }
 
     @Test
@@ -213,36 +212,36 @@ class OverclockingTest {
 
         OCResult oc = testSubTickNonParallelOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage));
-        assertThat(oc.duration(), is(recipeDuration));
-        assertThat(oc.parallel(), is(0));
+        assertEquals(recipeVoltage, oc.eut());
+        assertEquals(recipeDuration, oc.duration());
+        assertEquals(0, oc.parallel());
 
         // LV recipe, MV machine
         machineTier = MV;
 
         oc = testSubTickNonParallelOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage * 4));
-        assertThat(oc.duration(), is(recipeDuration / 2));
-        assertThat(oc.parallel(), is(0));
+        assertEquals(recipeVoltage * 4, oc.eut());
+        assertEquals(recipeDuration / 2, oc.duration());
+        assertEquals(0, oc.parallel());
 
         // LV recipe, HV machine
         machineTier = HV;
 
         oc = testSubTickNonParallelOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage * 4 / 2));
-        assertThat(oc.duration(), is(recipeDuration / 2));
-        assertThat(oc.parallel(), is(0));
+        assertEquals(recipeVoltage * 4 / 2, oc.eut());
+        assertEquals(recipeDuration / 2, oc.duration());
+        assertEquals(0, oc.parallel());
 
         // LV recipe, EV machine
         machineTier = EV;
 
         oc = testSubTickNonParallelOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage));
-        assertThat(oc.duration(), is(recipeDuration / 2));
-        assertThat(oc.parallel(), is(0));
+        assertEquals(recipeVoltage, oc.eut());
+        assertEquals(recipeDuration / 2, oc.duration());
+        assertEquals(0, oc.parallel());
     }
 
     @Test
@@ -255,26 +254,25 @@ class OverclockingTest {
         final int machineTier = HV;
 
         // 1800K recipe, 1800K machine
-        OCResult oc = testHeatingOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800,
-                1800);
+        OCResult oc = testHeatingOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 1800);
 
         // 0 EU discounts, 2 overclocks
-        assertThat(oc.eut(), is(recipeVoltage * 4 * 4));
-        assertThat(oc.duration(), is(recipeDuration / (2 * 2)));
+        assertEquals(recipeVoltage * 4 * 4, oc.eut());
+        assertEquals(recipeDuration / (2 * 2), oc.duration());
 
         // 1800K recipe, 2700K machine
         oc = testHeatingOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 2700);
 
         // 1 EU discount, 2 overclocks
-        assertThat(oc.eut(), is((long) ((recipeVoltage * 0.95)) * 4 * 4));
-        assertThat(oc.duration(), is(recipeDuration / (2 * 2)));
+        assertEquals((long) ((recipeVoltage * 0.95)) * 4 * 4, oc.eut());
+        assertEquals(recipeDuration / (2 * 2), oc.duration());
 
         // 1800K recipe, 3600K machine
         oc = testHeatingOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 3600);
 
         // 2 EU discounts, 1 perfect overclock, 1 regular overclock
-        assertThat(oc.eut(), is((long) ((recipeVoltage * Math.pow(0.95, 2))) * 4 * 4));
-        assertThat(oc.duration(), is(recipeDuration / 2 / 4));
+        assertEquals((long) ((recipeVoltage * Math.pow(0.95, 2))) * 4 * 4, oc.eut());
+        assertEquals(recipeDuration / 2 / 4, oc.duration());
     }
 
     @Test
@@ -287,77 +285,76 @@ class OverclockingTest {
         int machineTier = HV;
 
         // 1800K recipe, 1800K machine
-        OCResult oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800,
-                1800);
+        OCResult oc = testHeatingSubtickOC(
+                recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 1800);
 
         // 0 EU discounts, 2 overclocks
-        assertThat(oc.eut(), is(recipeVoltage * 4 * 4));
-        assertThat(oc.duration(), is(recipeDuration / (2 * 2)));
+        assertEquals(recipeVoltage * 4 * 4, oc.eut());
+        assertEquals(recipeDuration / (2 * 2), oc.duration());
 
         // 1800K recipe, 2700K machine
         oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 2700);
 
         // 1 EU discount, 2 overclocks
-        assertThat(oc.eut(), is((long) ((recipeVoltage * 0.95)) * 4 * 4));
-        assertThat(oc.duration(), is(recipeDuration / (2 * 2)));
+        assertEquals((long) ((recipeVoltage * 0.95)) * 4 * 4, oc.eut());
+        assertEquals(recipeDuration / (2 * 2), oc.duration());
 
         // 1800K recipe, 3600K machine
         oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 3600);
 
         // 2 EU discounts, 1 perfect overclock, 1 regular subtick overclock
-        assertThat(oc.eut(), is((long) ((recipeVoltage * Math.pow(0.95, 2))) * 4));
-        assertThat(oc.duration(), is(1));
-        assertThat(oc.parallel(), is(2));
-        assertThat(oc.parallelEUt(), is((long) ((recipeVoltage * Math.pow(0.95, 2))) * 4 * 4));
+        assertEquals((long) ((recipeVoltage * Math.pow(0.95, 2))) * 4, oc.eut());
+        assertEquals(1, oc.duration());
+        assertEquals(2, oc.parallel());
+        assertEquals((long) ((recipeVoltage * Math.pow(0.95, 2))) * 4 * 4, oc.parallelEUt());
 
         // 1800K recipe, 5400K machine
         oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 5400);
 
         // 4 EU discounts, 1 perfect overclock, 1 perfect subtick overclock
-        assertThat(oc.eut(), is((long) ((recipeVoltage * Math.pow(0.95, 4))) * 4));
-        assertThat(oc.duration(), is(1));
-        assertThat(oc.parallel(), is(4));
-        assertThat(oc.parallelEUt(), is((long) ((recipeVoltage * Math.pow(0.95, 4))) * 4 * 4));
+        assertEquals((long) ((recipeVoltage * Math.pow(0.95, 4))) * 4, oc.eut());
+        assertEquals(1, oc.duration());
+        assertEquals(4, oc.parallel());
+        assertEquals((long) ((recipeVoltage * Math.pow(0.95, 4))) * 4 * 4, oc.parallelEUt());
 
         // LV recipe, EV machine
         machineTier = EV;
 
         // 1800K recipe, 1800K machine
-        oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800,
-                1800);
+        oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 1800);
 
         // 0 EU discounts, 2 overclocks, 1 regular subtick overclock
-        assertThat(oc.eut(), is(recipeVoltage * 4 * 4));
-        assertThat(oc.duration(), is(recipeDuration / (2 * 2)));
-        assertThat(oc.parallel(), is(2));
-        assertThat(oc.parallelEUt(), is(recipeVoltage * 4 * 4 * 4));
+        assertEquals(recipeVoltage * 4 * 4, oc.eut());
+        assertEquals(recipeDuration / (2 * 2), oc.duration());
+        assertEquals(2, oc.parallel());
+        assertEquals(recipeVoltage * 4 * 4 * 4, oc.parallelEUt());
 
         // 1800K recipe, 2700K machine
         oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 2700);
 
         // 1 EU discount, 2 overclocks, 1 regular subtick overclock
-        assertThat(oc.eut(), is((long) ((recipeVoltage * 0.95)) * 4 * 4));
-        assertThat(oc.duration(), is(recipeDuration / (2 * 2)));
-        assertThat(oc.parallel(), is(2));
-        assertThat(oc.parallelEUt(), is((long) ((recipeVoltage * 0.95)) * 4 * 4 * 4));
+        assertEquals((long) ((recipeVoltage * 0.95)) * 4 * 4, oc.eut());
+        assertEquals(recipeDuration / (2 * 2), oc.duration());
+        assertEquals(2, oc.parallel());
+        assertEquals((long) ((recipeVoltage * 0.95)) * 4 * 4 * 4, oc.parallelEUt());
 
         // 1800K recipe, 3600K machine
         oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 3600);
 
         // 2 EU discounts, 1 perfect overclock, 2 regular subtick overclock
-        assertThat(oc.eut(), is((long) ((recipeVoltage * Math.pow(0.95, 2))) * 4));
-        assertThat(oc.duration(), is(1));
-        assertThat(oc.parallel(), is(2 * 2));
-        assertThat(oc.parallelEUt(), is((long) ((recipeVoltage * Math.pow(0.95, 2))) * 4 * 4 * 4));
+        assertEquals((long) ((recipeVoltage * Math.pow(0.95, 2))) * 4, oc.eut());
+        assertEquals(1, oc.duration());
+        assertEquals(2 * 2, oc.parallel());
+        assertEquals((long) ((recipeVoltage * Math.pow(0.95, 2))) * 4 * 4 * 4, oc.parallelEUt());
 
         // 1800K recipe, 5400K machine
         oc = testHeatingSubtickOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier], 1800, 5400);
 
         // 4 EU discounts, 1 perfect overclock, 1 perfect subtick overclock, 1 regular subtick overclock
-        assertThat(oc.eut(), is((long) ((recipeVoltage * Math.pow(0.95, 4))) * 4));
-        assertThat(oc.duration(), is(1));
-        assertThat(oc.parallel(), is(4 * 2));
-        assertThat(oc.parallelEUt(), is((long) ((recipeVoltage * Math.pow(0.95, 4))) * 4 * 4 * 4));
+        assertEquals((long) ((recipeVoltage * Math.pow(0.95, 4))) * 4, oc.eut());
+        assertEquals(1, oc.duration());
+        assertEquals(4 * 2, oc.parallel());
+        assertEquals((long) ((recipeVoltage * Math.pow(0.95, 4))) * 4 * 4 * 4, oc.parallelEUt());
     }
 
     @Test
@@ -371,36 +368,36 @@ class OverclockingTest {
 
         OCResult oc = testFusionOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage));
-        assertThat(oc.duration(), is(recipeDuration));
+        assertEquals(recipeVoltage, oc.eut());
+        assertEquals(recipeDuration, oc.duration());
 
         // LuV recipe, ZPM machine
         machineTier = ZPM;
 
         oc = testFusionOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage * 2));
-        assertThat(oc.duration(), is(recipeDuration / 2));
+        assertEquals(recipeVoltage * 2, oc.eut());
+        assertEquals(recipeDuration / 2, oc.duration());
 
         // LuV recipe, UV machine
         machineTier = UV;
 
         oc = testFusionOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage * (2 * 2)));
-        assertThat(oc.duration(), is(recipeDuration / (2 * 2)));
+        assertEquals(recipeVoltage * (2 * 2), oc.eut());
+        assertEquals(recipeDuration / (2 * 2), oc.duration());
 
         // LuV recipe, UHV machine
         machineTier = UHV;
 
         oc = testFusionOC(recipeDuration, recipeTier, recipeVoltage, machineTier, V[machineTier]);
 
-        assertThat(oc.eut(), is(recipeVoltage * (2 * 2 * 2)));
-        assertThat(oc.duration(), is(recipeDuration / (2 * 2 * 2)));
+        assertEquals(recipeVoltage * (2 * 2 * 2), oc.eut());
+        assertEquals(recipeDuration / (2 * 2 * 2), oc.duration());
     }
 
-    private static @NotNull OCResult testOC(int recipeDuration, int recipeTier, long recipeVoltage, int machineTier,
-                                            long maxVoltage) {
+    private static @NotNull OCResult testOC(
+            int recipeDuration, int recipeTier, long recipeVoltage, int machineTier, long maxVoltage) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -420,9 +417,8 @@ class OverclockingTest {
         return ocResult;
     }
 
-    private static @NotNull OCResult testSubTickParallelOC(int recipeDuration, int recipeTier, long recipeVoltage,
-                                                           int machineTier,
-                                                           long maxVoltage) {
+    private static @NotNull OCResult testSubTickParallelOC(
+            int recipeDuration, int recipeTier, long recipeVoltage, int machineTier, long maxVoltage) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -442,10 +438,8 @@ class OverclockingTest {
         return ocResult;
     }
 
-    private static @NotNull OCResult testSubTickParallelPerfectOC(int recipeDuration, int recipeTier,
-                                                                  long recipeVoltage,
-                                                                  int machineTier,
-                                                                  long maxVoltage) {
+    private static @NotNull OCResult testSubTickParallelPerfectOC(
+            int recipeDuration, int recipeTier, long recipeVoltage, int machineTier, long maxVoltage) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -460,15 +454,14 @@ class OverclockingTest {
         OCParams ocParams = new OCParams();
         ocParams.initialize(recipeVoltage, recipeDuration, ocAmount);
 
-        OverclockingLogic.subTickParallelOC(ocParams, ocResult, maxVoltage, PERFECT_DURATION_FACTOR,
-                STD_VOLTAGE_FACTOR);
+        OverclockingLogic.subTickParallelOC(
+                ocParams, ocResult, maxVoltage, PERFECT_DURATION_FACTOR, STD_VOLTAGE_FACTOR);
 
         return ocResult;
     }
 
-    private static @NotNull OCResult testSubTickNonParallelOC(int recipeDuration, int recipeTier, long recipeVoltage,
-                                                              int machineTier,
-                                                              long maxVoltage) {
+    private static @NotNull OCResult testSubTickNonParallelOC(
+            int recipeDuration, int recipeTier, long recipeVoltage, int machineTier, long maxVoltage) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -488,9 +481,14 @@ class OverclockingTest {
         return ocResult;
     }
 
-    private static @NotNull OCResult testHeatingOC(int recipeDuration, int recipeTier, long recipeVoltage,
-                                                   int machineTier, long maxVoltage, int recipeTemperature,
-                                                   int machineTemperature) {
+    private static @NotNull OCResult testHeatingOC(
+            int recipeDuration,
+            int recipeTier,
+            long recipeVoltage,
+            int machineTier,
+            long maxVoltage,
+            int recipeTemperature,
+            int machineTemperature) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -507,15 +505,20 @@ class OverclockingTest {
         OCParams ocParams = new OCParams();
         ocParams.initialize(recipeVoltage, recipeDuration, ocAmount);
 
-        OverclockingLogic.heatingCoilNonSubTickOC(ocParams, ocResult, maxVoltage, machineTemperature,
-                recipeTemperature);
+        OverclockingLogic.heatingCoilNonSubTickOC(
+                ocParams, ocResult, maxVoltage, machineTemperature, recipeTemperature);
 
         return ocResult;
     }
 
-    private static @NotNull OCResult testHeatingSubtickOC(int recipeDuration, int recipeTier, long recipeVoltage,
-                                                          int machineTier, long maxVoltage, int recipeTemperature,
-                                                          int machineTemperature) {
+    private static @NotNull OCResult testHeatingSubtickOC(
+            int recipeDuration,
+            int recipeTier,
+            long recipeVoltage,
+            int machineTier,
+            long maxVoltage,
+            int recipeTemperature,
+            int machineTemperature) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -537,8 +540,8 @@ class OverclockingTest {
         return ocResult;
     }
 
-    private static @NotNull OCResult testFusionOC(int recipeDuration, int recipeTier, long recipeVoltage,
-                                                  int machineTier, long maxVoltage) {
+    private static @NotNull OCResult testFusionOC(
+            int recipeDuration, int recipeTier, long recipeVoltage, int machineTier, long maxVoltage) {
         int ocAmount = machineTier - recipeTier;
         if (recipeTier == ULV) ocAmount--; // no ULV overclocking
 
@@ -553,8 +556,8 @@ class OverclockingTest {
         OCParams ocParams = new OCParams();
         ocParams.initialize(recipeVoltage, recipeDuration, ocAmount);
 
-        OverclockingLogic.subTickParallelOC(ocParams, ocResult, maxVoltage, PERFECT_HALF_DURATION_FACTOR,
-                PERFECT_HALF_VOLTAGE_FACTOR);
+        OverclockingLogic.subTickParallelOC(
+                ocParams, ocResult, maxVoltage, PERFECT_HALF_DURATION_FACTOR, PERFECT_HALF_VOLTAGE_FACTOR);
 
         return ocResult;
     }

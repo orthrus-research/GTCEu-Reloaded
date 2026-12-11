@@ -1,27 +1,5 @@
 package gregtech.common.metatileentities.storage;
 
-import gregtech.api.capability.impl.FilteredFluidHandler;
-import gregtech.api.capability.impl.FluidTankList;
-import gregtech.api.items.itemhandlers.GTItemStackHandler;
-import gregtech.api.metatileentity.ITieredMetaTileEntity;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.GTUtility;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.common.mui.widget.GTFluidSlot;
-
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.I18n;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import net.minecraftforge.items.ItemStackHandler;
-
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.ColourMultiplier;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -36,13 +14,32 @@ import com.cleanroommc.modularui.value.sync.SyncHandlers;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.layout.Grid;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import gregtech.api.capability.impl.FilteredFluidHandler;
+import gregtech.api.capability.impl.FluidTankList;
+import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.metatileentity.ITieredMetaTileEntity;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.GTUtility;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.mui.widget.GTFluidSlot;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.items.ItemStackHandler;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class MetaTileEntityBuffer extends MetaTileEntity implements ITieredMetaTileEntity {
 
@@ -95,8 +92,11 @@ public class MetaTileEntityBuffer extends MetaTileEntity implements ITieredMetaT
             slotWidgets.add(new ArrayList<>());
             for (int x = 0; x < invTier; x++) {
                 int index = y * invTier + x;
-                slotWidgets.get(y)
-                        .add(new ItemSlot().slot(SyncHandlers.itemSlot(itemStackHandler, index).slotGroup("item_inv")));
+                slotWidgets
+                        .get(y)
+                        .add(new ItemSlot()
+                                .slot(SyncHandlers.itemSlot(itemStackHandler, index)
+                                        .slotGroup("item_inv")));
             }
         }
 
@@ -111,16 +111,20 @@ public class MetaTileEntityBuffer extends MetaTileEntity implements ITieredMetaT
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .child(SlotGroupWidget.playerInventory(false).left(7).bottom(7))
                 .child(new Grid()
-                        .top(18).height(18 * invTier)
+                        .top(18)
+                        .height(18 * invTier)
                         .left(7)
                         .minElementMargin(0, 0)
-                        .minColWidth(18).minRowHeight(18)
+                        .minColWidth(18)
+                        .minRowHeight(18)
                         .matrix(slotWidgets))
                 .child(new Grid()
-                        .top(18).height(18 * invTier)
+                        .top(18)
+                        .height(18 * invTier)
                         .left(144 + 7)
                         .minElementMargin(0, 0)
-                        .minColWidth(18).minRowHeight(18)
+                        .minColWidth(18)
+                        .minRowHeight(18)
                         .matrix(tankWidgets));
     }
 
@@ -131,8 +135,12 @@ public class MetaTileEntityBuffer extends MetaTileEntity implements ITieredMetaT
 
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        Textures.VOLTAGE_CASINGS[tier].render(renderState, translation, ArrayUtils.add(pipeline,
-                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()))));
+        Textures.VOLTAGE_CASINGS[tier].render(
+                renderState,
+                translation,
+                ArrayUtils.add(
+                        pipeline,
+                        new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()))));
         for (EnumFacing facing : EnumFacing.VALUES) {
             Textures.BUFFER_OVERLAY.renderSided(facing, renderState, translation, pipeline);
         }

@@ -1,5 +1,9 @@
 package gregtech.common.covers;
 
+import static gregtech.common.covers.filter.CompositeFilterTestSupport.*;
+import static gregtech.common.covers.filter.IFilter.FilterType.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.util.GTUtility;
@@ -8,7 +12,7 @@ import gregtech.common.covers.filter.CompositeFilter;
 import gregtech.common.covers.filter.CompositeFilterTestSupport;
 import gregtech.common.items.MetaItems;
 import gregtech.common.metatileentities.electric.MetaTileEntityHull;
-
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -18,16 +22,9 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static gregtech.common.covers.filter.CompositeFilterTestSupport.*;
-import static gregtech.common.covers.filter.IFilter.FilterType.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class CompositeFilterCoverTest {
 
@@ -50,8 +47,8 @@ class CompositeFilterCoverTest {
     @Test
     void roboticArmTransfersGlobalBatchPerTypeAndKeepsOneUnionTarget() {
         CoverRoboticArm arm = new CoverRoboticArm(null, holder(), EnumFacing.UP, 1, 64);
-        CompositeFilter filter = editable(ITEM, itemLeaf(new ItemStack(Items.IRON_INGOT, 2)),
-                itemLeaf(new ItemStack(Items.GOLD_INGOT, 9)));
+        CompositeFilter filter = editable(
+                ITEM, itemLeaf(new ItemStack(Items.IRON_INGOT, 2)), itemLeaf(new ItemStack(Items.GOLD_INGOT, 9)));
         arm.itemFilterContainer.setFilterStack(filter.getContainerStack());
         arm.itemFilterContainer.setMaxTransferSize(64);
         arm.itemFilterContainer.setTransferSize(5);
@@ -67,7 +64,9 @@ class CompositeFilterCoverTest {
         target.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 2));
         target.setStackInSlot(1, new ItemStack(Items.GOLD_INGOT, 1));
         assertEquals(2, arm.doKeepExact(target, source, 64));
-        assertEquals(5, target.getStackInSlot(0).getCount() + target.getStackInSlot(1).getCount());
+        assertEquals(
+                5,
+                target.getStackInSlot(0).getCount() + target.getStackInSlot(1).getCount());
         assertEquals(0, arm.doKeepExact(target, source, 64));
         assertEquals(53, total(source) + total(target));
     }
@@ -75,7 +74,9 @@ class CompositeFilterCoverTest {
     @Test
     void regulatorUsesGlobalAmountsForEachFluidIncludingAfterAnEmptyTank() {
         CoverFluidRegulator regulator = new CoverFluidRegulator(null, holder(), EnumFacing.UP, 1, 1000);
-        CompositeFilter filter = editable(FLUID, fluidLeaf(new FluidStack(FluidRegistry.WATER, 3)),
+        CompositeFilter filter = editable(
+                FLUID,
+                fluidLeaf(new FluidStack(FluidRegistry.WATER, 3)),
                 fluidLeaf(new FluidStack(FluidRegistry.LAVA, 9)));
         regulator.fluidFilterContainer.setFilterStack(filter.getContainerStack());
         regulator.fluidFilterContainer.setMaxTransferSize(1000);
@@ -97,8 +98,9 @@ class CompositeFilterCoverTest {
     @Test
     void advancedItemVoidingRetainsGlobalAmountPerExactTypeOnly() {
         CoverItemVoidingAdvanced cover = new CoverItemVoidingAdvanced(null, holder(), EnumFacing.UP);
-        cover.itemFilterContainer.setFilterStack(editable(ITEM, itemLeaf(new ItemStack(Items.IRON_INGOT)),
-                itemLeaf(new ItemStack(Items.GOLD_INGOT))).getContainerStack());
+        cover.itemFilterContainer.setFilterStack(
+                editable(ITEM, itemLeaf(new ItemStack(Items.IRON_INGOT)), itemLeaf(new ItemStack(Items.GOLD_INGOT)))
+                        .getContainerStack());
         cover.itemFilterContainer.setMaxTransferSize(1000);
         cover.itemFilterContainer.setTransferSize(5);
         ItemStackHandler items = new ItemStackHandler(4);
@@ -107,7 +109,8 @@ class CompositeFilterCoverTest {
         items.setStackInSlot(2, new ItemStack(Items.GOLD_INGOT, 4));
         items.setStackInSlot(3, new ItemStack(Items.COAL, 10));
         cover.voidOverflow(items);
-        assertEquals(5, items.getStackInSlot(0).getCount() + items.getStackInSlot(1).getCount());
+        assertEquals(
+                5, items.getStackInSlot(0).getCount() + items.getStackInSlot(1).getCount());
         assertEquals(4, items.getStackInSlot(2).getCount());
         assertEquals(10, items.getStackInSlot(3).getCount());
         NBTTagCompound before = items.serializeNBT();
@@ -140,10 +143,10 @@ class CompositeFilterCoverTest {
 
     @Test
     void corruptBlacklistedLeavesNeverVoidItemsOrFluidsUnderEitherParentMode() {
-        for (boolean malformedList : new boolean[] { false, true }) {
+        for (boolean malformedList : new boolean[] {false, true}) {
             ItemStack itemChild = itemLeaf(new ItemStack(Items.IRON_INGOT));
             ItemStack fluidChild = fluidLeaf(new FluidStack(FluidRegistry.WATER, 1));
-            for (ItemStack child : new ItemStack[] { itemChild, fluidChild }) {
+            for (ItemStack child : new ItemStack[] {itemChild, fluidChild}) {
                 child.getTagCompound().setBoolean("IsBlacklist", true);
                 if (malformedList) child.getTagCompound().setTag("FilterSlots", new NBTTagList());
                 else child.getTagCompound().setString("FilterSlots", "invalid");
@@ -159,18 +162,24 @@ class CompositeFilterCoverTest {
             ItemStackHandler inventory = new ItemStackHandler(1);
             inventory.setStackInSlot(0, new ItemStack(Items.DIAMOND, 64));
             FluidTank tank = new FluidTank(new FluidStack(FluidRegistry.LAVA, 1000), 1000);
-            for (boolean blacklist : new boolean[] { false, true }) {
+            for (boolean blacklist : new boolean[] {false, true}) {
                 items.itemFilterContainer.setBlacklistFilter(blacklist);
                 fluids.fluidFilterContainer.setBlacklistFilter(blacklist);
                 items.voidOverflow(inventory);
                 fluids.voidOverflow(tank, fluids.fluidFilterContainer::test, 1);
                 assertEquals(64, inventory.getStackInSlot(0).getCount());
                 assertEquals(1000, tank.getFluidAmount());
-                assertEquals(itemChild.writeToNBT(new NBTTagCompound()),
-                        ((CompositeFilter) items.itemFilterContainer.getFilter()).getInventory().getStackInSlot(0)
+                assertEquals(
+                        itemChild.writeToNBT(new NBTTagCompound()),
+                        ((CompositeFilter) items.itemFilterContainer.getFilter())
+                                .getInventory()
+                                .getStackInSlot(0)
                                 .writeToNBT(new NBTTagCompound()));
-                assertEquals(fluidChild.writeToNBT(new NBTTagCompound()),
-                        ((CompositeFilter) fluids.fluidFilterContainer.getFilter()).getInventory().getStackInSlot(0)
+                assertEquals(
+                        fluidChild.writeToNBT(new NBTTagCompound()),
+                        ((CompositeFilter) fluids.fluidFilterContainer.getFilter())
+                                .getInventory()
+                                .getStackInSlot(0)
                                 .writeToNBT(new NBTTagCompound()));
             }
         }
@@ -196,7 +205,8 @@ class CompositeFilterCoverTest {
         };
         CoverFluidVoidingAdvanced cover = new CoverFluidVoidingAdvanced(null, holder(), EnumFacing.UP);
         cover.setVoidingMode(VoidingMode.VOID_OVERFLOW);
-        cover.fluidFilterContainer.setFilterStack(editable(FLUID, fluidLeaf(contents)).getContainerStack());
+        cover.fluidFilterContainer.setFilterStack(
+                editable(FLUID, fluidLeaf(contents)).getContainerStack());
         cover.fluidFilterContainer.setTransferSize(100);
         for (int tick = 1; tick <= 2; tick++) {
             requests.set(0);
@@ -216,9 +226,11 @@ class CompositeFilterCoverTest {
 
     @Test
     void filterCoverSaveAndSingleDropRetainEveryPhysicalChild() {
-        ItemStack root = editable(ITEM, itemLeaf(new ItemStack(Items.IRON_INGOT, 42)),
-                itemLeaf(new ItemStack(Items.GOLD_INGOT))).getContainerStack();
-        CoverDefinition definition = new CoverDefinition(GTUtility.gregtechId("a4_composite_item"),
+        ItemStack root = editable(
+                        ITEM, itemLeaf(new ItemStack(Items.IRON_INGOT, 42)), itemLeaf(new ItemStack(Items.GOLD_INGOT)))
+                .getContainerStack();
+        CoverDefinition definition = new CoverDefinition(
+                GTUtility.gregtechId("a4_composite_item"),
                 (def, view, side) -> new CoverItemFilter(def, view, side, "test", null),
                 MetaItems.COMPOSITE_ITEM_FILTER.getStackForm());
         var holder = holder();
@@ -229,14 +241,17 @@ class CompositeFilterCoverTest {
         CoverItemFilter loaded = (CoverItemFilter) definition.createCover(holder, EnumFacing.UP);
         loaded.readFromNBT(saved);
         assertEquals(1, loaded.getDrops().size());
-        assertEquals(root.writeToNBT(new NBTTagCompound()), loaded.getDrops().get(0).writeToNBT(new NBTTagCompound()));
-        assertTrue(((CompositeFilter) BaseFilter.getFilterFromStack(loaded.getDrops().get(0)))
+        assertEquals(
+                root.writeToNBT(new NBTTagCompound()), loaded.getDrops().get(0).writeToNBT(new NBTTagCompound()));
+        assertTrue(((CompositeFilter)
+                        BaseFilter.getFilterFromStack(loaded.getDrops().get(0)))
                 .test(new ItemStack(Items.IRON_INGOT)));
     }
 
     private static int total(ItemStackHandler handler) {
         int total = 0;
-        for (int i = 0; i < handler.getSlots(); i++) total += handler.getStackInSlot(i).getCount();
+        for (int i = 0; i < handler.getSlots(); i++)
+            total += handler.getStackInSlot(i).getCount();
         return total;
     }
 }

@@ -1,11 +1,11 @@
 package gregtech.api.util;
 
+import com.google.common.util.concurrent.AtomicDouble;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.machines.MachineItemBlock;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.cover.CoverDefinition;
-import gregtech.api.fluids.GTFluid;
 import gregtech.api.items.behavior.CoverItemBehavior;
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.items.metaitem.stats.IItemBehaviour;
@@ -20,7 +20,19 @@ import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.ItemAndMetadata;
 import gregtech.api.util.function.impl.TimedProgressSupplier;
-
+import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
+import java.util.AbstractList;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.DoubleSupplier;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.block.BlockRedstoneWire;
 import net.minecraft.block.BlockSnow;
 import net.minecraft.block.material.MapColor;
@@ -39,44 +51,27 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.util.Constants;
-import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import com.google.common.util.concurrent.AtomicDouble;
-import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
+import net.minecraftforge.registries.IForgeRegistryEntry;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Range;
-
-import java.util.AbstractList;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.Objects;
-import java.util.Random;
-import java.util.Set;
-import java.util.function.BooleanSupplier;
-import java.util.function.DoubleSupplier;
-import java.util.function.Function;
-import java.util.function.Predicate;
 
 public class GTUtility {
 
@@ -130,25 +125,22 @@ public class GTUtility {
      * @return if merging of at least one item succeed, false otherwise
      */
     public static boolean mergeItemStack(ItemStack itemStack, List<Slot> slots, boolean simulate) {
-        if (itemStack.isEmpty())
-            return false; // if we are merging empty stack, return
+        if (itemStack.isEmpty()) return false; // if we are merging empty stack, return
 
         boolean merged = false;
         // iterate non-empty slots first
         // to try to insert stack into them
         for (Slot slot : slots) {
-            if (!slot.isItemValid(itemStack))
-                continue; // if itemstack cannot be placed into that slot, continue
+            if (!slot.isItemValid(itemStack)) continue; // if itemstack cannot be placed into that slot, continue
             ItemStack stackInSlot = slot.getStack();
-            if (!ItemStack.areItemsEqual(itemStack, stackInSlot) ||
-                    !ItemStack.areItemStackTagsEqual(itemStack, stackInSlot))
+            if (!ItemStack.areItemsEqual(itemStack, stackInSlot)
+                    || !ItemStack.areItemStackTagsEqual(itemStack, stackInSlot))
                 continue; // if itemstacks don't match, continue
             int slotMaxStackSize = Math.min(stackInSlot.getMaxStackSize(), slot.getItemStackLimit(stackInSlot));
             int amountToInsert = Math.min(itemStack.getCount(), slotMaxStackSize - stackInSlot.getCount());
             // Need to check <= 0 for the PA, which could have this value negative due to slot limits in the Machine
             // Access Interface
-            if (amountToInsert <= 0)
-                continue; // if we can't insert anything, continue
+            if (amountToInsert <= 0) continue; // if we can't insert anything, continue
             // shrink our stack, grow slot's stack and mark slot as changed
             if (!simulate) {
                 stackInSlot.grow(amountToInsert);
@@ -156,28 +148,23 @@ public class GTUtility {
             itemStack.shrink(amountToInsert);
             slot.onSlotChanged();
             merged = true;
-            if (itemStack.isEmpty())
-                return true; // if we inserted all items, return
+            if (itemStack.isEmpty()) return true; // if we inserted all items, return
         }
 
         // then try to insert itemstack into empty slots
         // breaking it into pieces if needed
         for (Slot slot : slots) {
-            if (!slot.isItemValid(itemStack))
-                continue; // if itemstack cannot be placed into that slot, continue
-            if (slot.getHasStack())
-                continue; // if slot contains something, continue
+            if (!slot.isItemValid(itemStack)) continue; // if itemstack cannot be placed into that slot, continue
+            if (slot.getHasStack()) continue; // if slot contains something, continue
             int amountToInsert = Math.min(itemStack.getCount(), slot.getItemStackLimit(itemStack));
-            if (amountToInsert == 0)
-                continue; // if we can't insert anything, continue
+            if (amountToInsert == 0) continue; // if we can't insert anything, continue
             // split our stack and put result in slot
             ItemStack stackInSlot = itemStack.splitStack(amountToInsert);
             if (!simulate) {
                 slot.putStack(stackInSlot);
             }
             merged = true;
-            if (itemStack.isEmpty())
-                return true; // if we inserted all items, return
+            if (itemStack.isEmpty()) return true; // if we inserted all items, return
         }
         return merged;
     }
@@ -212,23 +199,35 @@ public class GTUtility {
     }
 
     /**
+     * Look up an enum constant by an ordinal read from saved data or a packet.
+     *
+     * @param values   the enum's constants, in ordinal order
+     * @param ordinal  the stored ordinal
+     * @param fallback the constant to use when the ordinal is out of range
+     * @return the constant with that ordinal, or {@code fallback}
+     */
+    public static <E extends Enum<E>> @NotNull E enumByOrdinal(E @NotNull [] values, int ordinal, @NotNull E fallback) {
+        return ordinal >= 0 && ordinal < values.length ? values[ordinal] : fallback;
+    }
+
+    /**
      * @param array Array sorted with natural order
      * @param value Value to search for
      * @return Index of the nearest value lesser or equal than {@code value},
      *         or {@code -1} if there's no entry matching the condition
      */
     public static int nearestLesserOrEqual(@NotNull long[] array, long value) {
-        int low = 0, high = array.length - 1;
-        while (true) {
-            int median = (low + high) / 2;
+        // find the first index whose entry fails the condition; the one before it is the answer
+        int low = 0, high = array.length;
+        while (low < high) {
+            int median = (low + high) >>> 1;
             if (array[median] <= value) {
-                if (low == high) return low;
                 low = median + 1;
             } else {
-                if (low == high) return low - 1;
-                high = median - 1;
+                high = median;
             }
         }
+        return low - 1;
     }
 
     /**
@@ -238,17 +237,17 @@ public class GTUtility {
      *         or {@code -1} if there's no entry matching the condition
      */
     public static int nearestLesser(@NotNull long[] array, long value) {
-        int low = 0, high = array.length - 1;
-        while (true) {
-            int median = (low + high) / 2;
+        // find the first index whose entry fails the condition; the one before it is the answer
+        int low = 0, high = array.length;
+        while (low < high) {
+            int median = (low + high) >>> 1;
             if (array[median] < value) {
-                if (low == high) return low;
                 low = median + 1;
             } else {
-                if (low == high) return low - 1;
-                high = median - 1;
+                high = median;
             }
         }
+        return low - 1;
     }
 
     /**
@@ -294,14 +293,13 @@ public class GTUtility {
 
     @SuppressWarnings("deprecation")
     public static BiomeDictionary.Type getBiomeTypeTagByName(String name) {
-        Map<String, BiomeDictionary.Type> byName = ReflectionHelper.getPrivateValue(BiomeDictionary.Type.class, null,
-                "byName");
+        Map<String, BiomeDictionary.Type> byName =
+                ReflectionHelper.getPrivateValue(BiomeDictionary.Type.class, null, "byName");
         return byName.get(name);
     }
 
     public static <T> int getRandomItem(Random random, List<? extends Entry<Integer, T>> randomList, int size) {
-        if (randomList.isEmpty())
-            return -1;
+        if (randomList.isEmpty()) return -1;
         int[] baseOffsets = new int[size];
         int currentIndex = 0;
         for (int i = 0; i < size; i++) {
@@ -314,8 +312,7 @@ public class GTUtility {
         }
         int randomValue = random.nextInt(currentIndex);
         for (int i = 0; i < size; i++) {
-            if (randomValue < baseOffsets[i])
-                return i;
+            if (randomValue < baseOffsets[i]) return i;
         }
         throw new IllegalArgumentException("Invalid weight");
     }
@@ -606,8 +603,10 @@ public class GTUtility {
         return pos1.getX() == pos2.getX() & pos1.getY() == pos2.getY() & pos1.getZ() == pos2.getZ();
     }
 
-    public static boolean isCoverBehaviorItem(ItemStack itemStack, @Nullable BooleanSupplier hasCoverSupplier,
-                                              @Nullable Predicate<CoverDefinition> canPlaceCover) {
+    public static boolean isCoverBehaviorItem(
+            ItemStack itemStack,
+            @Nullable BooleanSupplier hasCoverSupplier,
+            @Nullable Predicate<CoverDefinition> canPlaceCover) {
         Item item = itemStack.getItem();
         if (item instanceof MetaItem) {
             MetaItem<?> metaItem = (MetaItem<?>) itemStack.getItem();
@@ -631,14 +630,10 @@ public class GTUtility {
      * Default function for tank sizes, takes a tier input and returns the corresponding size
      */
     public static final Function<Integer, Integer> defaultTankSizeFunction = tier -> {
-        if (tier <= GTValues.LV)
-            return 8000;
-        if (tier == GTValues.MV)
-            return 12000;
-        if (tier == GTValues.HV)
-            return 16000;
-        if (tier == GTValues.EV)
-            return 32000;
+        if (tier <= GTValues.LV) return 8000;
+        if (tier == GTValues.MV) return 12000;
+        if (tier == GTValues.HV) return 16000;
+        if (tier == GTValues.EV) return 32000;
         // IV+
         return 64000;
     };
@@ -649,10 +644,8 @@ public class GTUtility {
      * This function scales the same as the default function except it stops scaling past HV
      */
     public static final Function<Integer, Integer> hvCappedTankSizeFunction = tier -> {
-        if (tier <= GTValues.LV)
-            return 8000;
-        if (tier == GTValues.MV)
-            return 12000;
+        if (tier <= GTValues.LV) return 8000;
+        if (tier == GTValues.MV) return 12000;
         // HV+
         return 16000;
     };
@@ -663,10 +656,8 @@ public class GTUtility {
      * This function is meant for use with machines that need very large tanks, it stops scaling past HV
      */
     public static final Function<Integer, Integer> largeTankSizeFunction = tier -> {
-        if (tier <= GTValues.LV)
-            return 32000;
-        if (tier == GTValues.MV)
-            return 48000;
+        if (tier <= GTValues.LV) return 32000;
+        if (tier == GTValues.MV) return 48000;
         // HV+
         return 64000;
     };
@@ -676,11 +667,11 @@ public class GTUtility {
      * <p>
      * This function is meant for use with generators
      */
-    public static final Function<Integer, Integer> steamGeneratorTankSizeFunction = tier -> Math
-            .min(16000 * (1 << (tier - 1)), 64000);
+    public static final Function<Integer, Integer> steamGeneratorTankSizeFunction =
+            tier -> Math.min(16000 * (1 << Math.max(0, tier - 1)), 64000);
 
-    public static final Function<Integer, Integer> genericGeneratorTankSizeFunction = tier -> Math
-            .min(4000 * (1 << (tier - 1)), 16000);
+    public static final Function<Integer, Integer> genericGeneratorTankSizeFunction =
+            tier -> Math.min(4000 * (1 << Math.max(0, tier - 1)), 16000);
 
     public static ItemStack toItem(IBlockState state) {
         return toItem(state, 1);
@@ -726,8 +717,9 @@ public class GTUtility {
     public static String toLowerCaseUnderscore(String string) {
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < string.length(); i++) {
-            if (i != 0 && (Character.isUpperCase(string.charAt(i)) ||
-                    (Character.isDigit(string.charAt(i - 1)) ^ Character.isDigit(string.charAt(i)))))
+            if (i != 0
+                    && (Character.isUpperCase(string.charAt(i))
+                            || (Character.isDigit(string.charAt(i - 1)) ^ Character.isDigit(string.charAt(i)))))
                 result.append("_");
             result.append(Character.toLowerCase(string.charAt(i)));
         }
@@ -745,8 +737,7 @@ public class GTUtility {
     public static String lowerUnderscoreToUpperCamel(String string) {
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < string.length(); i++) {
-            if (string.charAt(i) == '_')
-                continue;
+            if (string.charAt(i) == '_') continue;
             if (i == 0 || string.charAt(i - 1) == '_') {
                 result.append(Character.toUpperCase(string.charAt(i)));
             } else {
@@ -835,8 +826,8 @@ public class GTUtility {
      *
      * @return true if the passed IBlockState was valid snow block
      */
-    public static boolean tryBreakSnow(@NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                       boolean playSound) {
+    public static boolean tryBreakSnow(
+            @NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state, boolean playSound) {
         boolean success = false;
         if (state.getBlock() == Blocks.SNOW) {
             world.setBlockState(pos, Blocks.SNOW_LAYER.getDefaultState().withProperty(BlockSnow.LAYERS, 7));
@@ -846,15 +837,22 @@ public class GTUtility {
             if (layers == 1) {
                 world.destroyBlock(pos, false);
             } else {
-                world.setBlockState(pos,
-                        Blocks.SNOW_LAYER.getDefaultState().withProperty(BlockSnow.LAYERS, layers - 1));
+                world.setBlockState(
+                        pos, Blocks.SNOW_LAYER.getDefaultState().withProperty(BlockSnow.LAYERS, layers - 1));
             }
             success = true;
         }
 
         if (success && playSound) {
-            world.playSound(null, pos.getX(), pos.getY(), pos.getZ(), SoundEvents.BLOCK_LAVA_EXTINGUISH,
-                    SoundCategory.BLOCKS, 1.0f, 1.0f);
+            world.playSound(
+                    null,
+                    pos.getX(),
+                    pos.getY(),
+                    pos.getZ(),
+                    SoundEvents.BLOCK_LAVA_EXTINGUISH,
+                    SoundCategory.BLOCKS,
+                    1.0f,
+                    1.0f);
         }
 
         return success;
@@ -893,10 +891,9 @@ public class GTUtility {
             return (FluidStack) ingredient;
         } else if (ingredient instanceof ItemStack) {
             ItemStack itemStack = (ItemStack) ingredient;
-            IFluidHandlerItem fluidHandler = itemStack
-                    .getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
-            if (fluidHandler != null)
-                return fluidHandler.drain(Integer.MAX_VALUE, false);
+            IFluidHandlerItem fluidHandler =
+                    itemStack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+            if (fluidHandler != null) return fluidHandler.drain(Integer.MAX_VALUE, false);
         }
         return null;
     }
@@ -912,32 +909,42 @@ public class GTUtility {
         return new ResourceLocation(GTValues.MODID, path);
     }
 
-    @Contract("null -> null")
-    @Deprecated
-    @ApiStatus.ScheduledForRemoval(inVersion = "2.10")
-    public static TextComponentTranslation getFluidTranslation(@Nullable FluidStack stack) {
-        if (stack == null) return null;
-        if (stack.getFluid() instanceof GTFluid.GTMaterialFluid materialFluid) {
-            return materialFluid.toTextComponentTranslation();
+    /**
+     * Name a registry entry with the owning mod as FML's active container, so content GregTech makes for another
+     * mod's registry is attributed to that mod instead of logging an alternative prefix warning. The previous
+     * container is restored afterwards. Names in the active mod's namespace, in one no loaded mod owns, or set while
+     * no mod is active are set unchanged.
+     *
+     * @param entry the entry to name
+     * @param name  the entry's registry name
+     * @return the named entry
+     */
+    @NotNull
+    public static <V extends IForgeRegistryEntry<V>> V setOwnedRegistryName(
+            @NotNull V entry, @NotNull ResourceLocation name) {
+        Loader loader = Loader.instance();
+        ModContainer active = loader.activeModContainer();
+        if (active == null || active.getModId().equals(name.getNamespace())) return entry.setRegistryName(name);
+        ModContainer owner = loader.getIndexedModList().get(name.getNamespace());
+        if (owner == null) return entry.setRegistryName(name);
+        loader.setActiveModContainer(owner);
+        try {
+            return entry.setRegistryName(name);
+        } finally {
+            loader.setActiveModContainer(active);
         }
-
-        return new TextComponentTranslation(stack.getUnlocalizedName());
     }
 
-    @Contract("null -> null")
-    @Deprecated
-    @ApiStatus.ScheduledForRemoval(inVersion = "2.10")
-    public static TextComponentTranslation getFluidTranslation(@Nullable Fluid fluid) {
-        if (fluid == null) return null;
-        if (fluid instanceof GTFluid.GTMaterialFluid materialFluid) {
-            return materialFluid.toTextComponentTranslation();
-        }
-        return new TextComponentTranslation(fluid.getUnlocalizedName());
+    /** @see #setOwnedRegistryName(IForgeRegistryEntry, ResourceLocation) */
+    @NotNull
+    public static <V extends IForgeRegistryEntry<V>> V setOwnedRegistryName(
+            @NotNull V entry, @NotNull String modid, @NotNull String path) {
+        return setOwnedRegistryName(entry, new ResourceLocation(modid, path));
     }
 
     @Deprecated
-    public static @NotNull Pair<DoubleSupplier, DoubleSupplier> createPairedSupplier(int ticksPerCycle, int width,
-                                                                                     double splitPoint) {
+    public static @NotNull Pair<DoubleSupplier, DoubleSupplier> createPairedSupplier(
+            int ticksPerCycle, int width, double splitPoint) {
         AtomicDouble tracker = new AtomicDouble(0.0);
         DoubleSupplier supplier1 = new TimedProgressSupplier(ticksPerCycle, width, false) {
 
@@ -948,8 +955,8 @@ public class GTUtility {
                 return val >= splitPoint ? 1.0 : (1.0 / splitPoint) * val;
             }
         };
-        DoubleSupplier supplier2 = () -> tracker.get() >= splitPoint ?
-                (1.0 / (1 - splitPoint)) * (tracker.get() - splitPoint) : 0;
+        DoubleSupplier supplier2 =
+                () -> tracker.get() >= splitPoint ? (1.0 / (1 - splitPoint)) * (tracker.get() - splitPoint) : 0;
         return Pair.of(supplier1, supplier2);
     }
 
@@ -957,10 +964,10 @@ public class GTUtility {
      * Safely cast a Long to an Int without overflow.
      *
      * @param v The Long value to cast to an Int.
-     * @return v, cast to Int, or Integer.MAX_VALUE if it would overflow.
+     * @return v, cast to Int, or Integer.MAX_VALUE or Integer.MIN_VALUE if it would overflow.
      */
     public static int safeCastLongToInt(long v) {
-        return v > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) v;
+        return (int) Math.clamp(v, Integer.MIN_VALUE, Integer.MAX_VALUE);
     }
 
     /**
@@ -1002,8 +1009,8 @@ public class GTUtility {
         return Math.min(voltage, GTValues.VA[workingTier]);
     }
 
-    public static int combineRGB(@Range(from = 0, to = 255) int r, @Range(from = 0, to = 255) int g,
-                                 @Range(from = 0, to = 255) int b) {
+    public static int combineRGB(
+            @Range(from = 0, to = 255) int r, @Range(from = 0, to = 255) int g, @Range(from = 0, to = 255) int b) {
         return (r << 16) | (g << 8) | b;
     }
 
@@ -1012,8 +1019,8 @@ public class GTUtility {
      * @param key the key to retrieve with
      * @return value corresponding to the given key or its wildcard counterpart
      */
-    public static <T> @Nullable T getOrWildcardMeta(@NotNull Map<ItemAndMetadata, T> map,
-                                                    @NotNull ItemAndMetadata key) {
+    public static <T> @Nullable T getOrWildcardMeta(
+            @NotNull Map<ItemAndMetadata, T> map, @NotNull ItemAndMetadata key) {
         T t = map.get(key);
         if (t != null) {
             return t;

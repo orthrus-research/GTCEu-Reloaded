@@ -4,16 +4,13 @@ import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.UnificationEntry;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.oredict.OreDictionary;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.oredict.OreDictionary;
+import org.jetbrains.annotations.Nullable;
 
 public class GTRecipeOreInput extends GTRecipeInput {
 
@@ -35,8 +32,10 @@ public class GTRecipeOreInput extends GTRecipeInput {
     }
 
     public GTRecipeOreInput(OrePrefix prefix, Material material, int amount) {
-        this(OreDictionary.getOreID(new UnificationEntry(prefix, material).toString()),
-                material == null ? null : material.getResourceLocation(), amount);
+        this(
+                OreDictionary.getOreID(new UnificationEntry(prefix, material).toString()),
+                material == null ? null : material.getResourceLocation(),
+                amount);
     }
 
     public GTRecipeOreInput(String oreName, ResourceLocation materialIdentity, int amount) {
@@ -54,38 +53,6 @@ public class GTRecipeOreInput extends GTRecipeInput {
         // Cleanroom retains this list across registration, removal, reload and reverse-map rebakes.
         this.entries = OreDictionary.getOres(oreName);
         this.amount = amount;
-    }
-
-    /**
-     * @deprecated Use constructors
-     */
-    @Deprecated
-    public static GTRecipeInput getOrCreate(String ore, int amount) {
-        return new GTRecipeOreInput(ore, amount);
-    }
-
-    /**
-     * @deprecated Use constructors
-     */
-    @Deprecated
-    public static GTRecipeInput getOrCreate(String ore) {
-        return new GTRecipeOreInput(ore);
-    }
-
-    /**
-     * @deprecated Use constructors
-     */
-    @Deprecated
-    public static GTRecipeInput getOrCreate(OrePrefix prefix, Material material, int amount) {
-        return new GTRecipeOreInput(prefix, material, amount);
-    }
-
-    /**
-     * @deprecated Use constructors
-     */
-    @Deprecated
-    public static GTRecipeInput getOrCreate(OrePrefix prefix, Material material) {
-        return new GTRecipeOreInput(prefix, material);
     }
 
     @Override
@@ -133,8 +100,9 @@ public class GTRecipeOreInput extends GTRecipeInput {
     }
 
     private boolean matchesMaterial(ItemStack member) {
-        return materialIdentity == null || materialIdentity.equals(
-                OreDictUnifier.getOreMaterial(oreName, member.getItem(), member.getItemDamage()));
+        return materialIdentity == null
+                || materialIdentity.equals(
+                        OreDictUnifier.getOreMaterial(oreName, member.getItem(), member.getItemDamage()));
     }
 
     @Override

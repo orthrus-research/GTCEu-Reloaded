@@ -1,23 +1,20 @@
 package gregtech.api.recipes.conditions;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.Bootstrap;
+import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagInt;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.network.PacketBuffer;
-
-import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class ConditionDescriptionCodecTest {
 
@@ -28,12 +25,12 @@ class ConditionDescriptionCodecTest {
 
     @Test
     void observedDescriptionsRoundTripWithoutResolvingUnknownTypesOrRetainingMutableData() {
-        String[] callerArguments = { "minecraft:plains", "1" };
-        ConditionDescription unknown = new ConditionDescription("missing:adapter", "missing.description", true,
-                callerArguments);
+        String[] callerArguments = {"minecraft:plains", "1"};
+        ConditionDescription unknown =
+                new ConditionDescription("missing:adapter", "missing.description", true, callerArguments);
         callerArguments[0] = "mutated";
-        List<ConditionDescription> descriptions = Arrays.asList(RecipeConditions.height(4, 20, false).description(),
-                unknown);
+        List<ConditionDescription> descriptions =
+                Arrays.asList(RecipeConditions.height(4, 20, false).description(), unknown);
         assertEquals("gregtech:height", descriptions.get(0).typeId());
         NBTTagCompound tag = ConditionDescriptionCodec.serialize(descriptions);
         List<ConditionDescription> restored = ConditionDescriptionCodec.deserialize(tag);
@@ -42,7 +39,9 @@ class ConditionDescriptionCodecTest {
         assertEquals(descriptions, restored);
         assertEquals("minecraft:plains", unknown.arguments().get(0));
         assertThrows(UnsupportedOperationException.class, () -> restored.add(unknown));
-        assertThrows(UnsupportedOperationException.class, () -> restored.get(0).arguments().add("mutated"));
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> restored.get(0).arguments().add("mutated"));
         PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
         try {
             ConditionDescriptionCodec.write(buffer, descriptions);
@@ -51,9 +50,11 @@ class ConditionDescriptionCodecTest {
         } finally {
             buffer.release();
         }
-        assertEquals("not(missing.description[minecraft:plains, 1])",
-                unknown.format((key, args) -> key.equals("gregtech.recipe.condition.not") ? "not(" + args[0] + ")" :
-                        key + Arrays.toString(args)));
+        assertEquals(
+                "not(missing.description[minecraft:plains, 1])",
+                unknown.format((key, args) -> key.equals("gregtech.recipe.condition.not")
+                        ? "not(" + args[0] + ")"
+                        : key + Arrays.toString(args)));
     }
 
     @Test
@@ -62,11 +63,11 @@ class ConditionDescriptionCodecTest {
         Arrays.fill(arguments, repeat('\u754c', ConditionDescription.MAX_TEXT_LENGTH));
         List<ConditionDescription> descriptions = new ArrayList<>();
         for (int i = 0; i < RecipeConditionSet.MAX_ALTERNATIVES; i++) {
-            descriptions.add(new ConditionDescription("test:" + repeat('a', 123), repeat('k', 128),
-                    (i & 1) != 0, arguments));
+            descriptions.add(
+                    new ConditionDescription("test:" + repeat('a', 123), repeat('k', 128), (i & 1) != 0, arguments));
         }
-        assertEquals(descriptions,
-                ConditionDescriptionCodec.deserialize(ConditionDescriptionCodec.serialize(descriptions)));
+        assertEquals(
+                descriptions, ConditionDescriptionCodec.deserialize(ConditionDescriptionCodec.serialize(descriptions)));
         PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
         try {
             ConditionDescriptionCodec.write(buffer, descriptions);
@@ -84,14 +85,15 @@ class ConditionDescriptionCodecTest {
 
     @Test
     void malformedNbtNeverProducesPartialDiagnosticDetails() {
-        List<ConditionDescription> descriptions = Arrays.asList(RecipeConditions.daytime(false).description(),
+        List<ConditionDescription> descriptions = Arrays.asList(
+                RecipeConditions.daytime(false).description(),
                 RecipeConditions.height(0, 100, true).description());
-        for (String field : new String[] { "Version", "Alternatives" }) {
+        for (String field : new String[] {"Version", "Alternatives"}) {
             NBTTagCompound tag = ConditionDescriptionCodec.serialize(descriptions);
             tag.setString(field, "wrong-type");
             assertTrue(ConditionDescriptionCodec.deserialize(tag).isEmpty());
         }
-        for (String field : new String[] { "Type", "Key", "Inverted", "Arguments" }) {
+        for (String field : new String[] {"Type", "Key", "Inverted", "Arguments"}) {
             NBTTagCompound tag = ConditionDescriptionCodec.serialize(descriptions);
             tag.getTagList("Alternatives", 10).getCompoundTagAt(1).setTag(field, new NBTTagInt(2));
             assertTrue(ConditionDescriptionCodec.deserialize(tag).isEmpty(), field);
@@ -129,8 +131,11 @@ class ConditionDescriptionCodecTest {
     void truncatedAndOverdeclaredPacketsReturnNoPartialDetails() {
         PacketBuffer complete = new PacketBuffer(Unpooled.buffer());
         try {
-            ConditionDescriptionCodec.write(complete, Arrays.asList(RecipeConditions.daytime(false).description(),
-                    RecipeConditions.biome("minecraft:plains", true).description()));
+            ConditionDescriptionCodec.write(
+                    complete,
+                    Arrays.asList(
+                            RecipeConditions.daytime(false).description(),
+                            RecipeConditions.biome("minecraft:plains", true).description()));
             for (int length = 0; length < complete.readableBytes(); length++) {
                 PacketBuffer truncated = new PacketBuffer(complete.copy(0, length));
                 try {
@@ -142,7 +147,7 @@ class ConditionDescriptionCodecTest {
         } finally {
             complete.release();
         }
-        for (int count : new int[] { -1, 9, Integer.MAX_VALUE }) {
+        for (int count : new int[] {-1, 9, Integer.MAX_VALUE}) {
             PacketBuffer invalid = new PacketBuffer(Unpooled.buffer());
             try {
                 invalid.writeVarInt(1);

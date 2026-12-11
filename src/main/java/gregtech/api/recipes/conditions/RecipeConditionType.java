@@ -1,11 +1,11 @@
 package gregtech.api.recipes.conditions;
 
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.ResourceLocation;
-
+import gregtech.api.recipes.IdentifierPatterns;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
 
 /**
  * A registered pure adapter. Decoded values must be immutable and evaluation must be bounded and side-effect free.
@@ -20,12 +20,15 @@ public final class RecipeConditionType<T> {
     private final BiFunction<T, RecipeConditionContext, ConditionState> evaluator;
     private final Function<T, ConditionDescription> description;
 
-    public RecipeConditionType(ResourceLocation id, boolean alternatives, Function<NBTTagCompound, T> decoder,
-                               Function<T, NBTTagCompound> encoder,
-                               BiFunction<T, RecipeConditionContext, ConditionState> evaluator,
-                               Function<T, ConditionDescription> description) {
+    public RecipeConditionType(
+            ResourceLocation id,
+            boolean alternatives,
+            Function<NBTTagCompound, T> decoder,
+            Function<T, NBTTagCompound> encoder,
+            BiFunction<T, RecipeConditionContext, ConditionState> evaluator,
+            Function<T, ConditionDescription> description) {
         this.id = Objects.requireNonNull(id);
-        if (id.toString().length() > 128 || !id.toString().matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
+        if (id.toString().length() > 128 || !IdentifierPatterns.isResourceId(id.toString())) {
             throw new IllegalArgumentException("Condition ID must be a bounded namespaced registry identity");
         }
         this.alternatives = alternatives;
@@ -60,8 +63,14 @@ public final class RecipeConditionType<T> {
         NBTTagCompound canonical = Objects.requireNonNull(encoder.apply(value));
         if (!ConditionPayloads.bounded(canonical))
             throw new IllegalArgumentException("Condition payload exceeds its bounds");
-        return new RecipeCondition<>(this, value, canonical, inverted,
-                Objects.requireNonNull(description.apply(value)).withType(id.toString()).inverted(inverted));
+        return new RecipeCondition<>(
+                this,
+                value,
+                canonical,
+                inverted,
+                Objects.requireNonNull(description.apply(value))
+                        .withType(id.toString())
+                        .inverted(inverted));
     }
 
     ConditionState test(T value, RecipeConditionContext context) {

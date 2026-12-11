@@ -1,7 +1,6 @@
 package gregtech.api.items.toolitem;
 
 import com.google.common.collect.ImmutableSet;
-
 import java.util.Set;
 
 public class ToolClasses {

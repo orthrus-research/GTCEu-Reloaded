@@ -1,5 +1,10 @@
 package gregtech.api.util;
 
+import static gregtech.common.covers.filter.oreglob.node.OreGlobNodes.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.Bootstrap;
 import gregtech.api.util.oreglob.OreGlob;
 import gregtech.api.util.oreglob.OreGlobCompileResult;
@@ -8,15 +13,8 @@ import gregtech.common.covers.filter.oreglob.impl.NodeOreGlob;
 import gregtech.common.covers.filter.oreglob.impl.OreGlobParser;
 import gregtech.common.covers.filter.oreglob.node.OreGlobNode;
 import gregtech.common.covers.filter.oreglob.node.OreGlobNodes;
-
-import org.hamcrest.Description;
-import org.hamcrest.TypeSafeMatcher;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.common.covers.filter.oreglob.node.OreGlobNodes.*;
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.MatcherAssert.assertThat;
 
 public class OreGlobTest {
 
@@ -30,32 +28,23 @@ public class OreGlobTest {
     @Test
     public void compileTest() {
         // "Will match all gold dusts of all sizes or all plates, but not double plates"
-        assertCompile("dust*Gold | (plate* & !*Double*)",
+        assertCompile(
+                "dust*Gold | (plate* & !*Double*)",
                 or(
-                        append(
-                                match("dust"),
-                                everything(),
-                                match("Gold")),
+                        append(match("dust"), everything(), match("Gold")),
                         and(
-                                append(
-                                        match("plate"),
-                                        everything()),
-                                not(append(
-                                        everything(),
-                                        match("Double"),
-                                        everything())))));
+                                append(match("plate"), everything()),
+                                not(append(everything(), match("Double"), everything())))));
 
-        assertCompile("1^2^3^4^5^!(1^2^3)",
+        assertCompile(
+                "1^2^3^4^5^!(1^2^3)",
                 xor(
                         match("1"),
                         match("2"),
                         match("3"),
                         match("4"),
                         match("5"),
-                        not(xor(
-                                match("1"),
-                                match("2"),
-                                match("3")))));
+                        not(xor(match("1"), match("2"), match("3")))));
 
         assertCompile("(??***)(?*?*?****?*???*?)()()()", chars(10, true));
         assertCompile("(?)(??)(??*)(??**)", chars(7, true));
@@ -64,75 +53,34 @@ public class OreGlobTest {
 
         assertCompile("", nothing());
 
-        assertCompile("!a b c",
-                not(append(
-                        match("a"),
-                        match("b"),
-                        match("c"))));
-        assertCompile("!(a b c)",
-                not(append(
-                        match("a"),
-                        match("b"),
-                        match("c"))));
-        assertCompile("!(a b) c",
-                append(
-                        not(append(
-                                match("a"),
-                                match("b"))),
-                        match("c")));
-        assertCompile("(!a b) c",
-                append(
-                        not(append(
-                                match("a"),
-                                match("b"))),
-                        match("c")));
+        assertCompile("!a b c", not(append(match("a"), match("b"), match("c"))));
+        assertCompile("!(a b c)", not(append(match("a"), match("b"), match("c"))));
+        assertCompile("!(a b) c", append(not(append(match("a"), match("b"))), match("c")));
+        assertCompile("(!a b) c", append(not(append(match("a"), match("b"))), match("c")));
 
         assertCompile("?*", nonempty());
         assertCompile("!()", nonempty());
         assertCompile("(?)(*)", nonempty());
         assertCompile("!(logical) !(inversions) !(are) !(confusing) !(as) !(hell)", everything());
         assertCompile("!(x) !(x)", not(match("x")));
-        assertCompile("!(x) !(y)",
-                or(
-                        not(match("x")),
-                        not(match("y"))));
+        assertCompile("!(x) !(y)", or(not(match("x")), not(match("y"))));
 
-        assertCompile("(a | b | !*)",
-                or(
-                        match("a"),
-                        match("b")));
+        assertCompile("(a | b | !*)", or(match("a"), match("b")));
 
-        assertCompile("(() | () | abc)",
-                or(
-                        empty(),
-                        match("abc")));
+        assertCompile("(() | () | abc)", or(empty(), match("abc")));
 
-        assertCompile("((a | ()) | b | ())",
-                or(
-                        or(
-                                match("a"),
-                                empty()),
-                        match("b")));
+        assertCompile("((a | ()) | b | ())", or(or(match("a"), empty()), match("b")));
 
         assertCompile("(() | !())", everything());
 
         assertCompile("(a | b | c | d | e | f | g | *)", everything());
         assertCompile("(a | b | c | d | e | f | g | !())", nonempty());
 
-        assertCompile("((a | ()) | ())",
-                or(
-                        match("a"),
-                        empty()));
+        assertCompile("((a | ()) | ())", or(match("a"), empty()));
 
-        assertCompile("(a & b & *)",
-                and(
-                        match("a"),
-                        match("b")));
+        assertCompile("(a & b & *)", and(match("a"), match("b")));
 
-        assertCompile("(a & b & !())",
-                and(
-                        match("a"),
-                        match("b")));
+        assertCompile("(a & b & !())", and(match("a"), match("b")));
 
         assertCompile("(a & b & !*)", nothing());
         assertCompile("(() & ?)", nothing());
@@ -231,6 +179,13 @@ public class OreGlobTest {
         assertMatch(expr, "1234", false);
         assertMatch(expr, "12345", false);
 
+        // negation is the complement over every branch, so a later branch's positive match counts
+        expr = compile("(a|ab)!(??*)");
+        assertMatch(expr, "a", true);
+        assertMatch(expr, "ab", true);
+        assertMatch(expr, "abc", false);
+        assertMatch(expr, "abcd", false);
+
         expr = compile("!() iron");
         assertMatch(expr, "iron", false);
         assertMatch(expr, "ingotIron", true);
@@ -265,7 +220,7 @@ public class OreGlobTest {
     private static OreGlob compile(String expression, boolean caseSensitive) {
         long t = System.nanoTime();
         OreGlobCompileResult result = new OreGlobParser(expression, !caseSensitive).compile();
-        assertThat(result.hasError(), is(false));
+        assertFalse(result.hasError());
 
         if (LOG) {
             System.out.println("Compiled expression in " + ((System.nanoTime() - t) / 1_000_000_000.0) + " sec");
@@ -278,77 +233,29 @@ public class OreGlobTest {
     }
 
     private static void assertMatch(OreGlob expr, String input, boolean expectedResult) {
-        assertThat(input, new TypeSafeMatcher<>(String.class) {
-
-            @Override
-            public void describeTo(Description description) {
-                description.appendText("input '")
-                        .appendText(input).appendText("' ")
-                        .appendText(expectedResult ? "matches" : "doesn't match").appendText(" expression:\n")
-                        .appendText(expr.toString()).appendText("\n");
-            }
-
-            @Override
-            protected void describeMismatchSafely(String item, Description mismatchDescription) {
-                mismatchDescription.appendText("Match result of input '")
-                        .appendText(input).appendText("' didn't match the expected result of ")
-                        .appendValue(expectedResult);
-            }
-
-            @Override
-            protected boolean matchesSafely(String item) {
-                return expr.matches(item) == expectedResult;
-            }
-        });
+        assertEquals(
+                expectedResult,
+                expr.matches(input),
+                () -> "input '" + input + "' " + (expectedResult ? "matches" : "doesn't match") + " expression:\n"
+                        + expr);
     }
 
     private static void assertCompile(String expression, OreGlobNode result) {
         OreGlob glob = compile(expression);
-        assertThat(glob, new TypeSafeMatcher<>(OreGlob.class) {
-
-            @Override
-            public void describeTo(Description description) {
-                description.appendText("Compilation result of expression '")
-                        .appendText(expression)
-                        .appendText("' is equal to:\n")
-                        .appendText(new NodeOreGlob(result).toString());
-            }
-
-            @Override
-            protected void describeMismatchSafely(OreGlob item, Description mismatchDescription) {
-                mismatchDescription.appendText("It was:\n")
-                        .appendText(item.toString());
-            }
-
-            @Override
-            protected boolean matchesSafely(OreGlob item) {
-                if (item instanceof ImpossibleOreGlob) return OreGlobNodes.nothing().isStructurallyEqualTo(result);
-                if (item instanceof NodeOreGlob) return ((NodeOreGlob) item).getRoot().isStructurallyEqualTo(result);
-                return false;
-            }
-        });
+        boolean same = glob instanceof ImpossibleOreGlob
+                ? OreGlobNodes.nothing().isStructurallyEqualTo(result)
+                : glob instanceof NodeOreGlob node && node.getRoot().isStructurallyEqualTo(result);
+        assertTrue(
+                same,
+                () -> "Compilation result of expression '" + expression + "' is equal to:\n" + new NodeOreGlob(result)
+                        + "\nIt was:\n" + glob);
     }
 
     private static void assertReport(String expression, boolean error) {
         OreGlobCompileResult result = new OreGlobParser(expression, true).compile();
-        assertThat(result, new TypeSafeMatcher<>(OreGlobCompileResult.class) {
-
-            @Override
-            public void describeTo(Description description) {
-                description.appendText(expression);
-            }
-
-            @Override
-            protected void describeMismatchSafely(OreGlobCompileResult item, Description mismatchDescription) {
-                mismatchDescription.appendText("Compiling expression '")
-                        .appendText(expression).appendText("' was supposed to fail.....................");
-            }
-
-            @Override
-            protected boolean matchesSafely(OreGlobCompileResult item) {
-                return error ? item.hasError() : item.getReports().length > 0;
-            }
-        });
+        assertTrue(
+                error ? result.hasError() : result.getReports().length > 0,
+                () -> "Compiling expression '" + expression + "' was supposed to fail");
         if (!LOG) return;
         System.out.println("Compilation errors for expression '" + expression + "':");
         for (OreGlobCompileResult.Report report : result.getReports()) {

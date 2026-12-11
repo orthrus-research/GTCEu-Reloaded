@@ -2,17 +2,18 @@ package gregtech.api.recipes.map;
 
 import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher;
-
+import java.util.Objects;
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.jetbrains.annotations.Nullable;
 
 public class MapOreDictNBTIngredient extends MapOreDictIngredient {
 
     @Nullable
     protected NBTCondition condition = null;
+
     @Nullable
     protected NBTMatcher matcher = null;
+
     @Nullable
     protected NBTTagCompound nbtTagCompound = null;
 
@@ -45,7 +46,10 @@ public class MapOreDictNBTIngredient extends MapOreDictIngredient {
                 }
             }
             if (ore == other.ore) {
-                return other.matcher.evaluate(this.nbtTagCompound, other.condition);
+                // the side with the matcher judges the other's tag; with neither, the tags must match
+                if (other.matcher != null) return other.matcher.evaluate(this.nbtTagCompound, other.condition);
+                if (this.matcher != null) return this.matcher.evaluate(other.nbtTagCompound, this.condition);
+                return Objects.equals(this.nbtTagCompound, other.nbtTagCompound);
             }
         }
         return false;

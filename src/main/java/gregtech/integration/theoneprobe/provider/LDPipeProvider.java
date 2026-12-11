@@ -5,14 +5,12 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.pipenet.longdist.ILDEndpoint;
 import gregtech.api.pipenet.longdist.LongDistanceNetwork;
-
+import mcjty.theoneprobe.api.*;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import mcjty.theoneprobe.api.*;
 import org.jetbrains.annotations.NotNull;
 
 public class LDPipeProvider implements IProbeInfoProvider {
@@ -23,8 +21,13 @@ public class LDPipeProvider implements IProbeInfoProvider {
     }
 
     @Override
-    public void addProbeInfo(ProbeMode probeMode, IProbeInfo probeInfo, EntityPlayer entityPlayer, @NotNull World world,
-                             IBlockState blockState, @NotNull IProbeHitData probeHitData) {
+    public void addProbeInfo(
+            ProbeMode probeMode,
+            IProbeInfo probeInfo,
+            EntityPlayer entityPlayer,
+            @NotNull World world,
+            IBlockState blockState,
+            @NotNull IProbeHitData probeHitData) {
         BlockPos pos = probeHitData.getPos();
 
         TileEntity tileEntity = world.getTileEntity(pos);
@@ -38,8 +41,8 @@ public class LDPipeProvider implements IProbeInfoProvider {
                     ILDEndpoint other = endpoint.getLink();
                     if (other != null) {
                         probeInfo.text(TextStyleClass.OK + "{*gregtech.top.ld_pipe_connected*}");
-                        probeInfo.text(TextStyleClass.INFO + "{*gregtech.top.ld_pipe_length*} " +
-                                TextStyleClass.INFOIMP + network.getTotalSize());
+                        probeInfo.text(TextStyleClass.INFO + "{*gregtech.top.ld_pipe_length*} " + TextStyleClass.INFOIMP
+                                + network.getTotalSize());
 
                         addIOText(probeInfo, endpoint);
 
@@ -53,10 +56,10 @@ public class LDPipeProvider implements IProbeInfoProvider {
                             }
 
                             if (prefix != null) {
-                                probeInfo.text(TextStyleClass.INFO + prefix +
-                                        TextStyleClass.INFO + " x: " + TextStyleClass.OK + otherPos.getX() +
-                                        TextStyleClass.INFO + " y: " + TextStyleClass.OK + otherPos.getY() +
-                                        TextStyleClass.INFO + " z: " + TextStyleClass.OK + otherPos.getZ());
+                                probeInfo.text(TextStyleClass.INFO + prefix + TextStyleClass.INFO
+                                        + " x: " + TextStyleClass.OK + otherPos.getX() + TextStyleClass.INFO
+                                        + " y: " + TextStyleClass.OK + otherPos.getY() + TextStyleClass.INFO
+                                        + " z: " + TextStyleClass.OK + otherPos.getZ());
                             }
                         }
                     } else {

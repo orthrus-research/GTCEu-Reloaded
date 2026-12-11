@@ -1,8 +1,7 @@
 package gregtech.api.pipenet.block.material;
 
+import com.google.common.base.Preconditions;
 import gregtech.api.GTValues;
-import gregtech.api.pipenet.PipeNet;
-import gregtech.api.pipenet.WorldPipeNet;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.IPipeType;
 import gregtech.api.pipenet.tile.IPipeTile;
@@ -10,9 +9,9 @@ import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.registry.MaterialRegistry;
 import gregtech.api.unification.ore.OrePrefix;
+import gregtech.api.util.BlockUtility;
 import gregtech.client.renderer.pipe.PipeRenderer;
-import gregtech.common.blocks.MetaBlocks;
-
+import java.util.*;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.creativetab.CreativeTabs;
@@ -23,16 +22,12 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.google.common.base.Preconditions;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.*;
-
 public abstract class BlockMaterialPipe<
-        PipeType extends Enum<PipeType> & IPipeType<NodeDataType> & IMaterialPipeType<NodeDataType>, NodeDataType,
-        WorldPipeNetType extends WorldPipeNet<NodeDataType, ? extends PipeNet<NodeDataType>>>
-                                       extends BlockPipe<PipeType, NodeDataType, WorldPipeNetType> {
+                PipeType extends Enum<PipeType> & IPipeType<NodeDataType> & IMaterialPipeType<NodeDataType>,
+                NodeDataType>
+        extends BlockPipe<PipeType, NodeDataType> {
 
     protected final PipeType pipeType;
     protected final Map<Material, NodeDataType> enabledMaterials;
@@ -50,10 +45,13 @@ public abstract class BlockMaterialPipe<
 
     public void addPipeMaterial(Material material, NodeDataType pipeProperties) {
         Preconditions.checkNotNull(material, "material was null");
-        Preconditions.checkNotNull(pipeProperties, "the %s of material %s was null", getPipeTypeClass().getSimpleName(),
+        Preconditions.checkNotNull(
+                pipeProperties,
+                "the %s of material %s was null",
+                getPipeTypeClass().getSimpleName(),
                 material);
-        Preconditions.checkArgument(material.getRegistry().getNameForObject(material) != null,
-                "material %s is not registered", material);
+        Preconditions.checkArgument(
+                material.getRegistry().getNameForObject(material) != null, "material %s is not registered", material);
         this.enabledMaterials.put(material, pipeProperties);
     }
 
@@ -92,8 +90,8 @@ public abstract class BlockMaterialPipe<
 
     @Override
     public void setTileEntityData(TileEntityPipeBase<PipeType, NodeDataType> pipeTile, ItemStack itemStack) {
-        ((TileEntityMaterialPipeBase<PipeType, NodeDataType>) pipeTile).setPipeData(this, pipeType,
-                getItemMaterial(itemStack));
+        ((TileEntityMaterialPipeBase<PipeType, NodeDataType>) pipeTile)
+                .setPipeData(this, pipeType, getItemMaterial(itemStack));
     }
 
     @Override
@@ -136,15 +134,17 @@ public abstract class BlockMaterialPipe<
     public abstract PipeRenderer getPipeRenderer();
 
     public void onModelRegister() {
-        ModelLoader.setCustomMeshDefinition(Item.getItemFromBlock(this), stack -> getPipeRenderer().getModelLocation());
+        ModelLoader.setCustomMeshDefinition(
+                Item.getItemFromBlock(this), stack -> getPipeRenderer().getModelLocation());
         for (IBlockState state : this.getBlockState().getValidStates()) {
             ModelResourceLocation resourceLocation = new ModelResourceLocation(
-                    new ResourceLocation(GTValues.MODID, // force pipe models to always be GT's
+                    new ResourceLocation(
+                            GTValues.MODID, // force pipe models to always be GT's
                             Objects.requireNonNull(this.getRegistryName()).getPath()),
-                    MetaBlocks.statePropertiesToString(state.getProperties()));
+                    BlockUtility.statePropertiesToString(state.getProperties()));
             // noinspection ConstantConditions
-            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(this),
-                    this.getMetaFromState(state), resourceLocation);
+            ModelLoader.setCustomModelResourceLocation(
+                    Item.getItemFromBlock(this), this.getMetaFromState(state), resourceLocation);
         }
     }
 }

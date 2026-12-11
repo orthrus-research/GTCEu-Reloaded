@@ -2,19 +2,15 @@ package gregtech.client.particle;
 
 import gregtech.api.GTValues;
 import gregtech.api.metatileentity.MetaTileEntity;
-
+import java.util.function.Consumer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 
-import java.util.function.Consumer;
-
 public enum VanillaParticleEffects implements IMachineParticleEffect {
-
     TOP_SMOKE_SMALL(mte -> {
         if (mte.getWorld() == null || mte.getPos() == null) return;
         if (mte.getFrontFacing() == EnumFacing.UP || mte.hasCover(EnumFacing.UP)) return;

@@ -1,15 +1,14 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
-import java.io.DataOutputStream;
-import java.io.IOException;
-import java.io.OutputStream;
 
 /** Checked, large-count storage. Vanilla ItemStack's byte Count is not an amount ledger. */
 public final class PatternBufferCodec {
@@ -43,12 +42,15 @@ public final class PatternBufferCodec {
         int amount = tag.getInteger("Amount");
         require(amount > 0, "Nonpositive item amount");
         NBTTagCompound identity = tag.getCompoundTag("Stack");
-        boolean unitCount = identity.hasKey("Count", 1) && identity.getByte("Count") == 1 ||
-                identity.hasKey("Count", 3) && identity.getInteger("Count") == 1;
-        require(identity.hasKey("id", 8) && identity.hasKey("Damage", 2) &&
-                unitCount &&
-                (!identity.hasKey("tag") || identity.hasKey("tag", 10)) &&
-                (!identity.hasKey("ForgeCaps") || identity.hasKey("ForgeCaps", 10)), "Malformed item identity");
+        boolean unitCount = identity.hasKey("Count", 1) && identity.getByte("Count") == 1
+                || identity.hasKey("Count", 3) && identity.getInteger("Count") == 1;
+        require(
+                identity.hasKey("id", 8)
+                        && identity.hasKey("Damage", 2)
+                        && unitCount
+                        && (!identity.hasKey("tag") || identity.hasKey("tag", 10))
+                        && (!identity.hasKey("ForgeCaps") || identity.hasKey("ForgeCaps", 10)),
+                "Malformed item identity");
         ItemStack stack = new ItemStack(identity.copy());
         require(!stack.isEmpty(), "Unknown item identity");
         stack.setCount(amount);
@@ -57,9 +59,11 @@ public final class PatternBufferCodec {
 
     public static FluidStack readFluid(NBTTagCompound tag) {
         if (tag.isEmpty()) return null;
-        require(tag.hasKey("FluidName", 8) && tag.hasKey("Amount", 3) &&
-                (!tag.hasKey("Tag") || tag.hasKey("Tag", 10)), "Malformed fluid entry");
-        require(tag.getInteger("Amount") > 0 && FluidRegistry.getFluid(tag.getString("FluidName")) != null,
+        require(
+                tag.hasKey("FluidName", 8) && tag.hasKey("Amount", 3) && (!tag.hasKey("Tag") || tag.hasKey("Tag", 10)),
+                "Malformed fluid entry");
+        require(
+                tag.getInteger("Amount") > 0 && FluidRegistry.getFluid(tag.getString("FluidName")) != null,
                 "Invalid fluid identity or amount");
         FluidStack fluid = FluidStack.loadFluidStackFromNBT(tag.copy());
         require(fluid != null && fluid.amount > 0, "Invalid fluid entry");
@@ -69,7 +73,8 @@ public final class PatternBufferCodec {
     public static NBTTagList list(NBTTagCompound tag, String key, int limit) {
         require(tag.hasKey(key, 9), "Missing list " + key);
         NBTTagList list = (NBTTagList) tag.getTag(key);
-        require((list.tagCount() == 0 || list.getTagType() == 10) && list.tagCount() <= limit,
+        require(
+                (list.tagCount() == 0 || list.getTagType() == 10) && list.tagCount() <= limit,
                 "Malformed or oversized list " + key);
         return list;
     }

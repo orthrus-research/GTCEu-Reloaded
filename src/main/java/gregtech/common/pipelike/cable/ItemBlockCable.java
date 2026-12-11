@@ -7,18 +7,15 @@ import gregtech.api.unification.material.properties.WireProperties;
 import gregtech.api.util.GTUtility;
 import gregtech.client.utils.TooltipHelper;
 import gregtech.common.ConfigHolder;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class ItemBlockCable extends ItemBlockMaterialPipe<Insulation, WireProperties> {
 
@@ -28,8 +25,11 @@ public class ItemBlockCable extends ItemBlockMaterialPipe<Insulation, WireProper
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void addInformation(@NotNull ItemStack stack, @Nullable World worldIn, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flagIn) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World worldIn,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flagIn) {
         super.addInformation(stack, worldIn, tooltip, flagIn);
         WireProperties wireProperties = blockPipe.createItemProperties(stack);
         int tier = GTUtility.getTierByVoltage(wireProperties.getVoltage());
@@ -48,9 +48,9 @@ public class ItemBlockCable extends ItemBlockMaterialPipe<Insulation, WireProper
         }
 
         if (ConfigHolder.misc.debug) {
-            BlockMaterialPipe<?, ?, ?> blockMaterialPipe = (BlockMaterialPipe<?, ?, ?>) blockPipe;
-            tooltip.add("MetaItem Id: " + blockMaterialPipe.getPrefix().name +
-                    blockMaterialPipe.getItemMaterial(stack).toCamelCaseString());
+            BlockMaterialPipe<?, ?> blockMaterialPipe = (BlockMaterialPipe<?, ?>) blockPipe;
+            tooltip.add("MetaItem Id: " + blockMaterialPipe.getPrefix().name
+                    + blockMaterialPipe.getItemMaterial(stack).toCamelCaseString());
         }
     }
 }

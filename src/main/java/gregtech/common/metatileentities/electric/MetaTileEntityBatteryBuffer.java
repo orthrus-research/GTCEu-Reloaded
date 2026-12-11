@@ -1,5 +1,18 @@
 package gregtech.common.metatileentities.electric;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.IWidget;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.SyncHandlers;
+import com.cleanroommc.modularui.widgets.SlotGroupWidget;
+import com.cleanroommc.modularui.widgets.layout.Grid;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.GregtechTileCapabilities;
@@ -14,7 +27,8 @@ import gregtech.api.util.TextFormattingUtil;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.PipelineUtil;
 import gregtech.common.ConfigHolder;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -30,25 +44,8 @@ import net.minecraftforge.common.util.Constants.NBT;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.api.widget.IWidget;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.SyncHandlers;
-import com.cleanroommc.modularui.widgets.SlotGroupWidget;
-import com.cleanroommc.modularui.widgets.layout.Grid;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class MetaTileEntityBatteryBuffer extends TieredMetaTileEntity implements IControllable, IDataInfoProvider {
 
@@ -70,8 +67,8 @@ public class MetaTileEntityBatteryBuffer extends TieredMetaTileEntity implements
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        Textures.ENERGY_OUT.renderSided(getFrontFacing(), renderState, translation,
-                PipelineUtil.color(pipeline, GTValues.VC[getTier()]));
+        Textures.ENERGY_OUT.renderSided(
+                getFrontFacing(), renderState, translation, PipelineUtil.color(pipeline, GTValues.VC[getTier()]));
     }
 
     @Override
@@ -122,9 +119,9 @@ public class MetaTileEntityBatteryBuffer extends TieredMetaTileEntity implements
             @Override
             public ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
                 IElectricItem electricItem = stack.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
-                if ((electricItem != null && getTier() >= electricItem.getTier()) ||
-                        (ConfigHolder.compat.energy.nativeEUToFE &&
-                                stack.hasCapability(CapabilityEnergy.ENERGY, null))) {
+                if ((electricItem != null && getTier() >= electricItem.getTier())
+                        || (ConfigHolder.compat.energy.nativeEUToFE
+                                && stack.hasCapability(CapabilityEnergy.ENERGY, null))) {
                     return super.insertItem(slot, stack, simulate);
                 }
                 return stack;
@@ -164,9 +161,11 @@ public class MetaTileEntityBatteryBuffer extends TieredMetaTileEntity implements
         for (int y = 0; y < colSize; y++) {
             widgets.add(new ArrayList<>());
             for (int x = 0; x < rowSize; x++) {
-                widgets.get(y).add(new ItemSlot().slot(SyncHandlers.itemSlot(this.importItems, index++)
-                        .slotGroup("item_inv"))
-                        .background(GTGuiTextures.SLOT, GTGuiTextures.BATTERY_OVERLAY));
+                widgets.get(y)
+                        .add(new ItemSlot()
+                                .slot(SyncHandlers.itemSlot(this.importItems, index++)
+                                        .slotGroup("item_inv"))
+                                .background(GTGuiTextures.SLOT, GTGuiTextures.BATTERY_OVERLAY));
             }
         }
 
@@ -175,9 +174,12 @@ public class MetaTileEntityBatteryBuffer extends TieredMetaTileEntity implements
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .child(SlotGroupWidget.playerInventory(false).left(7).bottom(7))
                 .child(new Grid()
-                        .top(18).height(colSize * 18).width(rowSize * 18)
+                        .top(18)
+                        .height(colSize * 18)
+                        .width(rowSize * 18)
                         .minElementMargin(0, 0)
-                        .minColWidth(18).minRowHeight(18)
+                        .minColWidth(18)
+                        .minRowHeight(18)
                         .alignX(0.5f)
                         .matrix(widgets));
     }
@@ -220,10 +222,12 @@ public class MetaTileEntityBatteryBuffer extends TieredMetaTileEntity implements
     @Override
     public List<ITextComponent> getDataInfo() {
         List<ITextComponent> list = new ArrayList<>();
-        list.add(new TextComponentTranslation("gregtech.battery_buffer.average_input",
+        list.add(new TextComponentTranslation(
+                "gregtech.battery_buffer.average_input",
                 new TextComponentTranslation(TextFormattingUtil.formatNumbers(energyContainer.getInputPerSec() / 20))
                         .setStyle(new Style().setColor(TextFormatting.YELLOW))));
-        list.add(new TextComponentTranslation("gregtech.battery_buffer.average_output",
+        list.add(new TextComponentTranslation(
+                "gregtech.battery_buffer.average_output",
                 new TextComponentTranslation(TextFormattingUtil.formatNumbers(energyContainer.getOutputPerSec() / 20))
                         .setStyle(new Style().setColor(TextFormatting.YELLOW))));
         return list;

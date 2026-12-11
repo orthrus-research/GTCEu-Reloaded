@@ -10,13 +10,19 @@ public class GemSlurryRecipes {
 
     public static void init() {
         // Ruby
-        MIXER_RECIPES.recipeBuilder().duration(280).EUt(VA[EV])
+        MIXER_RECIPES
+                .recipeBuilder()
+                .duration(280)
+                .EUt(VA[EV])
                 .input(crushed, Ruby, 2)
                 .fluidInputs(AquaRegia.getFluid(3000))
                 .fluidOutputs(RubySlurry.getFluid(3000))
                 .buildAndRegister();
 
-        CENTRIFUGE_RECIPES.recipeBuilder().duration(320).EUt(VA[HV])
+        CENTRIFUGE_RECIPES
+                .recipeBuilder()
+                .duration(320)
+                .EUt(VA[HV])
                 .fluidInputs(RubySlurry.getFluid(3000))
                 .output(dust, Aluminium, 2)
                 .output(dust, Chrome)
@@ -27,13 +33,19 @@ public class GemSlurryRecipes {
                 .buildAndRegister();
 
         // Sapphire
-        MIXER_RECIPES.recipeBuilder().duration(280).EUt(VA[EV])
+        MIXER_RECIPES
+                .recipeBuilder()
+                .duration(280)
+                .EUt(VA[EV])
                 .input(crushed, Sapphire, 2)
                 .fluidInputs(AquaRegia.getFluid(3000))
                 .fluidOutputs(SapphireSlurry.getFluid(3000))
                 .buildAndRegister();
 
-        CENTRIFUGE_RECIPES.recipeBuilder().duration(320).EUt(VA[HV])
+        CENTRIFUGE_RECIPES
+                .recipeBuilder()
+                .duration(320)
+                .EUt(VA[HV])
                 .fluidInputs(SapphireSlurry.getFluid(3000))
                 .output(dust, Aluminium, 2)
                 .chancedOutput(dust, Titanium, 200, 0)
@@ -43,13 +55,19 @@ public class GemSlurryRecipes {
                 .buildAndRegister();
 
         // Green Sapphire
-        MIXER_RECIPES.recipeBuilder().duration(280).EUt(VA[EV])
+        MIXER_RECIPES
+                .recipeBuilder()
+                .duration(280)
+                .EUt(VA[EV])
                 .input(crushed, GreenSapphire, 2)
                 .fluidInputs(AquaRegia.getFluid(3000))
                 .fluidOutputs(GreenSapphireSlurry.getFluid(3000))
                 .buildAndRegister();
 
-        CENTRIFUGE_RECIPES.recipeBuilder().duration(320).EUt(VA[HV])
+        CENTRIFUGE_RECIPES
+                .recipeBuilder()
+                .duration(320)
+                .EUt(VA[HV])
                 .fluidInputs(GreenSapphireSlurry.getFluid(3000))
                 .output(dust, Aluminium, 2)
                 .chancedOutput(dust, Beryllium, 200, 0)

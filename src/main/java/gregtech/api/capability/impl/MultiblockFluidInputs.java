@@ -1,14 +1,12 @@
 package gregtech.api.capability.impl;
 
 import gregtech.api.capability.IMultipleTankHandler;
-
-import net.minecraftforge.fluids.IFluidTank;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
+import net.minecraftforge.fluids.IFluidTank;
 
 /** Keeps a combined input's tanks local to that input in distinct mode. */
 public final class MultiblockFluidInputs {

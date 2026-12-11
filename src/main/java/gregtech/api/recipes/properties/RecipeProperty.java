@@ -1,13 +1,11 @@
 package gregtech.api.recipes.properties;
 
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.NBTBase;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public abstract class RecipeProperty<T> {
 

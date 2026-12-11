@@ -1,5 +1,7 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import static gregtech.api.util.RelativeDirection.*;
+
 import gregtech.api.capability.IDistillationTower;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.capability.impl.DistillationTowerLogicHandler;
@@ -21,19 +23,14 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing.MetalCasingType;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.function.Function;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.Function;
-
-import static gregtech.api.util.RelativeDirection.*;
 
 public class MetaTileEntityDistillationTower extends RecipeMapMultiblockController implements IDistillationTower {
 
@@ -52,9 +49,13 @@ public class MetaTileEntityDistillationTower extends RecipeMapMultiblockControll
         } else this.handler = null;
     }
 
+    /**
+     * This structure meets the preview editor's contract. Subclasses inherit it; one whose structure, clones or
+     * snapshots no longer meet it overrides this to return false.
+     */
     @Override
     public boolean supportsPreviewEditing() {
-        return getClass() == MetaTileEntityDistillationTower.class;
+        return true;
     }
 
     @Override
@@ -103,16 +104,23 @@ public class MetaTileEntityDistillationTower extends RecipeMapMultiblockControll
     protected @NotNull BlockPattern createStructurePattern() {
         return FactoryBlockPattern.start(RIGHT, FRONT, UP)
                 .aisle("YSY", "YYY", "YYY")
-                .aisle("XXX", "X#X", "XXX").setRepeatable(1, 11)
+                .aisle("XXX", "X#X", "XXX")
+                .setRepeatable(1, 11)
                 .aisle("XXX", "XXX", "XXX")
                 .where('S', selfPredicate())
-                .where('Y', states(getCasingState())
-                        .or(abilities(MultiblockAbility.EXPORT_ITEMS).setMaxGlobalLimited(1))
-                        .or(abilities(MultiblockAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(3))
-                        .or(abilities(MultiblockAbility.IMPORT_FLUIDS).setExactLimit(1)))
-                .where('X', states(getCasingState())
-                        .or(abilities(MultiblockAbility.EXPORT_FLUIDS).setMaxLayerLimited(1, 1))
-                        .or(autoAbilities(true, false)))
+                .where(
+                        'Y',
+                        states(getCasingState())
+                                .or(abilities(MultiblockAbility.EXPORT_ITEMS).setMaxGlobalLimited(1))
+                                .or(abilities(MultiblockAbility.INPUT_ENERGY)
+                                        .setMinGlobalLimited(1)
+                                        .setMaxGlobalLimited(3))
+                                .or(abilities(MultiblockAbility.IMPORT_FLUIDS).setExactLimit(1)))
+                .where(
+                        'X',
+                        states(getCasingState())
+                                .or(abilities(MultiblockAbility.EXPORT_FLUIDS).setMaxLayerLimited(1, 1))
+                                .or(autoAbilities(true, false)))
                 .where('#', air())
                 .build();
     }
@@ -170,8 +178,8 @@ public class MetaTileEntityDistillationTower extends RecipeMapMultiblockControll
         @Override
         protected boolean checkOutputSpaceFluids(@NotNull Recipe recipe, @NotNull IMultipleTankHandler exportFluids) {
             // We have already trimmed fluid outputs at this time
-            if (!metaTileEntity.canVoidRecipeFluidOutputs() &&
-                    !handler.applyFluidToOutputs(recipe.getAllFluidOutputs(), false)) {
+            if (!metaTileEntity.canVoidRecipeFluidOutputs()
+                    && !handler.applyFluidToOutputs(recipe.getAllFluidOutputs(), false)) {
                 this.isOutputsFull = true;
                 return false;
             }

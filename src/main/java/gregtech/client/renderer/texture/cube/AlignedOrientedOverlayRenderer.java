@@ -1,9 +1,8 @@
 package gregtech.client.renderer.texture.cube;
 
-import net.minecraft.util.EnumFacing;
-
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Rotation;
+import net.minecraft.util.EnumFacing;
 import org.jetbrains.annotations.NotNull;
 
 public class AlignedOrientedOverlayRenderer extends OrientedOverlayRenderer {

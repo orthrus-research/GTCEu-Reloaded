@@ -3,14 +3,12 @@ package gregtech.common.blocks;
 import gregtech.api.block.IStateHarvestLevel;
 import gregtech.api.block.VariantActiveBlock;
 import gregtech.api.items.toolitem.ToolClasses;
-
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
-
 import org.jetbrains.annotations.NotNull;
 
 public class BlockFusionCasing extends VariantActiveBlock<BlockFusionCasing.CasingType> {
@@ -25,13 +23,15 @@ public class BlockFusionCasing extends VariantActiveBlock<BlockFusionCasing.Casi
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull EntityLiving.SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityLiving.SpawnPlacementType type) {
         return false;
     }
 
     public enum CasingType implements IStringSerializable, IStateHarvestLevel {
-
         SUPERCONDUCTOR_COIL("superconductor_coil", 2),
         FUSION_COIL("fusion_coil", 2),
         FUSION_CASING("fusion_casing", 2),

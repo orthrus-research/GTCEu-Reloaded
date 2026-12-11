@@ -1,28 +1,25 @@
 package gregtech.client.utils;
 
+import static gregtech.api.GTValues.CLIENT_TIME;
+import static net.minecraft.util.text.TextFormatting.*;
+
 import gregtech.api.util.GTLog;
+import gregtech.api.util.input.ModifierKeys;
 import gregtech.common.ConfigHolder;
-
-import net.minecraft.util.text.TextFormatting;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
-
-import org.lwjgl.input.Keyboard;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
-import static gregtech.api.GTValues.CLIENT_TIME;
-import static net.minecraft.util.text.TextFormatting.*;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 public class TooltipHelper {
 
     private static final List<GTFormatCode> CODES = new ArrayList<>();
 
     /* Array of TextFormatting codes that are used to create a rainbow effect */
-    private static final TextFormatting[] ALL_COLORS = new TextFormatting[] {
-            RED, GOLD, YELLOW, GREEN, AQUA, DARK_AQUA, DARK_BLUE, BLUE, DARK_PURPLE, LIGHT_PURPLE
-    };
+    private static final TextFormatting[] ALL_COLORS =
+            new TextFormatting[] {RED, GOLD, YELLOW, GREEN, AQUA, DARK_AQUA, DARK_BLUE, BLUE, DARK_PURPLE, LIGHT_PURPLE
+            };
 
     /** Oscillates through all colors, changing each tick */
     public static final GTFormatCode RAINBOW_FAST = createNewCode(1, ALL_COLORS);
@@ -51,7 +48,8 @@ public class TooltipHelper {
             return null;
         }
         if (codes == null || codes.length <= 1) {
-            GTLog.logger.error("Could not create GT Format Code with codes {}, must have length greater than one!",
+            GTLog.logger.error(
+                    "Could not create GT Format Code with codes {}, must have length greater than one!",
                     Arrays.toString(codes));
             return null;
         }
@@ -66,12 +64,14 @@ public class TooltipHelper {
         }
     }
 
+    /** The same as {@link ModifierKeys#isShiftDown()}, which the API uses. */
     public static boolean isShiftDown() {
-        return Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+        return ModifierKeys.isShiftDown();
     }
 
+    /** The same as {@link ModifierKeys#isCtrlDown()}, which the API uses. */
     public static boolean isCtrlDown() {
-        return Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL);
+        return ModifierKeys.isCtrlDown();
     }
 
     public static class GTFormatCode {

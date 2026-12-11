@@ -1,13 +1,24 @@
 package gregtech.common.metatileentities.electric;
 
+import static gregtech.api.capability.GregtechDataCodes.IS_WORKING;
+
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.TieredMetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
-
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 import net.minecraft.block.BlockDragonEgg;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -30,22 +41,9 @@ import net.minecraft.world.WorldProviderEnd;
 import net.minecraft.world.biome.BiomeEndDecorator;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.ColourMultiplier;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntList;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Arrays;
-import java.util.List;
-import java.util.stream.Collectors;
-
-import static gregtech.api.capability.GregtechDataCodes.IS_WORKING;
 
 public class MetaTileEntityMagicEnergyAbsorber extends TieredMetaTileEntity {
 
@@ -76,16 +74,15 @@ public class MetaTileEntityMagicEnergyAbsorber extends TieredMetaTileEntity {
     @Override
     @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        IVertexOperation[] colouredPipeline = ArrayUtils.add(pipeline,
-                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
+        IVertexOperation[] colouredPipeline = ArrayUtils.add(
+                pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
         getRenderer().render(renderState, translation, colouredPipeline);
     }
 
     @Override
     public void update() {
         super.update();
-        if (getWorld().isRemote)
-            return;
+        if (getWorld().isRemote) return;
         if (!(getWorld().provider instanceof WorldProviderEnd)) {
             return; // don't try to do anything outside end dimension
         }
@@ -162,8 +159,10 @@ public class MetaTileEntityMagicEnergyAbsorber extends TieredMetaTileEntity {
         this.connectedCrystalsIds.clear();
         final double maxDistance = 64 * 64;
         List<EntityEnderCrystal> enderCrystals = Arrays.stream(BiomeEndDecorator.getSpikesForWorld(getWorld()))
-                .flatMap(endSpike -> getWorld()
-                        .getEntitiesWithinAABB(EntityEnderCrystal.class, endSpike.getTopBoundingBox()).stream())
+                .flatMap(endSpike ->
+                        getWorld()
+                                .getEntitiesWithinAABB(EntityEnderCrystal.class, endSpike.getTopBoundingBox())
+                                .stream())
                 .filter(crystal -> crystal.getDistanceSq(getPos()) < maxDistance)
                 .collect(Collectors.toList());
 
@@ -180,8 +179,8 @@ public class MetaTileEntityMagicEnergyAbsorber extends TieredMetaTileEntity {
         }
 
         for (EntityDragon entityDragon : getWorld().getEntities(EntityDragon.class, EntitySelectors.IS_ALIVE)) {
-            if (entityDragon.healingEnderCrystal != null &&
-                    connectedCrystalsIds.contains(entityDragon.healingEnderCrystal.getEntityId())) {
+            if (entityDragon.healingEnderCrystal != null
+                    && connectedCrystalsIds.contains(entityDragon.healingEnderCrystal.getEntityId())) {
                 // if dragon is healing from crystal we draw energy from, reset it's healing crystal
                 entityDragon.healingEnderCrystal = null;
                 // if dragon is holding pattern, than deal damage and set it's phase to attack ourselves
@@ -199,9 +198,9 @@ public class MetaTileEntityMagicEnergyAbsorber extends TieredMetaTileEntity {
         // enhanced for loops cause boxing and unboxing with FastUtil collections
         // noinspection ForLoopReplaceableByForEach
         for (int i = 0; i < connectedCrystalsIds.size(); i++) {
-            EntityEnderCrystal entityEnderCrystal = (EntityEnderCrystal) getWorld()
-                    .getEntityByID(connectedCrystalsIds.get(i));
-            if (entityEnderCrystal != null && getPos().equals(entityEnderCrystal.getBeamTarget())) {
+            // entity ids are reused, so a stale id can name another kind of entity
+            if (getWorld().getEntityByID(connectedCrystalsIds.get(i)) instanceof EntityEnderCrystal entityEnderCrystal
+                    && getPos().equals(entityEnderCrystal.getBeamTarget())) {
                 // on removal, reset ender crystal beam location so somebody can use it
                 entityEnderCrystal.setBeamTarget(null);
             }
@@ -210,8 +209,9 @@ public class MetaTileEntityMagicEnergyAbsorber extends TieredMetaTileEntity {
     }
 
     private void updateDragonEggStatus() {
-        IBlockState blockState = getWorld().getBlockState(getPos().up());
-        this.hasDragonEggAmplifier = blockState.getBlock() instanceof BlockDragonEgg;
+        // an egg in a part of the world that is not loaded keeps amplifying, and none there keeps not
+        IBlockState blockState = LoadedWorld.getState(getWorld(), getPos().up());
+        if (blockState != null) this.hasDragonEggAmplifier = blockState.getBlock() instanceof BlockDragonEgg;
     }
 
     @Override
@@ -225,13 +225,15 @@ public class MetaTileEntityMagicEnergyAbsorber extends TieredMetaTileEntity {
         if (isActive() && !this.hasDragonEggAmplifier) {
             final BlockPos pos = getPos();
             for (int i = 0; i < 4; i++) {
-                getWorld().spawnParticle(EnumParticleTypes.PORTAL,
-                        pos.getX() + 0.5F,
-                        pos.getY() + GTValues.RNG.nextFloat(),
-                        pos.getZ() + 0.5F,
-                        (GTValues.RNG.nextFloat() - 0.5F) * 0.5F,
-                        (GTValues.RNG.nextFloat() - 0.5F) * 0.5F,
-                        (GTValues.RNG.nextFloat() - 0.5F) * 0.5F);
+                getWorld()
+                        .spawnParticle(
+                                EnumParticleTypes.PORTAL,
+                                pos.getX() + 0.5F,
+                                pos.getY() + GTValues.RNG.nextFloat(),
+                                pos.getZ() + 0.5F,
+                                (GTValues.RNG.nextFloat() - 0.5F) * 0.5F,
+                                (GTValues.RNG.nextFloat() - 0.5F) * 0.5F,
+                                (GTValues.RNG.nextFloat() - 0.5F) * 0.5F);
             }
         }
     }

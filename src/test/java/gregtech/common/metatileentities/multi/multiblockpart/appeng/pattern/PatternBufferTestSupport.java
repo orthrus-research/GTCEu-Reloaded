@@ -1,7 +1,9 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
+import appeng.api.networking.crafting.ICraftingPatternDetails;
+import appeng.api.storage.data.IAEItemStack;
+import appeng.util.item.AEItemStack;
 import gregtech.Bootstrap;
-
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
@@ -11,23 +13,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-import net.minecraftforge.common.capabilities.CapabilityInject;
-import net.minecraftforge.common.capabilities.CapabilityManager;
 import net.minecraftforge.fluids.FluidRegistry;
-import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.IFluidHandlerItem;
-import net.minecraftforge.fml.common.discovery.ASMDataTable;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
-
-import appeng.api.networking.crafting.ICraftingPatternDetails;
-import appeng.api.storage.data.IAEItemStack;
-import appeng.util.item.AEItemStack;
-import org.objectweb.asm.Type;
-
-import java.util.Collections;
 
 /** Fixtures do not install FC: only its documented wire identities exist in this test JVM. */
 public final class PatternBufferTestSupport {
@@ -36,18 +23,6 @@ public final class PatternBufferTestSupport {
 
     public static void bootstrap() {
         Bootstrap.perform();
-        // Standalone fixtures do not run Forge's capability injection/registration phase.
-        ASMDataTable capabilities = new ASMDataTable();
-        capabilities.addASMData(null, CapabilityInject.class.getName(), CapabilityItemHandler.class.getName(),
-                "ITEM_HANDLER_CAPABILITY", Collections.singletonMap("value", Type.getType(IItemHandler.class)));
-        capabilities.addASMData(null, CapabilityInject.class.getName(), CapabilityFluidHandler.class.getName(),
-                "FLUID_HANDLER_CAPABILITY", Collections.singletonMap("value", Type.getType(IFluidHandler.class)));
-        capabilities.addASMData(null, CapabilityInject.class.getName(), CapabilityFluidHandler.class.getName(),
-                "FLUID_HANDLER_ITEM_CAPABILITY",
-                Collections.singletonMap("value", Type.getType(IFluidHandlerItem.class)));
-        CapabilityManager.INSTANCE.injectCapabilities(capabilities);
-        if (CapabilityItemHandler.ITEM_HANDLER_CAPABILITY == null) CapabilityItemHandler.register();
-        if (CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY == null) CapabilityFluidHandler.register();
     }
 
     public static ItemStack pattern() {
@@ -61,13 +36,16 @@ public final class PatternBufferTestSupport {
     }
 
     public static InventoryCrafting table(ItemStack... stacks) {
-        InventoryCrafting table = new InventoryCrafting(new Container() {
+        InventoryCrafting table = new InventoryCrafting(
+                new Container() {
 
-            @Override
-            public boolean canInteractWith(EntityPlayer player) {
-                return true;
-            }
-        }, 10, 10);
+                    @Override
+                    public boolean canInteractWith(EntityPlayer player) {
+                        return true;
+                    }
+                },
+                10,
+                10);
         for (int i = 0; i < stacks.length; i++) table.setInventorySlotContents(i, stacks[i].copy());
         return table;
     }
@@ -108,7 +86,7 @@ public final class PatternBufferTestSupport {
 
             @Override
             public IAEItemStack[] getOutputs() {
-                return new IAEItemStack[] { AEItemStack.fromItemStack(new ItemStack(Items.DIAMOND)) };
+                return new IAEItemStack[] {AEItemStack.fromItemStack(new ItemStack(Items.DIAMOND))};
             }
 
             @Override

@@ -1,20 +1,5 @@
 package gregtech.common.covers;
 
-import gregtech.api.cover.CoverDefinition;
-import gregtech.api.cover.CoverableView;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.common.covers.filter.CompositeFilter;
-import gregtech.common.covers.filter.CompositeFilterOverflow;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumFacing;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
-
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Cuboid6;
@@ -29,16 +14,31 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.StringSyncValue;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverableView;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.util.GTUtility;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.covers.filter.CompositeFilter;
+import gregtech.common.covers.filter.CompositeFilterOverflow;
 import java.util.Map;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumFacing;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import org.jetbrains.annotations.NotNull;
 
 public class CoverItemVoidingAdvanced extends CoverItemVoiding {
 
     protected VoidingMode voidingMode;
 
-    public CoverItemVoidingAdvanced(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                                    @NotNull EnumFacing attachedSide) {
+    public CoverItemVoidingAdvanced(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
         this.voidingMode = VoidingMode.VOID_ANY;
         this.itemFilterContainer.setMaxTransferSize(1);
@@ -46,8 +46,8 @@ public class CoverItemVoidingAdvanced extends CoverItemVoiding {
 
     @Override
     protected void doTransferItems() {
-        IItemHandler myItemHandler = getCoverableView().getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                getAttachedSide());
+        IItemHandler myItemHandler =
+                getCoverableView().getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, getAttachedSide());
         if (myItemHandler == null) {
             return;
         }
@@ -80,8 +80,9 @@ public class CoverItemVoidingAdvanced extends CoverItemVoiding {
 
             for (int srcIndex = 0; srcIndex < myItemHandler.getSlots(); srcIndex++) {
                 ItemStack is = myItemHandler.getStackInSlot(srcIndex);
-                if (!is.isEmpty() && ItemStack.areItemsEqual(is, typeItemInfo.itemStack) &&
-                        ItemStack.areItemStackTagsEqual(is, typeItemInfo.itemStack)) {
+                if (!is.isEmpty()
+                        && ItemStack.areItemsEqual(is, typeItemInfo.itemStack)
+                        && ItemStack.areItemStackTagsEqual(is, typeItemInfo.itemStack)) {
                     ItemStack extracted = myItemHandler.extractItem(srcIndex, itemToVoidAmount, false);
                     if (!extracted.isEmpty()) {
                         itemToVoidAmount -= extracted.getCount();
@@ -109,8 +110,8 @@ public class CoverItemVoidingAdvanced extends CoverItemVoiding {
                 s -> this.itemFilterContainer.setTransferSize(Integer.parseInt(s)));
         filterTransferSize.updateCacheFromSource(true);
         var transferTextField = new TextFieldWidget().widthRel(0.5f).right(0);
-        transferTextField.setEnabled(this.itemFilterContainer.showGlobalTransferLimitSlider() &&
-                this.voidingMode == VoidingMode.VOID_OVERFLOW);
+        transferTextField.setEnabled(this.itemFilterContainer.showGlobalTransferLimitSlider()
+                && this.voidingMode == VoidingMode.VOID_OVERFLOW);
 
         return super.createUI(data, guiSyncManager)
                 .child(new EnumRowBuilder<>(VoidingMode.class)
@@ -118,10 +119,12 @@ public class CoverItemVoidingAdvanced extends CoverItemVoiding {
                         .lang("cover.voiding.voiding_mode")
                         .overlay(16, GTGuiTextures.VOIDING_MODE_OVERLAY)
                         .build())
-                .child(Flow.row().right(0).coverChildrenHeight()
+                .child(Flow.row()
+                        .right(0)
+                        .coverChildrenHeight()
                         .child(transferTextField
-                                .setEnabledIf(w -> this.itemFilterContainer.showGlobalTransferLimitSlider() &&
-                                        this.voidingMode == VoidingMode.VOID_OVERFLOW)
+                                .setEnabledIf(w -> this.itemFilterContainer.showGlobalTransferLimitSlider()
+                                        && this.voidingMode == VoidingMode.VOID_OVERFLOW)
                                 .setNumbers(0, Integer.MAX_VALUE)
                                 .value(filterTransferSize)
                                 .setTextColor(Color.WHITE.darker(1))));
@@ -133,8 +136,12 @@ public class CoverItemVoidingAdvanced extends CoverItemVoiding {
     }
 
     @Override
-    public void renderCover(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline,
-                            Cuboid6 plateBox, BlockRenderLayer layer) {
+    public void renderCover(
+            CCRenderState renderState,
+            Matrix4 translation,
+            IVertexOperation[] pipeline,
+            Cuboid6 plateBox,
+            BlockRenderLayer layer) {
         Textures.ITEM_VOIDING_ADVANCED.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
     }
 
@@ -168,7 +175,8 @@ public class CoverItemVoidingAdvanced extends CoverItemVoiding {
 
     @Override
     public void readFromNBT(NBTTagCompound tagCompound) {
-        this.voidingMode = VoidingMode.VALUES[tagCompound.getInteger("VoidMode")];
+        this.voidingMode =
+                GTUtility.enumByOrdinal(VoidingMode.VALUES, tagCompound.getInteger("VoidMode"), VoidingMode.VOID_ANY);
         this.itemFilterContainer.setMaxTransferSize(this.voidingMode.maxStackSize);
         super.readFromNBT(tagCompound);
     }

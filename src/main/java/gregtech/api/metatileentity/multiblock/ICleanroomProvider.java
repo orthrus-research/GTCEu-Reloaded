@@ -52,7 +52,7 @@ public interface ICleanroomProvider {
 
     /**
      * Get the priority of this cleanroom provider to determine which should be used.
-     * 
+     *
      * @return the priority this cleanroom provider should have over other cleanrooms.
      */
     default int getPriority() {

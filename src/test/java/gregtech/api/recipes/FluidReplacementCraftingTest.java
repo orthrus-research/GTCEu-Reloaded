@@ -1,54 +1,32 @@
 package gregtech.api.recipes;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
+
+import gregtech.BootstrapExtension;
 import gregtech.api.util.DummyContainer;
 import gregtech.common.crafting.FluidReplaceRecipe;
-
 import net.minecraft.init.Items;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.common.capabilities.CapabilityInject;
-import net.minecraftforge.common.capabilities.CapabilityManager;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
-import net.minecraftforge.fml.common.discovery.ASMDataTable;
-
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.objectweb.asm.Type;
 
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
-
+@ExtendWith(BootstrapExtension.class)
 class FluidReplacementCraftingTest {
 
-    @BeforeAll
-    static void bootstrap() {
-        Bootstrap.perform();
-        var capabilities = new ASMDataTable();
-        capabilities.addASMData(null, CapabilityInject.class.getName(), CapabilityFluidHandler.class.getName(),
-                "FLUID_HANDLER_CAPABILITY", Map.of("value", Type.getType(IFluidHandler.class)));
-        capabilities.addASMData(null, CapabilityInject.class.getName(), CapabilityFluidHandler.class.getName(),
-                "FLUID_HANDLER_ITEM_CAPABILITY", Map.of("value", Type.getType(IFluidHandlerItem.class)));
-        CapabilityManager.INSTANCE.injectCapabilities(capabilities);
-        if (CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY == null) CapabilityFluidHandler.register();
-        assertNotNull(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY);
-    }
-
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(booleans = {false, true})
     void vanillaBucketsUseNativeFilledBucketResolution(boolean reverse) {
         ItemStack input = new ItemStack(reverse ? Items.LAVA_BUCKET : Items.WATER_BUCKET);
         Item output = reverse ? Items.WATER_BUCKET : Items.LAVA_BUCKET;
@@ -84,13 +62,15 @@ class FluidReplacementCraftingTest {
 
     @Test
     void fluidWithoutABucketDoesNotProduceAnInvalidBucket() {
-        var fluid = new Fluid("native_crafting_no_bucket", new ResourceLocation("test", "still"),
+        var fluid = new Fluid(
+                "native_crafting_no_bucket",
+                new ResourceLocation("test", "still"),
                 new ResourceLocation("test", "flow"));
         assertTrue(FluidRegistry.registerFluid(fluid));
         assertFalse(FluidRegistry.hasBucket(fluid));
-        var recipe = new FluidReplaceRecipe(false, null, container(fluid), "A", 'A',
-                new ItemStack(Items.WATER_BUCKET));
-        assertTrue(recipe.getCraftingResult(grid(new ItemStack(Items.WATER_BUCKET))).isEmpty());
+        var recipe = new FluidReplaceRecipe(false, null, container(fluid), "A", 'A', new ItemStack(Items.WATER_BUCKET));
+        assertTrue(recipe.getCraftingResult(grid(new ItemStack(Items.WATER_BUCKET)))
+                .isEmpty());
     }
 
     private static ItemStack container(Fluid fluid) {
@@ -107,8 +87,10 @@ class FluidReplacementCraftingTest {
             }
         };
         var stack = new ItemStack(item);
-        assertEquals(1000, stack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)
-                .fill(new FluidStack(fluid, 1000), true));
+        assertEquals(
+                1000,
+                stack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)
+                        .fill(new FluidStack(fluid, 1000), true));
         return stack;
     }
 

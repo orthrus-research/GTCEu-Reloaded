@@ -1,14 +1,12 @@
 package gregtech.api.recipes.map;
 
 import gregtech.api.recipes.ingredients.GTRecipeInput;
-
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.List;
+import java.util.Objects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public class MapItemStackIngredient extends AbstractMapIngredient {
 
@@ -49,15 +47,32 @@ public class MapItemStackIngredient extends AbstractMapIngredient {
             if (this.meta != other.meta) {
                 return false;
             }
-            if (this.gtRecipeInput != null) {
-                if (other.gtRecipeInput != null) {
-                    return gtRecipeInput.equalIgnoreAmount(other.gtRecipeInput);
-                }
-            } else if (other.gtRecipeInput != null) {
-                return other.gtRecipeInput.acceptsStack(this.stack);
-            }
+            return inputsMatch(this.gtRecipeInput, this.stack, this.tag, other.gtRecipeInput, other.stack, other.tag);
         }
         return false;
+    }
+
+    /**
+     * Symmetric whichever side is asked: two recipe ingredients compare their inputs, a recipe ingredient judges a
+     * looked-up stack by its input, and two looked-up stacks compare their tags.
+     */
+    static boolean inputsMatch(
+            GTRecipeInput input,
+            ItemStack stack,
+            NBTTagCompound tag,
+            GTRecipeInput otherInput,
+            ItemStack otherStack,
+            NBTTagCompound otherTag) {
+        if (input != null && otherInput != null) {
+            return input.equalIgnoreAmount(otherInput);
+        }
+        if (input != null) {
+            return input.acceptsStack(otherStack);
+        }
+        if (otherInput != null) {
+            return otherInput.acceptsStack(stack);
+        }
+        return Objects.equals(tag, otherTag);
     }
 
     @Override
@@ -70,7 +85,7 @@ public class MapItemStackIngredient extends AbstractMapIngredient {
 
     @Override
     public String toString() {
-        return "MapItemStackIngredient{" + "item=" + stack.getItem().getRegistryName() + "} {meta=" + meta + "} {tag=" +
-                tag + "}";
+        return "MapItemStackIngredient{" + "item=" + stack.getItem().getRegistryName() + "} {meta=" + meta + "} {tag="
+                + tag + "}";
     }
 }

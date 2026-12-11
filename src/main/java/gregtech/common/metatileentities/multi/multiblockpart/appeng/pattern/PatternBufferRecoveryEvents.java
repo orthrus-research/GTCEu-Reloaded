@@ -2,7 +2,6 @@ package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
 import gregtech.api.util.GTUtility;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEPatternBuffer;
-
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
@@ -32,7 +31,7 @@ public final class PatternBufferRecoveryEvents {
     private static boolean blocked(World world, BlockPos pos) {
         if (!world.isBlockLoaded(pos)) return false;
         Object tile = GTUtility.getMetaTileEntity(world, pos);
-        return tile instanceof MetaTileEntityMEPatternBuffer &&
-                ((MetaTileEntityMEPatternBuffer) tile).isRecoveryBlocked();
+        return tile instanceof MetaTileEntityMEPatternBuffer
+                && ((MetaTileEntityMEPatternBuffer) tile).isRecoveryBlocked();
     }
 }

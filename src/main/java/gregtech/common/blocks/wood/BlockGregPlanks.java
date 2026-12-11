@@ -2,11 +2,9 @@ package gregtech.common.blocks.wood;
 
 import gregtech.api.block.VariantBlock;
 import gregtech.api.items.toolitem.ToolClasses;
-
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.util.IStringSerializable;
-
 import org.jetbrains.annotations.NotNull;
 
 public class BlockGregPlanks extends VariantBlock<BlockGregPlanks.BlockType> {
@@ -22,7 +20,6 @@ public class BlockGregPlanks extends VariantBlock<BlockGregPlanks.BlockType> {
     }
 
     public enum BlockType implements IStringSerializable {
-
         RUBBER_PLANK("rubber"),
         TREATED_PLANK("treated");
 

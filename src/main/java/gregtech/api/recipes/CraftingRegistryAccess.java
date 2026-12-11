@@ -1,15 +1,7 @@
 package gregtech.api.recipes;
 
-import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.registries.ForgeRegistry;
-import net.minecraftforge.registries.IForgeRegistry;
-import net.minecraftforge.registries.IForgeRegistryEntry;
-import net.minecraftforge.registries.RegistryManager;
-
 import com.google.common.collect.BiMap;
 import com.google.common.collect.Multimap;
-
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -17,6 +9,12 @@ import java.lang.invoke.VarHandle;
 import java.util.BitSet;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistry;
+import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.registries.IForgeRegistryEntry;
+import net.minecraftforge.registries.RegistryManager;
 
 /** Pinned Cleanroom registry access, used only while preparing or publishing configuration. */
 final class CraftingRegistryAccess {
@@ -44,9 +42,11 @@ final class CraftingRegistryAccess {
     static {
         try {
             LOOKUP = MethodHandles.privateLookupIn(ForgeRegistry.class, MethodHandles.lookup());
-            COPY = LOOKUP.findVirtual(ForgeRegistry.class, "copy",
-                    MethodType.methodType(ForgeRegistry.class, RegistryManager.class));
-            ADD = LOOKUP.findVirtual(ForgeRegistry.class, "add",
+            COPY = LOOKUP.findVirtual(
+                    ForgeRegistry.class, "copy", MethodType.methodType(ForgeRegistry.class, RegistryManager.class));
+            ADD = LOOKUP.findVirtual(
+                    ForgeRegistry.class,
+                    "add",
                     MethodType.methodType(int.class, int.class, IForgeRegistryEntry.class, String.class));
             NAMES = field("names", BiMap.class);
             IDS = field("ids", BiMap.class);
@@ -74,8 +74,9 @@ final class CraftingRegistryAccess {
     private CraftingRegistryAccess() {}
 
     static boolean isDefaultOwner(Object owner, ResourceLocation name) {
-        return owner != null && name.getNamespace().equals(OWNER_NAMESPACE.get(owner)) &&
-                name.equals(OWNER_KEY.get(owner));
+        return owner != null
+                && name.getNamespace().equals(OWNER_NAMESPACE.get(owner))
+                && name.equals(OWNER_KEY.get(owner));
     }
 
     private static VarHandle field(String name, Class<?> type) throws ReflectiveOperationException {
@@ -83,9 +84,11 @@ final class CraftingRegistryAccess {
     }
 
     static void requireCrafting(ForgeRegistry<IRecipe> registry) {
-        if (registry.getClass() != ForgeRegistry.class || registry.getRegistrySuperType() != IRecipe.class ||
-                (boolean) DELEGATED.get(registry) || ADD_CALLBACK.get(registry) != null ||
-                DEFAULT_KEY.get(registry) != null) {
+        if (registry.getClass() != ForgeRegistry.class
+                || registry.getRegistrySuperType() != IRecipe.class
+                || (boolean) DELEGATED.get(registry)
+                || ADD_CALLBACK.get(registry) != null
+                || DEFAULT_KEY.get(registry) != null) {
             throw new IllegalStateException("Crafting transactions require Cleanroom's nondelegated recipe registry");
         }
     }

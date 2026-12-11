@@ -1,12 +1,28 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import appeng.api.config.SecurityPermissions;
+import appeng.api.networking.crafting.ICraftingMedium;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
+import appeng.api.networking.crafting.ICraftingProviderHelper;
+import appeng.api.networking.events.MENetworkCraftingPatternChange;
+import appeng.api.storage.channels.IItemStorageChannel;
+import appeng.api.storage.data.IAEItemStack;
+import appeng.me.GridAccessException;
+import appeng.me.helpers.AENetworkProxy;
+import appeng.me.helpers.IGridProxyable;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IDataStickIntractable;
 import gregtech.api.capability.IRecipeInputViewProvider;
 import gregtech.api.capability.RecipeInputView;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.capability.impl.ItemHandlerList;
-import gregtech.api.gui.ModularUI;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -16,7 +32,12 @@ import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.*;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -33,34 +54,12 @@ import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
-import appeng.api.config.SecurityPermissions;
-import appeng.api.networking.crafting.ICraftingMedium;
-import appeng.api.networking.crafting.ICraftingPatternDetails;
-import appeng.api.networking.crafting.ICraftingProviderHelper;
-import appeng.api.networking.events.MENetworkCraftingPatternChange;
-import appeng.api.storage.channels.IItemStorageChannel;
-import appeng.api.storage.data.IAEItemStack;
-import appeng.me.GridAccessException;
-import appeng.me.helpers.AENetworkProxy;
-import appeng.me.helpers.IGridProxyable;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-
 /** Owns accepted local input batches; completed work belongs exclusively to its consuming controller. */
 public class MetaTileEntityMEPatternBuffer extends MetaTileEntityAEHostablePart<IAEItemStack>
-                                           implements IMultiblockAbilityPart<Object>, IRecipeInputViewProvider,
-                                           IDataStickIntractable {
+        implements IMultiblockAbilityPart<Object>, IRecipeInputViewProvider, IDataStickIntractable {
 
     private static final String DATA = "PatternBuffer";
     private final PatternBufferStorage storage;
@@ -76,9 +75,10 @@ public class MetaTileEntityMEPatternBuffer extends MetaTileEntityAEHostablePart<
 
     public MetaTileEntityMEPatternBuffer(ResourceLocation id) {
         super(id, GTValues.IV, false, IItemStorageChannel.class);
-        this.storage = new PatternBufferStorage(this::contentsChanged,
-                stack -> PatternBufferPatterns.decode(stack, getWorld(), PatternBufferTokens.isBridgeAvailable()) !=
-                        null);
+        this.storage = new PatternBufferStorage(
+                this::contentsChanged,
+                stack -> PatternBufferPatterns.decode(stack, getWorld(), PatternBufferTokens.isBridgeAvailable())
+                        != null);
     }
 
     @Override
@@ -121,7 +121,8 @@ public class MetaTileEntityMEPatternBuffer extends MetaTileEntityAEHostablePart<
                 proxy.getGrid().postEvent(new MENetworkCraftingPatternChange(craftingHost, proxy.getNode()));
                 this.announcedPatterns = storage.getPatternRevision();
                 this.refreshPatterns = false;
-            } catch (GridAccessException ignored) {}
+            } catch (GridAccessException ignored) {
+            }
         }
         if (!storage.isQuarantined() && getHolder() instanceof MetaTileEntityHolder)
             storage.refund(new PatternBufferNetworkRefund(proxy, getActionSource()));
@@ -136,14 +137,20 @@ public class MetaTileEntityMEPatternBuffer extends MetaTileEntityAEHostablePart<
     }
 
     private ICraftingPatternDetails decode(int slot) {
-        return PatternBufferPatterns.decode(storage.getPatterns().getStackInSlot(slot), getWorld(),
-                PatternBufferTokens.isBridgeAvailable());
+        return PatternBufferPatterns.decode(
+                storage.getPatterns().getStackInSlot(slot), getWorld(), PatternBufferTokens.isBridgeAvailable());
     }
 
     public boolean isBusy() {
-        return !workingEnabled || detached || securityBlocked || !storage.canAccept() ||
-                getWorld() == null || getWorld().isRemote || getProxy() == null ||
-                !getProxy().isActive() || !getProxy().isPowered();
+        return !workingEnabled
+                || detached
+                || securityBlocked
+                || !storage.canAccept()
+                || getWorld() == null
+                || getWorld().isRemote
+                || getProxy() == null
+                || !getProxy().isActive()
+                || !getProxy().isPowered();
     }
 
     public boolean pushPattern(ICraftingPatternDetails details, InventoryCrafting table) {
@@ -168,9 +175,13 @@ public class MetaTileEntityMEPatternBuffer extends MetaTileEntityAEHostablePart<
             if (batch.isRefundPending() || batch.isEmpty()) continue;
             List<IFluidTank> tanks = new ArrayList<>(batch.getFluids().getFluidTanks());
             tanks.addAll(storage.getSharedFluids().getFluidTanks());
-            result.add(new RecipeInputView(provider, new PatternBufferKey(storage, batch.getId()),
+            result.add(new RecipeInputView(
+                    provider,
+                    new PatternBufferKey(storage, batch.getId()),
                     new ItemHandlerList(Arrays.asList(batch.getItems(), storage.getSharedItems())),
-                    FluidTankList.preservingTankOwners(true, tanks), color, true));
+                    FluidTankList.preservingTankOwners(true, tanks),
+                    color,
+                    true));
         }
         return result;
     }
@@ -179,17 +190,21 @@ public class MetaTileEntityMEPatternBuffer extends MetaTileEntityAEHostablePart<
         if (!inputsAvailable() || !(view.getSelectionKey() instanceof PatternBufferKey)) return false;
         PatternBufferKey key = (PatternBufferKey) view.getSelectionKey();
         for (PatternBufferBatch batch : storage.getBatches()) {
-            if (batch.isRefundPending() || !key.matches(storage, batch) ||
-                    !(view.getItems() instanceof ItemHandlerList))
-                continue;
+            if (batch.isRefundPending()
+                    || !key.matches(storage, batch)
+                    || !(view.getItems() instanceof ItemHandlerList)) continue;
             ItemHandlerList items = (ItemHandlerList) view.getItems();
-            if (items.getBackingHandlers().size() != 2 || !items.getBackingHandlers().contains(batch.getItems()) ||
-                    !items.getBackingHandlers().contains(storage.getSharedItems()) || view.getFluids().getTanks() !=
-                            batch.getFluids().getTanks() + storage.getSharedFluids().getTanks())
-                return false;
+            if (items.getBackingHandlers().size() != 2
+                    || !items.getBackingHandlers().contains(batch.getItems())
+                    || !items.getBackingHandlers().contains(storage.getSharedItems())
+                    || view.getFluids().getTanks()
+                            != batch.getFluids().getTanks()
+                                    + storage.getSharedFluids().getTanks()) return false;
             for (int i = 0; i < view.getFluids().getTanks(); i++) {
-                IFluidTank expected = i < batch.getFluids().getTanks() ? batch.getFluids().getTankAt(i) :
-                        storage.getSharedFluids().getTankAt(i - batch.getFluids().getTanks());
+                IFluidTank expected = i < batch.getFluids().getTanks()
+                        ? batch.getFluids().getTankAt(i)
+                        : storage.getSharedFluids()
+                                .getTankAt(i - batch.getFluids().getTanks());
                 if (view.getFluids().getTankAt(i) != expected) return false;
             }
             return true;
@@ -252,17 +267,22 @@ public class MetaTileEntityMEPatternBuffer extends MetaTileEntityAEHostablePart<
     }
 
     public boolean canAccess(EntityPlayer player) {
-        if (player == null || detached || !isValid() || getWorld() == null || player.world != getWorld() ||
-                !getWorld().isBlockLoaded(getPos()) || getWorld().getTileEntity(getPos()) != getHolder() ||
-                getHolder().getMetaTileEntity() != this ||
-                !getWorld().isBlockModifiable(player, getPos()) ||
-                (getOwner() != null && !getOwner().equals(player.getUniqueID()) && !player.canUseCommand(2, "")))
+        if (player == null
+                || detached
+                || !isValid()
+                || getWorld() == null
+                || player.world != getWorld()
+                || !getWorld().isBlockLoaded(getPos())
+                || getWorld().getTileEntity(getPos()) != getHolder()
+                || getHolder().getMetaTileEntity() != this
+                || !getWorld().isBlockModifiable(player, getPos())
+                || (getOwner() != null && !getOwner().equals(player.getUniqueID()) && !player.canUseCommand(2, "")))
             return false;
         AENetworkProxy proxy = getProxy();
         if (proxy == null || !proxy.isReady()) return true;
         try {
-            return !proxy.getSecurity().isAvailable() ||
-                    proxy.getSecurity().hasPermission(player, SecurityPermissions.BUILD);
+            return !proxy.getSecurity().isAvailable()
+                    || proxy.getSecurity().hasPermission(player, SecurityPermissions.BUILD);
         } catch (GridAccessException ignored) {
             return !proxy.isActive();
         }
@@ -279,7 +299,8 @@ public class MetaTileEntityMEPatternBuffer extends MetaTileEntityAEHostablePart<
             player.sendStatusMessage(new TextComponentTranslation("gregtech.pattern_buffer.link_unowned"), true);
             return;
         }
-        NBTTagCompound tag = dataStick.hasTagCompound() ? dataStick.getTagCompound().copy() : new NBTTagCompound();
+        NBTTagCompound tag =
+                dataStick.hasTagCompound() ? dataStick.getTagCompound().copy() : new NBTTagCompound();
         tag.setTag("PatternBufferLink", PatternBufferLink.capture(this).write());
         dataStick.setTagCompound(tag);
         player.sendStatusMessage(new TextComponentTranslation("gregtech.pattern_buffer.link_copied"), true);
@@ -330,20 +351,26 @@ public class MetaTileEntityMEPatternBuffer extends MetaTileEntityAEHostablePart<
     }
 
     @Override
-    protected ModularUI createUI(EntityPlayer player) {
-        return PatternBufferUI.create(this, player);
+    public boolean usesMui2() {
+        return true;
+    }
+
+    @Override
+    public ModularPanel buildUI(PosGuiData guiData, PanelSyncManager guiSyncManager, UISettings settings) {
+        return PatternBufferUI.create(this, guiSyncManager);
     }
 
     @Override
     public void renderMetaTileEntity(CCRenderState state, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(state, translation, pipeline);
-        if (shouldRenderOverlay()) (isOnline ? Textures.ME_INPUT_BUS_ACTIVE : Textures.ME_INPUT_BUS)
-                .renderSided(getFrontFacing(), state, translation, pipeline);
+        if (shouldRenderOverlay())
+            (isOnline ? Textures.ME_INPUT_BUS_ACTIVE : Textures.ME_INPUT_BUS)
+                    .renderSided(getFrontFacing(), state, translation, pipeline);
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, world, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.pattern_buffer.tooltip.capacity"));
         tooltip.add(I18n.format("gregtech.pattern_buffer.tooltip.isolation"));

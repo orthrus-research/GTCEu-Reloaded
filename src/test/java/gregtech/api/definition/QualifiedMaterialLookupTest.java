@@ -1,20 +1,18 @@
 package gregtech.api.definition;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GregTechAPI;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.registry.IMaterialRegistryManager;
 import gregtech.core.unification.material.internal.MaterialRegistryManager;
-
-import net.minecraft.util.ResourceLocation;
-
 import groovy.lang.Binding;
 import groovy.lang.GroovyShell;
+import net.minecraft.util.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class QualifiedMaterialLookupTest {
 
@@ -96,15 +94,15 @@ class QualifiedMaterialLookupTest {
         var binding = new Binding();
         binding.setVariable("manager", manager);
         var result = new GroovyShell(getClass().getClassLoader(), binding).evaluate("""
-                import gregtech.api.unification.material.registry.IMaterialRegistryManager
-                import gregtech.api.unification.material.Material
-                import groovy.transform.CompileStatic
-                @CompileStatic
-                List<Material> find(IMaterialRegistryManager registry) {
-                    [registry.getMaterial('gregtech:groovy_alloy'), registry.getMaterial('susy:groovy_alloy')]
-                }
-                find(manager)
-                """);
+            import gregtech.api.unification.material.registry.IMaterialRegistryManager
+            import gregtech.api.unification.material.Material
+            import groovy.transform.CompileStatic
+            @CompileStatic
+            List<Material> find(IMaterialRegistryManager registry) {
+                [registry.getMaterial('gregtech:groovy_alloy'), registry.getMaterial('susy:groovy_alloy')]
+            }
+            find(manager)
+            """);
         assertEquals(java.util.List.of(core, pack), result);
     }
 

@@ -4,12 +4,10 @@ import gregtech.api.cover.Cover;
 import gregtech.common.covers.CoverPump.PumpMode;
 import gregtech.common.covers.ender.CoverEnderFluidLink;
 import gregtech.integration.opencomputers.InputValidator;
-
-import net.minecraft.util.EnumFacing;
-
 import li.cil.oc.api.machine.Arguments;
 import li.cil.oc.api.machine.Callback;
 import li.cil.oc.api.machine.Context;
+import net.minecraft.util.EnumFacing;
 
 public class ValueCoverEnderFluidLink extends ValueCoverBehavior {
 
@@ -42,7 +40,7 @@ public class ValueCoverEnderFluidLink extends ValueCoverBehavior {
             return NULL_COVER;
         }
 
-        return new Object[] { cover.getColorStr() };
+        return new Object[] {cover.getColorStr()};
     }
 
     @Callback(doc = "function(mode:number) --  Sets pump mode. (0:IMPORT, 1:EXPORT)")
@@ -64,6 +62,6 @@ public class ValueCoverEnderFluidLink extends ValueCoverBehavior {
             return NULL_COVER;
         }
 
-        return new Object[] { cover.getPumpMode().ordinal() };
+        return new Object[] {cover.getPumpMode().ordinal()};
     }
 }

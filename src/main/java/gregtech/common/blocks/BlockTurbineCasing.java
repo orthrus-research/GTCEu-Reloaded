@@ -3,7 +3,6 @@ package gregtech.common.blocks;
 import gregtech.api.block.IStateHarvestLevel;
 import gregtech.api.block.VariantBlock;
 import gregtech.api.items.toolitem.ToolClasses;
-
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -11,7 +10,6 @@ import net.minecraft.entity.EntityLiving.SpawnPlacementType;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
-
 import org.jetbrains.annotations.NotNull;
 
 public class BlockTurbineCasing extends VariantBlock<BlockTurbineCasing.TurbineCasingType> {
@@ -26,13 +24,15 @@ public class BlockTurbineCasing extends VariantBlock<BlockTurbineCasing.TurbineC
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull SpawnPlacementType type) {
         return false;
     }
 
     public enum TurbineCasingType implements IStringSerializable, IStateHarvestLevel {
-
         BRONZE_GEARBOX("bronze_gearbox", 1),
         STEEL_GEARBOX("steel_gearbox", 2),
         STAINLESS_STEEL_GEARBOX("stainless_steel_gearbox", 2),

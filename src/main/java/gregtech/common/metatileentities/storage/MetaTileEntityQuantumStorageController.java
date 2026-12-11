@@ -1,5 +1,11 @@
 package gregtech.common.metatileentities.storage;
 
+import static gregtech.api.capability.IQuantumStorage.Type.*;
+
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.api.capability.DualHandler;
 import gregtech.api.capability.GregtechDataCodes;
@@ -14,40 +20,9 @@ import gregtech.api.metatileentity.ITieredMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
+import gregtech.api.util.world.SavedPositions;
 import gregtech.client.renderer.texture.Textures;
-
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.I18n;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagLong;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.Constants;
-import net.minecraftforge.fluids.IFluidTank;
-import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.items.ItemStackHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.ColourMultiplier;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import org.apache.commons.lang3.ArrayUtils;
-import org.apache.commons.lang3.tuple.Pair;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -59,8 +34,29 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
-
-import static gregtech.api.capability.IQuantumStorage.Type.*;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fluids.IFluidTank;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemStackHandler;
+import org.apache.commons.lang3.ArrayUtils;
+import org.apache.commons.lang3.tuple.Pair;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class MetaTileEntityQuantumStorageController extends MetaTileEntity implements IQuantumController {
 
@@ -73,6 +69,23 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
 
     /** The "definitive" set of positions of storage instances */
     private Set<BlockPos> storagePositions = new HashSet<>();
+
+    /** The storages that were in reach when the network was last counted. */
+    private final Set<BlockPos> loadedStorages = new HashSet<>();
+
+    /** The storages that said their part of the world is unloading, until another is found in their place. */
+    private final Set<BlockPos> leaving = new HashSet<>();
+
+    /**
+     * Where the last walk of the network stopped because the world is not loaded there. What hangs on those places
+     * is not known, so the storages the walk did not come to stay in the network as they were known, and the walk
+     * is made again once one of the places has loaded.
+     */
+    private final Set<BlockPos> walkStoppedAt = new HashSet<>();
+
+    /** The last walk before this controller was saved was stopped, and where is not known any more. */
+    private boolean walkOwed;
+
     private final Map<IQuantumStorage.Type, Set<BlockPos>> typePosMap = new EnumMap<>(IQuantumStorage.Type.class);
     private final BlockPos[] bounds = new BlockPos[2];
     private long energyConsumption = 0;
@@ -99,6 +112,8 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         if (getWorld().isRemote) return;
 
         if (getOffsetTimer() % 10 == 0) {
+            walkAgainWhereTheWalkStopped();
+            recountIfStoragesCameOrWent();
             boolean isPowered = energyHandler.getEnergyStored() > energyConsumption && energyConsumption > 0;
             if (isPowered) energyHandler.removeEnergy(energyConsumption);
 
@@ -113,6 +128,64 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
                 onHandlerUpdate();
             }
         }
+    }
+
+    /**
+     * A storage whose part of the world unloads goes out of reach, and comes back into reach when that part loads
+     * again. Either way the handlers and the energy use are counted anew over the storages in reach.
+     */
+    void recountIfStoragesCameOrWent() {
+        boolean changed = false;
+        for (BlockPos pos : storagePositions) {
+            if (inReach(pos) != loadedStorages.contains(pos)) {
+                changed = true;
+                break;
+            }
+        }
+        if (!changed) return;
+        handler.markDirty();
+        calculateEnergyUsage();
+        onHandlerUpdate();
+    }
+
+    /**
+     * Walks the network again when a place the last walk stopped at has loaded: what hangs on it can be known now.
+     */
+    void walkAgainWhereTheWalkStopped() {
+        boolean again = walkOwed;
+        for (BlockPos pos : walkStoppedAt) {
+            if (again) break;
+            again = LoadedWorld.isLoaded(getWorld(), pos);
+        }
+        if (again) rebuildNetwork();
+    }
+
+    /**
+     * Told by a storage as its part of the world unloads. The game leaves the storage where it was until its next
+     * update of tiles, but saves it now: it goes out of reach at once, so that nothing more is put into it or
+     * taken from it.
+     */
+    void storageIsUnloading(BlockPos pos) {
+        if (!storagePositions.contains(pos)) return;
+        leaving.add(pos.toImmutable());
+        storageInstances.remove(pos);
+        handler.markDirty();
+        calculateEnergyUsage();
+        onHandlerUpdate();
+    }
+
+    /**
+     * @return whether the storage at the position can be used: its part of the world is loaded, and the storage
+     *         that stands there is not one on its way out
+     */
+    private boolean inReach(BlockPos pos) {
+        if (!LoadedWorld.isLoaded(getWorld(), pos)) return false;
+        if (!leaving.contains(pos)) return true;
+        // the part may have loaded again since: then another storage stands there, and that one counts
+        MetaTileEntity standing = GTUtility.getMetaTileEntity(getWorld(), pos);
+        if (standing != null && standing.isUnloaded()) return false;
+        leaving.remove(pos);
+        return true;
     }
 
     public boolean isPowered() {
@@ -134,15 +207,11 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     @Override
     @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        var front = isPowered() ?
-                Textures.QUANTUM_CONTROLLER_FRONT_ACTIVE :
-                Textures.QUANTUM_CONTROLLER_FRONT_INACTIVE;
-        var sides = isPowered() ?
-                Textures.QUANTUM_CONTROLLER_ACTIVE :
-                Textures.QUANTUM_CONTROLLER_INACTIVE;
+        var front = isPowered() ? Textures.QUANTUM_CONTROLLER_FRONT_ACTIVE : Textures.QUANTUM_CONTROLLER_FRONT_INACTIVE;
+        var sides = isPowered() ? Textures.QUANTUM_CONTROLLER_ACTIVE : Textures.QUANTUM_CONTROLLER_INACTIVE;
 
-        var newPipeline = ArrayUtils.add(pipeline,
-                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
+        var newPipeline = ArrayUtils.add(
+                pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
 
         front.renderSided(getFrontFacing(), renderState, translation, newPipeline);
 
@@ -172,15 +241,22 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     @SuppressWarnings("SameParameterValue")
     private IQuantumStorage<?> getStorage(BlockPos pos, boolean rebuild) {
         if (getWorld().isRemote) return null;
+        // a storage in a part of the world that is not loaded is out of reach, and still part of the network;
+        // the instance known from before it unloaded is no longer the one the world saves
+        if (!inReach(pos)) return null;
         WeakReference<IQuantumStorage<?>> storageRef = storageInstances.get(pos); // Adapted from @unitazer.
         if (storageRef != null) {
             IQuantumStorage<?> storage = storageRef.get();
-            if (storage != null) {
+            // one that unloaded without a word is not the one the world saves any more
+            if (storage instanceof MetaTileEntity known && known.isUnloaded()) {
+                storageInstances.remove(pos);
+            } else if (storage != null) {
                 return storage;
             }
         }
         // need to make sure it still exists
         MetaTileEntity mte = GTUtility.getMetaTileEntity(getWorld(), pos);
+        if (mte != null && mte.isUnloaded()) return null;
         if (mte instanceof IQuantumStorage<?> storage) {
             storageInstances.put(pos, new WeakReference<>(storage));
             return storage;
@@ -204,9 +280,11 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     }
 
     private boolean isInRange(BlockPos pos) {
-        return Math.abs(getPos().getX() - pos.getX()) <= MAX_DISTANCE_RADIUS &&     // valid X
-                Math.abs(getPos().getY() - pos.getY()) <= MAX_DISTANCE_RADIUS &&    // valid Y
-                Math.abs(getPos().getZ() - pos.getZ()) <= MAX_DISTANCE_RADIUS;      // valid Z
+        return Math.abs(getPos().getX() - pos.getX()) <= MAX_DISTANCE_RADIUS
+                && // valid X
+                Math.abs(getPos().getY() - pos.getY()) <= MAX_DISTANCE_RADIUS
+                && // valid Y
+                Math.abs(getPos().getZ() - pos.getZ()) <= MAX_DISTANCE_RADIUS; // valid Z
     }
 
     @Override
@@ -247,32 +325,33 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         storagePositions = new HashSet<>();
 
         typePosMap.values().forEach(Set::clear);
+        walkStoppedAt.clear();
+        walkOwed = false;
 
         Queue<BlockPos> searchQueue = new ArrayDeque<>();
         Set<BlockPos> checked = new HashSet<>();
 
         // check the posses around the controller
         for (EnumFacing facing : EnumFacing.VALUES) {
-            if (checkStorageNeighbor(this, facing)) {
-                searchQueue.add(getPos().offset(facing));
+            BlockPos beside = getPos().offset(facing);
+            if (!LoadedWorld.isLoaded(getWorld(), beside)) {
+                walkStoppedAt.add(beside);
+            } else if (checkStorageNeighbor(this, facing)) {
+                searchQueue.add(beside);
             }
         }
-
-        int minx = getPos().getX();
-        int miny = getPos().getY();
-        int minz = getPos().getZ();
-        int maxx = minx;
-        int maxy = miny;
-        int maxz = minz;
 
         // while there are blocks to search
         while (!searchQueue.isEmpty()) {
             BlockPos pos = searchQueue.remove();
 
-            if (!checked.add(pos))
-                continue;
+            if (!checked.add(pos)) continue;
 
-            if (!isInRange(pos) || !getWorld().isBlockLoaded(pos, false)) continue;
+            if (!isInRange(pos)) continue;
+            if (!LoadedWorld.isLoaded(getWorld(), pos)) {
+                walkStoppedAt.add(pos);
+                continue;
+            }
 
             var state = getWorld().getBlockState(pos);
             if (state.getBlock().isAir(state, getWorld(), pos)) continue;
@@ -292,34 +371,30 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
             oldInstances.remove(pos);
             oldPositions.remove(pos);
 
-            // calculate bounds
-            minx = Math.min(minx, pos.getX());
-            miny = Math.min(miny, pos.getY());
-            minz = Math.min(minz, pos.getZ());
-
-            maxx = Math.max(maxx, pos.getX());
-            maxy = Math.max(maxy, pos.getY());
-            maxz = Math.max(maxz, pos.getZ());
-
             // check against already check posses so we don't recheck a checked pos
             for (EnumFacing facing : EnumFacing.VALUES) {
                 BlockPos offsetPos = pos.offset(facing);
                 if (checked.contains(offsetPos) || getPos().equals(offsetPos)) continue;
+                if (!LoadedWorld.isLoaded(getWorld(), offsetPos)) {
+                    if (isInRange(offsetPos)) walkStoppedAt.add(offsetPos);
+                    continue;
+                }
                 state = getWorld().getBlockState(offsetPos);
                 if (state.getBlock().isAir(state, getWorld(), offsetPos)) continue;
 
                 // add a new pos to search
-                if (checkStorageNeighbor(mte, facing))
-                    searchQueue.add(offsetPos);
+                if (checkStorageNeighbor(mte, facing)) searchQueue.add(offsetPos);
             }
         }
 
-        // update bounds
-        this.bounds[0] = new BlockPos(minx, miny, minz);
-        this.bounds[1] = new BlockPos(maxx, maxy, maxz);
-
         // check old posses to disconnect the storages
         for (BlockPos pos : oldPositions) {
+
+            // a storage in a part of the world that is not loaded stays in the network as it was known
+            if (!LoadedWorld.isLoaded(getWorld(), pos)) {
+                storagePositions.add(pos);
+                continue;
+            }
 
             // if we already checked this pos before, don't check it again
             if (checked.contains(pos)) continue;
@@ -328,7 +403,9 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
             var state = getWorld().getBlockState(pos);
             if (state.getBlock().isAir(state, getWorld(), pos)) continue;
 
-            IQuantumStorage<?> storage = oldInstances.get(pos).get();
+            // positions restored from NBT have no instance until getStorage has resolved them
+            var reference = oldInstances.get(pos);
+            IQuantumStorage<?> storage = reference == null ? null : reference.get();
             if (storage == null) {
                 MetaTileEntity mte = GTUtility.getMetaTileEntity(getWorld(), pos);
                 if (!(mte instanceof IQuantumStorage<?> quantumStorage)) {
@@ -336,8 +413,29 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
                 }
                 storage = quantumStorage;
             }
+            // the walk did not get everywhere: a storage it did not come to may hang on a part that is not loaded,
+            // and stays in the network as it was known until the walk can be made past that part
+            if (!walkStoppedAt.isEmpty() && storage.isConnected() && getPos().equals(storage.getControllerPos())) {
+                storagePositions.add(pos);
+                continue;
+            }
             storage.setDisconnected();
         }
+
+        // update bounds, over every storage of the network: the ones found and the ones kept as they were known
+        int minx = getPos().getX(), miny = getPos().getY(), minz = getPos().getZ();
+        int maxx = minx, maxy = miny, maxz = minz;
+        for (BlockPos pos : storagePositions) {
+            minx = Math.min(minx, pos.getX());
+            miny = Math.min(miny, pos.getY());
+            minz = Math.min(minz, pos.getZ());
+            maxx = Math.max(maxx, pos.getX());
+            maxy = Math.max(maxy, pos.getY());
+            maxz = Math.max(maxz, pos.getZ());
+        }
+        this.bounds[0] = new BlockPos(minx, miny, minz);
+        this.bounds[1] = new BlockPos(maxx, maxy, maxz);
+
         handler.markDirty();
         onHandlerUpdate();
         calculateEnergyUsage();
@@ -365,7 +463,9 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     private void calculateEnergyUsage() {
         energyContainers.clear();
         energyConsumption = 0;
+        loadedStorages.clear();
         for (var pos : storagePositions) {
+            if (inReach(pos)) loadedStorages.add(pos);
             var storage = getStorage(pos);
             if (storage != null) {
                 typePosMap.get(storage.getType()).add(pos);
@@ -383,9 +483,7 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
         return switch (storage.getType()) {
             case ITEM, FLUID -> {
                 int tier = storage instanceof ITieredMetaTileEntity tieredMTE ? tieredMTE.getTier() : 1;
-                yield tier > 5 ?
-                        GTValues.VH[GTValues.HV] :
-                        GTValues.VH[GTValues.LV];
+                yield tier > 5 ? GTValues.VH[GTValues.HV] : GTValues.VH[GTValues.LV];
             }
             case PROXY -> 8L;
             case EXTENDER -> 2L;
@@ -419,27 +517,23 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound data) {
         NBTTagCompound tagCompound = super.writeToNBT(data);
-        NBTTagList list = new NBTTagList();
-        for (BlockPos pos : storagePositions) {
-            list.appendTag(new NBTTagLong(pos.toLong()));
-        }
-        tagCompound.setTag("StorageInstances", list);
-        tagCompound.setLong("MinBound", bounds[0].toLong());
-        tagCompound.setLong("MaxBound", bounds[1].toLong());
+        SavedPositions.writeAll(tagCompound, "StorageInstances", storagePositions);
+        SavedPositions.write(tagCompound, "MinBound", bounds[0]);
+        SavedPositions.write(tagCompound, "MaxBound", bounds[1]);
         tagCompound.setBoolean("isPowered", this.isPowered);
+        // where the walk stopped is found again by walking, so only that it stopped is kept
+        if (walkOwed || !walkStoppedAt.isEmpty()) tagCompound.setBoolean("WalkStopped", true);
         return tagCompound;
     }
 
     @Override
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
-        NBTTagList list = data.getTagList("StorageInstances", Constants.NBT.TAG_LONG);
-        for (int i = 0; i < list.tagCount(); i++) {
-            storagePositions.add(BlockPos.fromLong(((NBTTagLong) list.get(i)).getLong()));
-        }
-        this.bounds[0] = BlockPos.fromLong(data.getLong("MinBound"));
-        this.bounds[1] = BlockPos.fromLong(data.getLong("MaxBound"));
+        storagePositions.addAll(SavedPositions.readAll(data, "StorageInstances"));
+        this.bounds[0] = SavedPositions.read(data, "MinBound");
+        this.bounds[1] = SavedPositions.read(data, "MaxBound");
         this.isPowered = data.getBoolean("isPowered");
+        this.walkOwed = data.getBoolean("WalkStopped");
     }
 
     @SuppressWarnings("unchecked")
@@ -457,8 +551,8 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         tooltip.add(I18n.format("gregtech.machine.quantum_chest.tooltip"));
     }
 

@@ -1,9 +1,8 @@
 package gregtech.api.recipes.definition;
 
+import java.util.Objects;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidStack;
-
-import java.util.Objects;
 
 /** Owns fluid identity, quantity and a deep copy of its tag. Accessors never expose the owned stack. */
 public final class FluidValue {

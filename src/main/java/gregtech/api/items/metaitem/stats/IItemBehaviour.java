@@ -1,5 +1,8 @@
 package gregtech.api.items.metaitem.stats;
 
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
+import java.util.List;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
@@ -13,12 +16,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import com.google.common.collect.HashMultimap;
-import com.google.common.collect.Multimap;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public interface IItemBehaviour extends IItemComponent {
 
@@ -26,18 +24,32 @@ public interface IItemBehaviour extends IItemComponent {
         return false;
     }
 
-    default boolean itemInteractionForEntity(ItemStack itemStack, EntityPlayer player, EntityLivingBase target,
-                                             EnumHand hand) {
+    default boolean itemInteractionForEntity(
+            ItemStack itemStack, EntityPlayer player, EntityLivingBase target, EnumHand hand) {
         return false;
     }
 
-    default EnumActionResult onItemUseFirst(EntityPlayer player, World world, BlockPos pos, EnumFacing side, float hitX,
-                                            float hitY, float hitZ, EnumHand hand) {
+    default EnumActionResult onItemUseFirst(
+            EntityPlayer player,
+            World world,
+            BlockPos pos,
+            EnumFacing side,
+            float hitX,
+            float hitY,
+            float hitZ,
+            EnumHand hand) {
         return EnumActionResult.PASS;
     }
 
-    default ActionResult<ItemStack> onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
-                                              EnumFacing facing, float hitX, float hitY, float hitZ) {
+    default ActionResult<ItemStack> onItemUse(
+            EntityPlayer player,
+            World world,
+            BlockPos pos,
+            EnumHand hand,
+            EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         return pass(player.getHeldItem(hand));
     }
 

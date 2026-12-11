@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.items.metaitem.MetaItem;
@@ -12,20 +14,18 @@ import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.api.util.GTUtility;
 import gregtech.common.items.MetaItems;
-
+import gregtech.common.metatileentities.electric.MetaTileEntityGasCollector;
+import gregtech.common.metatileentities.electric.SimpleMachineMetaTileEntityResizable;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class IdleRecipeSchedulingTest {
 
@@ -52,7 +52,7 @@ class IdleRecipeSchedulingTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = { 0, 1, 7, 19 })
+    @ValueSource(ints = {0, 1, 7, 19})
     void idleCallbacksKeepConditionPhaseWithoutRepeatingSearches(int phase) {
         IdleRecipeTestMachine sleeping = new IdleRecipeTestMachine(map());
         IdleRecipeTestMachine continuous = new IdleRecipeTestMachine(map());
@@ -73,8 +73,12 @@ class IdleRecipeSchedulingTest {
     @Test
     void itemFluidAndCircuitNotificationsWakeTheNextCallbackWithoutGateMutation() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        add(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .fluidInputs(new FluidStack(FluidRegistry.WATER, 100)).circuitMeta(1));
+        add(
+                map,
+                map.recipeBuilder()
+                        .inputs(new ItemStack(Items.IRON_INGOT))
+                        .fluidInputs(new FluidStack(FluidRegistry.WATER, 100))
+                        .circuitMeta(1));
         IdleRecipeTestMachine machine = new IdleRecipeTestMachine(map);
         machine.energy().setEnergyStored(1000);
         machine.tick(1);
@@ -136,8 +140,7 @@ class IdleRecipeSchedulingTest {
         add(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)));
         IdleRecipeTestMachine machine = new IdleRecipeTestMachine(map);
         machine.energy().setEnergyStored(1000);
-        machine.logic().afterUpdate = () -> machine.getImportItems().setStackInSlot(0,
-                new ItemStack(Items.IRON_INGOT));
+        machine.logic().afterUpdate = () -> machine.getImportItems().setStackInSlot(0, new ItemStack(Items.IRON_INGOT));
         machine.tick(1);
         assertEquals(1, machine.logic().searches);
         assertFalse(machine.getNotifiedItemInputList().isEmpty());
@@ -233,13 +236,17 @@ class IdleRecipeSchedulingTest {
         machine.getImportItems().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 2));
         for (int tick = 1; tick <= 5; tick++) machine.tick(tick);
         assertEquals(5, machine.logic().callbacks);
-        assertEquals(RecipeFailureReason.NOT_ENOUGH_ENERGY, machine.logic().getRecipeFailure().getReason());
+        assertEquals(
+                RecipeFailureReason.NOT_ENOUGH_ENERGY,
+                machine.logic().getRecipeFailure().getReason());
         machine.energy().setEnergyStored(1000);
         machine.getExportItems().setStackInSlot(0, new ItemStack(Items.STICK, 64));
         machine.getExportItems().setStackInSlot(1, new ItemStack(Items.STICK, 64));
         for (int tick = 6; tick <= 10; tick++) machine.tick(tick);
         assertEquals(10, machine.logic().callbacks);
-        assertEquals(RecipeFailureReason.ITEM_OUTPUT_FULL, machine.logic().getRecipeFailure().getReason());
+        assertEquals(
+                RecipeFailureReason.ITEM_OUTPUT_FULL,
+                machine.logic().getRecipeFailure().getReason());
         machine.getExportItems().setStackInSlot(0, ItemStack.EMPTY);
         machine.tick(11);
         assertEquals(1, machine.logic().getProgress());
@@ -253,20 +260,25 @@ class IdleRecipeSchedulingTest {
     }
 
     @Test
-    void ordinaryCoreClassesAreAdmittedButUnknownMachinesAndLogicStayContinuous() {
+    void coreClassesAndTheirSubclassesAreAdmittedUnlessTheyOptOut() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        SimpleMachineMetaTileEntity machine = new SimpleMachineMetaTileEntity(
-                GTUtility.gregtechId("idle_admission"), map, null, 1, true);
+        SimpleMachineMetaTileEntity machine =
+                new SimpleMachineMetaTileEntity(GTUtility.gregtechId("idle_admission"), map, null, 1, true);
         IdleRecipeTestMachine.attachHolder(machine);
         assertTrue(machine.supportsIdleRecipeScheduling());
         AbstractRecipeLogic logic = (AbstractRecipeLogic) machine.getMTETrait("RecipeMapWorkable");
         assertNotNull(logic);
         assertTrue(logic.supportsIdleRecipeScheduling());
-        SimpleMachineMetaTileEntity unknown = new SimpleMachineMetaTileEntity(
-                GTUtility.gregtechId("idle_unknown"), map, null, 1, true) {};
-        assertFalse(unknown.supportsIdleRecipeScheduling());
-        RecipeLogicEnergy unknownLogic = new RecipeLogicEnergy(machine, map, () -> IEnergyContainer.DEFAULT) {};
-        assertFalse(unknownLogic.supportsIdleRecipeScheduling());
+        SimpleMachineMetaTileEntity subclass =
+                new SimpleMachineMetaTileEntity(GTUtility.gregtechId("idle_subclass"), map, null, 1, true) {};
+        assertTrue(subclass.supportsIdleRecipeScheduling());
+        RecipeLogicEnergy subclassLogic = new RecipeLogicEnergy(machine, map, () -> IEnergyContainer.DEFAULT) {};
+        assertTrue(subclassLogic.supportsIdleRecipeScheduling());
+        assertFalse(new FuelRecipeLogic(machine, map, () -> IEnergyContainer.DEFAULT).supportsIdleRecipeScheduling());
+        assertFalse(new MetaTileEntityGasCollector(GTUtility.gregtechId("idle_gas"), map, null, 1, true, tier -> 16000)
+                .supportsIdleRecipeScheduling());
+        assertFalse(new SimpleMachineMetaTileEntityResizable(GTUtility.gregtechId("idle_resizable"), map, 2, 2, null, 1)
+                .supportsIdleRecipeScheduling());
         IdleRecipeTestMachine continuous = new IdleRecipeTestMachine(map);
         continuous.logic().scheduling = false;
         for (int tick = 1; tick <= 5; tick++) continuous.tick(tick);
@@ -275,11 +287,19 @@ class IdleRecipeSchedulingTest {
 
     static RecipeMap<SimpleRecipeBuilder> map() {
         return new RecipeMapBuilder<>("idle_scheduling_" + nextId++, new SimpleRecipeBuilder())
-                .itemInputs(2).itemOutputs(2).fluidInputs(1).fluidOutputs(1).build();
+                .itemInputs(2)
+                .itemOutputs(2)
+                .fluidInputs(1)
+                .fluidOutputs(1)
+                .build();
     }
 
     static Recipe add(RecipeMap<SimpleRecipeBuilder> map, SimpleRecipeBuilder builder) {
-        Recipe recipe = builder.outputs(new ItemStack(Items.GOLD_INGOT)).EUt(1).duration(8).build().getResult();
+        Recipe recipe = builder.outputs(new ItemStack(Items.GOLD_INGOT))
+                .EUt(1)
+                .duration(8)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(recipe));
         return recipe;
     }

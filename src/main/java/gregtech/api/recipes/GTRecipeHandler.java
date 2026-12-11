@@ -1,13 +1,11 @@
 package gregtech.api.recipes;
 
+import gregtech.api.config.GTConfig;
 import gregtech.api.util.GTLog;
-import gregtech.common.ConfigHolder;
-
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
 
 @SuppressWarnings("unused")
 public class GTRecipeHandler {
@@ -15,14 +13,18 @@ public class GTRecipeHandler {
     /**
      * Removes each visible recipe once when any deterministic output matches the requested native item/fluid values.
      */
-    public static int removeRecipesByOutputs(RecipeMap<?> map, List<ItemStack> items, List<FluidStack> fluids,
-                                             boolean matchAmounts) {
+    public static int removeRecipesByOutputs(
+            RecipeMap<?> map, List<ItemStack> items, List<FluidStack> fluids, boolean matchAmounts) {
         List<Recipe> removed = new ArrayList<>();
         for (Recipe recipe : map.getRecipeList()) {
-            boolean itemMatch = recipe.getOutputs().stream().anyMatch(output -> items.stream().anyMatch(
-                    wanted -> output.isItemEqual(wanted) && (!matchAmounts || output.getCount() == wanted.getCount())));
-            boolean fluidMatch = recipe.getFluidOutputs().stream().anyMatch(output -> fluids.stream().anyMatch(
-                    wanted -> output.isFluidEqual(wanted) && (!matchAmounts || output.amount == wanted.amount)));
+            boolean itemMatch = recipe.getOutputs().stream()
+                    .anyMatch(output -> items.stream()
+                            .anyMatch(wanted -> output.isItemEqual(wanted)
+                                    && (!matchAmounts || output.getCount() == wanted.getCount())));
+            boolean fluidMatch = recipe.getFluidOutputs().stream()
+                    .anyMatch(output -> fluids.stream()
+                            .anyMatch(wanted ->
+                                    output.isFluidEqual(wanted) && (!matchAmounts || output.amount == wanted.amount)));
             if (itemMatch || fluidMatch) removed.add(recipe);
         }
         int count = 0;
@@ -53,15 +55,15 @@ public class GTRecipeHandler {
      *
      * @return true if a recipe was removed, false otherwise.
      */
-    public static <R extends RecipeBuilder<R>> boolean removeRecipesByInputs(RecipeMap<R> map, ItemStack[] itemInputs,
-                                                                             FluidStack[] fluidInputs) {
+    public static <R extends RecipeBuilder<R>> boolean removeRecipesByInputs(
+            RecipeMap<R> map, ItemStack[] itemInputs, FluidStack[] fluidInputs) {
         List<String> fluidNames = new ArrayList<>();
         List<String> itemNames = new ArrayList<>();
 
         List<ItemStack> itemIn = new ArrayList<>();
         for (ItemStack s : itemInputs) {
             itemIn.add(s);
-            if (ConfigHolder.misc.debug) {
+            if (GTConfig.get().debug()) {
                 itemNames.add(String.format("%s x %d", s.getDisplayName(), s.getCount()));
             }
         }
@@ -69,28 +71,27 @@ public class GTRecipeHandler {
         List<FluidStack> fluidIn = new ArrayList<>();
         for (FluidStack s : fluidInputs) {
             fluidIn.add(s);
-            if (ConfigHolder.misc.debug) {
+            if (GTConfig.get().debug()) {
                 fluidNames.add(String.format("%s x %d", s.getFluid().getName(), s.amount));
             }
         }
 
         Recipe recipeFound = map.findRecipe(Long.MAX_VALUE, itemIn, fluidIn);
         boolean wasRemoved = recipeFound != null && map.removeRecipe(recipeFound);
-        if (ConfigHolder.misc.debug) {
-            if (wasRemoved)
-                GTLog.logger.info("Removed Recipe for inputs: Items: {} Fluids: {}", itemNames, fluidNames);
+        if (GTConfig.get().debug()) {
+            if (wasRemoved) GTLog.logger.info("Removed Recipe for inputs: Items: {} Fluids: {}", itemNames, fluidNames);
             else GTLog.logger.error("Failed to Remove Recipe for inputs: Items: {} Fluids: {}", itemNames, fluidNames);
         }
         return wasRemoved;
     }
 
-    public static <R extends RecipeBuilder<R>> boolean removeRecipesByInputs(RecipeMap<R> map,
-                                                                             ItemStack... itemInputs) {
+    public static <R extends RecipeBuilder<R>> boolean removeRecipesByInputs(
+            RecipeMap<R> map, ItemStack... itemInputs) {
         return removeRecipesByInputs(map, itemInputs, new FluidStack[0]);
     }
 
-    public static <R extends RecipeBuilder<R>> boolean removeRecipesByInputs(RecipeMap<R> map,
-                                                                             FluidStack... fluidInputs) {
+    public static <R extends RecipeBuilder<R>> boolean removeRecipesByInputs(
+            RecipeMap<R> map, FluidStack... fluidInputs) {
         return removeRecipesByInputs(map, new ItemStack[0], fluidInputs);
     }
 
@@ -107,7 +108,7 @@ public class GTRecipeHandler {
      */
     public static <R extends RecipeBuilder<R>> void removeAllRecipes(RecipeMap<R> map) {
         map.removeAllRecipes();
-        if (ConfigHolder.misc.debug) {
+        if (GTConfig.get().debug()) {
             GTLog.logger.info("Removed all recipes for Recipe Map: {}", map.unlocalizedName);
         }
     }

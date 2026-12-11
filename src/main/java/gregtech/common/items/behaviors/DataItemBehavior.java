@@ -7,15 +7,12 @@ import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.recipes.machines.IResearchRecipeMap;
 import gregtech.api.util.AssemblyLineManager;
 import gregtech.api.util.ItemStackHashStrategy;
-
-import net.minecraft.client.resources.I18n;
-import net.minecraft.item.ItemStack;
-
 import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Collection;
 import java.util.List;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
 public class DataItemBehavior implements IItemBehaviour, IDataItem {
 
@@ -42,8 +39,7 @@ public class DataItemBehavior implements IItemBehaviour, IDataItem {
     }
 
     public static void collectResearchItems(String id, List<String> lines) {
-        Collection<Recipe> recipes = ((IResearchRecipeMap) RecipeMaps.ASSEMBLY_LINE_RECIPES)
-                .getDataStickEntry(id);
+        Collection<Recipe> recipes = ((IResearchRecipeMap) RecipeMaps.ASSEMBLY_LINE_RECIPES).getDataStickEntry(id);
         if (recipes != null && !recipes.isEmpty()) {
             lines.add(I18n.format("behavior.data_item.assemblyline.title"));
             Collection<ItemStack> added = new ObjectOpenCustomHashSet<>(ItemStackHashStrategy.comparingAllButCount());

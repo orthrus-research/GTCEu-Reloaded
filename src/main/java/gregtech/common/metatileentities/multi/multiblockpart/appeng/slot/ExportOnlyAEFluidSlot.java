@@ -1,9 +1,11 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.slot;
 
+import appeng.api.storage.data.IAEFluidStack;
 import gregtech.api.capability.INotifiableHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
@@ -11,15 +13,10 @@ import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.FluidTankProperties;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
-import appeng.api.storage.data.IAEFluidStack;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class ExportOnlyAEFluidSlot extends ExportOnlyAESlot<IAEFluidStack>
-                                   implements IFluidTank, INotifiableHandler, IFluidHandler {
+        implements IFluidTank, INotifiableHandler, IFluidHandler {
 
     private final List<MetaTileEntity> notifiableEntities = new ArrayList<>();
     private MetaTileEntity holder;
@@ -119,9 +116,7 @@ public class ExportOnlyAEFluidSlot extends ExportOnlyAESlot<IAEFluidStack>
 
     @Override
     public IFluidTankProperties[] getTankProperties() {
-        return new IFluidTankProperties[] {
-                new FluidTankProperties(this.getFluid(), 0)
-        };
+        return new IFluidTankProperties[] {new FluidTankProperties(this.getFluid(), 0)};
     }
 
     @Override

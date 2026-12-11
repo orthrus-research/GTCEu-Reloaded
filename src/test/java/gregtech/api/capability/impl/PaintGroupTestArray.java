@@ -5,12 +5,10 @@ import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.GTUtility;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityProcessingArray;
-
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.items.ItemStackHandler;
-
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.items.ItemStackHandler;
 
 /** Uses actual machine discovery and ProcessingArrayWorkable, including its installed-voltage and parallel limits. */
 final class PaintGroupTestArray extends MetaTileEntityProcessingArray {
@@ -30,11 +28,6 @@ final class PaintGroupTestArray extends MetaTileEntityProcessingArray {
         ((ProcessingArrayWorkable) recipeMapWorkable).findMachineStack();
         recipeMapWorkable.setAllowOverclocking(false);
         setPaintGroupingEnabled(true);
-    }
-
-    @Override
-    public boolean canUseRecipeInputViews() {
-        return true;
     }
 
     @Override

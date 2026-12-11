@@ -3,20 +3,20 @@ package gregtech.integration.jei.basic;
 import gregtech.api.util.FileUtility;
 import gregtech.api.worldgen.config.BedrockFluidDepositDefinition;
 import gregtech.integration.jei.utils.JEIResourceDepositCategoryUtils;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.biome.Biome;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.FluidUtil;
-
-import mezz.jei.api.ingredients.IIngredients;
-import mezz.jei.api.ingredients.VanillaTypes;
-import mezz.jei.api.recipe.IRecipeWrapper;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
+import mezz.jei.api.ingredients.IIngredients;
+import mezz.jei.api.ingredients.VanillaTypes;
+import mezz.jei.api.recipe.IRecipeWrapper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.biome.Biome;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class GTFluidVeinInfo implements IRecipeWrapper {
 
@@ -61,6 +61,12 @@ public class GTFluidVeinInfo implements IRecipeWrapper {
         fluidList2.add(fluid);
         fluidList.add(fluidList2);
 
+        // built once: JEI asks for the ingredients on every layout and lookup
+        ItemStack bucket = FluidUtil.getFilledBucket(fluid);
+        if (!bucket.isEmpty()) {
+            bucketList.add(Collections.singletonList(bucket));
+        }
+
         this.biomeFunction = definition.getBiomeWeightModifier();
     }
 
@@ -69,9 +75,7 @@ public class GTFluidVeinInfo implements IRecipeWrapper {
         ingredients.setInputLists(VanillaTypes.FLUID, fluidList);
         ingredients.setOutputLists(VanillaTypes.FLUID, fluidList);
 
-        ItemStack bucket = FluidUtil.getFilledBucket(fluid);
-        if (!bucket.isEmpty()) {
-            bucketList.add(Collections.singletonList(bucket));
+        if (!bucketList.isEmpty()) {
             ingredients.setInputLists(VanillaTypes.ITEM, bucketList);
             ingredients.setOutputLists(VanillaTypes.ITEM, bucketList);
         }
@@ -118,5 +122,34 @@ public class GTFluidVeinInfo implements IRecipeWrapper {
 
     public FluidStack getFluid() {
         return fluid;
+    }
+
+    // per-recipe drawing; the category is shared by every recipe on a page
+    private @Nullable GTFluidVeinCategory category;
+    private int @Nullable [] dimensions;
+    /** Widths of the six hoverable lines, as last drawn for this recipe. */
+    final int[] textWidths = new int[6];
+
+    void setCategory(@NotNull GTFluidVeinCategory category) {
+        this.category = category;
+    }
+
+    int @NotNull [] getDimensions() {
+        if (dimensions == null) {
+            dimensions = JEIResourceDepositCategoryUtils.getAllRegisteredDimensions(
+                    getDefinition().getDimensionFilter());
+        }
+        return dimensions;
+    }
+
+    @Override
+    public void drawInfo(@NotNull Minecraft minecraft, int recipeWidth, int recipeHeight, int mouseX, int mouseY) {
+        if (category != null) category.drawRecipeExtras(minecraft, this);
+    }
+
+    @NotNull
+    @Override
+    public List<String> getTooltipStrings(int mouseX, int mouseY) {
+        return category == null ? Collections.emptyList() : category.getRecipeTooltip(this, mouseX, mouseY);
     }
 }

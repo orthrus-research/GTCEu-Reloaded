@@ -1,5 +1,17 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import static gregtech.api.recipes.logic.OverclockingLogic.PERFECT_HALF_DURATION_FACTOR;
+import static gregtech.api.recipes.logic.OverclockingLogic.PERFECT_HALF_VOLTAGE_FACTOR;
+import static gregtech.api.util.RelativeDirection.*;
+
+import com.cleanroommc.modularui.api.drawable.IDrawable;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.value.sync.DoubleSyncValue;
+import com.cleanroommc.modularui.value.sync.LongSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.ProgressWidget;
+import com.cleanroommc.modularui.widgets.layout.Column;
+import com.google.common.collect.Lists;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IEnergyContainer;
@@ -29,28 +41,22 @@ import gregtech.api.recipes.properties.impl.FusionEUToStartProperty;
 import gregtech.api.util.KeyUtil;
 import gregtech.api.util.RelativeDirection;
 import gregtech.api.util.interpolate.Eases;
+import gregtech.client.renderer.EmissiveContribution;
+import gregtech.client.renderer.GTBloomKind;
 import gregtech.client.renderer.ICubeRenderer;
-import gregtech.client.renderer.IRenderSetup;
 import gregtech.client.renderer.texture.Textures;
-import gregtech.client.shader.postprocessing.BloomEffect;
-import gregtech.client.shader.postprocessing.BloomType;
-import gregtech.client.utils.BloomEffectUtil;
-import gregtech.client.utils.EffectRenderContext;
-import gregtech.client.utils.IBloomEffect;
 import gregtech.client.utils.RenderBufferHelper;
 import gregtech.client.utils.RenderUtil;
-import gregtech.common.ConfigHolder;
 import gregtech.common.blocks.BlockFusionCasing;
 import gregtech.common.blocks.BlockGlassCasing;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.metatileentities.MetaTileEntities;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.UnaryOperator;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
@@ -61,32 +67,14 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.value.sync.DoubleSyncValue;
-import com.cleanroommc.modularui.value.sync.LongSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.ProgressWidget;
-import com.cleanroommc.modularui.widgets.layout.Column;
-import com.google.common.collect.Lists;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.opengl.GL11;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.function.UnaryOperator;
-
-import static gregtech.api.recipes.logic.OverclockingLogic.PERFECT_HALF_DURATION_FACTOR;
-import static gregtech.api.recipes.logic.OverclockingLogic.PERFECT_HALF_VOLTAGE_FACTOR;
-import static gregtech.api.util.RelativeDirection.*;
 
 public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
-                                         implements IFastRenderMetaTileEntity, IBloomEffect, ProgressBarMultiblock {
+        implements IFastRenderMetaTileEntity, ProgressBarMultiblock {
 
     protected static final int NO_COLOR = 0;
 
@@ -95,8 +83,9 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
     private long heat = 0; // defined in TileEntityFusionReactor but serialized in FusionRecipeLogic
     private int fusionRingColor = NO_COLOR;
 
+    // The ring, submitted as emissive geometry while the reactor works in view; closed when it goes away.
     @SideOnly(Side.CLIENT)
-    private boolean registeredBloomRenderTicket;
+    private EmissiveContribution fusionRing;
 
     public MetaTileEntityFusionReactor(ResourceLocation metaTileEntityId, int tier) {
         super(metaTileEntityId, RecipeMaps.FUSION_RECIPES);
@@ -138,18 +127,24 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
                 .aisle("###############", "######OSO######", "###############")
                 .where('S', selfPredicate())
                 .where('G', states(getCasingState(), getGlassState()))
-                .where('E',
-                        states(getCasingState(), getGlassState()).or(metaTileEntities(Arrays
-                                .stream(MetaTileEntities.ENERGY_INPUT_HATCH)
-                                .filter(mte -> mte != null && tier <= mte.getTier() && mte.getTier() <= GTValues.UV)
-                                .toArray(MetaTileEntity[]::new))
-                                .setMinGlobalLimited(1).setPreviewCount(16)))
+                .where(
+                        'E',
+                        states(getCasingState(), getGlassState())
+                                .or(metaTileEntities(Arrays.stream(MetaTileEntities.ENERGY_INPUT_HATCH)
+                                                .filter(mte -> mte != null
+                                                        && tier <= mte.getTier()
+                                                        && mte.getTier() <= GTValues.UV)
+                                                .toArray(MetaTileEntity[]::new))
+                                        .setMinGlobalLimited(1)
+                                        .setPreviewCount(16)))
                 .where('C', states(getCasingState()))
                 .where('K', states(getCoilState()))
                 .where('O', states(getCasingState(), getGlassState()).or(abilities(MultiblockAbility.EXPORT_FLUIDS)))
                 .where('A', air())
-                .where('I',
-                        states(getCasingState()).or(abilities(MultiblockAbility.IMPORT_FLUIDS).setMinGlobalLimited(2)))
+                .where(
+                        'I',
+                        states(getCasingState())
+                                .or(abilities(MultiblockAbility.IMPORT_FLUIDS).setMinGlobalLimited(2)))
                 .where('#', any())
                 .build();
     }
@@ -176,8 +171,7 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
                 .aisle("###############", "######EME######", "###############")
                 .where('M', MetaTileEntities.FUSION_REACTOR[tier - GTValues.LuV], EnumFacing.SOUTH)
                 .where('C', getCasingState())
-                .where('G', MetaBlocks.TRANSPARENT_CASING.getState(
-                        BlockGlassCasing.CasingType.FUSION_GLASS))
+                .where('G', MetaBlocks.TRANSPARENT_CASING.getState(BlockGlassCasing.CasingType.FUSION_GLASS))
                 .where('K', getCoilState())
                 .where('W', MetaTileEntities.FLUID_EXPORT_HATCH[tier], EnumFacing.NORTH)
                 .where('E', MetaTileEntities.FLUID_EXPORT_HATCH[tier], EnumFacing.SOUTH)
@@ -191,9 +185,7 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
                 .where('D', MetaTileEntities.FLUID_IMPORT_HATCH[tier], EnumFacing.DOWN)
                 .where('#', Blocks.AIR.getDefaultState());
 
-        shapeInfos.add(baseBuilder.shallowCopy()
-                .where('G', getCasingState())
-                .build());
+        shapeInfos.add(baseBuilder.shallowCopy().where('G', getCasingState()).build());
         shapeInfos.add(baseBuilder.build());
         return shapeInfos;
     }
@@ -213,8 +205,7 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
     }
 
     private IBlockState getCasingState() {
-        if (tier == GTValues.LuV)
-            return MetaBlocks.FUSION_CASING.getState(BlockFusionCasing.CasingType.FUSION_CASING);
+        if (tier == GTValues.LuV) return MetaBlocks.FUSION_CASING.getState(BlockFusionCasing.CasingType.FUSION_CASING);
         if (tier == GTValues.ZPM)
             return MetaBlocks.FUSION_CASING.getState(BlockFusionCasing.CasingType.FUSION_CASING_MK2);
 
@@ -248,12 +239,18 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
         long energyStored = this.energyContainer.getEnergyStored();
         super.formStructure(context);
         this.initializeAbilities();
-        ((EnergyContainerHandler) this.energyContainer).setEnergyStored(energyStored);
+        // the new structure can have fewer energy hatches and so a smaller buffer than the energy carried over
+        ((EnergyContainerHandler) this.energyContainer)
+                .setEnergyStored(Math.min(energyStored, this.energyContainer.getEnergyCapacity()));
     }
 
     @Override
     public void invalidateStructure() {
         super.invalidateStructure();
+        this.inputEnergyContainers = new EnergyContainerList(Lists.newArrayList());
+        this.setFusionRingColor(NO_COLOR);
+        // set aside, the reactor keeps its charge and its heat; forming carries the charge into the new buffer
+        if (isStructureSuspending()) return;
         this.energyContainer = new EnergyContainerHandler(this, 0, 0, 0, 0, 0) {
 
             @NotNull
@@ -262,9 +259,7 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
                 return GregtechDataCodes.FUSION_REACTOR_ENERGY_CONTAINER_TRAIT;
             }
         };
-        this.inputEnergyContainers = new EnergyContainerList(Lists.newArrayList());
         this.heat = 0;
-        this.setFusionRingColor(NO_COLOR);
     }
 
     @Override
@@ -295,10 +290,12 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
         }
         super.updateFormedValid();
         if (recipeMapWorkable.isWorking() && fusionRingColor == NO_COLOR) {
-            if (recipeMapWorkable.getPreviousRecipe() != null &&
-                    !recipeMapWorkable.getPreviousRecipe().getFluidOutputs().isEmpty()) {
-                setFusionRingColor(0xFF000000 |
-                        recipeMapWorkable.getPreviousRecipe().getFluidOutputs().get(0).getFluid().getColor());
+            // after a world load the running recipe is unknown until the next one starts; its saved outputs are not
+            Recipe recipe = recipeMapWorkable.getPreviousRecipe();
+            List<FluidStack> outputs =
+                    recipe != null ? recipe.getFluidOutputs() : recipeMapWorkable.getCurrentFluidOutputs();
+            if (!outputs.isEmpty()) {
+                setFusionRingColor(0xFF000000 | outputs.get(0).getFluid().getColor());
             }
         } else if (!recipeMapWorkable.isWorking() && isStructureFormed()) {
             setFusionRingColor(NO_COLOR);
@@ -327,8 +324,8 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(
                 I18n.format("gregtech.machine.fusion_reactor.capacity", calculateEnergyStorageFactor(16) / 1000000L));
@@ -377,20 +374,20 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
                     parent.child(new Column()
                             .padding(4)
                             .expanded()
-                            .child(title.asWidget()
-                                    .marginBottom(8)
-                                    .size(69, 12))
+                            .child(title.asWidget().marginBottom(8).size(69, 12))
                             .child(new ProgressWidget()
                                     .size(77, 77)
                                     .tooltipAutoUpdate(true)
                                     .tooltipBuilder(status::build)
-                                    .background(GTGuiTextures.FUSION_DIAGRAM.asIcon()
+                                    .background(GTGuiTextures.FUSION_DIAGRAM
+                                            .asIcon()
                                             .size(89, 101)
                                             .marginTop(11))
                                     .direction(ProgressWidget.Direction.CIRCULAR_CW)
                                     .value(progress)
                                     .texture(null, GTGuiTextures.FUSION_PROGRESS, 77))
-                            .child(GTGuiTextures.FUSION_LEGEND.asWidget()
+                            .child(GTGuiTextures.FUSION_LEGEND
+                                    .asWidget()
                                     .left(4)
                                     .bottom(4)
                                     .size(108, 41)));
@@ -411,27 +408,22 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
         LongSyncValue heat = new LongSyncValue(this::getHeat);
         syncManager.syncValue("heat", heat);
 
-        bars.add(barTest -> barTest
-                .progress(() -> capacity.getLongValue() > 0 ?
-                        1.0 * stored.getLongValue() / capacity.getLongValue() : 0)
+        bars.add(barTest -> barTest.progress(
+                        () -> capacity.getLongValue() > 0 ? 1.0 * stored.getLongValue() / capacity.getLongValue() : 0)
                 .texture(GTGuiTextures.PROGRESS_BAR_FUSION_ENERGY)
-                .tooltipBuilder(tooltip -> tooltip
-                        .add(KeyUtil.lang(TextFormatting.GRAY,
-                                "gregtech.multiblock.energy_stored",
-                                stored.getLongValue(), capacity.getLongValue()))));
+                .tooltipBuilder(tooltip -> tooltip.add(KeyUtil.lang(
+                        TextFormatting.GRAY,
+                        "gregtech.multiblock.energy_stored",
+                        stored.getLongValue(),
+                        capacity.getLongValue()))));
 
-        bars.add(barTest -> barTest
-                .texture(GTGuiTextures.PROGRESS_BAR_FUSION_HEAT)
+        bars.add(barTest -> barTest.texture(GTGuiTextures.PROGRESS_BAR_FUSION_HEAT)
                 .tooltipBuilder(tooltip -> {
-                    IKey heatInfo = KeyUtil.string(TextFormatting.AQUA,
-                            "%,d / %,d EU",
-                            heat.getLongValue(), capacity.getLongValue());
-                    tooltip.add(KeyUtil.lang(TextFormatting.GRAY,
-                            "gregtech.multiblock.fusion_reactor.heat",
-                            heatInfo));
+                    IKey heatInfo = KeyUtil.string(
+                            TextFormatting.AQUA, "%,d / %,d EU", heat.getLongValue(), capacity.getLongValue());
+                    tooltip.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.fusion_reactor.heat", heatInfo));
                 })
-                .progress(() -> capacity.getLongValue() > 0 ?
-                        1.0 * heat.getLongValue() / capacity.getLongValue() : 0));
+                .progress(() -> capacity.getLongValue() > 0 ? 1.0 * heat.getLongValue() / capacity.getLongValue() : 0));
     }
 
     private class FusionRecipeLogic extends MultiblockRecipeLogic {
@@ -481,19 +473,13 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
             }
             if (requiredHeat <= heat) return true;
             long stored = energyContainer.getEnergyStored();
-            return stored >= requiredHeat - heat ||
-                    recordRecipeFailure(RecipeFailureReason.FUSION_START, requiredHeat - heat, stored);
-        }
-
-        @Override
-        protected boolean supportsRecipeCandidateEligibility() {
-            return usesLegacyRecipeCheck(FusionRecipeLogic.class);
+            return stored >= requiredHeat - heat
+                    || recordRecipeFailure(RecipeFailureReason.FUSION_START, requiredHeat - heat, stored);
         }
 
         @Override
         public boolean checkRecipe(@NotNull Recipe recipe) {
-            if (!super.checkRecipe(recipe))
-                return false;
+            if (!super.checkRecipe(recipe)) return false;
 
             // if the reactor is not able to hold enough energy for it, do not run the recipe
             long requiredHeat = recipe.getProperty(FusionEUToStartProperty.getInstance(), 0L);
@@ -503,13 +489,11 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
 
             long heatDiff = recipe.getProperty(FusionEUToStartProperty.getInstance(), 0L) - heat;
             // if the stored heat is >= required energy, recipe is okay to run
-            if (heatDiff <= 0)
-                return true;
+            if (heatDiff <= 0) return true;
 
             // if the remaining energy needed is more than stored, do not run
             long stored = energyContainer.getEnergyStored();
-            if (stored < heatDiff)
-                return recordRecipeFailure(RecipeFailureReason.FUSION_START, heatDiff, stored);
+            if (stored < heatDiff) return recordRecipeFailure(RecipeFailureReason.FUSION_START, heatDiff, stored);
 
             // remove the energy needed
             energyContainer.removeEnergy(heatDiff);
@@ -549,49 +533,79 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
     @Override
     @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(double x, double y, double z, float partialTicks) {
-        if (this.hasFusionRingColor() && !this.registeredBloomRenderTicket) {
-            this.registeredBloomRenderTicket = true;
-            BloomEffectUtil.registerBloomRender(FusionBloomSetup.INSTANCE, getBloomType(), this, this);
+        if (this.hasFusionRingColor() && (this.fusionRing == null || !this.fusionRing.isLive())) {
+            // submitted again when the render interface refused or retired it
+            this.fusionRing = GTBloomKind.FUSION_REACTOR.keep(
+                    this.fusionRing, FusionRingSource.SHAPE, new FusionRingSource(this));
         }
     }
 
-    @Override
+    /**
+     * Writes the working reactor's ring as quads in {@code POSITION_COLOR}, with positions relative to the camera.
+     */
     @SideOnly(Side.CLIENT)
-    public void renderBloomEffect(@NotNull BufferBuilder buffer, @NotNull EffectRenderContext context) {
-        if (!this.hasFusionRingColor()) return;
-        int color = RenderUtil.interpolateColor(this.getFusionRingColor(), -1, Eases.QUAD_IN.getInterpolation(
-                Math.abs((Math.abs(getOffsetTimer() % 50) + context.partialTicks()) - 25) / 25));
+    void writeFusionRing(
+            @NotNull BufferBuilder buffer, double cameraX, double cameraY, double cameraZ, float partialTicks) {
+        int color = RenderUtil.interpolateColor(
+                this.getFusionRingColor(),
+                -1,
+                Eases.QUAD_IN.getInterpolation(Math.abs((Math.abs(getOffsetTimer() % 50) + partialTicks) - 25) / 25));
         float a = (float) (color >> 24 & 255) / 255.0F;
         float r = (float) (color >> 16 & 255) / 255.0F;
         float g = (float) (color >> 8 & 255) / 255.0F;
         float b = (float) (color & 255) / 255.0F;
-        EnumFacing relativeBack = RelativeDirection.BACK.getRelativeFacing(getFrontFacing(), getUpwardsFacing(),
-                isFlipped());
-        EnumFacing.Axis axis = RelativeDirection.UP.getRelativeFacing(getFrontFacing(), getUpwardsFacing(), isFlipped())
+        EnumFacing relativeBack =
+                RelativeDirection.BACK.getRelativeFacing(getFrontFacing(), getUpwardsFacing(), isFlipped());
+        EnumFacing.Axis axis = RelativeDirection.UP
+                .getRelativeFacing(getFrontFacing(), getUpwardsFacing(), isFlipped())
                 .getAxis();
 
-        buffer.begin(GL11.GL_QUAD_STRIP, DefaultVertexFormats.POSITION_COLOR);
-        RenderBufferHelper.renderRing(buffer,
-                getPos().getX() - context.cameraX() + relativeBack.getXOffset() * 7 + 0.5,
-                getPos().getY() - context.cameraY() + relativeBack.getYOffset() * 7 + 0.5,
-                getPos().getZ() - context.cameraZ() + relativeBack.getZOffset() * 7 + 0.5,
-                6, 0.2, 10, 20,
-                r, g, b, a, axis);
-        Tessellator.getInstance().draw();
+        RenderBufferHelper.renderRingQuads(
+                buffer,
+                getPos().getX() - cameraX + relativeBack.getXOffset() * 7 + 0.5,
+                getPos().getY() - cameraY + relativeBack.getYOffset() * 7 + 0.5,
+                getPos().getZ() - cameraZ + relativeBack.getZOffset() * 7 + 0.5,
+                6,
+                0.2,
+                10,
+                20,
+                r,
+                g,
+                b,
+                a,
+                axis);
     }
 
     @Override
+    public void onUnload() {
+        super.onUnload();
+        if (getWorld() != null && getWorld().isRemote) {
+            closeFusionRing();
+        }
+    }
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        if (getWorld() != null && getWorld().isRemote) {
+            closeFusionRing();
+        }
+    }
+
     @SideOnly(Side.CLIENT)
-    public boolean shouldRenderBloomEffect(@NotNull EffectRenderContext context) {
-        return this.hasFusionRingColor() && context.camera().isBoundingBoxInFrustum(getRenderBoundingBox());
+    private void closeFusionRing() {
+        if (this.fusionRing != null) {
+            this.fusionRing.close();
+            this.fusionRing = null;
+        }
     }
 
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
-        EnumFacing relativeRight = RelativeDirection.RIGHT.getRelativeFacing(getFrontFacing(), getUpwardsFacing(),
-                isFlipped());
-        EnumFacing relativeBack = RelativeDirection.BACK.getRelativeFacing(getFrontFacing(), getUpwardsFacing(),
-                isFlipped());
+        EnumFacing relativeRight =
+                RelativeDirection.RIGHT.getRelativeFacing(getFrontFacing(), getUpwardsFacing(), isFlipped());
+        EnumFacing relativeBack =
+                RelativeDirection.BACK.getRelativeFacing(getFrontFacing(), getUpwardsFacing(), isFlipped());
 
         return new AxisAlignedBB(
                 this.getPos().offset(relativeBack).offset(relativeRight, 6),
@@ -606,40 +620,5 @@ public class MetaTileEntityFusionReactor extends RecipeMapMultiblockController
     @Override
     public boolean isGlobalRenderer() {
         return true;
-    }
-
-    private static BloomType getBloomType() {
-        ConfigHolder.FusionBloom fusionBloom = ConfigHolder.client.shader.fusionBloom;
-        return BloomType.fromValue(fusionBloom.useShader ? fusionBloom.bloomStyle : -1);
-    }
-
-    @SideOnly(Side.CLIENT)
-    private static final class FusionBloomSetup implements IRenderSetup {
-
-        private static final FusionBloomSetup INSTANCE = new FusionBloomSetup();
-
-        float lastBrightnessX;
-        float lastBrightnessY;
-
-        @Override
-        public void preDraw(@NotNull BufferBuilder buffer) {
-            BloomEffect.strength = (float) ConfigHolder.client.shader.fusionBloom.strength;
-            BloomEffect.baseBrightness = (float) ConfigHolder.client.shader.fusionBloom.baseBrightness;
-            BloomEffect.highBrightnessThreshold = (float) ConfigHolder.client.shader.fusionBloom.highBrightnessThreshold;
-            BloomEffect.lowBrightnessThreshold = (float) ConfigHolder.client.shader.fusionBloom.lowBrightnessThreshold;
-            BloomEffect.step = 1;
-
-            lastBrightnessX = OpenGlHelper.lastBrightnessX;
-            lastBrightnessY = OpenGlHelper.lastBrightnessY;
-            GlStateManager.color(1, 1, 1, 1);
-            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
-            GlStateManager.disableTexture2D();
-        }
-
-        @Override
-        public void postDraw(@NotNull BufferBuilder buffer) {
-            GlStateManager.enableTexture2D();
-            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lastBrightnessX, lastBrightnessY);
-        }
     }
 }

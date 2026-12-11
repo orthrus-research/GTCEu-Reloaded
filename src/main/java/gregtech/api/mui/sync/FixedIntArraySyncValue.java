@@ -1,18 +1,16 @@
 package gregtech.api.mui.sync;
 
-import net.minecraft.network.PacketBuffer;
-
 import com.cleanroommc.modularui.network.NetworkUtils;
 import com.cleanroommc.modularui.value.sync.ValueSyncHandler;
-import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.network.PacketBuffer;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Sync Value for an array with fixed length.
@@ -32,8 +30,11 @@ public class FixedIntArraySyncValue extends ValueSyncHandler<int[]> {
     }
 
     @Contract("null, _, null, _ -> fail")
-    public FixedIntArraySyncValue(@Nullable Supplier<int[]> clientGetter, @Nullable Consumer<int[]> clientSetter,
-                                  @Nullable Supplier<int[]> serverGetter, @Nullable Consumer<int[]> serverSetter) {
+    public FixedIntArraySyncValue(
+            @Nullable Supplier<int[]> clientGetter,
+            @Nullable Consumer<int[]> clientSetter,
+            @Nullable Supplier<int[]> serverGetter,
+            @Nullable Consumer<int[]> serverSetter) {
         if (clientGetter == null && serverGetter == null) {
             throw new NullPointerException("Client or server getter must not be null!");
         }

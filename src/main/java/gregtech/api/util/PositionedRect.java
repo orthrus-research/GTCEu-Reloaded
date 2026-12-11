@@ -1,7 +1,6 @@
 package gregtech.api.util;
 
 import com.google.common.base.MoreObjects;
-
 import java.util.Objects;
 
 public class PositionedRect {
@@ -32,17 +31,18 @@ public class PositionedRect {
     }
 
     public boolean intersects(Position other) {
-        return position.x <= other.x &&
-                position.y <= other.y &&
-                position.x + size.width >= other.x &&
-                position.y + size.height >= other.y;
+        return position.x <= other.x
+                && position.y <= other.y
+                && position.x + size.width >= other.x
+                && position.y + size.height >= other.y;
     }
 
     public boolean intersects(PositionedRect other) {
-        return intersects(other.position) ||
-                intersects(other.position.add(other.size)) ||
-                intersects(other.position.add(new Size(other.size.width, 0))) ||
-                intersects(other.position.add(new Size(0, other.size.height)));
+        // overlapping intervals on both axes; edges that touch count, as in intersects(Position)
+        return position.x <= other.position.x + other.size.width
+                && other.position.x <= position.x + size.width
+                && position.y <= other.position.y + other.size.height
+                && other.position.y <= position.y + size.height;
     }
 
     @Override
@@ -50,8 +50,7 @@ public class PositionedRect {
         if (this == o) return true;
         if (!(o instanceof PositionedRect)) return false;
         PositionedRect that = (PositionedRect) o;
-        return position.equals(that.position) &&
-                size.equals(that.size);
+        return position.equals(that.position) && size.equals(that.size);
     }
 
     @Override

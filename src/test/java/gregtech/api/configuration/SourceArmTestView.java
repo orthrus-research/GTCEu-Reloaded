@@ -2,7 +2,7 @@ package gregtech.api.configuration;
 
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverableView;
-
+import java.util.function.Consumer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
@@ -13,8 +13,6 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
-import java.util.function.Consumer;
 
 final class SourceArmTestView implements CoverableView {
 

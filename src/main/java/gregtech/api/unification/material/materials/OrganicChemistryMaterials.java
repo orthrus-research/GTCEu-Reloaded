@@ -1,13 +1,13 @@
 package gregtech.api.unification.material.materials;
 
-import gregtech.api.fluids.FluidBuilder;
-import gregtech.api.fluids.attribute.FluidAttributes;
-import gregtech.api.unification.material.Material;
-
 import static gregtech.api.unification.material.Materials.*;
 import static gregtech.api.unification.material.info.MaterialFlags.*;
 import static gregtech.api.unification.material.info.MaterialIconSet.*;
 import static gregtech.api.util.GTUtility.gregtechId;
+
+import gregtech.api.fluids.FluidBuilder;
+import gregtech.api.fluids.attribute.FluidAttributes;
+import gregtech.api.unification.material.Material;
 
 public class OrganicChemistryMaterials {
 
@@ -39,7 +39,8 @@ public class OrganicChemistryMaterials {
 
         RawStyreneButadieneRubber = Material.builder(1003, gregtechId("raw_styrene_butadiene_rubber"))
                 .dust()
-                .color(0x54403D).iconSet(SHINY)
+                .color(0x54403D)
+                .iconSet(SHINY)
                 .flags(DISABLE_DECOMPOSITION, FLAMMABLE)
                 .components(Carbon, 20, Hydrogen, 26)
                 .build()
@@ -48,7 +49,8 @@ public class OrganicChemistryMaterials {
         StyreneButadieneRubber = Material.builder(1004, gregtechId("styrene_butadiene_rubber"))
                 .polymer()
                 .liquid(new FluidBuilder().temperature(1000))
-                .color(0x211A18).iconSet(SHINY)
+                .color(0x211A18)
+                .iconSet(SHINY)
                 .flags(GENERATE_FOIL, GENERATE_RING)
                 .components(Carbon, 20, Hydrogen, 26)
                 .build()
@@ -148,7 +150,8 @@ public class OrganicChemistryMaterials {
 
         Sugar = Material.builder(1017, gregtechId("sugar"))
                 .gem(1)
-                .color(0xFAFAFA).iconSet(FINE)
+                .color(0xFAFAFA)
+                .iconSet(FINE)
                 .flags(DISABLE_DECOMPOSITION)
                 .components(Carbon, 6, Hydrogen, 12, Oxygen, 6)
                 .build();
@@ -486,7 +489,8 @@ public class OrganicChemistryMaterials {
         Rubber = Material.builder(1068, gregtechId("rubber"))
                 .polymer(0)
                 .liquid(new FluidBuilder().temperature(400))
-                .color(0x000000).iconSet(SHINY)
+                .color(0x000000)
+                .iconSet(SHINY)
                 .flags(GENERATE_GEAR, GENERATE_RING, GENERATE_FOIL, GENERATE_BOLT_SCREW)
                 .components(Carbon, 5, Hydrogen, 8)
                 .build();
@@ -507,7 +511,8 @@ public class OrganicChemistryMaterials {
         CyclohexanoneOxime = Material.builder(1071, gregtechId("cyclohexanone_oxime"))
                 .dust()
                 .flags(DISABLE_DECOMPOSITION, FLAMMABLE)
-                .color(0xEBEBF0).iconSet(ROUGH)
+                .color(0xEBEBF0)
+                .iconSet(ROUGH)
                 .components(Carbon, 6, Hydrogen, 11, Nitrogen, 1, Oxygen, 1)
                 .build()
                 .setFormula("C6H11NO", true);
@@ -528,7 +533,8 @@ public class OrganicChemistryMaterials {
                 .build();
 
         PolyvinylButyral = Material.builder(1074, gregtechId("polyvinyl_butyral"))
-                .ingot().fluid()
+                .ingot()
+                .fluid()
                 .color(0x347D41)
                 .flags(GENERATE_PLATE, DISABLE_DECOMPOSITION, NO_SMASHING)
                 .components(Butyraldehyde, 1, PolyvinylAcetate, 1)
@@ -536,7 +542,8 @@ public class OrganicChemistryMaterials {
 
         Biphenyl = Material.builder(1075, gregtechId("biphenyl"))
                 .dust()
-                .color(0x8B8C4F).iconSet(FINE)
+                .color(0x8B8C4F)
+                .iconSet(FINE)
                 .flags(DISABLE_DECOMPOSITION)
                 .components(Carbon, 12, Hydrogen, 10)
                 .build()

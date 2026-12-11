@@ -1,5 +1,11 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import appeng.core.AEConfig;
+import appeng.core.features.AEFeature;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.ICleanroomFilter;
@@ -33,6 +39,7 @@ import gregtech.api.util.BlockInfo;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.KeyUtil;
 import gregtech.api.util.Mods;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.TooltipHelper;
@@ -46,7 +53,14 @@ import gregtech.common.metatileentities.multi.MetaTileEntityPrimitiveBlastFurnac
 import gregtech.common.metatileentities.multi.MetaTileEntityPrimitiveWaterPump;
 import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityCentralMonitor;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
@@ -69,27 +83,11 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import appeng.core.AEConfig;
-import appeng.core.features.AEFeature;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.LinkedList;
-import java.util.List;
-
 public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
-                                     implements ICleanroomProvider, IWorkable, IDataInfoProvider {
+        implements ICleanroomProvider, IWorkable, IDataInfoProvider {
 
     public static final int CLEAN_AMOUNT_THRESHOLD = 90;
     public static final int MIN_CLEAN_AMOUNT = 0;
@@ -140,7 +138,8 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
         // max progress is based on the dimensions of the structure: (x^3)-(x^2)
         // taller cleanrooms take longer than wider ones
         // minimum of 100 is a 5x5x5 cleanroom: 125-25=100 ticks
-        this.cleanroomLogic.setMaxProgress(Math.max(100,
+        this.cleanroomLogic.setMaxProgress(Math.max(
+                100,
                 ((lDist + rDist + 1) * (bDist + fDist + 1) * hDist) - ((lDist + rDist + 1) * (bDist + fDist + 1))));
         this.cleanroomLogic.setMinEnergyTier(cleanroomFilter.getMinTier());
     }
@@ -149,8 +148,11 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
     public void invalidateStructure() {
         super.invalidateStructure();
         resetTileAbilities();
-        this.cleanroomLogic.invalidate();
-        this.cleanAmount = MIN_CLEAN_AMOUNT;
+        if (!isStructureSuspending()) {
+            // set aside, the room keeps how clean it was: nothing got in while nothing was loaded
+            this.cleanroomLogic.invalidate();
+            this.cleanAmount = MIN_CLEAN_AMOUNT;
+        }
         cleanroomReceivers.forEach(receiver -> {
             if (receiver.getCleanroom() == this) {
                 receiver.unsetCleanroom();
@@ -188,6 +190,8 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
         return false;
     }
 
+    private boolean scanMetUnloaded;
+
     /**
      * Scans for blocks around the controller to update the dimensions
      */
@@ -212,6 +216,7 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
         int fDist = 0;
         int hDist = 0;
 
+        this.scanMetUnloaded = false;
         // find the left, right, back, and front distances for the structure pattern
         // maximum size is 15x15x15 including walls, so check 7 block radius around the controller for blocks
         for (int i = 1; i < 8; i++) {
@@ -227,6 +232,9 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
             if (isBlockFloor(world, hPos, EnumFacing.DOWN)) hDist = i;
             if (hDist != 0) break;
         }
+
+        // the scan ran into a part of the world that is not loaded: the room keeps the size it had
+        if (this.scanMetUnloaded) return false;
 
         if (lDist < MIN_RADIUS || rDist < MIN_RADIUS || bDist < MIN_RADIUS || fDist < MIN_RADIUS || hDist < MIN_DEPTH) {
             invalidateStructure();
@@ -277,10 +285,15 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
      * @param direction the direction to move
      * @return if a block is a valid wall block at pos moved in direction
      */
-    public boolean isBlockEdge(@NotNull World world, @NotNull BlockPos.MutableBlockPos pos,
-                               @NotNull EnumFacing direction) {
-        return world.getBlockState(pos.move(direction)) ==
-                MetaBlocks.CLEANROOM_CASING.getState(BlockCleanroomCasing.CasingType.PLASCRETE);
+    public boolean isBlockEdge(
+            @NotNull World world, @NotNull BlockPos.MutableBlockPos pos, @NotNull EnumFacing direction) {
+        IBlockState state = LoadedWorld.getState(world, pos.move(direction));
+        if (state == null) {
+            // not loaded: neither an edge nor known not to be one, and the scan that asked gives no answer
+            this.scanMetUnloaded = true;
+            return false;
+        }
+        return state == MetaBlocks.CLEANROOM_CASING.getState(BlockCleanroomCasing.CasingType.PLASCRETE);
     }
 
     /**
@@ -289,10 +302,11 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
      * @param direction the direction to move
      * @return if a block is a valid floor block at pos moved in direction
      */
-    public boolean isBlockFloor(@NotNull World world, @NotNull BlockPos.MutableBlockPos pos,
-                                @NotNull EnumFacing direction) {
-        return isBlockEdge(world, pos, direction) || world.getBlockState(pos) ==
-                MetaBlocks.TRANSPARENT_CASING.getState(BlockGlassCasing.CasingType.CLEANROOM_GLASS);
+    public boolean isBlockFloor(
+            @NotNull World world, @NotNull BlockPos.MutableBlockPos pos, @NotNull EnumFacing direction) {
+        return isBlockEdge(world, pos, direction)
+                || LoadedWorld.getState(world, pos)
+                        == MetaBlocks.TRANSPARENT_CASING.getState(BlockGlassCasing.CasingType.CLEANROOM_GLASS);
     }
 
     @NotNull
@@ -316,12 +330,12 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
         }
 
         // build each row of the structure
-        StringBuilder borderBuilder = new StringBuilder();     // BBBBB
-        StringBuilder wallBuilder = new StringBuilder();       // BXXXB
-        StringBuilder insideBuilder = new StringBuilder();     // X X
-        StringBuilder roofBuilder = new StringBuilder();       // BFFFB
+        StringBuilder borderBuilder = new StringBuilder(); // BBBBB
+        StringBuilder wallBuilder = new StringBuilder(); // BXXXB
+        StringBuilder insideBuilder = new StringBuilder(); // X X
+        StringBuilder roofBuilder = new StringBuilder(); // BFFFB
         StringBuilder controllerBuilder = new StringBuilder(); // BFSFB
-        StringBuilder centerBuilder = new StringBuilder();     // BXKXB
+        StringBuilder centerBuilder = new StringBuilder(); // BXKXB
 
         // everything to the left of the controller
         for (int i = 0; i < lDist; i++) {
@@ -388,23 +402,31 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
         }
 
         TraceabilityPredicate wallPredicate = states(getCasingState(), getGlassState());
-        TraceabilityPredicate basePredicate = autoAbilities().or(abilities(MultiblockAbility.INPUT_ENERGY)
-                .setMinGlobalLimited(1).setMaxGlobalLimited(3));
+        TraceabilityPredicate basePredicate = autoAbilities()
+                .or(abilities(MultiblockAbility.INPUT_ENERGY)
+                        .setMinGlobalLimited(1)
+                        .setMaxGlobalLimited(3));
 
         // layer the slices one behind the next
         return FactoryBlockPattern.start()
                 .aisle(wall)
-                .aisle(slice).setRepeatable(bDist - 1)
+                .aisle(slice)
+                .setRepeatable(bDist - 1)
                 .aisle(center)
-                .aisle(slice).setRepeatable(fDist - 1)
+                .aisle(slice)
+                .setRepeatable(fDist - 1)
                 .aisle(wall)
                 .where('S', selfPredicate())
                 .where('B', states(getCasingState()).or(basePredicate))
-                .where('X', wallPredicate.or(basePredicate)
-                        .or(doorPredicate().setMaxGlobalLimited(8))
-                        .or(abilities(MultiblockAbility.PASSTHROUGH_HATCH).setMaxGlobalLimited(30)))
+                .where(
+                        'X',
+                        wallPredicate
+                                .or(basePredicate)
+                                .or(doorPredicate().setMaxGlobalLimited(8))
+                                .or(abilities(MultiblockAbility.PASSTHROUGH_HATCH)
+                                        .setMaxGlobalLimited(30)))
                 .where('K', wallPredicate) // the block beneath the controller must only be a casing for structure
-                                           // dimension checks
+                // dimension checks
                 .where('F', filterPredicate())
                 .where(' ', innerPredicate())
                 .build();
@@ -412,27 +434,34 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
 
     @NotNull
     protected TraceabilityPredicate filterPredicate() {
-        return new TraceabilityPredicate(blockWorldState -> {
-            IBlockState blockState = blockWorldState.getBlockState();
-            if (GregTechAPI.CLEANROOM_FILTERS.containsKey(blockState)) {
-                ICleanroomFilter cleanroomFilter = GregTechAPI.CLEANROOM_FILTERS.get(blockState);
-                if (cleanroomFilter.getCleanroomType() == null) return false;
+        return new TraceabilityPredicate(
+                        blockWorldState -> {
+                            IBlockState blockState = blockWorldState.getBlockState();
+                            if (GregTechAPI.CLEANROOM_FILTERS.containsKey(blockState)) {
+                                ICleanroomFilter cleanroomFilter = GregTechAPI.CLEANROOM_FILTERS.get(blockState);
+                                if (cleanroomFilter.getCleanroomType() == null) return false;
 
-                ICleanroomFilter currentFilter = blockWorldState.getMatchContext().getOrPut("FilterType",
-                        cleanroomFilter);
-                if (!currentFilter.getCleanroomType().equals(cleanroomFilter.getCleanroomType())) {
-                    blockWorldState.setError(new PatternStringError("gregtech.multiblock.pattern.error.filters"));
-                    return false;
-                }
-                blockWorldState.getMatchContext().getOrPut("VABlock", new LinkedList<>()).add(blockWorldState.getPos());
-                return true;
-            }
-            return false;
-        }, () -> GregTechAPI.CLEANROOM_FILTERS.entrySet().stream()
-                .filter(entry -> entry.getValue().getCleanroomType() != null)
-                .sorted(Comparator.comparingInt(entry -> entry.getValue().getTier()))
-                .map(entry -> new BlockInfo(entry.getKey(), null))
-                .toArray(BlockInfo[]::new))
+                                ICleanroomFilter currentFilter =
+                                        blockWorldState.getMatchContext().getOrPut("FilterType", cleanroomFilter);
+                                if (!currentFilter.getCleanroomType().equals(cleanroomFilter.getCleanroomType())) {
+                                    blockWorldState.setError(
+                                            new PatternStringError("gregtech.multiblock.pattern.error.filters"));
+                                    return false;
+                                }
+                                blockWorldState
+                                        .getMatchContext()
+                                        .getOrPut("VABlock", new LinkedList<>())
+                                        .add(blockWorldState.getPos());
+                                return true;
+                            }
+                            return false;
+                        },
+                        () -> GregTechAPI.CLEANROOM_FILTERS.entrySet().stream()
+                                .filter(entry -> entry.getValue().getCleanroomType() != null)
+                                .sorted(Comparator.comparingInt(
+                                        entry -> entry.getValue().getTier()))
+                                .map(entry -> new BlockInfo(entry.getKey(), null))
+                                .toArray(BlockInfo[]::new))
                 .addTooltips("gregtech.multiblock.pattern.error.filters");
     }
 
@@ -469,11 +498,9 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
             MetaTileEntity metaTileEntity = ((IGregTechTileEntity) tileEntity).getMetaTileEntity();
 
             // always ban other cleanrooms, can cause problems otherwise
-            if (metaTileEntity instanceof ICleanroomProvider)
-                return false;
+            if (metaTileEntity instanceof ICleanroomProvider) return false;
 
-            if (isMachineBanned(metaTileEntity))
-                return false;
+            if (isMachineBanned(metaTileEntity)) return false;
 
             // the machine does not need a cleanroom, so do nothing more
             if (!(metaTileEntity instanceof ICleanroomReceiver cleanroomReceiver)) return true;
@@ -514,15 +541,15 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
                         IKey cleanState;
                         int amount = syncer.syncInt(cleanAmount);
                         if (amount >= CLEAN_AMOUNT_THRESHOLD) {
-                            cleanState = KeyUtil.lang(TextFormatting.GREEN,
-                                    "gregtech.multiblock.cleanroom.clean_state", amount);
+                            cleanState = KeyUtil.lang(
+                                    TextFormatting.GREEN, "gregtech.multiblock.cleanroom.clean_state", amount);
                         } else {
-                            cleanState = KeyUtil.lang(TextFormatting.DARK_RED,
-                                    "gregtech.multiblock.cleanroom.dirty_state", amount);
+                            cleanState = KeyUtil.lang(
+                                    TextFormatting.DARK_RED, "gregtech.multiblock.cleanroom.dirty_state", amount);
                         }
 
-                        list.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.cleanroom.clean_status",
-                                cleanState));
+                        list.add(KeyUtil.lang(
+                                TextFormatting.GRAY, "gregtech.multiblock.cleanroom.clean_status", cleanState));
                     }
                 })
                 .addProgressLine(getProgress(), getMaxProgress())
@@ -535,19 +562,16 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
         if (isStructureFormed() && !getWorld().isRemote) {
             lowPower = !drainEnergy(true);
         }
-        builder.addLowPowerLine(lowPower)
-                .addCustom((list, syncer) -> {
-                    if (isStructureFormed() && !syncer.syncBoolean(isClean())) {
-                        list.add(KeyUtil.lang(TextFormatting.YELLOW,
-                                "gregtech.multiblock.cleanroom.warning_contaminated"));
-                    }
+        builder.addLowPowerLine(lowPower).addCustom((list, syncer) -> {
+            if (isStructureFormed() && !syncer.syncBoolean(isClean())) {
+                list.add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.cleanroom.warning_contaminated"));
+            }
 
-                    if (!syncer.syncBoolean(cleanroomLogic.isVoltageHighEnough())) {
-                        IKey energyNeeded = IKey.str(GTValues.VNF[cleanroomFilter.getMinTier()]);
-                        list.add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.cleanroom.low_tier",
-                                energyNeeded));
-                    }
-                });
+            if (!syncer.syncBoolean(cleanroomLogic.isVoltageHighEnough())) {
+                IKey energyNeeded = IKey.str(GTValues.VNF[cleanroomFilter.getMinTier()]);
+                list.add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.cleanroom.low_tier", energyNeeded));
+            }
+        });
         super.configureWarningText(builder);
     }
 
@@ -566,9 +590,10 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
             tooltip.add(I18n.format("gregtech.machine.cleanroom.tooltip.8"));
             tooltip.add(I18n.format("gregtech.machine.cleanroom.tooltip.9"));
             if (Mods.AppliedEnergistics2.isModLoaded()) {
-                tooltip.add(I18n.format(AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS) ?
-                        "gregtech.machine.cleanroom.tooltip.ae2.channels" :
-                        "gregtech.machine.cleanroom.tooltip.ae2.no_channels"));
+                tooltip.add(I18n.format(
+                        AEConfig.instance().isFeatureEnabled(AEFeature.CHANNELS)
+                                ? "gregtech.machine.cleanroom.tooltip.ae2.channels"
+                                : "gregtech.machine.cleanroom.tooltip.ae2.no_channels"));
             }
             tooltip.add("");
         } else {
@@ -579,8 +604,9 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        this.getFrontOverlay().renderOrientedState(renderState, translation, pipeline, getFrontFacing(), isActive(),
-                isWorkingEnabled());
+        this.getFrontOverlay()
+                .renderOrientedState(
+                        renderState, translation, pipeline, getFrontFacing(), isActive(), isWorkingEnabled());
     }
 
     @SideOnly(Side.CLIENT)
@@ -632,7 +658,7 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
     @Override
     public void setWorkingEnabled(boolean isActivationAllowed) {
         if (!isActivationAllowed) // pausing sets not clean
-            setCleanAmount(MIN_CLEAN_AMOUNT);
+        setCleanAmount(MIN_CLEAN_AMOUNT);
         this.cleanroomLogic.setWorkingEnabled(isActivationAllowed);
     }
 
@@ -653,7 +679,8 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
     @Override
     public int getEnergyTier() {
         if (energyContainer == null) return GTValues.LV;
-        return Math.min(GTValues.MAX,
+        return Math.min(
+                GTValues.MAX,
                 Math.max(GTValues.LV, GTUtility.getFloorTierByVoltage(energyContainer.getInputVoltage())));
     }
 
@@ -663,12 +690,10 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
     }
 
     public boolean drainEnergy(boolean simulate) {
-        long energyToDrain = isClean() ? 4 :
-                GTValues.VA[getEnergyTier()];
+        long energyToDrain = isClean() ? 4 : GTValues.VA[getEnergyTier()];
         long resultEnergy = energyContainer.getEnergyStored() - energyToDrain;
         if (resultEnergy >= 0L && resultEnergy <= energyContainer.getEnergyCapacity()) {
-            if (!simulate)
-                energyContainer.changeEnergy(-energyToDrain);
+            if (!simulate) energyContainer.changeEnergy(-energyToDrain);
             return true;
         }
         return false;
@@ -706,6 +731,7 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
         super.writeToNBT(data);
         data.setInteger("lDist", this.lDist);
         data.setInteger("rDist", this.rDist);
+        // the saved keys are exchanged, a convention existing saves already use; readFromNBT matches it
         data.setInteger("bDist", this.fDist);
         data.setInteger("fDist", this.bDist);
         data.setInteger("hDist", this.hDist);
@@ -719,8 +745,9 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
         this.lDist = data.hasKey("lDist") ? data.getInteger("lDist") : this.lDist;
         this.rDist = data.hasKey("rDist") ? data.getInteger("rDist") : this.rDist;
         this.hDist = data.hasKey("hDist") ? data.getInteger("hDist") : this.hDist;
-        this.bDist = data.hasKey("bDist") ? data.getInteger("bDist") : this.bDist;
-        this.fDist = data.hasKey("fDist") ? data.getInteger("fDist") : this.fDist;
+        // exchanged keys, matching writeToNBT and every save written so far
+        this.bDist = data.hasKey("fDist") ? data.getInteger("fDist") : this.bDist;
+        this.fDist = data.hasKey("bDist") ? data.getInteger("bDist") : this.fDist;
         reinitializeStructurePattern();
         this.cleanAmount = data.getInteger("cleanAmount");
         this.cleanroomLogic.readFromNBT(data);
@@ -775,20 +802,30 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
                 .where('L', MetaTileEntities.PASSTHROUGH_HATCH_FLUID, EnumFacing.NORTH)
                 .where('H', MetaTileEntities.HULL[GTValues.HV], EnumFacing.NORTH)
                 .where('D', MetaTileEntities.DIODES[GTValues.HV], EnumFacing.NORTH)
-                .where('M',
-                        () -> ConfigHolder.machines.enableMaintenance ? MetaTileEntities.MAINTENANCE_HATCH :
-                                MetaBlocks.CLEANROOM_CASING.getState(BlockCleanroomCasing.CasingType.PLASCRETE),
+                .where(
+                        'M',
+                        () -> ConfigHolder.machines.enableMaintenance
+                                ? MetaTileEntities.MAINTENANCE_HATCH
+                                : MetaBlocks.CLEANROOM_CASING.getState(BlockCleanroomCasing.CasingType.PLASCRETE),
                         EnumFacing.SOUTH)
-                .where('O',
-                        Blocks.IRON_DOOR.getDefaultState().withProperty(BlockDoor.FACING, EnumFacing.NORTH)
+                .where(
+                        'O',
+                        Blocks.IRON_DOOR
+                                .getDefaultState()
+                                .withProperty(BlockDoor.FACING, EnumFacing.NORTH)
                                 .withProperty(BlockDoor.HALF, BlockDoor.EnumDoorHalf.LOWER))
-                .where('R', Blocks.IRON_DOOR.getDefaultState().withProperty(BlockDoor.FACING, EnumFacing.NORTH)
-                        .withProperty(BlockDoor.HALF, BlockDoor.EnumDoorHalf.UPPER));
+                .where(
+                        'R',
+                        Blocks.IRON_DOOR
+                                .getDefaultState()
+                                .withProperty(BlockDoor.FACING, EnumFacing.NORTH)
+                                .withProperty(BlockDoor.HALF, BlockDoor.EnumDoorHalf.UPPER));
 
         GregTechAPI.CLEANROOM_FILTERS.entrySet().stream()
                 .filter(entry -> entry.getValue().getCleanroomType() != null)
                 .sorted(Comparator.comparingInt(entry -> entry.getValue().getTier()))
-                .forEach(entry -> shapeInfo.add(builder.where('F', entry.getKey()).build()));
+                .forEach(entry ->
+                        shapeInfo.add(builder.where('F', entry.getKey()).build()));
 
         return shapeInfo;
     }

@@ -1,30 +1,5 @@
 package gregtech.common.covers.ender;
 
-import gregtech.api.capability.GregtechDataCodes;
-import gregtech.api.capability.IControllable;
-import gregtech.api.cover.CoverBase;
-import gregtech.api.cover.CoverDefinition;
-import gregtech.api.cover.CoverWithUI;
-import gregtech.api.cover.CoverableView;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.virtualregistry.EntryTypes;
-import gregtech.api.util.virtualregistry.VirtualEnderRegistry;
-import gregtech.api.util.virtualregistry.VirtualEntry;
-import gregtech.common.mui.widget.GTTextFieldWidget;
-import gregtech.common.mui.widget.InteractableText;
-import gregtech.integration.ftb.utility.FTBTeamHelper;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.ITickable;
-
 import codechicken.lib.raytracer.CuboidRayTraceResult;
 import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.drawable.IKey;
@@ -48,18 +23,41 @@ import com.cleanroommc.modularui.widgets.ListWidget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.capability.IControllable;
+import gregtech.api.cover.CoverBase;
+import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverWithUI;
+import gregtech.api.cover.CoverableView;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.virtualregistry.EntryTypes;
+import gregtech.api.util.virtualregistry.VirtualEnderRegistry;
+import gregtech.api.util.virtualregistry.VirtualEntry;
+import gregtech.common.mui.widget.GTTextFieldWidget;
+import gregtech.common.mui.widget.InteractableText;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.ITickable;
+import net.minecraft.world.World;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("SameParameterValue")
 public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends CoverBase
-                                            implements CoverWithUI, ITickable, IControllable {
+        implements CoverWithUI, ITickable, IControllable {
 
     protected static final Pattern COLOR_INPUT_PATTERN = Pattern.compile("[0-9a-fA-F]*");
 
@@ -70,14 +68,23 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
     private boolean workingEnabled = true;
     private boolean ioEnabled = false;
 
-    public CoverAbstractEnderLink(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                                  @NotNull EnumFacing attachedSide) {
+    public CoverAbstractEnderLink(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
         updateLink();
     }
 
     protected void updateLink() {
-        this.activeEntry = VirtualEnderRegistry.getOrCreateEntry(getOwner(), getType(), createName());
+        World world = getWorld();
+        if (world != null && world.isRemote) {
+            // the registry belongs to the server; on an integrated server the client thread would write into
+            // the same static map. The client only needs an entry to show the colour.
+            this.activeEntry = getType().createInstance();
+        } else {
+            this.activeEntry = VirtualEnderRegistry.getOrCreateEntry(getOwner(), getType(), createName());
+        }
         this.activeEntry.setColor(this.color);
         markDirty();
     }
@@ -99,8 +106,7 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
     }
 
     protected boolean canAccess(UUID other) {
-        return this.playerUUID == null || this.playerUUID.equals(other) ||
-                FTBTeamHelper.isSameTeam(this.playerUUID, other);
+        return this.playerUUID == null || this.playerUUID.equals(other);
     }
 
     @Override
@@ -113,8 +119,8 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
     }
 
     @Override
-    public @NotNull EnumActionResult onScrewdriverClick(@NotNull EntityPlayer playerIn, @NotNull EnumHand hand,
-                                                        @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onScrewdriverClick(
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         if (!getWorld().isRemote) {
             openUI((EntityPlayerMP) playerIn);
         }
@@ -122,8 +128,11 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
     }
 
     @Override
-    public void onAttachment(@NotNull CoverableView coverableView, @NotNull EnumFacing side,
-                             @Nullable EntityPlayer player, @NotNull ItemStack itemStack) {
+    public void onAttachment(
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing side,
+            @Nullable EntityPlayer player,
+            @NotNull ItemStack itemStack) {
         super.onAttachment(coverableView, side, player, itemStack);
         if (player != null) {
             this.playerUUID = player.getUniqueID();
@@ -132,7 +141,7 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
 
     public void updateColor(String str) {
         if (str.length() == 8) {
-            this.color = str.toUpperCase();
+            this.color = str.toUpperCase(Locale.ROOT);
             updateLink();
         }
     }
@@ -162,9 +171,13 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
 
         IPanelHandler entrySelectorSH = syncManager.panel("entry_selector", entrySelector(getType(), uuid), true);
 
-        return Flow.column().coverChildrenHeight().top(24)
-                .margin(7, 0).widthRel(1f)
-                .child(Flow.row().marginBottom(2)
+        return Flow.column()
+                .coverChildrenHeight()
+                .top(24)
+                .margin(7, 0)
+                .widthRel(1f)
+                .child(Flow.row()
+                        .marginBottom(2)
                         .coverChildrenHeight()
                         .child(createPrivateButton(uuid))
                         .child(createColorIcon())
@@ -197,8 +210,9 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
 
     protected IWidget createColorIcon() {
         return new DynamicDrawable(() -> new Rectangle()
-                .setColor(this.activeEntry.getColor())
-                .asIcon().size(16))
+                        .setColor(this.activeEntry.getColor())
+                        .asIcon()
+                        .size(16))
                 .asWidget()
                 .background(GTGuiTextures.SLOT)
                 .size(18)
@@ -207,8 +221,7 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
 
     protected IWidget createPrivateButton(UUID uniqueID) {
         BooleanSyncValue syncValue;
-        if (canAccess(uniqueID))
-            syncValue = new BooleanSyncValue(this::isPrivate, this::setPrivate);
+        if (canAccess(uniqueID)) syncValue = new BooleanSyncValue(this::isPrivate, this::setPrivate);
         else {
             syncValue = new BooleanSyncValue(this::isPrivate);
         }
@@ -230,14 +243,16 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
         } else {
             syncValue = new BooleanSyncValue(this::isIoEnabled);
         }
-        return Flow.row().marginBottom(2)
+        return Flow.row()
+                .marginBottom(2)
                 .coverChildrenHeight()
                 .child(new ToggleButton()
                         .value(syncValue)
-                        .overlay(true, IKey.lang("behaviour.soft_hammer.enabled")
-                                .color(Color.WHITE.main))
-                        .overlay(false, IKey.lang("behaviour.soft_hammer.disabled")
-                                .color(Color.WHITE.main))
+                        .overlay(
+                                true, IKey.lang("behaviour.soft_hammer.enabled").color(Color.WHITE.main))
+                        .overlay(
+                                false,
+                                IKey.lang("behaviour.soft_hammer.disabled").color(Color.WHITE.main))
                         .widthRel(0.6f)
                         .left(0));
     }
@@ -250,6 +265,7 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
     @Override
     public void setWorkingEnabled(boolean isActivationAllowed) {
         this.workingEnabled = isActivationAllowed;
+        markDirty();
     }
 
     public boolean isIoEnabled() {
@@ -292,7 +308,7 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
         this.workingEnabled = nbt.getBoolean("WorkingAllowed");
         this.playerUUID = UUID.fromString(nbt.getString("PlacedUUID"));
         int color = nbt.getInteger("Frequency");
-        this.color = Integer.toHexString(color).toUpperCase();
+        this.color = Integer.toHexString(color).toUpperCase(Locale.ROOT);
         updateLink();
     }
 
@@ -320,7 +336,8 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
                             .left(4))
                     .child(new ListWidget<>()
                             .children(rows)
-                            .background(GTGuiTextures.DISPLAY.asIcon()
+                            .background(GTGuiTextures.DISPLAY
+                                    .asIcon()
                                     .width(168 - 8)
                                     .height(112 - 20))
                             .paddingTop(1)
@@ -354,13 +371,11 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
         };
     }
 
-    protected IWidget createRow(String name, PanelSyncManager syncManager,
-                                EntryTypes<T> type, UUID uuid) {
+    protected IWidget createRow(String name, PanelSyncManager syncManager, EntryTypes<T> type, UUID uuid) {
         T entry = VirtualEnderRegistry.getEntry(getOwner(), type, name);
         String key = String.format("entry#%s_description", entry.getColorStr());
         String syncKey = PanelSyncManager.makeSyncKey(key, isPrivate ? 1 : 0);
-        IPanelHandler panelHandler = syncManager.panel(syncKey,
-                entryDescription(key, entry), true);
+        IPanelHandler panelHandler = syncManager.panel(syncKey, entryDescription(key, entry), true);
 
         EnderCoverSyncHandler syncHandler = new EnderCoverSyncHandler();
         syncManager.syncValue(key + "_handler", syncHandler);
@@ -379,12 +394,13 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
                         .background(GTGuiTextures.SLOT.asIcon().size(18))
                         .top(1))
                 .child(new InteractableText<>(entry, str -> {
-                    if (canAccess(uuid)) {
-                        updateColor(str);
-                        return true;
-                    }
-                    return false;
-                }).tooltipAutoUpdate(true)
+                            if (canAccess(uuid)) {
+                                updateColor(str);
+                                return true;
+                            }
+                            return false;
+                        })
+                        .tooltipAutoUpdate(true)
                         .tooltipBuilder(tooltip -> {
                             String desc = entry.getDescription();
                             if (!desc.isEmpty()) tooltip.add(desc);
@@ -418,7 +434,8 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
                             // todo option to force delete, maybe as a popup?
                             deleteEntry(getOwner(), name);
                             syncHandler.syncToServer(1, buffer -> {
-                                NetworkUtils.writeStringSafe(buffer,
+                                NetworkUtils.writeStringSafe(
+                                        buffer,
                                         getOwner() == null ? "null" : getOwner().toString());
                                 NetworkUtils.writeStringSafe(buffer, name);
                             });
@@ -440,10 +457,13 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
         @Override
         public void readOnServer(int i, PacketBuffer packetBuffer) {
             if (i == DELETE_ENTRY) {
-                var s = NetworkUtils.readStringSafe(packetBuffer);
-                UUID uuid = "null".equals(s) ? null : UUID.fromString(s);
+                // the client names an owner, but the cover decides whose entries it shows: use its own owner,
+                // and only for a player the cover lets in
+                NetworkUtils.readStringSafe(packetBuffer);
                 String name = NetworkUtils.readStringSafe(packetBuffer);
-                deleteEntry(uuid, name);
+                if (canAccess(getSyncManager().getPlayer().getUniqueID())) {
+                    deleteEntry(getOwner(), name);
+                }
             }
         }
     }

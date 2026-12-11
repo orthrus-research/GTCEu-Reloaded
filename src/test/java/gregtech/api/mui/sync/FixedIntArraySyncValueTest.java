@@ -1,20 +1,18 @@
 package gregtech.api.mui.sync;
 
-import net.minecraft.network.PacketBuffer;
+import static org.junit.jupiter.api.Assertions.*;
 
 import io.netty.buffer.Unpooled;
-import org.junit.jupiter.api.Test;
-
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.network.PacketBuffer;
+import org.junit.jupiter.api.Test;
 
 class FixedIntArraySyncValueTest {
 
     @Test
     void detectsInPlaceSourceChangesWithoutSharingTheCache() {
-        int[] source = { 1, 2 };
+        int[] source = {1, 2};
         var value = new FixedIntArraySyncValue(() -> source, null);
         var changes = new AtomicInteger();
         value.setChangeListener(changes::incrementAndGet);
@@ -31,8 +29,8 @@ class FixedIntArraySyncValueTest {
 
     @Test
     void receivedValuesNotifyTheOwnerAndListenerOnBothSides() throws Exception {
-        for (boolean client : new boolean[] { true, false }) {
-            int[] initial = { 1, 2 };
+        for (boolean client : new boolean[] {true, false}) {
+            int[] initial = {1, 2};
             var owner = new AtomicReference<int[]>();
             var changes = new AtomicInteger();
             var value = new FixedIntArraySyncValue(() -> initial, owner::set);
@@ -43,10 +41,10 @@ class FixedIntArraySyncValueTest {
                 buffer.writeVarInt(Integer.MAX_VALUE);
                 if (client) value.readOnClient(0, buffer);
                 else value.readOnServer(0, buffer);
-                assertArrayEquals(new int[] { -7, Integer.MAX_VALUE }, owner.get());
+                assertArrayEquals(new int[] {-7, Integer.MAX_VALUE}, owner.get());
                 assertArrayEquals(owner.get(), value.getValue());
                 assertNotSame(owner.get(), value.getValue());
-                assertArrayEquals(new int[] { 1, 2 }, initial);
+                assertArrayEquals(new int[] {1, 2}, initial);
                 assertEquals(1, changes.get());
             } finally {
                 buffer.release();
@@ -57,12 +55,12 @@ class FixedIntArraySyncValueTest {
     @Test
     void truncatedPacketDoesNotPublishAPartialArray() {
         var calls = new AtomicInteger();
-        var value = new FixedIntArraySyncValue(() -> new int[] { 1, 2 }, ignored -> calls.incrementAndGet());
+        var value = new FixedIntArraySyncValue(() -> new int[] {1, 2}, ignored -> calls.incrementAndGet());
         var buffer = new PacketBuffer(Unpooled.buffer());
         try {
             buffer.writeVarInt(9);
             assertThrows(IndexOutOfBoundsException.class, () -> value.readOnClient(0, buffer));
-            assertArrayEquals(new int[] { 1, 2 }, value.getValue());
+            assertArrayEquals(new int[] {1, 2}, value.getValue());
             assertEquals(0, calls.get());
         } finally {
             buffer.release();
@@ -71,7 +69,7 @@ class FixedIntArraySyncValueTest {
 
     @Test
     void explicitNotificationRefreshesAndSynchronizesWithoutWritingSource() {
-        int[] source = { 1 };
+        int[] source = {1};
         var sends = new AtomicInteger();
         var writes = new AtomicInteger();
         var value = new FixedIntArraySyncValue(() -> source, ignored -> writes.incrementAndGet()) {

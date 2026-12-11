@@ -1,7 +1,6 @@
 package gregtech.common.items.behaviors;
 
 import gregtech.api.items.metaitem.stats.IItemBehaviour;
-
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -36,8 +35,7 @@ public class AbstractUsableBehaviour implements IItemBehaviour {
 
     public final int getUsesLeft(ItemStack stack) {
         NBTTagCompound tagCompound = stack.getTagCompound();
-        if (tagCompound == null || !tagCompound.hasKey("GT.UsesLeft", NBT.TAG_INT))
-            return totalUses;
+        if (tagCompound == null || !tagCompound.hasKey("GT.UsesLeft", NBT.TAG_INT)) return totalUses;
         return tagCompound.getInteger("GT.UsesLeft");
     }
 

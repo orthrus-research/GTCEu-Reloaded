@@ -1,7 +1,14 @@
 package gregtech.api.recipes;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.Bootstrap;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
@@ -12,18 +19,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.ForgeRegistry;
 import net.minecraftforge.registries.RegistryManager;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class CraftingRegistryTransactionTest {
 
@@ -44,7 +41,8 @@ class CraftingRegistryTransactionTest {
         var before = registries.stream().map(CraftingRegistryImage::new).toList();
         int id = registries.getFirst().getID(original);
         var owners = registries.stream()
-                .map(registry -> CraftingRegistryAccess.owners(registry).inverse().get(original))
+                .map(registry ->
+                        CraftingRegistryAccess.owners(registry).inverse().get(original))
                 .toList();
         var views = registries.stream().map(ForgeRegistry::getValuesCollection).toList();
         var replacement = recipe(name, Items.DIAMOND);
@@ -54,7 +52,9 @@ class CraftingRegistryTransactionTest {
         for (int i = 0; i < registries.size(); i++) {
             assertSame(replacement, registries.get(i).getValue(name));
             assertEquals(id, registries.get(i).getID(replacement));
-            assertSame(owners.get(i), CraftingRegistryAccess.owners(registries.get(i)).inverse().get(replacement));
+            assertSame(
+                    owners.get(i),
+                    CraftingRegistryAccess.owners(registries.get(i)).inverse().get(replacement));
             assertTrue(views.get(i).contains(replacement));
             assertFalse(views.get(i).contains(original));
         }
@@ -171,8 +171,12 @@ class CraftingRegistryTransactionTest {
             var value = recipe(name(), Items.COAL);
             registries.forEach(registry -> registry.register(value));
         }
-        var values = registries.stream().map(registry -> List.copyOf(registry.getValuesCollection())).toList();
-        var keys = registries.stream().map(registry -> List.copyOf(registry.getKeys())).toList();
+        var values = registries.stream()
+                .map(registry -> List.copyOf(registry.getValuesCollection()))
+                .toList();
+        var keys = registries.stream()
+                .map(registry -> List.copyOf(registry.getKeys()))
+                .toList();
         var noop = CraftingRegistryTransaction.prepare(registries, Map.of());
         noop.publish();
         for (int i = 0; i < registries.size(); i++) {
@@ -208,7 +212,8 @@ class CraftingRegistryTransactionTest {
         var occupied = recipe(name(), Items.EMERALD);
         CraftingRegistryAccess.put(mirror, occupied.getRegistryName(), occupied, id);
         var conflicted = registries.stream().map(CraftingRegistryImage::new).toList();
-        assertThrows(IllegalStateException.class,
+        assertThrows(
+                IllegalStateException.class,
                 () -> CraftingRegistryTransaction.prepare(registries, Map.of(name, recipe(name, Items.DIAMOND))));
         for (int i = 0; i < registries.size(); i++) assertTrue(conflicted.get(i).matches(registries.get(i)));
     }
@@ -239,10 +244,11 @@ class CraftingRegistryTransactionTest {
         var registries = mirrors();
         var transaction = CraftingRegistryTransaction.prepare(registries, Map.of());
         CompletableFuture.runAsync(() -> {
-            assertThrows(IllegalStateException.class, transaction::isCurrent);
-            assertThrows(IllegalStateException.class, transaction::publish);
-            assertThrows(IllegalStateException.class, transaction::restore);
-        }).join();
+                    assertThrows(IllegalStateException.class, transaction::isCurrent);
+                    assertThrows(IllegalStateException.class, transaction::publish);
+                    assertThrows(IllegalStateException.class, transaction::restore);
+                })
+                .join();
         transaction.publish();
         transaction.restore();
     }
@@ -255,8 +261,9 @@ class CraftingRegistryTransactionTest {
     }
 
     private static IRecipe recipe(ResourceLocation name, net.minecraft.item.Item output) {
-        return new ShapelessRecipes("", new ItemStack(output),
-                NonNullList.from(Ingredient.EMPTY, Ingredient.fromItem(Items.PAPER))).setRegistryName(name);
+        return new ShapelessRecipes(
+                        "", new ItemStack(output), NonNullList.from(Ingredient.EMPTY, Ingredient.fromItem(Items.PAPER)))
+                .setRegistryName(name);
     }
 
     private static ResourceLocation name() {

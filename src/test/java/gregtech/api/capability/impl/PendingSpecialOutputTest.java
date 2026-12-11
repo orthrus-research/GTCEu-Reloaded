@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.capability.IObjectHolder;
@@ -13,7 +15,8 @@ import gregtech.common.metatileentities.multi.electric.MetaTileEntityResearchSta
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityObjectHolder;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEOutputBus;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.MetaTileEntityMEOutputHatch;
-
+import java.util.Arrays;
+import java.util.Collections;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.launchwrapper.Launch;
@@ -25,14 +28,8 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-import java.util.Collections;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class PendingSpecialOutputTest {
 
@@ -45,7 +42,7 @@ class PendingSpecialOutputTest {
     void steamVentsOnceAfterOutputAdmissionAndNeverConsumesSteamWhilePending() {
         PendingOutputTestMachine machine = PendingRecipeOutputTest.machine();
         FluidTank steam = new FluidTank(Materials.Steam.getFluid(100), 1000);
-        int[] vents = { 0 };
+        int[] vents = {0};
         RecipeLogicSteam logic = new RecipeLogicSteam(machine, RecipeFailureTest.map(), false, steam, 1) {
 
             @Override
@@ -88,25 +85,27 @@ class PendingSpecialOutputTest {
     void distillationUsesItsActualLayerRoutingBeforeCompleting() {
         FluidTank firstLayer = new FluidTank(new FluidStack(FluidRegistry.LAVA, 1000), 1000);
         FluidTank secondLayer = new FluidTank(1000);
-        MetaTileEntityDistillationTower tower = new MetaTileEntityDistillationTower(
-                GTUtility.gregtechId("pending_layers"), true) {
-
-            {
-                handler = new DistillationTowerLogicHandler(this) {
+        MetaTileEntityDistillationTower tower =
+                new MetaTileEntityDistillationTower(GTUtility.gregtechId("pending_layers"), true) {
 
                     {
-                        setOrderedFluidOutputs(Arrays.asList(firstLayer, secondLayer));
-                        setFluidTanks(new FluidTankList(true, firstLayer, secondLayer));
+                        handler = new DistillationTowerLogicHandler(this) {
+
+                            {
+                                setOrderedFluidOutputs(Arrays.asList(firstLayer, secondLayer));
+                                setFluidTanks(new FluidTankList(true, firstLayer, secondLayer));
+                            }
+                        };
                     }
                 };
-            }
-        };
         MultiblockRecipeLogic logic = tower.getRecipeMapWorkable();
         logic.progressTime = 1;
         logic.maxProgressTime = 1;
         logic.fluidOutputs = Collections.singletonList(new FluidStack(FluidRegistry.WATER, 100));
-        assertTrue(GTTransferUtils.addFluidsToFluidHandler(new FluidTankList(true, firstLayer, secondLayer), true,
-                logic.fluidOutputs), "Aggregate capacity alone would incorrectly admit the wrong layer");
+        assertTrue(
+                GTTransferUtils.addFluidsToFluidHandler(
+                        new FluidTankList(true, firstLayer, secondLayer), true, logic.fluidOutputs),
+                "Aggregate capacity alone would incorrectly admit the wrong layer");
         logic.tryCompleteRecipe();
         assertTrue(logic.isAwaitingOutputs());
         assertEquals(0, secondLayer.getFluidAmount());
@@ -125,14 +124,14 @@ class PendingSpecialOutputTest {
         holder.setHeldItem(new ItemStack(Items.IRON_INGOT));
         holder.setDataItem(new ItemStack(Items.PAPER));
         holder.setLocked(true);
-        MetaTileEntityResearchStation station = new MetaTileEntityResearchStation(
-                GTUtility.gregtechId("pending_research")) {
+        MetaTileEntityResearchStation station =
+                new MetaTileEntityResearchStation(GTUtility.gregtechId("pending_research")) {
 
-            @Override
-            public IObjectHolder getObjectHolder() {
-                return holder;
-            }
-        };
+                    @Override
+                    public IObjectHolder getObjectHolder() {
+                        return holder;
+                    }
+                };
         IdleRecipeTestMachine.attachHolder(station);
         ComputationRecipeLogic logic = station.getRecipeMapWorkable();
         ItemStack result = new ItemStack(Items.GOLD_INGOT);
@@ -194,16 +193,30 @@ class PendingSpecialOutputTest {
         logic.itemOutputs = Collections.singletonList(new ItemStack(Items.GOLD_INGOT, 3));
         logic.fluidOutputs = Collections.singletonList(new FluidStack(FluidRegistry.WATER, 456));
         assertTrue(logic.canFitRecipeOutputs());
-        assertEquals(0, bus.writeToNBT(new NBTTagCompound()).getTagList("ItemBuffer", 10).tagCount());
-        assertEquals(0, hatch.writeToNBT(new NBTTagCompound()).getTagList("FluidBuffer", 10).tagCount());
+        assertEquals(
+                0,
+                bus.writeToNBT(new NBTTagCompound())
+                        .getTagList("ItemBuffer", 10)
+                        .tagCount());
+        assertEquals(
+                0,
+                hatch.writeToNBT(new NBTTagCompound())
+                        .getTagList("FluidBuffer", 10)
+                        .tagCount());
         logic.tryCompleteRecipe();
         assertFalse(logic.isAwaitingOutputs());
         NBTTagList bufferedItems = bus.writeToNBT(new NBTTagCompound()).getTagList("ItemBuffer", 10);
         NBTTagList bufferedFluids = hatch.writeToNBT(new NBTTagCompound()).getTagList("FluidBuffer", 10);
         assertEquals(1, bufferedItems.tagCount());
         assertEquals(1, bufferedFluids.tagCount());
-        assertEquals(3, appeng.util.item.AEItemStack.fromNBT(bufferedItems.getCompoundTagAt(0)).getStackSize());
-        assertEquals(456, appeng.fluids.util.AEFluidStack.fromNBT(bufferedFluids.getCompoundTagAt(0)).getStackSize());
+        assertEquals(
+                3,
+                appeng.util.item.AEItemStack.fromNBT(bufferedItems.getCompoundTagAt(0))
+                        .getStackSize());
+        assertEquals(
+                456,
+                appeng.fluids.util.AEFluidStack.fromNBT(bufferedFluids.getCompoundTagAt(0))
+                        .getStackSize());
         machine.tick = 20;
         logic.update();
         assertEquals(bufferedItems, bus.writeToNBT(new NBTTagCompound()).getTag("ItemBuffer"));

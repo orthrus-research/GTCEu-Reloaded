@@ -1,20 +1,12 @@
 package gregtech.api.metatileentity.multiblock.ui;
 
-import gregtech.api.mui.GTByteBufAdapters;
-import gregtech.api.util.function.ByteSupplier;
-import gregtech.api.util.function.FloatSupplier;
-
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.Fluid;
-import net.minecraftforge.fluids.FluidStack;
-
 import com.cleanroommc.modularui.utils.serialization.ByteBufAdapters;
 import com.cleanroommc.modularui.utils.serialization.IByteBufAdapter;
 import com.cleanroommc.modularui.utils.serialization.IByteBufDeserializer;
 import com.cleanroommc.modularui.utils.serialization.IByteBufSerializer;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.mui.GTByteBufAdapters;
+import gregtech.api.util.function.ByteSupplier;
+import gregtech.api.util.function.FloatSupplier;
 import java.math.BigInteger;
 import java.util.Collection;
 import java.util.function.BooleanSupplier;
@@ -22,6 +14,11 @@ import java.util.function.DoubleSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public interface UISyncer {
 
@@ -113,8 +110,10 @@ public interface UISyncer {
         return syncObject(initial, adapter, adapter);
     }
 
-    <T> T syncObject(@NotNull Supplier<@NotNull T> initial, IByteBufSerializer<T> serializer,
-                     IByteBufDeserializer<T> deserializer);
+    <T> T syncObject(
+            @NotNull Supplier<@NotNull T> initial,
+            IByteBufSerializer<T> serializer,
+            IByteBufDeserializer<T> deserializer);
 
     default <T> T syncObject(@NotNull Supplier<@NotNull T> initial, IByteBufAdapter<T> adapter) {
         return syncObject(initial, adapter, adapter);
@@ -133,9 +132,8 @@ public interface UISyncer {
      * @param <C>          the collection type itself
      * @return the synced collection
      */
-    <T, C extends Collection<T>> C syncCollection(C initial,
-                                                  IByteBufSerializer<T> serializer,
-                                                  IByteBufDeserializer<T> deserializer);
+    <T, C extends Collection<T>> C syncCollection(
+            C initial, IByteBufSerializer<T> serializer, IByteBufDeserializer<T> deserializer);
 
     /**
      * Syncs the elements of the collection to the internal buffer. <br />

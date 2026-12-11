@@ -1,5 +1,7 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import gregtech.Bootstrap;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.unification.material.Materials;
@@ -10,26 +12,15 @@ import gregtech.common.covers.TransferMode;
 import gregtech.common.pipelike.itempipe.BlockItemPipe;
 import gregtech.common.pipelike.itempipe.ItemPipeType;
 import gregtech.common.pipelike.itempipe.net.ItemNetHandler;
-import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipeTickable;
-
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityInject;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.fml.common.discovery.ASMDataTable;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
-import org.objectweb.asm.Type;
-
-import java.util.Collections;
-
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 final class ItemPipeTransportFixture {
 
@@ -45,14 +36,6 @@ final class ItemPipeTransportFixture {
 
     static void bootstrap() {
         Bootstrap.perform();
-        if (CapabilityItemHandler.ITEM_HANDLER_CAPABILITY == null) {
-            ASMDataTable capabilities = new ASMDataTable();
-            capabilities.addASMData(null, CapabilityInject.class.getName(), CapabilityItemHandler.class.getName(),
-                    "ITEM_HANDLER_CAPABILITY", Collections.singletonMap("value", Type.getType(IItemHandler.class)));
-            CapabilityManager.INSTANCE.injectCapabilities(capabilities);
-            if (CapabilityItemHandler.ITEM_HANDLER_CAPABILITY == null) CapabilityItemHandler.register();
-        }
-        assertNotNull(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY);
     }
 
     ItemPipeTransportFixture(int batch) {
@@ -64,12 +47,12 @@ final class ItemPipeTransportFixture {
         block.addPipeMaterial(Materials.Tin, new ItemPipeProperties(4096, rate));
         world.put(POS, pipe, block.getDefaultState());
         pipe.setPipeData(block, ItemPipeType.NORMAL, Materials.Tin);
-        WorldItemPipeNet.getWorldPipeNet(world).addNode(POS, pipe.getNodeData(), 0, 0, false);
         world.put(POS.west(), new Inventory(source), Blocks.CHEST.getDefaultState());
         endpoint = output(EnumFacing.EAST, destination);
         pipe.setConnection(EnumFacing.WEST, true, false);
         if (batch > 0) {
-            CoverDefinition definition = new CoverDefinition(GTUtility.gregtechId("transport_regression_arm"),
+            CoverDefinition definition = new CoverDefinition(
+                    GTUtility.gregtechId("transport_regression_arm"),
                     (def, holder, face) -> new CoverRoboticArm(def, holder, face, 1, 64),
                     net.minecraft.item.ItemStack.EMPTY);
             arm = (CoverRoboticArm) definition.createCover(pipe.getCoverableImplementation(), EnumFacing.EAST);

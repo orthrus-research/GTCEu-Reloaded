@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GregTechAPI;
 import gregtech.api.definition.MaterialReplacement;
@@ -18,7 +20,10 @@ import gregtech.core.unification.material.internal.MaterialRegistryManager;
 import gregtech.datafix.RecipeBookMigrationTable;
 import gregtech.datafix.impl.MigrateRecipeBook;
 import gregtech.loaders.recipe.handlers.MaterialRecipeHandler;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
@@ -30,19 +35,11 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.registries.IForgeRegistryModifiable;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class GeneratedMaterialRecipeIdentityTest {
 
@@ -71,7 +68,9 @@ class GeneratedMaterialRecipeIdentityTest {
         GregTechAPI.materialManager = manager;
         manager.unfreezeRegistries();
         path = "generated_identity_" + IDS.incrementAndGet();
-        core = Material.builder(71, new ResourceLocation("gregtech", path)).dust().build();
+        core = Material.builder(71, new ResourceLocation("gregtech", path))
+                .dust()
+                .build();
         pack = Material.builder(72, new ResourceLocation("susy", path)).dust().build();
         packerRecipes = List.copyOf(RecipeMaps.PACKER_RECIPES.getRecipeList());
     }
@@ -79,7 +78,8 @@ class GeneratedMaterialRecipeIdentityTest {
     @AfterEach
     void restore() throws Exception {
         var registry = (IForgeRegistryModifiable<IRecipe>) ForgeRegistries.RECIPES;
-        List.copyOf(registry.getKeys()).stream().filter(name -> name.getPath().contains(path))
+        List.copyOf(registry.getKeys()).stream()
+                .filter(name -> name.getPath().contains(path))
                 .forEach(registry::remove);
         for (Recipe recipe : List.copyOf(RecipeMaps.PACKER_RECIPES.getRecipeList())) {
             if (!packerRecipes.contains(recipe)) RecipeMaps.PACKER_RECIPES.removeRecipe(recipe);
@@ -94,20 +94,20 @@ class GeneratedMaterialRecipeIdentityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = { false, true })
+    @ValueSource(booleans = {false, true})
     void bothMaterialOwnersRetainTheirGeneratedRecipesRegardlessOfRegistrationOrder(boolean reversed) {
         OreDictUnifier.registerOre(new ItemStack(Items.COAL), OrePrefix.dustSmall, core);
         OreDictUnifier.registerOre(new ItemStack(Items.DIAMOND), OrePrefix.dust, core);
         OreDictUnifier.registerOre(new ItemStack(Items.STICK), OrePrefix.dustSmall, pack);
         OreDictUnifier.registerOre(new ItemStack(Items.EMERALD), OrePrefix.dust, pack);
         for (Material material : reversed ? List.of(pack, core) : List.of(core, pack)) {
-            MaterialRecipeHandler.processSmallDust(OrePrefix.dustSmall, material,
-                    material.getProperty(PropertyKey.DUST));
+            MaterialRecipeHandler.processSmallDust(
+                    OrePrefix.dustSmall, material, material.getProperty(PropertyKey.DUST));
         }
-        IRecipe coreRecipe = ForgeRegistries.RECIPES
-                .getValue(new ResourceLocation("gregtech", "small_dust_assembling_" + path));
-        IRecipe packRecipe = ForgeRegistries.RECIPES
-                .getValue(new ResourceLocation("susy", "small_dust_assembling_" + path));
+        IRecipe coreRecipe =
+                ForgeRegistries.RECIPES.getValue(new ResourceLocation("gregtech", "small_dust_assembling_" + path));
+        IRecipe packRecipe =
+                ForgeRegistries.RECIPES.getValue(new ResourceLocation("susy", "small_dust_assembling_" + path));
         assertNotNull(coreRecipe);
         assertNotNull(packRecipe);
         assertEquals(Items.DIAMOND, coreRecipe.getRecipeOutput().getItem());
@@ -124,7 +124,8 @@ class GeneratedMaterialRecipeIdentityTest {
         String coreName = ModHandler.materialRecipeName(core, "current_" + path, previousPath);
         String packName = ModHandler.materialRecipeName(pack, "current_" + path, previousPath);
         var previousName = new ResourceLocation("gregtech", previousPath);
-        assertEquals(List.of(new ResourceLocation(coreName), new ResourceLocation(packName)),
+        assertEquals(
+                List.of(new ResourceLocation(coreName), new ResourceLocation(packName)),
                 RecipeBookMigrationTable.GENERATED.targets(previousName));
         ModHandler.addShapedRecipe(coreName, new ItemStack(Items.DIAMOND), "A", 'A', Items.COAL);
         ModHandler.addShapedRecipe(packName, new ItemStack(Items.EMERALD), "A", 'A', Items.STICK);
@@ -150,7 +151,12 @@ class GeneratedMaterialRecipeIdentityTest {
         assertTrue(book.isNew(packRecipe));
         ModHandler.removeRecipeByName(new ResourceLocation(packName));
         var afterRemoval = new MigrateRecipeBook().fixTagCompound(player.copy());
-        assertEquals(1, afterRemoval.getCompoundTag("recipeBook").getTagList("recipes", 8).tagCount());
+        assertEquals(
+                1,
+                afterRemoval
+                        .getCompoundTag("recipeBook")
+                        .getTagList("recipes", 8)
+                        .tagCount());
     }
 
     @Test
@@ -196,7 +202,8 @@ class GeneratedMaterialRecipeIdentityTest {
     @Test
     @SuppressWarnings("unchecked")
     void materialHandlersUseCurrentDeclarationsInQualifiedOrderWithoutRemovingPhysicalIds() throws Exception {
-        var replacement = Material.builder(73, pack.getResourceLocation()).dust()
+        var replacement = Material.builder(73, pack.getResourceLocation())
+                .dust()
                 .buildReplacing(new MaterialReplacement(
                         new SourceOrigin("java", "test", 1, 1, "replace", "MaterialEvent"), pack));
         var generatedField = OrePrefix.class.getDeclaredField("generatedMaterials");

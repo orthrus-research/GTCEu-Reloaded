@@ -1,18 +1,15 @@
 package gregtech.common.crafting;
 
 import gregtech.api.items.IDyeableItem;
-
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.List;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.RecipesArmorDyes;
 import net.minecraft.util.NonNullList;
 import net.minecraft.world.World;
-
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 /**
  * Composed almost entirely of code taken from {@link RecipesArmorDyes} and modified to apply to {@link IDyeableItem}
@@ -93,7 +90,8 @@ public final class DyeableRecipes extends RecipesArmorDyes {
                         return ItemStack.EMPTY;
                     }
 
-                    float[] afloat = net.minecraftforge.oredict.DyeUtils.colorFromStack(itemstack1).get()
+                    float[] afloat = net.minecraftforge.oredict.DyeUtils.colorFromStack(itemstack1)
+                            .get()
                             .getColorComponentValues();
                     int l1 = (int) (afloat[0] * 255.0F);
                     int i2 = (int) (afloat[1] * 255.0F);

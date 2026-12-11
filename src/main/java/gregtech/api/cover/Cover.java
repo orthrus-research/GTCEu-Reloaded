@@ -1,9 +1,16 @@
 package gregtech.api.cover;
 
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.configuration.ConfigurationAdapter;
 import gregtech.api.items.toolitem.ToolAction;
-import gregtech.client.utils.BloomEffectUtil;
-
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -15,21 +22,10 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnknownNullability;
 import org.jetbrains.annotations.Unmodifiable;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Consumer;
 
 public interface Cover {
 
@@ -123,7 +119,7 @@ public interface Cover {
      * Called when the cover is first attached on the Server Side.
      * Values set here will automatically be synced to the client, if you
      * specify them in {@link #writeInitialSyncData}.
-     * 
+     *
      * @apiNote The CoverableView will not have your cover attached to it in this method.
      *
      * @param coverableView the CoverableView this cover will be attached to
@@ -131,8 +127,11 @@ public interface Cover {
      * @param player        the player attaching the cover
      * @param itemStack     the item used to place the cover
      */
-    default void onAttachment(@NotNull CoverableView coverableView, @NotNull EnumFacing side,
-                              @Nullable EntityPlayer player, @NotNull ItemStack itemStack) {}
+    default void onAttachment(
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing side,
+            @Nullable EntityPlayer player,
+            @NotNull ItemStack itemStack) {}
 
     /**
      * Called when the cover is removed
@@ -175,8 +174,8 @@ public interface Cover {
      * @param hitResult the HitResult of the click
      * @return the action's result
      */
-    default @NotNull EnumActionResult onRightClick(@NotNull EntityPlayer player, @NotNull EnumHand hand,
-                                                   @NotNull CuboidRayTraceResult hitResult) {
+    default @NotNull EnumActionResult onRightClick(
+            @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         return EnumActionResult.PASS;
     }
 
@@ -186,8 +185,8 @@ public interface Cover {
      * @param hitResult the HitResult of the click
      * @return the action's result
      */
-    default @NotNull EnumActionResult onScrewdriverClick(@NotNull EntityPlayer player, @NotNull EnumHand hand,
-                                                         @NotNull CuboidRayTraceResult hitResult) {
+    default @NotNull EnumActionResult onScrewdriverClick(
+            @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         return EnumActionResult.PASS;
     }
 
@@ -197,8 +196,8 @@ public interface Cover {
      * @param hitResult the HitResult of the click
      * @return the action's result
      */
-    default @NotNull EnumActionResult onSoftMalletClick(@NotNull EntityPlayer player, @NotNull EnumHand hand,
-                                                        @NotNull CuboidRayTraceResult hitResult) {
+    default @NotNull EnumActionResult onSoftMalletClick(
+            @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         return EnumActionResult.PASS;
     }
 
@@ -247,19 +246,30 @@ public interface Cover {
      * It will be automatically translated to prevent Z-fighting with machine faces
      */
     @SideOnly(Side.CLIENT)
-    void renderCover(@NotNull CCRenderState renderState, @NotNull Matrix4 translation,
-                     @NotNull IVertexOperation[] pipeline,
-                     @NotNull Cuboid6 plateBox, @NotNull BlockRenderLayer layer);
+    void renderCover(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            @NotNull IVertexOperation[] pipeline,
+            @NotNull Cuboid6 plateBox,
+            @NotNull BlockRenderLayer layer);
 
+    /**
+     * @param renderLayer a game layer; while the emissive layer is meshed, its fallback {@code CUTOUT}, where emissive
+     *                    overlays also fall back without a renderer that meshes it
+     * @return whether this cover draws anything in the layer
+     */
     @SideOnly(Side.CLIENT)
     default boolean canRenderInLayer(@NotNull BlockRenderLayer renderLayer) {
-        return renderLayer == BlockRenderLayer.CUTOUT_MIPPED || renderLayer == BloomEffectUtil.getEffectiveBloomLayer();
+        return renderLayer == BlockRenderLayer.CUTOUT_MIPPED || renderLayer == BlockRenderLayer.CUTOUT;
     }
 
     @SideOnly(Side.CLIENT)
-    void renderCoverPlate(@NotNull CCRenderState renderState, @NotNull Matrix4 translation,
-                          @NotNull IVertexOperation[] pipeline,
-                          @NotNull Cuboid6 plateBox, @NotNull BlockRenderLayer layer);
+    void renderCoverPlate(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            @NotNull IVertexOperation[] pipeline,
+            @NotNull Cuboid6 plateBox,
+            @NotNull BlockRenderLayer layer);
 
     default boolean canRenderBackside() {
         return true;

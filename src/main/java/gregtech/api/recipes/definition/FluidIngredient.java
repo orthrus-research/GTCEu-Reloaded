@@ -2,10 +2,8 @@ package gregtech.api.recipes.definition;
 
 import gregtech.api.recipes.ingredients.GTRecipeFluidInput;
 import gregtech.api.recipes.ingredients.GTRecipeInput;
-
-import net.minecraftforge.fluids.FluidStack;
-
 import java.util.Objects;
+import net.minecraftforge.fluids.FluidStack;
 
 /** Native fluid ingredient with exact tag equality, including the distinction between absent and empty tags. */
 public record FluidIngredient(FluidValue value, boolean consumable) {

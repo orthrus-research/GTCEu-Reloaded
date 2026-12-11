@@ -1,10 +1,8 @@
 package gregtech.api.util;
 
-import net.minecraftforge.fluids.FluidStack;
-
 import it.unimi.dsi.fastutil.Hash;
-
 import java.util.Objects;
+import net.minecraftforge.fluids.FluidStack;
 
 public interface FluidStackHashStrategy extends Hash.Strategy<FluidStack> {
 
@@ -13,16 +11,11 @@ public interface FluidStackHashStrategy extends Hash.Strategy<FluidStack> {
     }
 
     static FluidStackHashStrategy comparingAll() {
-        return builder().compareFluid(true)
-                .compareAmount(true)
-                .compareNBT(true)
-                .build();
+        return builder().compareFluid(true).compareAmount(true).compareNBT(true).build();
     }
 
     static FluidStackHashStrategy comparingAllButAmount() {
-        return builder().compareFluid(true)
-                .compareNBT(true)
-                .build();
+        return builder().compareFluid(true).compareNBT(true).build();
     }
 
     class Builder {
@@ -49,10 +42,12 @@ public interface FluidStackHashStrategy extends Hash.Strategy<FluidStack> {
 
                 @Override
                 public int hashCode(FluidStack other) {
-                    return other == null ? 0 : Objects.hash(
-                            fluid ? other.getFluid() : null,
-                            amount ? other.amount : null,
-                            nbt ? other.tag : null);
+                    return other == null
+                            ? 0
+                            : Objects.hash(
+                                    fluid ? other.getFluid() : null,
+                                    amount ? other.amount : null,
+                                    nbt ? other.tag : null);
                 }
 
                 @Override
@@ -60,9 +55,9 @@ public interface FluidStackHashStrategy extends Hash.Strategy<FluidStack> {
                     if (a == null) return b == null;
                     if (b == null) return false;
 
-                    return (!fluid || a.getFluid() == b.getFluid()) &&
-                            (!amount || a.amount == b.amount) &&
-                            (!nbt || Objects.equals(a.tag, b.tag));
+                    return (!fluid || a.getFluid() == b.getFluid())
+                            && (!amount || a.amount == b.amount)
+                            && (!nbt || Objects.equals(a.tag, b.tag));
                 }
             };
         }

@@ -1,12 +1,10 @@
 package gregtech.api.recipes.map;
 
 import gregtech.api.recipes.ingredients.GTRecipeInput;
-
+import java.util.Objects;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
-
-import java.util.Objects;
 
 public class MapFluidIngredient extends AbstractMapIngredient {
 
@@ -50,7 +48,6 @@ public class MapFluidIngredient extends AbstractMapIngredient {
 
     @Override
     public String toString() {
-        return "MapFluidIngredient{" +
-                "{fluid=" + fluid.getName() + "} {tag=" + tag + "}";
+        return "MapFluidIngredient{" + "{fluid=" + fluid.getName() + "} {tag=" + tag + "}";
     }
 }

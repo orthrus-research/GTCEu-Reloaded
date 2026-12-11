@@ -22,7 +22,8 @@ record RecyclingQuantity(BigInteger numerator, BigInteger denominator) implement
     }
 
     RecyclingQuantity add(RecyclingQuantity other) {
-        return new RecyclingQuantity(numerator.multiply(other.denominator).add(other.numerator.multiply(denominator)),
+        return new RecyclingQuantity(
+                numerator.multiply(other.denominator).add(other.numerator.multiply(denominator)),
                 denominator.multiply(other.denominator));
     }
 

@@ -1,5 +1,15 @@
 package gregtech.integration.groovy;
 
+import com.cleanroommc.groovyscript.GroovyScript;
+import com.cleanroommc.groovyscript.api.GroovyLog;
+import com.cleanroommc.groovyscript.api.GroovyPlugin;
+import com.cleanroommc.groovyscript.api.IObjectParser;
+import com.cleanroommc.groovyscript.api.Result;
+import com.cleanroommc.groovyscript.compat.mods.GroovyContainer;
+import com.cleanroommc.groovyscript.compat.mods.GroovyPropertyContainer;
+import com.cleanroommc.groovyscript.helper.EnumHelper;
+import com.cleanroommc.groovyscript.sandbox.expand.ExpansionHelper;
+import com.google.common.collect.ImmutableList;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.fluids.FluidBuilder;
@@ -10,6 +20,7 @@ import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.modules.GregTechModule;
 import gregtech.api.recipes.RecipeBuilder;
 import gregtech.api.recipes.RecipeMap;
+import gregtech.api.recipes.RecipeScripting;
 import gregtech.api.unification.Element;
 import gregtech.api.unification.Elements;
 import gregtech.api.unification.material.Material;
@@ -27,32 +38,7 @@ import gregtech.common.pipelike.fluidpipe.BlockFluidPipe;
 import gregtech.common.pipelike.itempipe.BlockItemPipe;
 import gregtech.integration.IntegrationSubmodule;
 import gregtech.modules.GregTechModules;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.event.RegistryEvent;
-import net.minecraftforge.fml.common.Optional;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-
-import com.cleanroommc.groovyscript.GroovyScript;
-import com.cleanroommc.groovyscript.api.GroovyLog;
-import com.cleanroommc.groovyscript.api.GroovyPlugin;
-import com.cleanroommc.groovyscript.api.IObjectParser;
-import com.cleanroommc.groovyscript.api.Result;
-import com.cleanroommc.groovyscript.compat.mods.GroovyContainer;
-import com.cleanroommc.groovyscript.compat.mods.GroovyPropertyContainer;
-import com.cleanroommc.groovyscript.helper.EnumHelper;
-import com.cleanroommc.groovyscript.sandbox.expand.ExpansionHelper;
-import com.google.common.collect.ImmutableList;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.eclipse.lsp4j.CompletionItem;
-import org.eclipse.lsp4j.CompletionItemKind;
-import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -60,20 +46,34 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.Optional;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import org.eclipse.lsp4j.CompletionItem;
+import org.eclipse.lsp4j.CompletionItemKind;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-@Optional.Interface(modid = Mods.Names.GROOVY_SCRIPT,
-                    iface = "com.cleanroommc.groovyscript.api.GroovyPlugin",
-                    striprefs = true)
+@Optional.Interface(
+        modid = Mods.Names.GROOVY_SCRIPT,
+        iface = "com.cleanroommc.groovyscript.api.GroovyPlugin",
+        striprefs = true)
 @GregTechModule(
-                moduleID = GregTechModules.MODULE_GRS,
-                containerID = GTValues.MODID,
-                modDependencies = Mods.Names.GROOVY_SCRIPT,
-                name = "GregTech GroovyScript Integration",
-                description = "GroovyScript Integration Module")
+        moduleID = GregTechModules.MODULE_GRS,
+        containerID = GTValues.MODID,
+        modDependencies = Mods.Names.GROOVY_SCRIPT,
+        name = "GregTech GroovyScript Integration",
+        description = "GroovyScript Integration Module")
 public class GroovyScriptModule extends IntegrationSubmodule implements GroovyPlugin {
 
     private static GroovyContainer<?> modSupportContainer;
-    private static final Object2ObjectOpenHashMap<String, Map<String, ItemStack>> metaItems = new Object2ObjectOpenHashMap<>();
+    private static final Object2ObjectOpenHashMap<String, Map<String, ItemStack>> metaItems =
+            new Object2ObjectOpenHashMap<>();
 
     private static final ResourceLocation MODULE_ID = GTUtility.gregtechId(GregTechModules.MODULE_GRS);
 
@@ -96,8 +96,8 @@ public class GroovyScriptModule extends IntegrationSubmodule implements GroovyPl
     }
 
     public static boolean isCurrentlyRunning() {
-        return GregTechAPI.moduleManager.isModuleEnabled(GregTechModules.MODULE_GRS) &&
-                GroovyScript.getSandbox().isRunning();
+        return GregTechAPI.moduleManager.isModuleEnabled(GregTechModules.MODULE_GRS)
+                && GroovyScript.getSandbox().isRunning();
     }
 
     public static <T extends Enum<T>> T parseAndValidateEnumValue(Class<T> clazz, String raw, String type) {
@@ -105,11 +105,12 @@ public class GroovyScriptModule extends IntegrationSubmodule implements GroovyPl
     }
 
     @Contract("_,_,_,true -> !null")
-    public static <T extends Enum<T>> T parseAndValidateEnumValue(Class<T> clazz, String raw, String type,
-                                                                  boolean crash) {
+    public static <T extends Enum<T>> T parseAndValidateEnumValue(
+            Class<T> clazz, String raw, String type, boolean crash) {
         T t = EnumHelper.valueOfNullable(clazz, raw, false);
         if (t == null) {
-            String msg = GroovyLog.format("Can't find {} for {} in material builder. Valid values are {};",
+            String msg = GroovyLog.format(
+                    "Can't find {} for {} in material builder. Valid values are {};",
                     type,
                     raw,
                     Arrays.toString(clazz.getEnumConstants()));
@@ -169,11 +170,11 @@ public class GroovyScriptModule extends IntegrationSubmodule implements GroovyPl
     }
 
     public static String[] splitObjectName(String toSplit) {
-        String[] resultSplit = { GTValues.MODID, toSplit };
+        String[] resultSplit = {GTValues.MODID, toSplit};
         int i = toSplit.indexOf(':');
         if (i >= 0) {
             resultSplit[1] = toSplit.substring(i + 1);
-            if (i > 1) {
+            if (i > 0) {
                 resultSplit[0] = toSplit.substring(0, i);
             }
         }
@@ -258,26 +259,37 @@ public class GroovyScriptModule extends IntegrationSubmodule implements GroovyPl
     @Override
     public void onCompatLoaded(GroovyContainer<?> container) {
         GroovyScriptModule.modSupportContainer = container;
-        container.objectMapperBuilder("recipemap", RecipeMap.class)
+        // Each recipe map gets a virtualized registry in this container and the ingredient inputs on its builder
+        // class; the frontend sees maps as they are made, and maps made before now are passed to it here.
+        GroovyRecipeFrontend recipes = new GroovyRecipeFrontend();
+        RecipeScripting.install(recipes);
+        RecipeMap.getRecipeMaps()
+                .forEach(map -> recipes.mapCreated(map, map.recipeBuilder().getClass()));
+        container
+                .objectMapperBuilder("recipemap", RecipeMap.class)
                 .parser(IObjectParser.wrapStringGetter(RecipeMap::getByName))
                 .completerOfNamed(RecipeMap::getRecipeMaps, RecipeMap::getUnlocalizedName)
                 .register();
-        container.objectMapperBuilder("material", Material.class)
-                .parser(IObjectParser.wrapStringGetter(GregTechAPI.materialManager::getMaterial))
-                .completerOfNamed(GregTechAPI.materialManager::getRegisteredMaterials,
+        container
+                .objectMapperBuilder("material", Material.class)
+                .parser(IObjectParser.wrapStringGetter(GregTechAPI.materialManager()::getMaterial))
+                .completerOfNamed(
+                        GregTechAPI.materialManager()::getRegisteredMaterials,
                         mat -> mat.getResourceLocation().toString())
                 .register();
 
-        container.objectMapperBuilder("oreprefix", OrePrefix.class)
+        container
+                .objectMapperBuilder("oreprefix", OrePrefix.class)
                 .parser(IObjectParser.wrapStringGetter(OrePrefix::getPrefix))
                 .completerOfNamed(OrePrefix::values, v -> v.name)
                 .register();
 
-        container.objectMapperBuilder("metaitem", ItemStack.class)
+        container
+                .objectMapperBuilder("metaitem", ItemStack.class)
                 .parser(IObjectParser.wrapStringGetter(GroovyScriptModule::getMetaItem))
                 .completer((paramIndex, items) -> {
                     if (paramIndex != 0) return;
-                    for (var iterator = metaItems.object2ObjectEntrySet().fastIterator(); iterator.hasNext();) {
+                    for (var iterator = metaItems.object2ObjectEntrySet().fastIterator(); iterator.hasNext(); ) {
                         var entry = iterator.next();
                         String mod = entry.getKey();
                         for (String key : entry.getValue().keySet()) {
@@ -289,7 +301,8 @@ public class GroovyScriptModule extends IntegrationSubmodule implements GroovyPl
                 })
                 .register();
 
-        container.objectMapperBuilder("element", Element.class)
+        container
+                .objectMapperBuilder("element", Element.class)
                 .parser((s, args) -> {
                     Element element = Elements.get(s);
                     if (element != null) return Result.some(element);
@@ -309,6 +322,7 @@ public class GroovyScriptModule extends IntegrationSubmodule implements GroovyPl
         ExpansionHelper.mixinClass(Material.class, MaterialPropertyExpansion.class);
         ExpansionHelper.mixinClass(Material.Builder.class, GroovyMaterialBuilderExpansion.class);
         ExpansionHelper.mixinMethod(RecipeBuilder.class, GroovyExpansions.class, "property");
+        GroovyExpansions.mixinIngredientInputs(RecipeBuilder.class);
         ExpansionHelper.mixinMethod(MaterialEvent.class, GroovyExpansions.class, "materialBuilder");
         ExpansionHelper.mixinMethod(MaterialEvent.class, GroovyExpansions.class, "toolBuilder");
         ExpansionHelper.mixinMethod(MaterialEvent.class, GroovyExpansions.class, "overrideToolBuilder");
@@ -329,9 +343,11 @@ public class GroovyScriptModule extends IntegrationSubmodule implements GroovyPl
     }
 
     protected static void logError(Material m, String cause, String type) {
-        GroovyLog.get().error(
-                "Cannot {0} of a Material with no {1}! Try calling \"add{1}\" in your late material event first if this is intentional. Material: {2}",
-                cause, type, m.getUnlocalizedName());
+        GroovyLog.get()
+                .error(
+                        "Cannot {0} of a Material with no {1}! Try calling \"add{1}\" in your late material event"
+                                + " first if this is intentional. Material: {2}",
+                        cause, type, m.getUnlocalizedName());
     }
 
     /**

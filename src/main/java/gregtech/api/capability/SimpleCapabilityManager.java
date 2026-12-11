@@ -6,7 +6,6 @@ import gregtech.api.items.toolitem.ItemGTToolbelt;
 import gregtech.api.metatileentity.multiblock.IMaintenance;
 import gregtech.api.worldgen.generator.GTWorldGenCapability;
 import gregtech.common.metatileentities.converter.ConverterTrait;
-
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
@@ -19,20 +18,23 @@ public class SimpleCapabilityManager {
      * Forge is stupid enough to disallow null storage and factory
      */
     public static <T> void registerCapabilityWithNoDefault(Class<T> capabilityClass) {
-        CapabilityManager.INSTANCE.register(capabilityClass, new Capability.IStorage<T>() {
+        CapabilityManager.INSTANCE.register(
+                capabilityClass,
+                new Capability.IStorage<T>() {
 
-            @Override
-            public NBTBase writeNBT(Capability<T> capability, T instance, EnumFacing side) {
-                throw new UnsupportedOperationException("Not supported");
-            }
+                    @Override
+                    public NBTBase writeNBT(Capability<T> capability, T instance, EnumFacing side) {
+                        throw new UnsupportedOperationException("Not supported");
+                    }
 
-            @Override
-            public void readNBT(Capability<T> capability, T instance, EnumFacing side, NBTBase nbt) {
-                throw new UnsupportedOperationException("Not supported");
-            }
-        }, () -> {
-            throw new UnsupportedOperationException("This capability has no default implementation");
-        });
+                    @Override
+                    public void readNBT(Capability<T> capability, T instance, EnumFacing side, NBTBase nbt) {
+                        throw new UnsupportedOperationException("Not supported");
+                    }
+                },
+                () -> {
+                    throw new UnsupportedOperationException("This capability has no default implementation");
+                });
     }
 
     public static void init() {
@@ -53,7 +55,7 @@ public class SimpleCapabilityManager {
         registerCapabilityWithNoDefault(ILaserContainer.class);
 
         // internal capabilities
-        CapabilityManager.INSTANCE.register(GTWorldGenCapability.class, GTWorldGenCapability.STORAGE,
-                GTWorldGenCapability.FACTORY);
+        CapabilityManager.INSTANCE.register(
+                GTWorldGenCapability.class, GTWorldGenCapability.STORAGE, GTWorldGenCapability.FACTORY);
     }
 }

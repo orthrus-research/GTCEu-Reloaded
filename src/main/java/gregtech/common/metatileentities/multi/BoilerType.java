@@ -1,18 +1,18 @@
 package gregtech.common.metatileentities.multi;
 
-import gregtech.client.renderer.ICubeRenderer;
-import gregtech.client.renderer.texture.Textures;
-
-import net.minecraft.block.state.IBlockState;
-
 import static gregtech.common.blocks.BlockBoilerCasing.BoilerCasingType.*;
 import static gregtech.common.blocks.BlockFireboxCasing.FireboxCasingType.*;
 import static gregtech.common.blocks.BlockMetalCasing.MetalCasingType.*;
 import static gregtech.common.blocks.MetaBlocks.*;
 
-public enum BoilerType {
+import gregtech.client.renderer.ICubeRenderer;
+import gregtech.client.renderer.texture.Textures;
+import net.minecraft.block.state.IBlockState;
 
-    BRONZE(800, 1200,
+public enum BoilerType {
+    BRONZE(
+            800,
+            1200,
             METAL_CASING.getState(BRONZE_BRICKS),
             BOILER_FIREBOX_CASING.getState(BRONZE_FIREBOX),
             BOILER_CASING.getState(BRONZE_PIPE),
@@ -21,7 +21,9 @@ public enum BoilerType {
             Textures.BRONZE_FIREBOX_ACTIVE,
             Textures.LARGE_BRONZE_BOILER),
 
-    STEEL(1800, 1800,
+    STEEL(
+            1800,
+            1800,
             METAL_CASING.getState(STEEL_SOLID),
             BOILER_FIREBOX_CASING.getState(STEEL_FIREBOX),
             BOILER_CASING.getState(STEEL_PIPE),
@@ -30,7 +32,9 @@ public enum BoilerType {
             Textures.STEEL_FIREBOX_ACTIVE,
             Textures.LARGE_STEEL_BOILER),
 
-    TITANIUM(3200, 2400,
+    TITANIUM(
+            3200,
+            2400,
             METAL_CASING.getState(TITANIUM_STABLE),
             BOILER_FIREBOX_CASING.getState(TITANIUM_FIREBOX),
             BOILER_CASING.getState(TITANIUM_PIPE),
@@ -39,7 +43,9 @@ public enum BoilerType {
             Textures.TITANIUM_FIREBOX_ACTIVE,
             Textures.LARGE_TITANIUM_BOILER),
 
-    TUNGSTENSTEEL(6400, 3000,
+    TUNGSTENSTEEL(
+            6400,
+            3000,
             METAL_CASING.getState(TUNGSTENSTEEL_ROBUST),
             BOILER_FIREBOX_CASING.getState(TUNGSTENSTEEL_FIREBOX),
             BOILER_CASING.getState(TUNGSTENSTEEL_PIPE),
@@ -63,14 +69,16 @@ public enum BoilerType {
     public final ICubeRenderer fireboxActiveRenderer;
     public final ICubeRenderer frontOverlay;
 
-    BoilerType(int steamPerTick, int ticksToBoiling,
-               IBlockState casingState,
-               IBlockState fireboxState,
-               IBlockState pipeState,
-               ICubeRenderer casingRenderer,
-               ICubeRenderer fireboxIdleRenderer,
-               ICubeRenderer fireboxActiveRenderer,
-               ICubeRenderer frontOverlay) {
+    BoilerType(
+            int steamPerTick,
+            int ticksToBoiling,
+            IBlockState casingState,
+            IBlockState fireboxState,
+            IBlockState pipeState,
+            ICubeRenderer casingRenderer,
+            ICubeRenderer fireboxIdleRenderer,
+            ICubeRenderer fireboxActiveRenderer,
+            ICubeRenderer frontOverlay) {
         this.steamPerTick = steamPerTick;
         this.ticksToBoiling = ticksToBoiling;
 

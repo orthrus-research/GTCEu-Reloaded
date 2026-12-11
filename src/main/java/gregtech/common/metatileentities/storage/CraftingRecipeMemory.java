@@ -1,7 +1,12 @@
 package gregtech.common.metatileentities.storage;
 
+import com.cleanroommc.modularui.network.NetworkUtils;
+import com.cleanroommc.modularui.utils.MouseData;
+import com.cleanroommc.modularui.value.sync.SyncHandler;
 import gregtech.api.util.ItemStackHashStrategy;
-
+import it.unimi.dsi.fastutil.Hash;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import java.util.Map;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -10,16 +15,8 @@ import net.minecraftforge.common.util.Constants.NBT;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
-
-import com.cleanroommc.modularui.network.NetworkUtils;
-import com.cleanroommc.modularui.utils.MouseData;
-import com.cleanroommc.modularui.value.sync.SyncHandler;
-import it.unimi.dsi.fastutil.Hash;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Map;
 
 public class CraftingRecipeMemory extends SyncHandler {
 
@@ -98,8 +95,7 @@ public class CraftingRecipeMemory extends SyncHandler {
         // search preexisting recipe with identical recipe result
         MemorizedRecipe existing = null;
         for (MemorizedRecipe memorizedRecipe : memorizedRecipes) {
-            if (memorizedRecipe != null &&
-                    strategy.equals(memorizedRecipe.recipeResult, resultItemStack)) {
+            if (memorizedRecipe != null && strategy.equals(memorizedRecipe.recipeResult, resultItemStack)) {
                 existing = memorizedRecipe;
                 break;
             }
@@ -245,8 +241,7 @@ public class CraftingRecipeMemory extends SyncHandler {
         int size = buf.readByte();
         for (int i = 0; i < size; i++) {
             int index = buf.readByte();
-            if (!hasRecipe(index))
-                memorizedRecipes[index] = new MemorizedRecipe(index);
+            if (!hasRecipe(index)) memorizedRecipes[index] = new MemorizedRecipe(index);
 
             memorizedRecipes[index].recipeResult = NetworkUtils.readItemStack(buf);
             memorizedRecipes[index].timesUsed = buf.readInt();
@@ -359,11 +354,9 @@ public class CraftingRecipeMemory extends SyncHandler {
 
         @Override
         public String toString() {
-            return String.format("MemorizedRecipe{%dx %s, locked: %s, times used: %d}",
-                    getRecipeResult().getCount(),
-                    getRecipeResult().getDisplayName(),
-                    recipeLocked,
-                    timesUsed);
+            return String.format(
+                    "MemorizedRecipe{%dx %s, locked: %s, times used: %d}",
+                    getRecipeResult().getCount(), getRecipeResult().getDisplayName(), recipeLocked, timesUsed);
         }
     }
 }

@@ -1,11 +1,10 @@
 package gregtech.api.configuration;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.util.Constants.NBT;
-
-import java.util.Arrays;
-import java.util.HashSet;
 
 /** Strict scalar decoding: missing keys, coercions, unknown keys and out-of-range values are rejected. */
 public final class ConfigurationData {

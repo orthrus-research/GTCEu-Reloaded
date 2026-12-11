@@ -1,5 +1,8 @@
 package gregtech.common.metatileentities.multi.multiblockpart.hpca;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IHPCAComponentHatch;
@@ -18,7 +21,7 @@ import gregtech.common.blocks.BlockComputerCasing;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityHPCA;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockPart;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -27,17 +30,11 @@ import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
-public abstract class MetaTileEntityHPCAComponent extends MetaTileEntityMultiblockPart implements
-                                                  IMultiblockAbilityPart<IHPCAComponentHatch>, IHPCAComponentHatch {
+public abstract class MetaTileEntityHPCAComponent extends MetaTileEntityMultiblockPart
+        implements IMultiblockAbilityPart<IHPCAComponentHatch>, IHPCAComponentHatch {
 
     private boolean damaged;
 
@@ -89,9 +86,7 @@ public abstract class MetaTileEntityHPCAComponent extends MetaTileEntityMultiblo
                 // Check for HPCA specifically since these components could potentially be used in other multiblocks.
                 if (controller instanceof MetaTileEntityHPCA) {
                     facing = RelativeDirection.RIGHT.getRelativeFacing(
-                            controller.getFrontFacing(),
-                            controller.getUpwardsFacing(),
-                            controller.isFlipped());
+                            controller.getFrontFacing(), controller.getUpwardsFacing(), controller.isFlipped());
                 }
                 renderer.renderSided(facing, renderState, translation, pipeline);
             }
@@ -114,8 +109,8 @@ public abstract class MetaTileEntityHPCAComponent extends MetaTileEntityMultiblo
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         if (isBridge()) {
             tooltip.add(I18n.format("gregtech.machine.hpca.component_type.bridge"));
         }
@@ -132,8 +127,10 @@ public abstract class MetaTileEntityHPCAComponent extends MetaTileEntityMultiblo
         if (this instanceof IHPCACoolantProvider provider) {
             if (provider.isActiveCooler()) {
                 tooltip.add(I18n.format("gregtech.machine.hpca.component_type.cooler_active"));
-                tooltip.add(I18n.format("gregtech.machine.hpca.component_type.cooler_active_coolant",
-                        provider.getMaxCoolantPerTick(), I18n.format(Materials.PCBCoolant.getUnlocalizedName())));
+                tooltip.add(I18n.format(
+                        "gregtech.machine.hpca.component_type.cooler_active_coolant",
+                        provider.getMaxCoolantPerTick(),
+                        I18n.format(Materials.PCBCoolant.getUnlocalizedName())));
             } else {
                 tooltip.add(I18n.format("gregtech.machine.hpca.component_type.cooler_passive"));
             }
@@ -143,8 +140,8 @@ public abstract class MetaTileEntityHPCAComponent extends MetaTileEntityMultiblo
 
         if (this instanceof IHPCAComputationProvider provider) {
             tooltip.add(I18n.format("gregtech.machine.hpca.component_type.computation_cwut", provider.getCWUPerTick()));
-            tooltip.add(I18n.format("gregtech.machine.hpca.component_type.computation_cooling",
-                    provider.getCoolingPerTick()));
+            tooltip.add(I18n.format(
+                    "gregtech.machine.hpca.component_type.computation_cooling", provider.getCoolingPerTick()));
         }
 
         if (canBeDamaged()) {
@@ -233,11 +230,11 @@ public abstract class MetaTileEntityHPCAComponent extends MetaTileEntityMultiblo
     public void getDrops(@NotNull List<@NotNull ItemStack> dropsList, @Nullable EntityPlayer harvester) {
         if (canBeDamaged() && isDamaged()) {
             if (isAdvanced()) {
-                dropsList.add(MetaBlocks.COMPUTER_CASING
-                        .getItemVariant(BlockComputerCasing.CasingType.ADVANCED_COMPUTER_CASING));
+                dropsList.add(MetaBlocks.COMPUTER_CASING.getItemVariant(
+                        BlockComputerCasing.CasingType.ADVANCED_COMPUTER_CASING));
             } else {
-                dropsList
-                        .add(MetaBlocks.COMPUTER_CASING.getItemVariant(BlockComputerCasing.CasingType.COMPUTER_CASING));
+                dropsList.add(
+                        MetaBlocks.COMPUTER_CASING.getItemVariant(BlockComputerCasing.CasingType.COMPUTER_CASING));
             }
         }
     }

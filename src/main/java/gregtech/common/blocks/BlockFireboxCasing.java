@@ -4,7 +4,6 @@ import gregtech.api.block.IStateHarvestLevel;
 import gregtech.api.block.VariantActiveBlock;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.common.blocks.BlockFireboxCasing.FireboxCasingType;
-
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -12,7 +11,6 @@ import net.minecraft.entity.EntityLiving.SpawnPlacementType;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
-
 import org.jetbrains.annotations.NotNull;
 
 public class BlockFireboxCasing extends VariantActiveBlock<FireboxCasingType> {
@@ -27,13 +25,15 @@ public class BlockFireboxCasing extends VariantActiveBlock<FireboxCasingType> {
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull SpawnPlacementType type) {
         return false;
     }
 
     public enum FireboxCasingType implements IStringSerializable, IStateHarvestLevel {
-
         BRONZE_FIREBOX("bronze_firebox", 1),
         STEEL_FIREBOX("steel_firebox", 2),
         TITANIUM_FIREBOX("titanium_firebox", 2),

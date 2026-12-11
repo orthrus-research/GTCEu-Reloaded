@@ -2,22 +2,24 @@ package gregtech.worldgen.impl;
 
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.blocks.wood.BlockRubberLog;
-
+import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.WorldGenAbstractTree;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Random;
 
 public class WorldGenRubberTree extends WorldGenAbstractTree {
 
     public static final WorldGenRubberTree INSTANCE = new WorldGenRubberTree(false);
     public static final WorldGenRubberTree INSTANCE_NOTIFY = new WorldGenRubberTree(true);
+
+    /** How far to each side of its trunk the tallest tree looks and builds. */
+    public static final int REACH_SIDEWAYS = 2;
+    /** How far above the block its trunk starts in the tallest tree looks and builds: seven logs and leaves above. */
+    public static final int REACH_UP = 10;
 
     protected WorldGenRubberTree(boolean notify) {
         super(notify);
@@ -32,7 +34,8 @@ public class WorldGenRubberTree extends WorldGenAbstractTree {
         int posY = pos.getY();
         int posZ = pos.getZ();
 
-        if (posY <= 1) {
+        // no tree at the floor of the world, which lies wherever the world puts it
+        if (world.isOutsideBuildHeight(pos.down(2))) {
             return false;
         }
 
@@ -58,7 +61,7 @@ public class WorldGenRubberTree extends WorldGenAbstractTree {
             final int xLimit = posX + radius;
             final int zLimit = posZ + radius;
             for (int x = posX - radius; x <= xLimit; x++) {
-                for (int z = posZ - radius; z < zLimit; z++) {
+                for (int z = posZ - radius; z <= zLimit; z++) {
                     mutable.setPos(x, y, z);
                     if (!isReplaceable(world, mutable)) {
                         return false;
@@ -97,8 +100,10 @@ public class WorldGenRubberTree extends WorldGenAbstractTree {
                         // skip the trunk
                         continue;
                     }
-                    if (leafRadius == 0 || Math.abs(xOffset) < leafRadius || Math.abs(zOffset) < leafRadius ||
-                            (yOffset <= slimmingPoint && rand.nextBoolean())) {
+                    if (leafRadius == 0
+                            || Math.abs(xOffset) < leafRadius
+                            || Math.abs(zOffset) < leafRadius
+                            || (yOffset <= slimmingPoint && rand.nextBoolean())) {
                         mutable.setPos(x, y, z);
                         IBlockState existing = world.getBlockState(mutable);
                         if (existing.getBlock().isAir(existing, world, mutable)) {
@@ -115,8 +120,8 @@ public class WorldGenRubberTree extends WorldGenAbstractTree {
         for (int y = 0; y < trunkHeight; y++) {
             mutable.setY(posY + y);
             IBlockState existing = world.getBlockState(mutable);
-            if (existing.getBlock().isAir(existing, world, mutable) ||
-                    existing.getBlock().isLeaves(existing, world, mutable)) {
+            if (existing.getBlock().isAir(existing, world, mutable)
+                    || existing.getBlock().isLeaves(existing, world, mutable)) {
                 setBlockAndNotifyAdequately(world, mutable, logState);
             }
         }

@@ -1,5 +1,6 @@
 package gregtech.api.items.toolitem.behavior;
 
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.EntityLivingBase;
@@ -15,11 +16,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /**
  * Describes generic behaviour attachable to tools. Multiple behaviours can be attached to one tool.
@@ -31,8 +29,8 @@ public interface IToolBehavior {
      * @param target   the entity being hit
      * @param attacker the entity hitting the other
      */
-    default void hitEntity(@NotNull ItemStack stack, @NotNull EntityLivingBase target,
-                           @NotNull EntityLivingBase attacker) {}
+    default void hitEntity(
+            @NotNull ItemStack stack, @NotNull EntityLivingBase target, @NotNull EntityLivingBase attacker) {}
 
     /**
      * Called before a block is broken.
@@ -54,8 +52,12 @@ public interface IToolBehavior {
      * @param pos          The position of the destroyed block
      * @param entityLiving the entity destroying the block
      */
-    default void onBlockDestroyed(@NotNull ItemStack stack, @NotNull World world, @NotNull IBlockState state,
-                                  @NotNull BlockPos pos, @NotNull EntityLivingBase entityLiving) {}
+    default void onBlockDestroyed(
+            @NotNull ItemStack stack,
+            @NotNull World world,
+            @NotNull IBlockState state,
+            @NotNull BlockPos pos,
+            @NotNull EntityLivingBase entityLiving) {}
 
     /**
      * Called when an entity tries to play the 'swing' animation.
@@ -73,8 +75,8 @@ public interface IToolBehavior {
      * @param attacker the entity attacking the shield
      * @return if the tool can disable shields
      */
-    default boolean canDisableShield(ItemStack stack, ItemStack shield, EntityLivingBase entity,
-                                     EntityLivingBase attacker) {
+    default boolean canDisableShield(
+            ItemStack stack, ItemStack shield, EntityLivingBase entity, EntityLivingBase attacker) {
         return false;
     }
 
@@ -93,9 +95,15 @@ public interface IToolBehavior {
      * @param hitZ   the z location of the block hit
      * @param hand   the hand holding the item
      */
-    default EnumActionResult onItemUseFirst(@NotNull EntityPlayer player, @NotNull World world, @NotNull BlockPos pos,
-                                            @NotNull EnumFacing facing, float hitX, float hitY, float hitZ,
-                                            @NotNull EnumHand hand) {
+    default EnumActionResult onItemUseFirst(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ,
+            @NotNull EnumHand hand) {
         return EnumActionResult.PASS;
     }
 
@@ -115,9 +123,15 @@ public interface IToolBehavior {
      * @param hitZ   the z location of the block hit
      */
     @NotNull
-    default EnumActionResult onItemUse(@NotNull EntityPlayer player, @NotNull World world, @NotNull BlockPos pos,
-                                       @NotNull EnumHand hand, @NotNull EnumFacing facing, float hitX, float hitY,
-                                       float hitZ) {
+    default EnumActionResult onItemUse(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         return EnumActionResult.PASS;
     }
 
@@ -132,18 +146,21 @@ public interface IToolBehavior {
      * @param hand   the hand holding the item
      */
     @NotNull
-    default ActionResult<ItemStack> onItemRightClick(@NotNull World world, @NotNull EntityPlayer player,
-                                                     @NotNull EnumHand hand) {
+    default ActionResult<ItemStack> onItemRightClick(
+            @NotNull World world, @NotNull EntityPlayer player, @NotNull EnumHand hand) {
         return ActionResult.newResult(EnumActionResult.PASS, player.getHeldItem(hand));
     }
 
     @SideOnly(Side.CLIENT)
-    default void addInformation(@NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                                @NotNull ITooltipFlag flag) {}
+    default void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World world,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flag) {}
 
     /**
      * Add the necessary NBT information to the tool
-     * 
+     *
      * @param stack the tool
      * @param tag   the nbt tag to add to
      */
@@ -152,7 +169,7 @@ public interface IToolBehavior {
     /**
      * Add a capability to a tool.
      * Recommended to only use this if no other options exist.
-     * 
+     *
      * @param stack the tool
      * @param tag   the capability nbt of the item
      */

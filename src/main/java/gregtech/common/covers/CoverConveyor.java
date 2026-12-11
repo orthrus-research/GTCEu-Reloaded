@@ -1,14 +1,33 @@
 package gregtech.common.covers;
 
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IDrawable;
+import com.cleanroommc.modularui.drawable.DynamicDrawable;
+import com.cleanroommc.modularui.factory.GuiData;
+import com.cleanroommc.modularui.factory.SidedPosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.utils.Color;
+import com.cleanroommc.modularui.utils.MouseData;
+import com.cleanroommc.modularui.value.sync.EnumSyncValue;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.ButtonWidget;
+import com.cleanroommc.modularui.widgets.layout.Flow;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IControllable;
 import gregtech.api.capability.impl.ItemHandlerDelegate;
 import gregtech.api.configuration.ConfigurationAdapter;
-import gregtech.api.configuration.ConfigurationData;
-import gregtech.api.configuration.ScalarConfigurationAdapter;
 import gregtech.api.cover.CoverBase;
 import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverSetting;
+import gregtech.api.cover.CoverSettingType;
+import gregtech.api.cover.CoverSettings;
 import gregtech.api.cover.CoverWithUI;
 import gregtech.api.cover.CoverableView;
 import gregtech.api.items.toolitem.ToolAction;
@@ -23,7 +42,14 @@ import gregtech.client.renderer.texture.cube.SimpleSidedCubeRenderer;
 import gregtech.common.covers.filter.ItemFilterContainer;
 import gregtech.common.mui.widget.GTTextFieldWidget;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipe;
-
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -44,38 +70,56 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.drawable.DynamicDrawable;
-import com.cleanroommc.modularui.factory.GuiData;
-import com.cleanroommc.modularui.factory.SidedPosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.utils.Color;
-import com.cleanroommc.modularui.utils.MouseData;
-import com.cleanroommc.modularui.value.sync.EnumSyncValue;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.ButtonWidget;
-import com.cleanroommc.modularui.widgets.layout.Flow;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntList;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.Set;
-
 public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, IControllable {
+
+    /** Items moved per second, from 1 to the conveyor's maximum, which is also the default. */
+    public static final CoverSetting<CoverConveyor, Integer> TRANSFER_RATE = CoverSetting.of(
+                    "transfer_rate",
+                    CoverSettingType.<CoverConveyor>integer(conveyor -> 1, conveyor -> conveyor.maxItemTransferRate),
+                    conveyor -> conveyor.maxItemTransferRate,
+                    CoverConveyor::getTransferRate,
+                    CoverConveyor::setTransferRate)
+            .saved("TransferRate", (conveyor, rate) -> conveyor.transferRate = rate)
+            .card("Rate");
+
+    public static final CoverSetting<CoverConveyor, ConveyorMode> CONVEYOR_MODE = CoverSetting.of(
+                    "conveyor_mode",
+                    CoverSettingType.<CoverConveyor, ConveyorMode>enumeration(ConveyorMode.VALUES),
+                    conveyor -> ConveyorMode.EXPORT,
+                    CoverConveyor::getConveyorMode,
+                    CoverConveyor::setConveyorMode)
+            .saved("ConveyorMode", (conveyor, mode) -> conveyor.conveyorMode = mode)
+            .card("Mode");
+    public static final CoverSetting<CoverConveyor, ManualImportExportMode> MANUAL_IMPORT_EXPORT_MODE = CoverSetting.of(
+                    "manual_io",
+                    CoverSettingType.<CoverConveyor, ManualImportExportMode>enumeration(ManualImportExportMode.VALUES),
+                    conveyor -> ManualImportExportMode.DISABLED,
+                    CoverConveyor::getManualImportExportMode,
+                    CoverConveyor::setManualImportExportMode)
+            .saved("ManualImportExportMode", (conveyor, mode) -> conveyor.manualImportExportMode = mode)
+            .card("Manual");
+    public static final CoverSetting<CoverConveyor, DistributionMode> DISTRIBUTION_MODE = CoverSetting.of(
+                    "distribution_mode",
+                    CoverSettingType.<CoverConveyor, DistributionMode>enumeration(DistributionMode.VALUES),
+                    conveyor -> DistributionMode.INSERT_FIRST,
+                    CoverConveyor::getDistributionMode,
+                    CoverConveyor::setDistributionMode)
+            .saved("DistributionMode", (conveyor, mode) -> conveyor.distributionMode = mode)
+            .card("Distribution");
+    public static final CoverSetting<CoverConveyor, Boolean> WORKING_ENABLED = CoverSetting.of(
+                    "working_enabled",
+                    CoverSettingType.<CoverConveyor>bool(),
+                    conveyor -> true,
+                    CoverConveyor::isWorkingEnabled,
+                    CoverConveyor::setWorkingEnabled)
+            .saved("WorkingAllowed", (conveyor, working) -> conveyor.isWorkingAllowed = working)
+            .card("Working");
+    /** Everything a conveyor saves and its configuration card copies, apart from its filter. */
+    public static final CoverSettings<CoverConveyor> SETTINGS = CoverSettings.of(
+            TRANSFER_RATE, CONVEYOR_MODE, MANUAL_IMPORT_EXPORT_MODE, DISTRIBUTION_MODE, WORKING_ENABLED);
 
     public final int tier;
     public final int maxItemTransferRate;
@@ -88,8 +132,12 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
     private CoverableItemHandlerWrapper itemHandlerWrapper;
     protected boolean isWorkingAllowed = true;
 
-    public CoverConveyor(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                         @NotNull EnumFacing attachedSide, int tier, int itemsPerSecond) {
+    public CoverConveyor(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide,
+            int tier,
+            int itemsPerSecond) {
         super(definition, coverableView, attachedSide);
         this.tier = tier;
         this.maxItemTransferRate = itemsPerSecond;
@@ -119,43 +167,13 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         }
     }
 
+    /**
+     * Copies this conveyor's settings with the configuration card. Subclasses inherit it; one with settings of its own,
+     * or that gives these settings another meaning, overrides this to return its own adapter or null.
+     */
     @Override
     public @Nullable ConfigurationAdapter getConfigurationAdapter() {
-        if (getClass() != CoverConveyor.class) return null;
-        return new ScalarConfigurationAdapter("gregtech:conveyor/1") {
-
-            @Override
-            public NBTTagCompound capture() {
-                NBTTagCompound data = new NBTTagCompound();
-                data.setInteger("Rate", getTransferRate());
-                data.setInteger("Mode", conveyorMode.ordinal());
-                data.setInteger("Manual", manualImportExportMode.ordinal());
-                data.setInteger("Distribution", distributionMode.ordinal());
-                data.setBoolean("Working", isWorkingEnabled());
-                return data;
-            }
-
-            @Override
-            protected void validate(NBTTagCompound data) {
-                ConfigurationData.keys(data, "Rate", "Mode", "Manual", "Distribution", "Working");
-                ConfigurationData.integer(data, "Rate", 1, maxItemTransferRate);
-                ConfigurationData.integer(data, "Mode", 0, ConveyorMode.VALUES.length - 1);
-                ConfigurationData.integer(data, "Manual", 0, ManualImportExportMode.VALUES.length - 1);
-                ConfigurationData.integer(data, "Distribution", 0, DistributionMode.VALUES.length - 1);
-                ConfigurationData.bool(data, "Working");
-            }
-
-            @Override
-            protected void apply(NBTTagCompound data) {
-                ConfigurationData.require(getWorld() != null && !getWorld().isRemote);
-                setTransferRate(data.getInteger("Rate"));
-                setConveyorMode(ConveyorMode.VALUES[data.getInteger("Mode")]);
-                setManualImportExportMode(ManualImportExportMode.VALUES[data.getInteger("Manual")]);
-                setDistributionMode(DistributionMode.VALUES[data.getInteger("Distribution")]);
-                setWorkingEnabled(data.getBoolean("Working"));
-                markDirty();
-            }
-        };
+        return SETTINGS.adapter(this, "gregtech:conveyor/1");
     }
 
     public int getTransferRate() {
@@ -205,8 +223,9 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         if (timer % 5 == 0 && isWorkingAllowed && itemsLeftToTransferLastSecond > 0) {
             EnumFacing side = getAttachedSide();
             TileEntity tileEntity = coverable.getNeighbor(side);
-            IItemHandler itemHandler = tileEntity == null ? null :
-                    tileEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, side.getOpposite());
+            IItemHandler itemHandler = tileEntity == null
+                    ? null
+                    : tileEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, side.getOpposite());
             IItemHandler myItemHandler = coverable.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, side);
             if (itemHandler != null && myItemHandler != null) {
                 try {
@@ -214,8 +233,12 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
                     this.itemsLeftToTransferLastSecond -= totalTransferred;
                 } catch (ItemTransferException failure) {
                     for (ItemStack remainder : failure.getRemainders()) {
-                        InventoryHelper.spawnItemStack(getWorld(), getPos().getX() + 0.5,
-                                getPos().getY() + 0.5, getPos().getZ() + 0.5, remainder);
+                        InventoryHelper.spawnItemStack(
+                                getWorld(),
+                                getPos().getX() + 0.5,
+                                getPos().getY() + 0.5,
+                                getPos().getZ() + 0.5,
+                                remainder);
                     }
                     this.itemsLeftToTransferLastSecond = 0;
                 }
@@ -244,8 +267,11 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         return 0;
     }
 
-    protected int doTransferItemsByGroup(IItemHandler itemHandler, IItemHandler myItemHandler,
-                                         Map<Integer, GroupItemInfo> itemInfos, int maxTransferAmount) {
+    protected int doTransferItemsByGroup(
+            IItemHandler itemHandler,
+            IItemHandler myItemHandler,
+            Map<Integer, GroupItemInfo> itemInfos,
+            int maxTransferAmount) {
         if (conveyorMode == ConveyorMode.IMPORT) {
             return moveInventoryItems(itemHandler, myItemHandler, itemInfos, maxTransferAmount);
         } else if (conveyorMode == ConveyorMode.EXPORT) {
@@ -254,8 +280,8 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         return 0;
     }
 
-    protected Map<Integer, GroupItemInfo> doCountDestinationInventoryItemsByMatchIndex(IItemHandler itemHandler,
-                                                                                       IItemHandler myItemHandler) {
+    protected Map<Integer, GroupItemInfo> doCountDestinationInventoryItemsByMatchIndex(
+            IItemHandler itemHandler, IItemHandler myItemHandler) {
         if (conveyorMode == ConveyorMode.IMPORT) {
             return countInventoryItemsByMatchSlot(myItemHandler);
         } else if (conveyorMode == ConveyorMode.EXPORT) {
@@ -264,8 +290,8 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         return Collections.emptyMap();
     }
 
-    protected Map<ItemStack, TypeItemInfo> doCountSourceInventoryItemsByType(IItemHandler itemHandler,
-                                                                             IItemHandler myItemHandler) {
+    protected Map<ItemStack, TypeItemInfo> doCountSourceInventoryItemsByType(
+            IItemHandler itemHandler, IItemHandler myItemHandler) {
         if (conveyorMode == ConveyorMode.IMPORT) {
             return countInventoryItemsByType(itemHandler);
         } else if (conveyorMode == ConveyorMode.EXPORT) {
@@ -274,8 +300,8 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         return Collections.emptyMap();
     }
 
-    protected boolean doTransferItemsExact(IItemHandler itemHandler, IItemHandler myItemHandler,
-                                           TypeItemInfo itemInfo) {
+    protected boolean doTransferItemsExact(
+            IItemHandler itemHandler, IItemHandler myItemHandler, TypeItemInfo itemInfo) {
         if (conveyorMode == ConveyorMode.IMPORT) {
             return moveInventoryItemsExact(itemHandler, myItemHandler, itemInfo);
         } else if (conveyorMode == ConveyorMode.EXPORT) {
@@ -284,8 +310,8 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         return false;
     }
 
-    protected static boolean moveInventoryItemsExact(IItemHandler sourceInventory, IItemHandler targetInventory,
-                                                     TypeItemInfo itemInfo) {
+    protected static boolean moveInventoryItemsExact(
+            IItemHandler sourceInventory, IItemHandler targetInventory, TypeItemInfo itemInfo) {
         // first, compute how much can we extract in reality from the machine,
         // because totalCount is based on what getStackInSlot returns, which may differ from what
         // extractItem() will return
@@ -296,9 +322,9 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         for (int i = 0; i < itemInfo.slots.size(); i++) {
             int slotIndex = itemInfo.slots.get(i);
             ItemStack extractedStack = sourceInventory.extractItem(slotIndex, itemsLeftToExtract, true);
-            if (!extractedStack.isEmpty() &&
-                    ItemStack.areItemsEqual(resultStack, extractedStack) &&
-                    ItemStack.areItemStackTagsEqual(resultStack, extractedStack)) {
+            if (!extractedStack.isEmpty()
+                    && ItemStack.areItemsEqual(resultStack, extractedStack)
+                    && ItemStack.areItemStackTagsEqual(resultStack, extractedStack)) {
                 totalExtractedCount += extractedStack.getCount();
                 itemsLeftToExtract -= extractedStack.getCount();
             }
@@ -328,9 +354,9 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         for (int i = 0; i < itemInfo.slots.size(); i++) {
             int slotIndex = itemInfo.slots.get(i);
             ItemStack extractedStack = sourceInventory.extractItem(slotIndex, itemsLeftToExtract, false);
-            if (!extractedStack.isEmpty() &&
-                    ItemStack.areItemsEqual(resultStack, extractedStack) &&
-                    ItemStack.areItemStackTagsEqual(resultStack, extractedStack)) {
+            if (!extractedStack.isEmpty()
+                    && ItemStack.areItemsEqual(resultStack, extractedStack)
+                    && ItemStack.areItemStackTagsEqual(resultStack, extractedStack)) {
                 itemsLeftToExtract -= extractedStack.getCount();
                 totalRealExtracted += extractedStack.getCount();
             } else if (!extractedStack.isEmpty()) {
@@ -347,8 +373,9 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
             return false;
         }
         resultStack.setCount(totalRealExtracted);
-        ItemStack rejected = totalRealExtracted == itemInfo.totalCount ?
-                GTTransferUtils.insertItem(targetInventory, resultStack, false) : resultStack;
+        ItemStack rejected = totalRealExtracted == itemInfo.totalCount
+                ? GTTransferUtils.insertItem(targetInventory, resultStack, false)
+                : resultStack;
         int accepted = totalRealExtracted - rejected.getCount();
         rejected = GTTransferUtils.returnItemRemainder(sourceInventory, itemInfo.slots.getInt(0), rejected);
         if (!rejected.isEmpty()) unrestored.add(rejected);
@@ -356,8 +383,11 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         return accepted > 0;
     }
 
-    protected int moveInventoryItems(IItemHandler sourceInventory, IItemHandler targetInventory,
-                                     Map<Integer, GroupItemInfo> itemInfos, int maxTransferAmount) {
+    protected int moveInventoryItems(
+            IItemHandler sourceInventory,
+            IItemHandler targetInventory,
+            Map<Integer, GroupItemInfo> itemInfos,
+            int maxTransferAmount) {
         int itemsLeftToTransfer = maxTransferAmount;
         for (int i = 0; i < sourceInventory.getSlots(); i++) {
             ItemStack itemStack = sourceInventory.getStackInSlot(i);
@@ -373,8 +403,8 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
 
             GroupItemInfo itemInfo = itemInfos.get(matchSlotIndex);
 
-            ItemStack extractedStack = sourceInventory.extractItem(i,
-                    Math.min(itemInfo.totalCount, itemsLeftToTransfer), true);
+            ItemStack extractedStack =
+                    sourceInventory.extractItem(i, Math.min(itemInfo.totalCount, itemsLeftToTransfer), true);
 
             ItemStack remainderStack = GTTransferUtils.insertItem(targetInventory, extractedStack, true);
             int amountToInsert = extractedStack.getCount() - remainderStack.getCount();
@@ -404,8 +434,8 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         return maxTransferAmount - itemsLeftToTransfer;
     }
 
-    protected int moveInventoryItems(IItemHandler sourceInventory, IItemHandler targetInventory,
-                                     int maxTransferAmount) {
+    protected int moveInventoryItems(
+            IItemHandler sourceInventory, IItemHandler targetInventory, int maxTransferAmount) {
         int itemsLeftToTransfer = maxTransferAmount;
         for (int srcIndex = 0; srcIndex < sourceInventory.getSlots(); srcIndex++) {
             ItemStack sourceStack = sourceInventory.extractItem(srcIndex, itemsLeftToTransfer, true);
@@ -423,8 +453,8 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
                 ItemStack expected = sourceStack.copy();
                 sourceStack = sourceInventory.extractItem(srcIndex, amountToInsert, false);
                 if (!sourceStack.isEmpty()) {
-                    itemsLeftToTransfer -= insertExtracted(sourceInventory, targetInventory, srcIndex, sourceStack,
-                            expected);
+                    itemsLeftToTransfer -=
+                            insertExtracted(sourceInventory, targetInventory, srcIndex, sourceStack, expected);
 
                     if (itemsLeftToTransfer == 0) {
                         break;
@@ -435,16 +465,17 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
         return maxTransferAmount - itemsLeftToTransfer;
     }
 
-    private int insertExtracted(IItemHandler source, IItemHandler target, int slot, ItemStack extracted,
-                                ItemStack expected) {
-        ItemStack remainder = ItemStack.areItemsEqual(expected, extracted) &&
-                ItemStack.areItemStackTagsEqual(expected, extracted) ?
-                        GTTransferUtils.insertItem(target, extracted, false) : extracted;
+    private int insertExtracted(
+            IItemHandler source, IItemHandler target, int slot, ItemStack extracted, ItemStack expected) {
+        ItemStack remainder =
+                ItemStack.areItemsEqual(expected, extracted) && ItemStack.areItemStackTagsEqual(expected, extracted)
+                        ? GTTransferUtils.insertItem(target, extracted, false)
+                        : extracted;
         int accepted = extracted.getCount() - remainder.getCount();
         remainder = GTTransferUtils.returnItemRemainder(source, slot, remainder);
         if (!remainder.isEmpty()) {
-            InventoryHelper.spawnItemStack(getWorld(), getPos().getX() + 0.5,
-                    getPos().getY() + 0.5, getPos().getZ() + 0.5, remainder);
+            InventoryHelper.spawnItemStack(
+                    getWorld(), getPos().getX() + 0.5, getPos().getY() + 0.5, getPos().getZ() + 0.5, remainder);
         }
         return accepted;
     }
@@ -479,8 +510,8 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
 
     @NotNull
     protected Map<ItemStack, TypeItemInfo> countInventoryItemsByType(@NotNull IItemHandler inventory) {
-        Map<ItemStack, TypeItemInfo> result = new Object2ObjectOpenCustomHashMap<>(
-                ItemStackHashStrategy.comparingAllButCount());
+        Map<ItemStack, TypeItemInfo> result =
+                new Object2ObjectOpenCustomHashMap<>(ItemStackHashStrategy.comparingAllButCount());
         for (int srcIndex = 0; srcIndex < inventory.getSlots(); srcIndex++) {
             ItemStack itemStack = inventory.getStackInSlot(srcIndex);
             if (itemStack.isEmpty()) {
@@ -491,8 +522,8 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
             if (!matchResult.isMatched()) continue;
 
             if (!result.containsKey(itemStack)) {
-                TypeItemInfo itemInfo = new TypeItemInfo(itemStack.copy(), matchResult.getFilterIndex(),
-                        new IntArrayList(), 0);
+                TypeItemInfo itemInfo =
+                        new TypeItemInfo(itemStack.copy(), matchResult.getFilterIndex(), new IntArrayList(), 0);
                 itemInfo.totalCount += itemStack.getCount();
                 itemInfo.slots.add(srcIndex);
                 result.put(itemStack.copy(), itemInfo);
@@ -519,8 +550,8 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
             int matchedSlot = matchResult.getFilterIndex();
 
             if (!result.containsKey(matchedSlot)) {
-                GroupItemInfo itemInfo = new GroupItemInfo(matchedSlot,
-                        new ObjectOpenCustomHashSet<>(ItemStackHashStrategy.comparingAllButCount()), 0);
+                GroupItemInfo itemInfo = new GroupItemInfo(
+                        matchedSlot, new ObjectOpenCustomHashSet<>(ItemStackHashStrategy.comparingAllButCount()), 0);
                 itemInfo.itemStackTypes.add(itemStack.copy());
                 itemInfo.totalCount += itemStack.getCount();
                 result.put(matchedSlot, itemInfo);
@@ -529,7 +560,6 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
                 itemInfo.itemStackTypes.add(itemStack.copy());
                 itemInfo.totalCount += itemStack.getCount();
             }
-
         }
         return result;
     }
@@ -550,25 +580,29 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
     }
 
     @Override
-    public void renderCover(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline,
-                            Cuboid6 plateBox, BlockRenderLayer layer) {
+    public void renderCover(
+            CCRenderState renderState,
+            Matrix4 translation,
+            IVertexOperation[] pipeline,
+            Cuboid6 plateBox,
+            BlockRenderLayer layer) {
         if (conveyorMode == ConveyorMode.EXPORT) {
             Textures.CONVEYOR_OVERLAY.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
         } else {
-            Textures.CONVEYOR_OVERLAY_INVERTED.renderSided(getAttachedSide(), plateBox, renderState, pipeline,
-                    translation);
+            Textures.CONVEYOR_OVERLAY_INVERTED.renderSided(
+                    getAttachedSide(), plateBox, renderState, pipeline, translation);
         }
     }
 
+    /** Subclasses inherit this hint; one that changes what the screwdriver does overrides this. */
     @Override
     public @Nullable ToolAction getToolActionHint(Set<String> toolClasses, boolean sneaking) {
-        return getClass() == CoverConveyor.class && toolClasses.contains(ToolClasses.SCREWDRIVER) ?
-                ToolAction.COVER_SETTINGS : null;
+        return toolClasses.contains(ToolClasses.SCREWDRIVER) ? ToolAction.COVER_SETTINGS : null;
     }
 
     @Override
-    public @NotNull EnumActionResult onScrewdriverClick(@NotNull EntityPlayer playerIn, @NotNull EnumHand hand,
-                                                        @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onScrewdriverClick(
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         if (!getCoverableView().getWorld().isRemote) {
             openUI((EntityPlayerMP) playerIn);
         }
@@ -605,69 +639,71 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
     }
 
     protected Flow createUI(GuiData data, PanelSyncManager guiSyncManager) {
-        var column = Flow.column().top(24).margin(7, 0)
-                .widthRel(1f).coverChildrenHeight();
+        var column = Flow.column().top(24).margin(7, 0).widthRel(1f).coverChildrenHeight();
 
-        EnumSyncValue<ManualImportExportMode> manualIOmode = new EnumSyncValue<>(ManualImportExportMode.class,
-                this::getManualImportExportMode, this::setManualImportExportMode);
+        EnumSyncValue<ManualImportExportMode> manualIOmode = MANUAL_IMPORT_EXPORT_MODE.syncValue(this);
+        EnumSyncValue<ConveyorMode> conveyorMode = CONVEYOR_MODE.syncValue(this);
+        IntSyncValue throughput = TRANSFER_RATE.syncValue(this);
+        EnumSyncValue<DistributionMode> distributionMode = DISTRIBUTION_MODE.syncValue(this);
 
-        EnumSyncValue<ConveyorMode> conveyorMode = new EnumSyncValue<>(ConveyorMode.class,
-                this::getConveyorMode, this::setConveyorMode);
-
-        IntSyncValue throughput = new IntSyncValue(this::getTransferRate, this::setTransferRate);
-
-        EnumSyncValue<DistributionMode> distributionMode = new EnumSyncValue<>(DistributionMode.class,
-                this::getDistributionMode, this::setDistributionMode);
-
-        guiSyncManager.syncValue("manual_io", manualIOmode);
-        guiSyncManager.syncValue("conveyor_mode", conveyorMode);
-        guiSyncManager.syncValue("distribution_mode", distributionMode);
+        guiSyncManager.syncValue(MANUAL_IMPORT_EXPORT_MODE.getName(), manualIOmode);
+        guiSyncManager.syncValue(CONVEYOR_MODE.getName(), conveyorMode);
+        guiSyncManager.syncValue(DISTRIBUTION_MODE.getName(), distributionMode);
 
         if (createThroughputRow())
-            column.child(Flow.row().coverChildrenHeight()
-                    .marginBottom(2).widthRel(1f)
+            column.child(Flow.row()
+                    .coverChildrenHeight()
+                    .marginBottom(2)
+                    .widthRel(1f)
                     .child(new ButtonWidget<>()
-                            .left(0).width(18)
+                            .left(0)
+                            .width(18)
                             .onMousePressed(mouseButton -> {
                                 int val = (int) Math.clamp(
                                         (long) throughput.getValue() - getIncrementValue(MouseData.create(mouseButton)),
-                                        1, maxItemTransferRate);
+                                        1,
+                                        maxItemTransferRate);
                                 throughput.setValue(val, true, true);
                                 return true;
                             })
                             .onUpdateListener(w -> w.overlay(createAdjustOverlay(false))))
                     .child(new GTTextFieldWidget()
-                            .left(18).right(18)
+                            .left(18)
+                            .right(18)
                             .setPostFix(" items/s")
                             .setTextColor(Color.WHITE.darker(1))
                             .setNumbers(1, maxItemTransferRate)
                             .value(throughput)
                             .background(GTGuiTextures.DISPLAY))
                     .child(new ButtonWidget<>()
-                            .right(0).width(18)
+                            .right(0)
+                            .width(18)
                             .onMousePressed(mouseButton -> {
                                 int val = (int) Math.clamp(
                                         (long) throughput.getValue() + getIncrementValue(MouseData.create(mouseButton)),
-                                        1, maxItemTransferRate);
+                                        1,
+                                        maxItemTransferRate);
                                 throughput.setValue(val, true, true);
                                 return true;
                             })
                             .onUpdateListener(w -> w.overlay(createAdjustOverlay(true)))));
 
-        if (createFilterRow())
-            column.child(getItemFilterContainer().initUI(data, guiSyncManager));
+        if (createFilterRow()) column.child(getItemFilterContainer().initUI(data, guiSyncManager));
 
         if (createManualIOModeRow())
             column.child(new EnumRowBuilder<>(ManualImportExportMode.class)
                     .value(manualIOmode)
                     .lang("cover.generic.manual_io")
                     .overlay(new IDrawable[] {
-                            new DynamicDrawable(() -> conveyorMode.getValue().isImport() ?
-                                    GTGuiTextures.MANUAL_IO_OVERLAY_OUT[0] : GTGuiTextures.MANUAL_IO_OVERLAY_IN[0]),
-                            new DynamicDrawable(() -> conveyorMode.getValue().isImport() ?
-                                    GTGuiTextures.MANUAL_IO_OVERLAY_OUT[1] : GTGuiTextures.MANUAL_IO_OVERLAY_IN[1]),
-                            new DynamicDrawable(() -> conveyorMode.getValue().isImport() ?
-                                    GTGuiTextures.MANUAL_IO_OVERLAY_OUT[2] : GTGuiTextures.MANUAL_IO_OVERLAY_IN[2])
+                        new DynamicDrawable(() -> conveyorMode.getValue().isImport()
+                                ? GTGuiTextures.MANUAL_IO_OVERLAY_OUT[0]
+                                : GTGuiTextures.MANUAL_IO_OVERLAY_IN[0]),
+                        new DynamicDrawable(() -> conveyorMode.getValue().isImport()
+                                ? GTGuiTextures.MANUAL_IO_OVERLAY_OUT[1]
+                                : GTGuiTextures.MANUAL_IO_OVERLAY_IN[1]),
+                        new DynamicDrawable(() -> conveyorMode.getValue().isImport()
+                                ? GTGuiTextures.MANUAL_IO_OVERLAY_OUT[2]
+                                : GTGuiTextures.MANUAL_IO_OVERLAY_IN[2])
                     })
                     .build());
 
@@ -720,6 +756,7 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
     @Override
     public void setWorkingEnabled(boolean isActivationAllowed) {
         this.isWorkingAllowed = isActivationAllowed;
+        markDirty();
     }
 
     @Override
@@ -754,28 +791,15 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
     @Override
     public void writeToNBT(@NotNull NBTTagCompound tagCompound) {
         super.writeToNBT(tagCompound);
-        tagCompound.setInteger("TransferRate", transferRate);
-        tagCompound.setInteger("ConveyorMode", conveyorMode.ordinal());
-        tagCompound.setInteger("DistributionMode", distributionMode.ordinal());
-        tagCompound.setBoolean("WorkingAllowed", isWorkingAllowed);
-        tagCompound.setInteger("ManualImportExportMode", manualImportExportMode.ordinal());
+        SETTINGS.writeToNBT(this, tagCompound);
         tagCompound.setTag("Filter", this.itemFilterContainer.serializeNBT());
     }
 
     @Override
     public void readFromNBT(@NotNull NBTTagCompound tagCompound) {
         super.readFromNBT(tagCompound);
-        this.transferRate = tagCompound.getInteger("TransferRate");
-        this.conveyorMode = ConveyorMode.VALUES[tagCompound.getInteger("ConveyorMode")];
-        this.distributionMode = DistributionMode.VALUES[tagCompound.getInteger("DistributionMode")];
-        this.isWorkingAllowed = tagCompound.getBoolean("WorkingAllowed");
-        this.manualImportExportMode = ManualImportExportMode.VALUES[tagCompound.getInteger("ManualImportExportMode")];
-        var filterTag = tagCompound.getCompoundTag("Filter");
-        if (filterTag.hasKey("IsBlacklist")) {
-            this.itemFilterContainer.handleLegacyNBT(filterTag);
-        } else {
-            this.itemFilterContainer.deserializeNBT(filterTag);
-        }
+        SETTINGS.readFromNBT(this, tagCompound);
+        this.itemFilterContainer.deserializeNBT(tagCompound.getCompoundTag("Filter"));
     }
 
     @Override
@@ -785,7 +809,6 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
     }
 
     public enum ConveyorMode implements IStringSerializable, IIOMode {
-
         IMPORT("cover.conveyor.mode.import"),
         EXPORT("cover.conveyor.mode.export");
 
@@ -820,8 +843,7 @@ public class CoverConveyor extends CoverBase implements CoverWithUI, ITickable, 
             if (conveyorMode == ConveyorMode.EXPORT && manualImportExportMode == ManualImportExportMode.DISABLED) {
                 return stack;
             }
-            if (manualImportExportMode == ManualImportExportMode.FILTERED &&
-                    !itemFilterContainer.test(stack)) {
+            if (manualImportExportMode == ManualImportExportMode.FILTERED && !itemFilterContainer.test(stack)) {
                 return stack;
             }
             return super.insertItem(slot, stack, simulate);

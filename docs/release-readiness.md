@@ -15,13 +15,22 @@ The current results are in [release validation](pre-delivery-qualification.md).
 It records the tested artifact, supported runtime and known limits. Earlier candidates do not
 extend that qualification to different artifacts or integrations.
 
-The current candidate targets Java 26, CodeChickenLib 3.3.10, ModularUI 3.1.6, Cleanroom
-0.7.14-alpha and the dependencies pinned in the build. GroovyScript 1.5.0 is required for Groovy
+The current candidate targets Java 26, CodeChickenLib 3.3.10, ModularUI 3.1.6, OrthLib 0.5.0, Cubature 0.1.5.0,
+Cleanroom 0.7.14-alpha and the dependencies the set pins for the build. GroovyScript 1.5.0 is required for Groovy
 authoring and optional for Java-only consumers. Record runtime, source, configuration and artifact
 identities for each validation run. Additional JVM versions require separate validation.
 
 CodeChickenLib remains a required dependency. Compilation and runtime validation use the same
 pinned release; this release does not replace CCL.
+
+OrthLib is a required runtime dependency: emissive textures and bloom reach renderers through its
+render interface ([emissive rendering](emissive-rendering.md)). Validate the OrthLib build the set
+names together with the candidate.
+
+Game checks can run in a Workbench session of the `check` launch in `project.toml`: GTCEuR with its
+required mods on a local creative server and client, driven through the server console and the
+drive agent. Its drivers run the dedicated-server, client, two-client and upgrade tests that supply
+the gate evidence below; they do not replace a full pack run.
 
 ## Required pack capabilities
 
@@ -67,6 +76,20 @@ publication covers declared state; arbitrary external side effects cannot be rol
    known limits and a gate-by-gate evidence receipt. A newer build requires refreshed evidence.
 
 The [validation report](pre-delivery-qualification.md) records the current outcomes and limits.
+
+### Evidence for gates 5 to 8
+
+For `gtceu-reloaded-3.0.0-reloaded.1-alpha.1.jar`, SHA-256
+`9a85a729a79183c617d2dadc1156164ff8ee9a120cf04d686023a1af8620af0f`, with OrthLib 0.5.0 and Cubature 0.1.5.0,
+December 10, 2026.
+The game tests are the `check` launch's drivers in `project.toml`; the validation report says how to rerun them.
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| 5. Persistence | Pass for the tested scope | `server` game test (23 checks): machines keep their identity and name across saves and restarts of a dedicated server. `upgrade` game test (18 checks): a cubic world saved by `main` loads under a Turkish locale, with ids written with a dotless i renamed and a removed mod's machine keeping its block. JUnit covers saved chunk and cube upgrades from data version 3. Pipe, fluid, energy and player-data persistence is not rerun in game for this artifact. |
+| 6. Gameplay and networking | Pass for the tested scope | `client` game test (18 checks): a client on a dedicated server opens five machines' ModularUI screens, and an emissive texture renders lit at night. `clients` game test (16 checks): two separate clients, one reconnecting, keep opening screens. Recipe logic is covered by the JUnit suite; in-game processing, crafting and HEI are not rerun for this artifact. |
+| 7. Performance | Not rerun | The November 6 measurements are of an earlier artifact. This release makes no performance claim. |
+| 8. Delivery | Pending approval | The bytes, their supported versions, migration notes, known limits and this receipt are ready; the GitHub release and OrthLib 0.5.0's publication wait for approval. |
 
 ## Optional compatibility
 

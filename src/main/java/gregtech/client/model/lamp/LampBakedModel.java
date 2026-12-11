@@ -2,9 +2,10 @@ package gregtech.client.model.lamp;
 
 import gregtech.api.GTValues;
 import gregtech.api.util.GTUtility;
-import gregtech.client.utils.BloomEffectUtil;
+import gregtech.client.renderer.EmissiveLayer;
 import gregtech.client.utils.RenderUtil;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.*;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.*;
@@ -12,24 +13,19 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
-import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
-
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.*;
 
 // TODO could probably be combined with new OreBakedModel or AVBBM
 @Mod.EventBusSubscriber(modid = GTValues.MODID, value = Side.CLIENT)
 public class LampBakedModel implements IBakedModel {
 
-    private static final String[] BLOOM_TEXTURE_SUFFIX = { "_bloom", "_emissive", "_bloom_ctm", "_emissive_ctm" };
+    private static final String[] BLOOM_TEXTURE_SUFFIX = {"_bloom", "_emissive", "_bloom_ctm", "_emissive_ctm"};
     private static final Map<Key, Entry> ENTRIES = new Object2ObjectOpenHashMap<>();
 
     public static Entry register(EnumDyeColor color, LampModelType modelType, boolean bloom, boolean active) {
@@ -51,7 +47,10 @@ public class LampBakedModel implements IBakedModel {
 
     protected IBakedModel getModel() {
         if (this.model == null) {
-            return this.model = Minecraft.getMinecraft().blockRenderDispatcher.getBlockModelShapes().getModelManager()
+            return this.model = Minecraft.getMinecraft()
+                    .blockRenderDispatcher
+                    .getBlockModelShapes()
+                    .getModelManager()
                     .getModel(Objects.requireNonNull(modelLocation));
         }
         return this.model;
@@ -61,25 +60,26 @@ public class LampBakedModel implements IBakedModel {
     public List<BakedQuad> getQuads(@Nullable IBlockState state, @Nullable EnumFacing side, long rand) {
         BlockRenderLayer layer = MinecraftForgeClient.getRenderLayer();
 
-        if (state == null || layer == null) {
+        // Forge's layer is null while a renderer meshes the emissive layer, which holds the emissive textures. The
+        // lamp's block draws them in CUTOUT where they are not there (BlockLamp#canRenderInLayer).
+        if (EmissiveLayer.isMeshing()) {
+            return getFilteredQuads(true, false, state, side, rand);
+        } else if (state == null || layer == null) {
             return getFilteredQuads(true, true, state, side, rand);
         } else if (layer == BlockRenderLayer.SOLID) {
             return getFilteredQuads(false, true, state, side, rand);
-        } else if (layer == BloomEffectUtil.getBloomLayer() || layer == BlockRenderLayer.CUTOUT) {
+        } else if (layer == BlockRenderLayer.CUTOUT) {
             return getFilteredQuads(true, false, state, side, rand);
         } else {
             return Collections.emptyList();
         }
     }
 
-    private List<BakedQuad> getFilteredQuads(boolean emissive, boolean nonEmissive, @Nullable IBlockState state,
-                                             @Nullable EnumFacing side, long rand) {
+    private List<BakedQuad> getFilteredQuads(
+            boolean emissive, boolean nonEmissive, @Nullable IBlockState state, @Nullable EnumFacing side, long rand) {
         if (!emissive && !nonEmissive) return Collections.emptyList();
         List<BakedQuad> quads = new ArrayList<>();
-        BlockRenderLayer layer = MinecraftForgeClient.getRenderLayer();
-        ForgeHooksClient.setRenderLayer(null); // ctm
-        List<BakedQuad> originalQuads = getModel().getQuads(state, side, rand);
-        ForgeHooksClient.setRenderLayer(layer);
+        List<BakedQuad> originalQuads = EmissiveLayer.allQuads(getModel(), state, side, rand);
         for (BakedQuad q : originalQuads) {
             boolean isBloomTexture = false;
             for (String bloomTextureSuffix : BLOOM_TEXTURE_SUFFIX) {
@@ -179,10 +179,10 @@ public class LampBakedModel implements IBakedModel {
             if (this == o) return true;
             if (o == null || getClass() != o.getClass()) return false;
             Key entry = (Key) o;
-            return bloom == entry.bloom &&
-                    active == entry.active &&
-                    color == entry.color &&
-                    modelType.equals(entry.modelType);
+            return bloom == entry.bloom
+                    && active == entry.active
+                    && color == entry.color
+                    && modelType.equals(entry.modelType);
         }
 
         @Override
@@ -200,19 +200,19 @@ public class LampBakedModel implements IBakedModel {
 
         @Nullable
         private final ModelResourceLocation customItemModel;
+
         @Nullable
         private final ModelResourceLocation customBlockModel;
 
         private final ModelResourceLocation originalModelLocation;
 
         private Entry(Key key) {
-            this.originalModelLocation = new ModelResourceLocation(key.modelType.modelName,
-                    "active=" + key.active + ",color=" + key.color.getName());
+            this.originalModelLocation = new ModelResourceLocation(
+                    key.modelType.modelName, "active=" + key.active + ",color=" + key.color.getName());
             if (key.active) {
-                String baseModelId = "active_lamp_" + key.modelType.modelName.getNamespace() +
-                        "_" + key.modelType.modelName.getPath() + "_" + key.color.getName();
-                this.customItemModel = new ModelResourceLocation(
-                        GTUtility.gregtechId(baseModelId + "_item"), "");
+                String baseModelId = "active_lamp_" + key.modelType.modelName.getNamespace() + "_"
+                        + key.modelType.modelName.getPath() + "_" + key.color.getName();
+                this.customItemModel = new ModelResourceLocation(GTUtility.gregtechId(baseModelId + "_item"), "");
                 this.customBlockModel = new ModelResourceLocation(
                         GTUtility.gregtechId(baseModelId + "_block" + (key.bloom ? "_bloom" : "")), "");
             } else { // just use original model, no custom code required

@@ -3,13 +3,11 @@ package gregtech.api.util;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.common.metatileentities.storage.MetaTileEntityDrum;
 import gregtech.common.metatileentities.storage.MetaTileEntityQuantumTank;
-
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
 import org.jetbrains.annotations.Nullable;
 
 /** Read-only inventory preview data for the two supported single-tank item families. */
@@ -24,8 +22,8 @@ public final class TankItemFluidPreview {
         if ((!drums && !quantumTanks) || stack.isEmpty()) return null;
         MetaTileEntity machine = GTUtility.getMetaTileEntity(stack);
         if (machine == null) return null;
-        boolean enabled = (drums && machine.getClass() == MetaTileEntityDrum.class) ||
-                (quantumTanks && machine.getClass() == MetaTileEntityQuantumTank.class);
+        boolean enabled = (drums && machine instanceof MetaTileEntityDrum drum && drum.showsItemFluidBadge())
+                || (quantumTanks && machine instanceof MetaTileEntityQuantumTank tank && tank.showsItemFluidBadge());
         if (!enabled) return null;
 
         // Read the item capability, never a registry prototype's mutable tank or its locked-fluid metadata.

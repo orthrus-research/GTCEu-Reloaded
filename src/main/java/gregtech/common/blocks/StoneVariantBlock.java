@@ -7,7 +7,7 @@ import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.common.creativetab.GTCreativeTabs;
-
+import java.util.Random;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.state.IBlockState;
@@ -16,10 +16,7 @@ import net.minecraft.item.Item;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Random;
 
 @SuppressWarnings("deprecation")
 public class StoneVariantBlock extends VariantBlock<StoneVariantBlock.StoneType> {
@@ -47,12 +44,11 @@ public class StoneVariantBlock extends VariantBlock<StoneVariantBlock.StoneType>
     @NotNull
     @Override
     public Item getItemDropped(@NotNull IBlockState state, @NotNull Random rand, int fortune) {
-        return Item.getItemFromBlock(this.stoneVariant == StoneVariant.SMOOTH ?
-                MetaBlocks.STONE_BLOCKS.get(StoneVariant.COBBLE) : this);
+        return Item.getItemFromBlock(
+                this.stoneVariant == StoneVariant.SMOOTH ? MetaBlocks.STONE_BLOCKS.get(StoneVariant.COBBLE) : this);
     }
 
     public enum StoneType implements IStringSerializable, IStateSpawnControl {
-
         BLACK_GRANITE("black_granite", MapColor.BLACK),
         RED_GRANITE("red_granite", MapColor.RED),
         MARBLE("marble", MapColor.QUARTZ),
@@ -98,14 +94,16 @@ public class StoneVariantBlock extends VariantBlock<StoneVariantBlock.StoneType>
         }
 
         @Override
-        public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                        @NotNull EntityLiving.SpawnPlacementType type) {
+        public boolean canCreatureSpawn(
+                @NotNull IBlockState state,
+                @NotNull IBlockAccess world,
+                @NotNull BlockPos pos,
+                @NotNull EntityLiving.SpawnPlacementType type) {
             return this.allowSpawn;
         }
     }
 
     public enum StoneVariant {
-
         SMOOTH("stone_smooth"),
         COBBLE("stone_cobble", 2.0f, 10.0f),
         COBBLE_MOSSY("stone_cobble_mossy", 2.0f, 10.0f),

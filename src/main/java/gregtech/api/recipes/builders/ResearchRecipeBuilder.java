@@ -10,10 +10,8 @@ import gregtech.api.unification.material.Material;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.util.AssemblyLineManager;
 import gregtech.api.util.GTStringUtils;
-
 import net.minecraft.block.Block;
 import net.minecraft.item.ItemStack;
-
 import org.jetbrains.annotations.NotNull;
 
 public abstract class ResearchRecipeBuilder<T extends ResearchRecipeBuilder<T>> {
@@ -158,7 +156,9 @@ public abstract class ResearchRecipeBuilder<T extends ResearchRecipeBuilder<T>> 
 
         private int duration;
 
-        ScannerRecipeBuilder() {/**/}
+        ScannerRecipeBuilder() {
+            /**/
+        }
 
         public ScannerRecipeBuilder duration(int duration) {
             this.duration = duration;
@@ -175,9 +175,8 @@ public abstract class ResearchRecipeBuilder<T extends ResearchRecipeBuilder<T>> 
             validateResearchItem();
             if (duration <= 0) duration = DEFAULT_SCANNER_DURATION;
             if (eut <= 0) eut = DEFAULT_SCANNER_EUT;
-            return new AssemblyLineRecipeBuilder.ResearchRecipeEntry(researchId, researchStack, dataStack, ignoreNBT,
-                    duration,
-                    eut, 0);
+            return new AssemblyLineRecipeBuilder.ResearchRecipeEntry(
+                    researchId, researchStack, dataStack, ignoreNBT, duration, eut, 0);
         }
     }
 
@@ -191,7 +190,9 @@ public abstract class ResearchRecipeBuilder<T extends ResearchRecipeBuilder<T>> 
         private int cwut;
         private int totalCWU;
 
-        StationRecipeBuilder() {/**/}
+        StationRecipeBuilder() {
+            /**/
+        }
 
         public StationRecipeBuilder CWUt(int cwut) {
             this.cwut = cwut;
@@ -225,9 +226,8 @@ public abstract class ResearchRecipeBuilder<T extends ResearchRecipeBuilder<T>> 
             int duration = totalCWU;
             if (eut <= 0) eut = DEFAULT_STATION_EUT;
 
-            return new AssemblyLineRecipeBuilder.ResearchRecipeEntry(researchId, researchStack, dataStack, ignoreNBT,
-                    duration,
-                    eut, cwut);
+            return new AssemblyLineRecipeBuilder.ResearchRecipeEntry(
+                    researchId, researchStack, dataStack, ignoreNBT, duration, eut, cwut);
         }
     }
 }

@@ -1,5 +1,7 @@
 package gregtech.api.recipes.modifiers;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
@@ -12,50 +14,50 @@ import gregtech.api.recipes.ingredients.GTRecipeItemInput;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTTagType;
-
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
-
 import groovy.lang.GroovyShell;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class RecipeModifierAttemptTest {
 
     private static RecipeMap<SimpleRecipeBuilder> map;
-    private static final RecipeModifierContext CONTEXT = new RecipeModifierContext(
-            new ResourceLocation("test:attempt"), 0, BlockPos.ORIGIN, 32, 4);
+    private static final RecipeModifierContext CONTEXT =
+            new RecipeModifierContext(new ResourceLocation("test:attempt"), 0, BlockPos.ORIGIN, 32, 4);
 
     @BeforeAll
     static void bootstrap() {
         Bootstrap.perform();
-        map = new RecipeMapBuilder<>("d2_attempt", new SimpleRecipeBuilder()).itemInputs(1).itemOutputs(3).build();
+        map = new RecipeMapBuilder<>("d2_attempt", new SimpleRecipeBuilder())
+                .itemInputs(1)
+                .itemOutputs(3)
+                .build();
     }
 
     @Test
     void documentedGroovyProviderCompilesAndAppliesOrderedDescriptors() throws Exception {
-        String documentation = new String(Files.readAllBytes(Paths.get("docs/recipe-modifiers.md")),
-                StandardCharsets.UTF_8);
+        String documentation =
+                new String(Files.readAllBytes(Paths.get("docs/recipe-modifiers.md")), StandardCharsets.UTF_8);
         String example = documentation.split("```groovy\\R", 2)[1].split("```", 2)[0];
         int bodyStart = example.indexOf("private static");
-        String script = example.substring(0, bodyStart) +
-                "class DocumentedModifierProvider implements IRecipeModifierProvider {\n" +
-                example.substring(bodyStart) + "\n}\nreturn new DocumentedModifierProvider()";
+        String script = example.substring(0, bodyStart)
+                + "class DocumentedModifierProvider implements IRecipeModifierProvider {\n"
+                + example.substring(bodyStart)
+                + "\n}\nreturn new DocumentedModifierProvider()";
         Object result = new GroovyShell(getClass().getClassLoader()).evaluate(script);
         assertTrue(result instanceof IRecipeModifierProvider);
         Recipe source = recipe();
-        RecipeModifierResult applied = ((IRecipeModifierProvider) result).getRecipeModifiers().apply(CONTEXT, source);
+        RecipeModifierResult applied =
+                ((IRecipeModifierProvider) result).getRecipeModifiers().apply(CONTEXT, source);
         assertTrue(applied.isSuccess());
         assertEquals(14, applied.recipe().getDuration(), "8 * 1.5 + 2; reversing the descriptors would give 15");
         assertEquals(2, applied.recipe().getInputs().get(0).getAmount());
@@ -95,7 +97,9 @@ class RecipeModifierAttemptTest {
         AtomicInteger calls = new AtomicInteger();
         RecipeModifierList list = RecipeModifierList.of(RecipeModifier.named("test:recursive", (context, view) -> {
             calls.incrementAndGet();
-            assertEquals(RecipeModifierResult.Status.UNSUPPORTED, holder[0].adjust(source).status());
+            assertEquals(
+                    RecipeModifierResult.Status.UNSUPPORTED,
+                    holder[0].adjust(source).status());
             return RecipeModification.IDENTITY;
         }));
         holder[0] = new RecipeModifierAttempt(list, CONTEXT, -1, -1);
@@ -111,17 +115,26 @@ class RecipeModifierAttemptTest {
     void oversizedChanceSourceRejectsBeforeAnyCallbackAndIntegerLimitIsNotAnAllocationLimit() {
         Recipe base = recipe();
         ChancedItemOutput entry = new ChancedItemOutput(new ItemStack(Items.APPLE), 5000, 0);
-        Recipe oversized = base.copyWithPreservedMetadata(base.getInputs(), base.getOutputs(),
-                new ChancedOutputList<>(ChancedOutputLogic.OR,
+        Recipe oversized = base.copyWithPreservedMetadata(
+                base.getInputs(),
+                base.getOutputs(),
+                new ChancedOutputList<>(
+                        ChancedOutputLogic.OR,
                         Collections.nCopies(RecipeModifierCopies.MAX_PREPARED_CHANCE_ENTRIES + 1, entry)),
-                base.getFluidInputs(), base.getFluidOutputs(), base.getChancedFluidOutputs(), 8, 1,
+                base.getFluidInputs(),
+                base.getFluidOutputs(),
+                base.getChancedFluidOutputs(),
+                8,
+                1,
                 base.propertyStorage());
         AtomicInteger calls = new AtomicInteger();
         RecipeModifierList list = RecipeModifierList.of(RecipeModifier.named("test:never", (context, view) -> {
             calls.incrementAndGet();
             return RecipeModification.IDENTITY;
         }));
-        assertEquals(RecipeModifierResult.Status.INVALID, list.apply(CONTEXT, oversized).status());
+        assertEquals(
+                RecipeModifierResult.Status.INVALID,
+                list.apply(CONTEXT, oversized).status());
         assertEquals(0, calls.get());
         assertEquals(0, RecipeModifierCopies.safeParallelLimit(oversized, Integer.MAX_VALUE, false));
         assertSame(oversized, RecipeModifierList.EMPTY.apply(CONTEXT, oversized).recipe());
@@ -131,29 +144,52 @@ class RecipeModifierAttemptTest {
     void mutableNbtRequirementsAreOwnedAndIdentityBasedArraysExplicitlyReject() {
         NBTTagCompound payload = new NBTTagCompound();
         payload.setString("owner", "source");
-        var input = new GTRecipeItemInput(new ItemStack(Items.IRON_INGOT)).setNBTMatchingCondition(NBTMatcher.EQUAL_TO,
-                NBTCondition.create(NBTTagType.COMPOUND, "value", payload));
+        var input = new GTRecipeItemInput(new ItemStack(Items.IRON_INGOT))
+                .setNBTMatchingCondition(
+                        NBTMatcher.EQUAL_TO, NBTCondition.create(NBTTagType.COMPOUND, "value", payload));
         Recipe base = recipe();
-        Recipe source = base.copyWithPreservedMetadata(Collections.singletonList(input), base.getOutputs(),
-                base.getChancedOutputs(), base.getFluidInputs(), base.getFluidOutputs(), base.getChancedFluidOutputs(),
-                8, 1, base.propertyStorage());
-        RecipeModifierList list = RecipeModifierList
-                .of(RecipeModifier.named("test:copy", (context, view) -> RecipeModification.IDENTITY));
+        Recipe source = base.copyWithPreservedMetadata(
+                Collections.singletonList(input),
+                base.getOutputs(),
+                base.getChancedOutputs(),
+                base.getFluidInputs(),
+                base.getFluidOutputs(),
+                base.getChancedFluidOutputs(),
+                8,
+                1,
+                base.propertyStorage());
+        RecipeModifierList list = RecipeModifierList.of(
+                RecipeModifier.named("test:copy", (context, view) -> RecipeModification.IDENTITY));
         RecipeModifierResult copied = list.apply(CONTEXT, source);
         assertTrue(copied.isSuccess());
-        ((NBTTagCompound) copied.recipe().getInputs().get(0).getNBTMatchingCondition().value).setString("owner",
-                "private");
+        ((NBTTagCompound) copied.recipe().getInputs().get(0).getNBTMatchingCondition().value)
+                .setString("owner", "private");
         assertEquals("source", payload.getString("owner"));
-        var identityInput = new GTRecipeItemInput(new ItemStack(Items.IRON_INGOT)).setNBTMatchingCondition(
-                NBTMatcher.EQUAL_TO, NBTCondition.create(NBTTagType.BYTE_ARRAY, "identity", new byte[] { 1, 2 }));
-        Recipe unsupported = base.copyWithPreservedMetadata(Collections.singletonList(identityInput), base.getOutputs(),
-                base.getChancedOutputs(), base.getFluidInputs(), base.getFluidOutputs(), base.getChancedFluidOutputs(),
-                8, 1, base.propertyStorage());
-        assertEquals(RecipeModifierResult.Status.UNSUPPORTED, list.apply(CONTEXT, unsupported).status());
+        var identityInput = new GTRecipeItemInput(new ItemStack(Items.IRON_INGOT))
+                .setNBTMatchingCondition(
+                        NBTMatcher.EQUAL_TO, NBTCondition.create(NBTTagType.BYTE_ARRAY, "identity", new byte[] {1, 2}));
+        Recipe unsupported = base.copyWithPreservedMetadata(
+                Collections.singletonList(identityInput),
+                base.getOutputs(),
+                base.getChancedOutputs(),
+                base.getFluidInputs(),
+                base.getFluidOutputs(),
+                base.getChancedFluidOutputs(),
+                8,
+                1,
+                base.propertyStorage());
+        assertEquals(
+                RecipeModifierResult.Status.UNSUPPORTED,
+                list.apply(CONTEXT, unsupported).status());
     }
 
     private static Recipe recipe() {
-        return map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .outputs(new ItemStack(Items.APPLE), new ItemStack(Items.BREAD)).duration(8).EUt(1).build().getResult();
+        return map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.APPLE), new ItemStack(Items.BREAD))
+                .duration(8)
+                .EUt(1)
+                .build()
+                .getResult();
     }
 }

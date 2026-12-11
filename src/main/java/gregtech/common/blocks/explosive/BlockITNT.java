@@ -2,7 +2,7 @@ package gregtech.common.blocks.explosive;
 
 import gregtech.common.entities.EntityGTExplosive;
 import gregtech.common.entities.ITNTEntity;
-
+import java.util.List;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.resources.I18n;
@@ -11,11 +11,8 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class BlockITNT extends BlockGTExplosive {
 
@@ -32,8 +29,11 @@ public class BlockITNT extends BlockGTExplosive {
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flag) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World world,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flag) {
         tooltip.add(I18n.format("tile.itnt.drops_tooltip"));
         super.addInformation(stack, world, tooltip, flag);
     }

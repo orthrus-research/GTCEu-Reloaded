@@ -1,5 +1,6 @@
 package gregtech.client.renderer.pipe;
 
+import codechicken.lib.vec.uv.IconTransformation;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.IPipeType;
 import gregtech.api.pipenet.tile.IPipeTile;
@@ -8,14 +9,10 @@ import gregtech.api.unification.material.Material;
 import gregtech.api.util.GTUtility;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.pipelike.fluidpipe.FluidPipeType;
-
+import java.util.EnumMap;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
-
-import codechicken.lib.vec.uv.IconTransformation;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.EnumMap;
 
 public class FluidPipeRenderer extends PipeRenderer {
 
@@ -43,8 +40,12 @@ public class FluidPipeRenderer extends PipeRenderer {
     }
 
     @Override
-    public void buildRenderer(PipeRenderContext renderContext, BlockPipe<?, ?, ?> blockPipe, IPipeTile<?, ?> pipeTile,
-                              IPipeType<?> pipeType, @Nullable Material material) {
+    public void buildRenderer(
+            PipeRenderContext renderContext,
+            BlockPipe<?, ?> blockPipe,
+            IPipeTile<?, ?> pipeTile,
+            IPipeType<?> pipeType,
+            @Nullable Material material) {
         if (material == null || !(pipeType instanceof FluidPipeType)) {
             return;
         }
@@ -57,7 +58,8 @@ public class FluidPipeRenderer extends PipeRenderer {
             }
             renderContext.addSideRender(new IconTransformation(Textures.PIPE_SIDE_WOOD));
         } else {
-            renderContext.addOpenFaceRender(new IconTransformation(pipeTextures.get(pipeType)))
+            renderContext
+                    .addOpenFaceRender(new IconTransformation(pipeTextures.get(pipeType)))
                     .addSideRender(new IconTransformation(Textures.PIPE_SIDE));
         }
     }

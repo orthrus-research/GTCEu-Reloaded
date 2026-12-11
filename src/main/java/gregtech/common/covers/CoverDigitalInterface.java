@@ -1,12 +1,31 @@
 package gregtech.common.covers;
 
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
+import codechicken.lib.vec.Rotation;
+import com.cleanroommc.modularui.api.drawable.IDrawable;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.Interactable;
+import com.cleanroommc.modularui.drawable.DynamicDrawable;
+import com.cleanroommc.modularui.factory.SidedPosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.utils.Color;
+import com.cleanroommc.modularui.value.sync.EnumSyncValue;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.ButtonWidget;
+import com.cleanroommc.modularui.widgets.layout.Flow;
 import gregtech.api.capability.*;
 import gregtech.api.capability.impl.*;
 import gregtech.api.cover.CoverBase;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.cover.CoverWithUI;
 import gregtech.api.cover.CoverableView;
-import gregtech.api.gui.GuiTextures;
 import gregtech.api.metatileentity.IFastRenderMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -15,13 +34,20 @@ import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuis;
 import gregtech.api.util.GTLog;
+import gregtech.api.util.GTUtility;
 import gregtech.api.util.TextFormattingUtil;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.RenderUtil;
-import gregtech.common.gui.widget.prospector.widget.WidgetOreList;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation;
 import gregtech.common.mui.widget.GTTextFieldWidget;
-
+import gregtech.common.mui.widget.prospector.ProspectingOreListWidget;
+import java.io.IOException;
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -48,53 +74,25 @@ import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.FluidTankProperties;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
-import codechicken.lib.vec.Rotation;
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.api.widget.Interactable;
-import com.cleanroommc.modularui.drawable.DynamicDrawable;
-import com.cleanroommc.modularui.factory.SidedPosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.utils.Color;
-import com.cleanroommc.modularui.value.sync.EnumSyncValue;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.ButtonWidget;
-import com.cleanroommc.modularui.widgets.layout.Flow;
 import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.IOException;
-import java.text.DecimalFormat;
-import java.util.ArrayList;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.UUID;
-
 public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaTileEntity, ITickable, CoverWithUI {
 
-    public CoverDigitalInterface(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                                 @NotNull EnumFacing attachedSide) {
+    public CoverDigitalInterface(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
     }
 
     public enum MODE {
-
         FLUID,
         ITEM,
         ENERGY,
@@ -108,8 +106,8 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
         }
 
         public IKey getLangKey(boolean selected) {
-            return IKey.lang(
-                    "metaitem.cover.digital.mode." + name().toLowerCase() + "." + (selected ? "enabled" : "disabled"));
+            return IKey.lang("metaitem.cover.digital.mode." + name().toLowerCase(Locale.ROOT) + "."
+                    + (selected ? "enabled" : "disabled"));
         }
 
         public IDrawable getOverlay(boolean selected) {
@@ -134,6 +132,17 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     private long energyOutputPerDur = 0;
     private final List<Long> inputEnergyList = new LinkedList<>();
     private final List<Long> outputEnergyList = new LinkedList<>();
+
+    /** Append the current per-second rates to the 13-sample chart history. */
+    private void recordEnergyHistory() {
+        inputEnergyList.add(energyInputPerDur);
+        outputEnergyList.add(energyOutputPerDur);
+        if (inputEnergyList.size() > 13) {
+            inputEnergyList.remove(0);
+            outputEnergyList.remove(0);
+        }
+    }
+
     private int progress = 0;
     private int maxProgress = 0;
     private boolean isActive = true;
@@ -144,7 +153,7 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     protected int slot = 0;
     protected MODE mode = MODE.PROXY;
     protected EnumFacing spin = EnumFacing.NORTH;
-    protected final int[] proxyMode = new int[] { 0, 0, 0, 0 }; // server-only
+    protected final int[] proxyMode = new int[] {0, 0, 0, 0}; // server-only
 
     public MODE getMode() {
         return mode;
@@ -241,9 +250,11 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     @Override
     public void readFromNBT(NBTTagCompound tagCompound) {
         super.readFromNBT(tagCompound);
-        this.mode = tagCompound.hasKey("cdiMode") ? MODE.VALUES[tagCompound.getByte("cdiMode")] : MODE.PROXY;
-        this.spin = tagCompound.hasKey("cdiSpin") ? EnumFacing.byIndex(tagCompound.getByte("cdiSpin")) :
-                EnumFacing.NORTH;
+        this.mode = tagCompound.hasKey("cdiMode")
+                ? GTUtility.enumByOrdinal(MODE.VALUES, tagCompound.getByte("cdiMode"), MODE.PROXY)
+                : MODE.PROXY;
+        this.spin =
+                tagCompound.hasKey("cdiSpin") ? EnumFacing.byIndex(tagCompound.getByte("cdiSpin")) : EnumFacing.NORTH;
         this.slot = tagCompound.hasKey("cdiSlot") ? tagCompound.getInteger("cdiSlot") : 0;
         this.proxyMode[0] = tagCompound.hasKey("cdi0") ? tagCompound.getInteger("cdi0") : 0;
         this.proxyMode[1] = tagCompound.hasKey("cdi1") ? tagCompound.getInteger("cdi1") : 0;
@@ -252,8 +263,11 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     }
 
     @Override
-    public void onAttachment(@NotNull CoverableView coverableView, @NotNull EnumFacing side,
-                             @Nullable EntityPlayer player, @NotNull ItemStack itemStack) {
+    public void onAttachment(
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing side,
+            @Nullable EntityPlayer player,
+            @NotNull ItemStack itemStack) {
         if (getFluidCapability() != null) {
             fluids = new FluidTankProperties[getFluidCapability().getTankProperties().length];
             this.mode = MODE.FLUID;
@@ -329,8 +343,8 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     }
 
     @Override
-    public @NotNull EnumActionResult onScrewdriverClick(@NotNull EntityPlayer playerIn, @NotNull EnumHand hand,
-                                                        @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onScrewdriverClick(
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         if (!this.getWorld().isRemote) {
             this.openUI((EntityPlayerMP) playerIn);
         }
@@ -338,35 +352,48 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     }
 
     @Override
-    public @NotNull EnumActionResult onRightClick(@NotNull EntityPlayer playerIn, @NotNull EnumHand hand,
-                                                  @NotNull CuboidRayTraceResult rayTraceResult) {
+    public @NotNull EnumActionResult onRightClick(
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult rayTraceResult) {
         if (!isRemote()) {
-            if (this.getWorld().getTotalWorldTime() - lastClickTime < 2 &&
-                    playerIn.getPersistentID().equals(lastClickUUID)) {
+            if (this.getWorld().getTotalWorldTime() - lastClickTime < 2
+                    && playerIn.getPersistentID().equals(lastClickUUID)) {
                 return EnumActionResult.SUCCESS;
             }
             lastClickTime = this.getWorld().getTotalWorldTime();
             lastClickUUID = playerIn.getPersistentID();
             if (playerIn.isSneaking() && playerIn.getHeldItemMainhand().isEmpty()) {
                 if (rayTraceResult.typeOfHit == RayTraceResult.Type.BLOCK) {
-                    int maxSlotLimit = Integer.MAX_VALUE;
-                    if (this.getCoverableView() instanceof MetaTileEntity metaTileEntity) {
-                        maxSlotLimit = this.mode == MODE.ITEM ? metaTileEntity.getImportItems().getSlots() :
-                                metaTileEntity.getImportFluids().getTanks();
+                    // cycle over the slots of the handler the screen shows, not the holder's import inventory
+                    int maxSlotLimit;
+                    if (this.mode == MODE.ITEM) {
+                        IItemHandler itemHandler = getItemCapability();
+                        maxSlotLimit = itemHandler == null ? 1 : itemHandler.getSlots();
+                    } else {
+                        IFluidHandler fluidHandler = getFluidCapability();
+                        maxSlotLimit = fluidHandler == null ? 1 : fluidHandler.getTankProperties().length;
                     }
+                    maxSlotLimit = Math.max(1, maxSlotLimit);
                     double x = 0;
-                    double y = 1 - rayTraceResult.hitVec.y + rayTraceResult.getBlockPos().getY();
+                    double y = 1
+                            - rayTraceResult.hitVec.y
+                            + rayTraceResult.getBlockPos().getY();
                     if (rayTraceResult.sideHit == EnumFacing.EAST) {
-                        x = 1 - rayTraceResult.hitVec.z + rayTraceResult.getBlockPos().getZ();
+                        x = 1
+                                - rayTraceResult.hitVec.z
+                                + rayTraceResult.getBlockPos().getZ();
                     } else if (rayTraceResult.sideHit == EnumFacing.SOUTH) {
-                        x = rayTraceResult.hitVec.x - rayTraceResult.getBlockPos().getX();
+                        x = rayTraceResult.hitVec.x
+                                - rayTraceResult.getBlockPos().getX();
                     } else if (rayTraceResult.sideHit == EnumFacing.WEST) {
-                        x = rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ();
+                        x = rayTraceResult.hitVec.z
+                                - rayTraceResult.getBlockPos().getZ();
                     } else if (rayTraceResult.sideHit == EnumFacing.NORTH) {
-                        x = 1 - rayTraceResult.hitVec.x + rayTraceResult.getBlockPos().getX();
+                        x = 1
+                                - rayTraceResult.hitVec.x
+                                + rayTraceResult.getBlockPos().getX();
                     }
                     if (1f / 16 < x && x < 4f / 16 && 1f / 16 < y && y < 4f / 16) {
-                        this.setMode(this.slot - 1 >= 0 ? this.slot - 1 : maxSlotLimit);
+                        this.setMode(this.slot - 1 >= 0 ? this.slot - 1 : maxSlotLimit - 1);
                         return EnumActionResult.SUCCESS;
                     } else if (12f / 16 < x && x < 15f / 16 && 1f / 16 < y && y < 4f / 16) {
                         this.setMode(this.slot + 1 >= maxSlotLimit ? 0 : this.slot + 1);
@@ -382,8 +409,8 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     @Override
     public boolean onLeftClick(@NotNull EntityPlayer entityPlayer, @NotNull CuboidRayTraceResult hitResult) {
         if (!isRemote()) {
-            if (this.getWorld().getTotalWorldTime() - lastClickTime < 2 &&
-                    entityPlayer.getPersistentID().equals(lastClickUUID)) {
+            if (this.getWorld().getTotalWorldTime() - lastClickTime < 2
+                    && entityPlayer.getPersistentID().equals(lastClickUUID)) {
                 return true;
             }
             lastClickTime = this.getWorld().getTotalWorldTime();
@@ -397,8 +424,9 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
         IFluidHandler fluidHandler = this.getFluidCapability();
         if (mode == MODE.FLUID && fluidHandler != null) {
             if (!FluidUtil.interactWithFluidHandler(playerIn, hand, fluidHandler)) {
-                if (fluidHandler instanceof FluidHandlerProxy &&
-                        FluidUtil.interactWithFluidHandler(playerIn, hand, ((FluidHandlerProxy) fluidHandler).input)) {
+                if (fluidHandler instanceof FluidHandlerProxy
+                        && FluidUtil.interactWithFluidHandler(
+                                playerIn, hand, ((FluidHandlerProxy) fluidHandler).input)) {
                     return EnumActionResult.SUCCESS;
                 }
                 return EnumActionResult.PASS;
@@ -459,8 +487,7 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                     itemStack = itemHandler.extractItem(slot, 1, false);
                 }
                 if (itemStack.isEmpty() && itemHandler instanceof ItemHandlerProxy) {
-                    IItemHandler insertHandler = ObfuscationReflectionHelper.getPrivateValue(ItemHandlerProxy.class,
-                            (ItemHandlerProxy) itemHandler, "insertHandler");
+                    IItemHandler insertHandler = ((ItemHandlerProxy) itemHandler).getInsertHandler();
                     if (slot < insertHandler.getSlots()) {
                         if (entityPlayer.isSneaking()) {
                             itemStack = insertHandler.extractItem(slot, 64, false);
@@ -470,8 +497,12 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                     }
                 }
                 if (!itemStack.isEmpty()) {
-                    EntityItem entity = new EntityItem(entityPlayer.world, entityPlayer.posX + .5f,
-                            entityPlayer.posY + .3f, entityPlayer.posZ + .5f, itemStack);
+                    EntityItem entity = new EntityItem(
+                            entityPlayer.world,
+                            entityPlayer.posX + .5f,
+                            entityPlayer.posY + .3f,
+                            entityPlayer.posZ + .5f,
+                            itemStack);
                     entity.addVelocity(-entity.motionX, -entity.motionY, -entity.motionZ);
                     entityPlayer.world.spawnEntity(entity);
                 }
@@ -486,8 +517,7 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
         Flow row = Flow.row()
                 .pos(10, 20)
                 .coverChildren()
-                .child(IKey.lang("metaitem.cover.digital.title.mode").asWidget()
-                        .size(30, 20));
+                .child(IKey.lang("metaitem.cover.digital.title.mode").asWidget().size(30, 20));
 
         IntSyncValue slotValue = new IntSyncValue(() -> this.slot, this::setMode);
         EnumSyncValue<MODE> modeValue = new EnumSyncValue<>(MODE.class, this::getMode, this::setMode);
@@ -509,18 +539,15 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
         }
 
         return GTGuis.createPanel(this, 176, 202)
-                .child(CoverWithUI.createTitleRow(getPickItem())
-                        .pos(5, 5))
+                .child(CoverWithUI.createTitleRow(getPickItem()).pos(5, 5))
                 .child(row)
                 .child(Flow.row()
                         .pos(10, 45)
                         .coverChildren()
-                        .child(IKey.lang("monitor.gui.title.slot").asWidget()
-                                .size(30, 20))
+                        .child(IKey.lang("monitor.gui.title.slot").asWidget().size(30, 20))
                         .child(new ButtonWidget<>()
                                 .size(20)
-                                .overlay(IKey.str("-")
-                                        .color(Color.WHITE.main))
+                                .overlay(IKey.str("-").color(Color.WHITE.main))
                                 .onMousePressed(m -> {
                                     int s = slotValue.getIntValue();
                                     s -= Interactable.hasShiftDown() ? 10 : 1;
@@ -535,8 +562,7 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                                 .background(GTGuiTextures.DISPLAY))
                         .child(new ButtonWidget<>()
                                 .size(20)
-                                .overlay(IKey.str("+")
-                                        .color(Color.WHITE.main))
+                                .overlay(IKey.str("+").color(Color.WHITE.main))
                                 .onMousePressed(m -> {
                                     int s = slotValue.getIntValue();
                                     s += Interactable.hasShiftDown() ? 10 : 1;
@@ -546,17 +572,18 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                 .child(Flow.row()
                         .pos(10, 75)
                         .coverChildren()
-                        .child(IKey.lang("metaitem.cover.digital.title.spin").asWidget()
+                        .child(IKey.lang("metaitem.cover.digital.title.spin")
+                                .asWidget()
                                 .size(30, 20))
                         .child(new ButtonWidget<>()
                                 .size(20)
-                                .overlay(IKey.str("R")
-                                        .color(Color.WHITE.main))
+                                .overlay(IKey.str("R").color(Color.WHITE.main))
                                 .onMousePressed(m -> {
                                     spinValue.setValue(spinValue.getValue().rotateY());
                                     return true;
                                 }))
-                        .child(IKey.dynamic(() -> spinValue.getValue().toString()).asWidget()
+                        .child(IKey.dynamic(() -> spinValue.getValue().toString())
+                                .asWidget()
                                 .alignment(Alignment.CenterLeft)
                                 .paddingLeft(4)
                                 .size(80, 20)
@@ -578,32 +605,41 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                 List<Integer> toUpdate = new ArrayList<>();
                 for (int i = 0; i < fluidTankProperties.length; i++) {
                     FluidStack content = fluidTankProperties[i].getContents();
-                    if (fluids[i] == null || (content == null && fluids[i].getContents() != null) ||
-                            (content != null && fluids[i].getContents() == null) ||
-                            fluidTankProperties[i].getCapacity() != fluids[i].getCapacity() ||
-                            fluidTankProperties[i].canDrain() != fluids[i].canDrain() ||
-                            fluidTankProperties[i].canFill() != fluids[i].canFill()) {
+                    if (fluids[i] == null
+                            || (content == null && fluids[i].getContents() != null)
+                            || (content != null && fluids[i].getContents() == null)
+                            || fluidTankProperties[i].getCapacity() != fluids[i].getCapacity()
+                            || fluidTankProperties[i].canDrain() != fluids[i].canDrain()
+                            || fluidTankProperties[i].canFill() != fluids[i].canFill()) {
                         syncFlag = true;
-                        fluids[i] = new FluidTankProperties(content, fluidTankProperties[i].getCapacity(),
-                                fluidTankProperties[i].canFill(), fluidTankProperties[i].canDrain());
+                        fluids[i] = new FluidTankProperties(
+                                content,
+                                fluidTankProperties[i].getCapacity(),
+                                fluidTankProperties[i].canFill(),
+                                fluidTankProperties[i].canDrain());
                         toUpdate.add(i);
-                    } else if (content != null && (fluids[i] != null && fluids[i].getContents() != null &&
-                            (content.amount != fluids[i].getContents().amount ||
-                                    !content.isFluidEqual(fluids[i].getContents())))) {
-                                        syncFlag = true;
-                                        fluids[i] = new FluidTankProperties(content,
-                                                fluidTankProperties[i].getCapacity(), fluidTankProperties[i].canFill(),
-                                                fluidTankProperties[i].canDrain());
-                                        toUpdate.add(i);
-                                    }
-                }
-                if (syncFlag) writeCustomData(GregtechDataCodes.UPDATE_FLUID, packetBuffer -> {
-                    packetBuffer.writeVarInt(fluids.length);
-                    packetBuffer.writeVarInt(toUpdate.size());
-                    for (Integer index : toUpdate) {
-                        writeFluid(packetBuffer, index);
+                    } else if (content != null
+                            && (fluids[i] != null
+                                    && fluids[i].getContents() != null
+                                    && (content.amount != fluids[i].getContents().amount
+                                            || !content.isFluidEqual(fluids[i].getContents())))) {
+                        syncFlag = true;
+                        fluids[i] = new FluidTankProperties(
+                                content,
+                                fluidTankProperties[i].getCapacity(),
+                                fluidTankProperties[i].canFill(),
+                                fluidTankProperties[i].canDrain());
+                        toUpdate.add(i);
                     }
-                });
+                }
+                if (syncFlag)
+                    writeCustomData(GregtechDataCodes.UPDATE_FLUID, packetBuffer -> {
+                        packetBuffer.writeVarInt(fluids.length);
+                        packetBuffer.writeVarInt(toUpdate.size());
+                        for (Integer index : toUpdate) {
+                            writeFluid(packetBuffer, index);
+                        }
+                    });
             }
         }
         if (mode == MODE.ITEM || (mode == MODE.PROXY && proxyMode[1] > 0)) {
@@ -634,15 +670,16 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                         toUpdate.add(i);
                     }
                 }
-                if (syncFlag) writeCustomData(GregtechDataCodes.UPDATE_ITEM, packetBuffer -> {
-                    packetBuffer.writeVarInt(maxItemCapability);
-                    packetBuffer.writeVarInt(items.length);
-                    packetBuffer.writeVarInt(toUpdate.size());
-                    for (Integer index : toUpdate) {
-                        packetBuffer.writeVarInt(index);
-                        packetBuffer.writeCompoundTag(fixItemStackSer(items[index]));
-                    }
-                });
+                if (syncFlag)
+                    writeCustomData(GregtechDataCodes.UPDATE_ITEM, packetBuffer -> {
+                        packetBuffer.writeVarInt(maxItemCapability);
+                        packetBuffer.writeVarInt(items.length);
+                        packetBuffer.writeVarInt(toUpdate.size());
+                        for (Integer index : toUpdate) {
+                            packetBuffer.writeVarInt(index);
+                            packetBuffer.writeCompoundTag(fixItemStackSer(items[index]));
+                        }
+                    });
             }
         }
         if (this.mode == MODE.ENERGY || (mode == MODE.PROXY && proxyMode[2] > 0)) {
@@ -656,15 +693,13 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                     });
                 }
                 if (this.getOffsetTimer() % 20 == 0) {
+                    // sample on the server, so its history, which the initial sync sends, is not all zeros
+                    energyInputPerDur = pss.getAverageInLastSec() * 20L;
+                    energyOutputPerDur = pss.getAverageOutLastSec() * 20L;
+                    recordEnergyHistory();
                     writeCustomData(GregtechDataCodes.UPDATE_ENERGY_PER, packetBuffer -> {
-                        packetBuffer.writeLong(pss.getAverageInLastSec() * 20L);
-                        packetBuffer.writeLong(pss.getAverageOutLastSec() * 20L);
-                        inputEnergyList.add(energyInputPerDur);
-                        outputEnergyList.add(energyOutputPerDur);
-                        if (inputEnergyList.size() > 13) {
-                            inputEnergyList.remove(0);
-                            outputEnergyList.remove(0);
-                        }
+                        packetBuffer.writeLong(energyInputPerDur);
+                        packetBuffer.writeLong(energyOutputPerDur);
                     });
                 }
             } else {
@@ -672,8 +707,8 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                 if (energyContainer != null) {
                     // TODO, figure out what to do when values exceed Long.MAX_VALUE, ie with multiple Ultimate
                     // batteries
-                    if (energyStored != energyContainer.getEnergyStored() ||
-                            energyCapability != energyContainer.getEnergyCapacity()) {
+                    if (energyStored != energyContainer.getEnergyStored()
+                            || energyCapability != energyContainer.getEnergyCapacity()) {
                         energyStored = energyContainer.getEnergyStored();
                         energyCapability = energyContainer.getEnergyCapacity();
                         writeCustomData(GregtechDataCodes.UPDATE_ENERGY, packetBuffer -> {
@@ -682,15 +717,13 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                         });
                     }
                     if (this.getOffsetTimer() % 20 == 0) { // per second
+                        // sample on the server, so its history, which the initial sync sends, is not all zeros
+                        energyInputPerDur = energyContainer.getInputPerSec();
+                        energyOutputPerDur = energyContainer.getOutputPerSec();
+                        recordEnergyHistory();
                         writeCustomData(GregtechDataCodes.UPDATE_ENERGY_PER, packetBuffer -> {
-                            packetBuffer.writeLong(energyContainer.getInputPerSec());
-                            packetBuffer.writeLong(energyContainer.getOutputPerSec());
-                            inputEnergyList.add(energyInputPerDur);
-                            outputEnergyList.add(energyOutputPerDur);
-                            if (inputEnergyList.size() > 13) {
-                                inputEnergyList.remove(0);
-                                outputEnergyList.remove(0);
-                            }
+                            packetBuffer.writeLong(energyInputPerDur);
+                            packetBuffer.writeLong(energyOutputPerDur);
                         });
                     }
                 }
@@ -703,8 +736,10 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                 int maxProgress = workable.getMaxProgress();
                 boolean isActive = workable.isActive();
                 boolean isWorkingEnable = workable.isWorkingEnabled();
-                if (isActive != this.isActive || isWorkingEnable != this.isWorkingEnabled ||
-                        this.progress != progress || this.maxProgress != maxProgress) {
+                if (isActive != this.isActive
+                        || isWorkingEnable != this.isWorkingEnabled
+                        || this.progress != progress
+                        || this.maxProgress != maxProgress) {
                     this.progress = progress;
                     this.maxProgress = maxProgress;
                     this.isWorkingEnabled = isWorkingEnable;
@@ -729,8 +764,8 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                     } else {
                         IEnergyContainer energyContainer = this.getEnergyCapability();
                         if (energyContainer != null) {
-                            if (energyStored != energyContainer.getEnergyStored() ||
-                                    energyCapability != energyContainer.getEnergyCapacity()) {
+                            if (energyStored != energyContainer.getEnergyStored()
+                                    || energyCapability != energyContainer.getEnergyCapacity()) {
                                 energyStored = energyContainer.getEnergyStored();
                                 energyCapability = energyContainer.getEnergyCapacity();
                                 writeCustomData(GregtechDataCodes.UPDATE_ENERGY, packetBuffer -> {
@@ -775,8 +810,8 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                 int index = packetBuffer.readVarInt();
                 NBTTagCompound nbt = packetBuffer.readCompoundTag();
                 if (nbt != null) {
-                    fluids[index] = new FluidTankProperties(FluidStack.loadFluidStackFromNBT(nbt),
-                            nbt.getInteger("Capacity"));
+                    fluids[index] =
+                            new FluidTankProperties(FluidStack.loadFluidStackFromNBT(nbt), nbt.getInteger("Capacity"));
                 }
             }
         } catch (IOException e) {
@@ -823,11 +858,31 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
         return nbt;
     }
 
+    // combined views of a multiblock's hatches, rebuilt only when its structure changes; syncAllInfo asks every
+    // second tick
+    private int cachedRevision = -1;
+    private IFluidHandler cachedFluids;
+    private IItemHandler cachedItems;
+    private IEnergyContainer cachedEnergy;
+
+    private void syncCacheRevision(MultiblockControllerBase controller) {
+        int revision = controller.getStructureRevision();
+        if (revision != cachedRevision) {
+            cachedRevision = revision;
+            cachedFluids = null;
+            cachedItems = null;
+            cachedEnergy = null;
+        }
+    }
+
     public IFluidHandler getFluidCapability() {
         TileEntity te = getCoveredTE();
-        IFluidHandler capability = te == null ? null :
-                te.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, getCoveredFacing());
+        IFluidHandler capability = te == null
+                ? null
+                : te.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, getCoveredFacing());
         if (capability == null && this.getCoverableView() instanceof MultiblockControllerBase controllerBase) {
+            syncCacheRevision(controllerBase);
+            if (cachedFluids != null) return cachedFluids;
             List<IFluidTank> input = controllerBase.getAbilities(MultiblockAbility.IMPORT_FLUIDS);
             List<IFluidTank> output = controllerBase.getAbilities(MultiblockAbility.EXPORT_FLUIDS);
             List<IFluidTank> list = new ArrayList<>();
@@ -837,16 +892,18 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
             if (output.size() > 0) {
                 list.addAll(output);
             }
-            capability = new FluidTankList(true, list);
+            capability = cachedFluids = new FluidTankList(true, list);
         }
         return capability;
     }
 
     public IItemHandler getItemCapability() {
         TileEntity te = getCoveredTE();
-        IItemHandler capability = te == null ? null :
-                te.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, getCoveredFacing());
+        IItemHandler capability =
+                te == null ? null : te.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, getCoveredFacing());
         if (capability == null && this.getCoverableView() instanceof MultiblockControllerBase controllerBase) {
+            syncCacheRevision(controllerBase);
+            if (cachedItems != null) return cachedItems;
             List<IItemHandlerModifiable> input = controllerBase.getAbilities(MultiblockAbility.IMPORT_ITEMS);
             List<IItemHandlerModifiable> output = controllerBase.getAbilities(MultiblockAbility.EXPORT_ITEMS);
             List<IItemHandlerModifiable> list = new ArrayList<>();
@@ -856,16 +913,19 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
             if (output.size() > 0) {
                 list.addAll(output);
             }
-            capability = new ItemHandlerList(list);
+            capability = cachedItems = new ItemHandlerList(list);
         }
         return capability;
     }
 
     public IEnergyContainer getEnergyCapability() {
         TileEntity te = getCoveredTE();
-        IEnergyContainer capability = te == null ? null :
-                te.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, getCoveredFacing());
+        IEnergyContainer capability = te == null
+                ? null
+                : te.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, getCoveredFacing());
         if (capability == null && this.getCoverableView() instanceof MultiblockControllerBase controllerBase) {
+            syncCacheRevision(controllerBase);
+            if (cachedEnergy != null) return cachedEnergy;
             List<IEnergyContainer> input = controllerBase.getAbilities(MultiblockAbility.INPUT_ENERGY);
             List<IEnergyContainer> output = controllerBase.getAbilities(MultiblockAbility.OUTPUT_ENERGY);
             List<IEnergyContainer> list = new ArrayList<>();
@@ -875,7 +935,7 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
             if (output.size() > 0) {
                 list.addAll(output);
             }
-            capability = new EnergyContainerList(list);
+            capability = cachedEnergy = new EnergyContainerList(list);
         } else if (capability == null && te != null) {
             IEnergyStorage fe = te.getCapability(CapabilityEnergy.ENERGY, getCoveredFacing());
             if (fe != null) {
@@ -923,7 +983,9 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     public void readCustomData(int id, @NotNull PacketBuffer packetBuffer) {
         super.readCustomData(id, packetBuffer);
         if (id == GregtechDataCodes.UPDATE_COVER_MODE) { // set mode
-            setMode(MODE.VALUES[packetBuffer.readByte()], packetBuffer.readInt(),
+            setMode(
+                    MODE.VALUES[packetBuffer.readByte()],
+                    packetBuffer.readInt(),
                     EnumFacing.byIndex(packetBuffer.readByte()));
         } else if (id == GregtechDataCodes.UPDATE_FLUID) { // sync fluids
             readFluids(packetBuffer);
@@ -935,12 +997,7 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
         } else if (id == GregtechDataCodes.UPDATE_ENERGY_PER) {
             energyInputPerDur = packetBuffer.readLong();
             energyOutputPerDur = packetBuffer.readLong();
-            inputEnergyList.add(energyInputPerDur);
-            outputEnergyList.add(energyOutputPerDur);
-            if (inputEnergyList.size() > 13) {
-                inputEnergyList.remove(0);
-                outputEnergyList.remove(0);
-            }
+            recordEnergyHistory();
         } else if (id == GregtechDataCodes.UPDATE_MACHINE) {
             this.progress = packetBuffer.readInt();
             this.maxProgress = packetBuffer.readInt();
@@ -960,11 +1017,11 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     }
 
     public boolean canCapabilityAttach() {
-        return getFluidCapability() != null ||
-                getItemCapability() != null ||
-                getEnergyCapability() != null ||
-                getCoverableView() instanceof MetaTileEntityPowerSubstation ||
-                getMachineCapability() != null;
+        return getFluidCapability() != null
+                || getItemCapability() != null
+                || getEnergyCapability() != null
+                || getCoverableView() instanceof MetaTileEntityPowerSubstation
+                || getMachineCapability() != null;
     }
 
     @Override
@@ -978,8 +1035,12 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     }
 
     @Override
-    public void renderCover(CCRenderState ccRenderState, Matrix4 translation, IVertexOperation[] ops, Cuboid6 cuboid6,
-                            BlockRenderLayer blockRenderLayer) {
+    public void renderCover(
+            CCRenderState ccRenderState,
+            Matrix4 translation,
+            IVertexOperation[] ops,
+            Cuboid6 cuboid6,
+            BlockRenderLayer blockRenderLayer) {
         Rotation rotation = new Rotation(0, 0, 1, 0);
         if (this.getAttachedSide().getAxis().isVertical()) {
             if (this.spin == EnumFacing.WEST) {
@@ -997,23 +1058,27 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
         if (mode == MODE.PROXY) {
             Textures.COVER_INTERFACE_PROXY.renderSided(getAttachedSide(), cuboid6, ccRenderState, ops, translation);
         } else if (mode == MODE.FLUID) {
-            Textures.COVER_INTERFACE_FLUID.renderSided(getAttachedSide(), cuboid6, ccRenderState,
-                    ArrayUtils.addAll(ops, rotation), translation);
-            Textures.COVER_INTERFACE_FLUID_GLASS.renderSided(getAttachedSide(), cuboid6, ccRenderState,
-                    ArrayUtils.addAll(ops, rotation), RenderUtil.adjustTrans(translation, getAttachedSide(), 3));
+            Textures.COVER_INTERFACE_FLUID.renderSided(
+                    getAttachedSide(), cuboid6, ccRenderState, ArrayUtils.addAll(ops, rotation), translation);
+            Textures.COVER_INTERFACE_FLUID_GLASS.renderSided(
+                    getAttachedSide(),
+                    cuboid6,
+                    ccRenderState,
+                    ArrayUtils.addAll(ops, rotation),
+                    RenderUtil.adjustTrans(translation, getAttachedSide(), 3));
         } else if (mode == MODE.ITEM) {
-            Textures.COVER_INTERFACE_ITEM.renderSided(getAttachedSide(), cuboid6, ccRenderState,
-                    ArrayUtils.addAll(ops, rotation), translation);
+            Textures.COVER_INTERFACE_ITEM.renderSided(
+                    getAttachedSide(), cuboid6, ccRenderState, ArrayUtils.addAll(ops, rotation), translation);
         } else if (mode == MODE.ENERGY) {
-            Textures.COVER_INTERFACE_ENERGY.renderSided(getAttachedSide(), cuboid6, ccRenderState,
-                    ArrayUtils.addAll(ops, rotation), translation);
+            Textures.COVER_INTERFACE_ENERGY.renderSided(
+                    getAttachedSide(), cuboid6, ccRenderState, ArrayUtils.addAll(ops, rotation), translation);
         } else if (mode == MODE.MACHINE) {
             if (isWorkingEnabled) {
-                Textures.COVER_INTERFACE_MACHINE_ON.renderSided(getAttachedSide(), cuboid6, ccRenderState,
-                        ArrayUtils.addAll(ops, rotation), translation);
+                Textures.COVER_INTERFACE_MACHINE_ON.renderSided(
+                        getAttachedSide(), cuboid6, ccRenderState, ArrayUtils.addAll(ops, rotation), translation);
             } else {
-                Textures.COVER_INTERFACE_MACHINE_OFF.renderSided(getAttachedSide(), cuboid6, ccRenderState,
-                        ArrayUtils.addAll(ops, rotation), translation);
+                Textures.COVER_INTERFACE_MACHINE_OFF.renderSided(
+                        getAttachedSide(), cuboid6, ccRenderState, ArrayUtils.addAll(ops, rotation), translation);
             }
         }
     }
@@ -1033,8 +1098,8 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
 
         RenderUtil.moveToFace(x, y, z, getAttachedSide());
-        RenderUtil.rotateToFace(getAttachedSide(),
-                getAttachedSide().getAxis() == EnumFacing.Axis.Y ? this.spin : EnumFacing.NORTH);
+        RenderUtil.rotateToFace(
+                getAttachedSide(), getAttachedSide().getAxis() == EnumFacing.Axis.Y ? this.spin : EnumFacing.NORTH);
 
         if (!renderSneakingLookAt(this.getPos(), getAttachedSide(), this.slot, partialTicks)) {
             renderMode(this.mode, this.slot, partialTicks);
@@ -1059,11 +1124,15 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     @SideOnly(Side.CLIENT)
     public boolean renderSneakingLookAt(BlockPos blockPos, EnumFacing side, int slot, float partialTicks) {
         EntityPlayer player = Minecraft.getMinecraft().player;
-        if (player != null && player.isSneaking() && player.getHeldItemMainhand().isEmpty()) {
-            RayTraceResult rayTraceResult = player
-                    .rayTrace(Minecraft.getMinecraft().playerController.getBlockReachDistance(), partialTicks);
-            if (rayTraceResult != null && rayTraceResult.typeOfHit == RayTraceResult.Type.BLOCK &&
-                    rayTraceResult.sideHit == side && rayTraceResult.getBlockPos().equals(blockPos)) {
+        if (player != null
+                && player.isSneaking()
+                && player.getHeldItemMainhand().isEmpty()) {
+            RayTraceResult rayTraceResult =
+                    player.rayTrace(Minecraft.getMinecraft().playerController.getBlockReachDistance(), partialTicks);
+            if (rayTraceResult != null
+                    && rayTraceResult.typeOfHit == RayTraceResult.Type.BLOCK
+                    && rayTraceResult.sideHit == side
+                    && rayTraceResult.getBlockPos().equals(blockPos)) {
                 RenderUtil.renderRect(-7f / 16, -7f / 16, 3f / 16, 3f / 16, 0.002f, 0XFF838583);
                 RenderUtil.renderRect(4f / 16, -7f / 16, 3f / 16, 3f / 16, 0.002f, 0XFF838583);
                 RenderUtil.renderText(-5.5f / 16, -5.5F / 16, 0, 1.0f / 70, 0XFFFFFFFF, "<", true);
@@ -1073,12 +1142,17 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                 if (te != null) {
                     ItemStack itemStack;
                     if (te instanceof IGregTechTileEntity) {
-                        itemStack = ((IGregTechTileEntity) te).getMetaTileEntity().getStackForm();
+                        itemStack =
+                                ((IGregTechTileEntity) te).getMetaTileEntity().getStackForm();
                     } else {
                         BlockPos pos = te.getPos();
-                        itemStack = te.getBlockType().getPickBlock(te.getWorld().getBlockState(pos),
-                                new RayTraceResult(new Vec3d(0.5, 0.5, 0.5), getCoveredFacing(), pos), te.getWorld(),
-                                pos, Minecraft.getMinecraft().player);
+                        itemStack = te.getBlockType()
+                                .getPickBlock(
+                                        te.getWorld().getBlockState(pos),
+                                        new RayTraceResult(new Vec3d(0.5, 0.5, 0.5), getCoveredFacing(), pos),
+                                        te.getWorld(),
+                                        pos,
+                                        Minecraft.getMinecraft().player);
                     }
                     String name = itemStack.getDisplayName();
                     RenderUtil.renderRect(-7f / 16, -4f / 16, 14f / 16, 1f / 16, 0.002f, 0XFF000000);
@@ -1093,8 +1167,11 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
 
     @SideOnly(Side.CLIENT)
     public void renderMode(MODE mode, int slot, float partialTicks) {
-        if (mode == MODE.FLUID && fluids.length > slot && slot >= 0 && fluids[slot] != null &&
-                fluids[slot].getContents() != null) {
+        if (mode == MODE.FLUID
+                && fluids.length > slot
+                && slot >= 0
+                && fluids[slot] != null
+                && fluids[slot].getContents() != null) {
             renderFluidMode(slot);
         } else if (mode == MODE.ITEM && items.length > slot && slot >= 0 && items[slot] != null) {
             renderItemMode(slot);
@@ -1120,20 +1197,33 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
                 endAlpha = (int) (510 - 255 / 0.4375 * offset);
             }
             RenderUtil.renderRect(-7f / 16, -7f / 16, progress * 14f / (maxProgress * 16), 3f / 16, 0.002f, 0XFFFF5F44);
-            RenderUtil.renderText(0, -5.5F / 16, 0, 1.0f / (isProxy() ? 110 : 70), 0XFFFFFFFF,
-                    readAmountOrCountOrEnergy(progress * 100L / maxProgress, MODE.MACHINE), true);
-            RenderUtil.renderGradientRect(start, -4f / 16, width, 1f / 16, 0.002f,
-                    (color & 0X00FFFFFF) | (startAlpha << 24), (color & 0X00FFFFFF) | (endAlpha << 24), true);
+            RenderUtil.renderText(
+                    0,
+                    -5.5F / 16,
+                    0,
+                    1.0f / (isProxy() ? 110 : 70),
+                    0XFFFFFFFF,
+                    readAmountOrCountOrEnergy(progress * 100L / maxProgress, MODE.MACHINE),
+                    true);
+            RenderUtil.renderGradientRect(
+                    start,
+                    -4f / 16,
+                    width,
+                    1f / 16,
+                    0.002f,
+                    (color & 0X00FFFFFF) | (startAlpha << 24),
+                    (color & 0X00FFFFFF) | (endAlpha << 24),
+                    true);
         } else {
             RenderUtil.renderRect(-7f / 16, -4f / 16, 14f / 16, 1f / 16, 0.002f, color);
         }
         if (this.isProxy()) {
             if (isWorkingEnabled) {
-                RenderUtil.renderTextureArea(GuiTextures.COVER_INTERFACE_MACHINE_ON_PROXY, -7f / 16, 1f / 16, 14f / 16,
-                        3f / 16, 0.002f);
+                RenderUtil.renderTextureArea(
+                        GTGuiTextures.COVER_INTERFACE_MACHINE_ON_PROXY, -7f / 16, 1f / 16, 14f / 16, 3f / 16, 0.002f);
             } else {
-                RenderUtil.renderTextureArea(GuiTextures.COVER_INTERFACE_MACHINE_OFF_PROXY, -7f / 16, -1f / 16,
-                        14f / 16, 5f / 16, 0.002f);
+                RenderUtil.renderTextureArea(
+                        GTGuiTextures.COVER_INTERFACE_MACHINE_OFF_PROXY, -7f / 16, -1f / 16, 14f / 16, 5f / 16, 0.002f);
             }
         }
     }
@@ -1150,18 +1240,39 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
         }
         RenderUtil.renderLineChart(inputEnergyList, max, -5.5f / 16, 5.5f / 16, 12f / 16, 6f / 16, 0.005f, 0XFF03FF00);
         RenderUtil.renderLineChart(outputEnergyList, max, -5.5f / 16, 5.5f / 16, 12f / 16, 6f / 16, 0.005f, 0XFFFF2F39);
-        RenderUtil.renderText(-5.7f / 16, -2.3f / 16, 0, 1.0f / 270, 0XFF03FF00,
+        RenderUtil.renderText(
+                -5.7f / 16,
+                -2.3f / 16,
+                0,
+                1.0f / 270,
+                0XFF03FF00,
                 "EU I: " + TextFormattingUtil.formatNumbers(energyInputPerDur / 20) + "EU/t",
                 false);
-        RenderUtil.renderText(-5.7f / 16, -1.6f / 16, 0, 1.0f / 270, 0XFFFF0000,
+        RenderUtil.renderText(
+                -5.7f / 16,
+                -1.6f / 16,
+                0,
+                1.0f / 270,
+                0XFFFF0000,
                 "EU O: " + TextFormattingUtil.formatNumbers(energyOutputPerDur / 20) + "EU/t",
                 false);
         // Bandaid fix to prevent overflowing renders when dealing with items that cause long overflow, ie Ultimate
         // Battery
-        RenderUtil.renderRect(-7f / 16, -7f / 16, Math.max(0, energyStored * 14f / (energyCapability * 16)), 3f / 16,
-                0.002f, 0XFFFFD817);
-        RenderUtil.renderText(0, -5.5F / 16, 0, 1.0f / (isProxy() ? 110 : 70), 0XFFFFFFFF,
-                readAmountOrCountOrEnergy(energyStored, MODE.ENERGY), true);
+        RenderUtil.renderRect(
+                -7f / 16,
+                -7f / 16,
+                Math.max(0, energyStored * 14f / (energyCapability * 16)),
+                3f / 16,
+                0.002f,
+                0XFFFFD817);
+        RenderUtil.renderText(
+                0,
+                -5.5F / 16,
+                0,
+                1.0f / (isProxy() ? 110 : 70),
+                0XFFFFFFFF,
+                readAmountOrCountOrEnergy(energyStored, MODE.ENERGY),
+                true);
     }
 
     @SideOnly(Side.CLIENT)
@@ -1170,17 +1281,30 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
         if (!itemStack.isEmpty()) {
             RenderUtil.renderItemOverLay(-8f / 16, -5f / 16, 0, 1f / 32, itemStack);
             if (maxItemCapability != 0) {
-                RenderUtil.renderRect(-7f / 16, -7f / 16,
-                        Math.max(itemStack.getCount() * 14f / (maxItemCapability * 16), 0.001f), 3f / 16, 0.002f,
+                RenderUtil.renderRect(
+                        -7f / 16,
+                        -7f / 16,
+                        Math.max(itemStack.getCount() * 14f / (maxItemCapability * 16), 0.001f),
+                        3f / 16,
+                        0.002f,
                         0XFF25B9FF);
             } else {
-                RenderUtil.renderRect(-7f / 16, -7f / 16,
-                        Math.max(itemStack.getCount() * 14f / (itemStack.getMaxStackSize() * 16), 0.001f), 3f / 16,
-                        0.002f, 0XFF25B9FF);
+                RenderUtil.renderRect(
+                        -7f / 16,
+                        -7f / 16,
+                        Math.max(itemStack.getCount() * 14f / (itemStack.getMaxStackSize() * 16), 0.001f),
+                        3f / 16,
+                        0.002f,
+                        0XFF25B9FF);
             }
-            RenderUtil.renderText(0, -5.5F / 16, 0, 1.0f / (isProxy() ? 110 : 70), 0XFFFFFFFF,
-                    readAmountOrCountOrEnergy(itemStack.getCount(), MODE.ITEM), true);
-
+            RenderUtil.renderText(
+                    0,
+                    -5.5F / 16,
+                    0,
+                    1.0f / (isProxy() ? 110 : 70),
+                    0XFFFFFFFF,
+                    readAmountOrCountOrEnergy(itemStack.getCount(), MODE.ITEM),
+                    true);
         }
     }
 
@@ -1190,21 +1314,28 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
         assert fluidStack != null;
         float height = 10f / 16 * Math.max(fluidStack.amount * 1.0f / fluids[slot].getCapacity(), 0.001f);
         RenderUtil.renderFluidOverLay(-7f / 16, 0.4375f - height, 14f / 16, height, 0.002f, fluidStack, 0.8f);
-        int fluidColor = WidgetOreList.getFluidColor(fluidStack.getFluid());
-        int textColor = ((fluidColor & 0xff) + ((fluidColor >> 8) & 0xff) + ((fluidColor >> 16) & 0xff)) / 3 >
-                (255 / 2) ? 0X0 : 0XFFFFFFFF;
+        int fluidColor = ProspectingOreListWidget.getFluidColor(fluidStack.getFluid());
+        int textColor = ((fluidColor & 0xff) + ((fluidColor >> 8) & 0xff) + ((fluidColor >> 16) & 0xff)) / 3 > (255 / 2)
+                ? 0X0
+                : 0XFFFFFFFF;
         RenderUtil.renderRect(-7f / 16, -7f / 16, 14f / 16, 3f / 16, 0.002f, fluidColor | (255 << 24));
-        RenderUtil.renderText(0, -5.5F / 16, 0, 1.0f / (isProxy() ? 110 : 70), textColor,
-                readAmountOrCountOrEnergy(fluidStack.amount, MODE.FLUID), true);
+        RenderUtil.renderText(
+                0,
+                -5.5F / 16,
+                0,
+                1.0f / (isProxy() ? 110 : 70),
+                textColor,
+                readAmountOrCountOrEnergy(fluidStack.amount, MODE.FLUID),
+                true);
     }
 
     static String[][] units = {
-            { "", "mB", "", "EU" },
-            { "", "B", "K", "KEU" },
-            { "", "KB", "M", "MEU" },
-            { "", "MB", "G", "GEU" },
-            { "", "GB", "T", "TEU" },
-            { "", "TB", "P", "PEU" },
+        {"", "mB", "", "EU"},
+        {"", "B", "K", "KEU"},
+        {"", "KB", "M", "MEU"},
+        {"", "MB", "G", "GEU"},
+        {"", "GB", "T", "TEU"},
+        {"", "TB", "P", "PEU"},
     };
 
     @SideOnly(Side.CLIENT)

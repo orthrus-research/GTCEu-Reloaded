@@ -1,26 +1,23 @@
 package gregtech.integration.groovy;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.cleanroommc.groovyscript.compat.vanilla.CraftingRecipe;
+import com.cleanroommc.groovyscript.helper.ingredient.OreDictIngredient;
 import gregtech.Bootstrap;
 import gregtech.api.definition.SourceOrigin;
 import gregtech.api.recipes.CraftingDefinitionCompiler;
 import gregtech.api.recipes.definition.*;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.oredict.OreDictionary;
-
-import com.cleanroommc.groovyscript.compat.vanilla.CraftingRecipe;
-import com.cleanroommc.groovyscript.helper.ingredient.OreDictIngredient;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class GroovyCraftingDefinitionsTest {
 
@@ -39,8 +36,8 @@ class GroovyCraftingDefinitionsTest {
         input.getTagCompound().setString("authoring", "ignored by default");
         var output = new ItemStack(Items.DIAMOND, 2);
         var rows = new ArrayList<List<?>>(List.of(Arrays.asList(input, null)));
-        var definition = assertInstanceOf(ShapedCraftingDefinition.class,
-                GroovyCraftingDefinitions.shaped(SOURCE, NAME, output, rows));
+        var definition = assertInstanceOf(
+                ShapedCraftingDefinition.class, GroovyCraftingDefinitions.shaped(SOURCE, NAME, output, rows));
         rows.clear();
         input.setCount(8);
         output.setCount(9);
@@ -49,7 +46,8 @@ class GroovyCraftingDefinitionsTest {
         assertFalse(definition.mirrored());
         assertNull(definition.inputs().get(1));
         assertEquals(2, definition.output().stack().getCount());
-        var nativeInput = assertInstanceOf(ItemIngredient.class, definition.inputs().getFirst());
+        var nativeInput =
+                assertInstanceOf(ItemIngredient.class, definition.inputs().getFirst());
         assertEquals(CapabilityPolicy.IGNORE, nativeInput.capabilities());
         assertEquals(1, nativeInput.alternatives().getFirst().stack().getCount());
         assertTrue(nativeInput.compile().acceptsStack(new ItemStack(Items.PAPER)));
@@ -61,8 +59,8 @@ class GroovyCraftingDefinitionsTest {
         String name = "overhaulAdapterLateCreatedOre";
         var ingredient = new OreDictIngredient(name);
         assertFalse(OreDictionary.doesOreNameExist(name));
-        assertThrows(IllegalArgumentException.class,
-                () -> GroovyCraftingDefinitions.recoveryInputs(List.of(ingredient)));
+        assertThrows(
+                IllegalArgumentException.class, () -> GroovyCraftingDefinitions.recoveryInputs(List.of(ingredient)));
         assertFalse(OreDictionary.doesOreNameExist(name), "Validation must not allocate a missing ore entry");
         OreDictionary.registerOre(name, new ItemStack(Items.PAPER));
         ingredient.setAmount(8);
@@ -71,7 +69,8 @@ class GroovyCraftingDefinitionsTest {
         assertEquals(8, inputs.getFirst().getAmount());
         assertTrue(inputs.getFirst().acceptsStack(new ItemStack(Items.PAPER)));
         ingredient.setAmount(1);
-        assertInstanceOf(ShapelessCraftingDefinition.class,
+        assertInstanceOf(
+                ShapelessCraftingDefinition.class,
                 GroovyCraftingDefinitions.shapeless(SOURCE, NAME, new ItemStack(Items.DIAMOND), List.of(ingredient)));
     }
 
@@ -81,16 +80,20 @@ class GroovyCraftingDefinitionsTest {
         OreDictionary.registerOre(name, new ItemStack(Items.PAPER));
         var zero = new OreDictIngredient(name);
         zero.setAmount(0);
-        var inputs = GroovyCraftingDefinitions.recoveryInputs(Arrays.asList(null, zero, new ItemStack(Items.COAL, 0),
-                List.of(new ItemStack(Items.PAPER, 3))));
+        var inputs = GroovyCraftingDefinitions.recoveryInputs(
+                Arrays.asList(null, zero, new ItemStack(Items.COAL, 0), List.of(new ItemStack(Items.PAPER, 3))));
         assertEquals(1, inputs.size());
         assertEquals(3, inputs.getFirst().getAmount());
         var missing = new OreDictIngredient("overhaulAdapterNeverRegisteredOre");
         missing.setAmount(8);
-        assertThrows(IllegalArgumentException.class, () -> GroovyCraftingDefinitions.shapeless(SOURCE, NAME,
-                new ItemStack(Items.DIAMOND), List.of(missing)));
-        assertThrows(IllegalArgumentException.class, () -> GroovyCraftingDefinitions.shaped(SOURCE, NAME,
-                new ItemStack(Items.DIAMOND), List.of(List.of(missing))));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> GroovyCraftingDefinitions.shapeless(
+                        SOURCE, NAME, new ItemStack(Items.DIAMOND), List.of(missing)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> GroovyCraftingDefinitions.shaped(
+                        SOURCE, NAME, new ItemStack(Items.DIAMOND), List.of(List.of(missing))));
         assertThrows(IllegalArgumentException.class, () -> GroovyCraftingDefinitions.recoveryInputs(List.of(missing)));
         assertFalse(OreDictionary.doesOreNameExist(missing.getOreDict()));
     }
@@ -103,7 +106,8 @@ class GroovyCraftingDefinitionsTest {
                 .when(stack -> stack.hasTagCompound() && stack.getTagCompound().getBoolean("allowed"))
                 .transform(stack -> new ItemStack(Items.STICK));
         var rows = new ArrayList<List<?>>(List.of(Arrays.asList(custom, null)));
-        var definition = assertInstanceOf(CustomCraftingDefinition.class,
+        var definition = assertInstanceOf(
+                CustomCraftingDefinition.class,
                 GroovyCraftingDefinitions.shaped(SOURCE, NAME, new ItemStack(Items.DIAMOND), rows));
         rows.clear();
         custom.setAmount(7);
@@ -126,9 +130,11 @@ class GroovyCraftingDefinitionsTest {
 
     private static net.minecraft.inventory.InventoryCrafting grid(ItemStack input) {
         var inventory = new net.minecraft.inventory.InventoryCrafting(
-                new net.minecraft.inventory.ContainerDispenser(new net.minecraft.entity.player.InventoryPlayer(null),
+                new net.minecraft.inventory.ContainerDispenser(
+                        new net.minecraft.entity.player.InventoryPlayer(null),
                         new net.minecraft.inventory.InventoryBasic("adapter", false, 9)),
-                2, 1);
+                2,
+                1);
         inventory.setInventorySlotContents(0, input);
         return inventory;
     }

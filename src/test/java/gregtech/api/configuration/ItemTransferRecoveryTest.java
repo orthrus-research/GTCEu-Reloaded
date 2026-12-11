@@ -1,20 +1,17 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.capability.impl.ItemHandlerDelegate;
 import gregtech.api.util.GTTransferUtils;
 import gregtech.api.util.ItemTransferException;
-
+import java.util.List;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class ItemTransferRecoveryTest {
 
@@ -27,7 +24,8 @@ public class ItemTransferRecoveryTest {
     void realRejectionRestoresOrdinarySource() {
         ItemStackHandler source = source(8);
         ItemStackHandler target = rejectingTarget();
-        assertTrue(GTTransferUtils.moveInventoryItemsWithRemainders(source, target).isEmpty());
+        assertTrue(
+                GTTransferUtils.moveInventoryItemsWithRemainders(source, target).isEmpty());
         assertEquals(8, source.getStackInSlot(0).getCount());
         assertTrue(target.getStackInSlot(0).isEmpty());
     }
@@ -48,7 +46,8 @@ public class ItemTransferRecoveryTest {
                 return remainder;
             }
         };
-        assertTrue(GTTransferUtils.moveInventoryItemsWithRemainders(source, target).isEmpty());
+        assertTrue(
+                GTTransferUtils.moveInventoryItemsWithRemainders(source, target).isEmpty());
         assertEquals(5, source.getStackInSlot(0).getCount());
         assertEquals(3, target.getStackInSlot(0).getCount());
     }
@@ -63,7 +62,8 @@ public class ItemTransferRecoveryTest {
             }
         };
         source.setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE, 8));
-        assertTrue(GTTransferUtils.moveInventoryItemsWithRemainders(source, rejectingTarget()).isEmpty());
+        assertTrue(GTTransferUtils.moveInventoryItemsWithRemainders(source, rejectingTarget())
+                .isEmpty());
         assertEquals(8, source.getStackInSlot(0).getCount());
     }
 
@@ -80,8 +80,8 @@ public class ItemTransferRecoveryTest {
     @Test
     void legacyVoidApiCarriesUnrestorableItemsInAnExplicitFailure() {
         IItemHandler source = extractionOnly(source(8));
-        ItemTransferException failure = assertThrows(ItemTransferException.class,
-                () -> GTTransferUtils.moveInventoryItems(source, rejectingTarget()));
+        ItemTransferException failure = assertThrows(
+                ItemTransferException.class, () -> GTTransferUtils.moveInventoryItems(source, rejectingTarget()));
         assertEquals(8, failure.getRemainders().get(0).getCount());
         failure.getRemainders().get(0).setCount(1);
         assertEquals(8, failure.getRemainders().get(0).getCount());
@@ -94,14 +94,17 @@ public class ItemTransferRecoveryTest {
             @Override
             public ItemStack extractItem(int slot, int amount, boolean simulate) {
                 ItemStack extracted = super.extractItem(slot, amount, simulate);
-                return simulate && !extracted.isEmpty() ? new ItemStack(Blocks.COBBLESTONE, extracted.getCount()) :
-                        extracted;
+                return simulate && !extracted.isEmpty()
+                        ? new ItemStack(Blocks.COBBLESTONE, extracted.getCount())
+                        : extracted;
             }
         };
         source.setStackInSlot(0, new ItemStack(Blocks.DIRT, 8));
         ItemStackHandler target = new ItemStackHandler(1);
-        assertTrue(GTTransferUtils.moveInventoryItemsWithRemainders(source, target).isEmpty());
-        assertEquals(new ItemStack(Blocks.DIRT).getItem(), source.getStackInSlot(0).getItem());
+        assertTrue(
+                GTTransferUtils.moveInventoryItemsWithRemainders(source, target).isEmpty());
+        assertEquals(
+                new ItemStack(Blocks.DIRT).getItem(), source.getStackInSlot(0).getItem());
         assertEquals(8, source.getStackInSlot(0).getCount());
         assertTrue(target.getStackInSlot(0).isEmpty());
     }

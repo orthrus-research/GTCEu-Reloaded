@@ -1,5 +1,8 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import static gregtech.api.util.RelativeDirection.*;
+
+import com.cleanroommc.modularui.utils.serialization.ByteBufAdapters;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IObjectHolder;
 import gregtech.api.capability.IOpticalComputationHatch;
@@ -31,7 +34,9 @@ import gregtech.common.blocks.BlockComputerCasing;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.items.behaviors.DataItemBehavior;
 import gregtech.common.metatileentities.MetaTileEntities;
-
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.init.Blocks;
@@ -43,19 +48,11 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import com.cleanroommc.modularui.utils.serialization.ByteBufAdapters;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-import static gregtech.api.util.RelativeDirection.*;
-
 public class MetaTileEntityResearchStation extends RecipeMapMultiblockController
-                                           implements IOpticalComputationReceiver {
+        implements IOpticalComputationReceiver {
 
     private IOpticalComputationProvider computationProvider;
     private IObjectHolder objectHolder;
@@ -94,7 +91,8 @@ public class MetaTileEntityResearchStation extends RecipeMapMultiblockController
     @Override
     public void checkStructurePattern() {
         super.checkStructurePattern();
-        if (isStructureFormed() && objectHolder.getFrontFacing() != getFrontFacing().getOpposite()) {
+        if (isStructureFormed()
+                && objectHolder.getFrontFacing() != getFrontFacing().getOpposite()) {
             invalidateStructure();
         }
     }
@@ -142,10 +140,13 @@ public class MetaTileEntityResearchStation extends RecipeMapMultiblockController
                 .where('-', air())
                 .where('V', states(getVentState()))
                 .where('A', states(getAdvancedState()))
-                .where('P', states(getCasingState())
-                        .or(abilities(MultiblockAbility.INPUT_ENERGY).setMinGlobalLimited(1))
-                        .or(maintenancePredicate())
-                        .or(abilities(MultiblockAbility.COMPUTATION_DATA_RECEPTION).setExactLimit(1)))
+                .where(
+                        'P',
+                        states(getCasingState())
+                                .or(abilities(MultiblockAbility.INPUT_ENERGY).setMinGlobalLimited(1))
+                                .or(maintenancePredicate())
+                                .or(abilities(MultiblockAbility.COMPUTATION_DATA_RECEPTION)
+                                        .setExactLimit(1)))
                 .where('H', abilities(MultiblockAbility.OBJECT_HOLDER))
                 .build();
     }
@@ -168,9 +169,11 @@ public class MetaTileEntityResearchStation extends RecipeMapMultiblockController
                 .where('P', getCasingState())
                 .where('O', MetaTileEntities.COMPUTATION_HATCH_RECEIVER, EnumFacing.NORTH)
                 .where('E', MetaTileEntities.ENERGY_INPUT_HATCH[GTValues.LuV], EnumFacing.NORTH)
-                .where('M',
-                        () -> ConfigHolder.machines.enableMaintenance ? MetaTileEntities.MAINTENANCE_HATCH :
-                                getCasingState(),
+                .where(
+                        'M',
+                        () -> ConfigHolder.machines.enableMaintenance
+                                ? MetaTileEntities.MAINTENANCE_HATCH
+                                : getCasingState(),
                         EnumFacing.NORTH)
                 .where('H', MetaTileEntities.OBJECT_HOLDER, EnumFacing.NORTH)
                 .build());
@@ -220,8 +223,8 @@ public class MetaTileEntityResearchStation extends RecipeMapMultiblockController
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, world, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.research_station.tooltip.1"));
         tooltip.add(I18n.format("gregtech.machine.research_station.tooltip.2"));
@@ -237,8 +240,7 @@ public class MetaTileEntityResearchStation extends RecipeMapMultiblockController
                 .addComputationUsageExactLine(getRecipeMapWorkable().getCurrentDrawnCWUt())
                 .addParallelsLine(recipeMapWorkable.getParallelLimit());
 
-        if (!recipeMapWorkable.isWorkingEnabled())
-            builder.addWorkPausedLine(false);
+        if (!recipeMapWorkable.isWorkingEnabled()) builder.addWorkPausedLine(false);
         else if (recipeMapWorkable.isWorking()) {
             builder.addCustom(this::researchingLine);
         } else {
@@ -256,11 +258,12 @@ public class MetaTileEntityResearchStation extends RecipeMapMultiblockController
 
     private void researchingLine(KeyManager manager, UISyncer syncer) {
         var recipe = getRecipeMapWorkable().getPreviousRecipe();
-        // todo fix recipe null on world load at some future point
-        if (syncer.syncBoolean(recipe == null)) return;
+        // after a world load the running recipe is unknown until the next one starts; its saved outputs are not
+        List<ItemStack> outputs =
+                recipe != null ? recipe.getOutputs() : getRecipeMapWorkable().getCurrentItemOutputs();
+        if (syncer.syncBoolean(outputs.isEmpty())) return;
         ItemStack stack = ItemStack.EMPTY;
-        if (recipe != null) {
-            List<ItemStack> outputs = recipe.getOutputs();
+        if (!outputs.isEmpty()) {
             stack = outputs.get(outputs.size() - 1);
         }
         stack = syncer.syncObject(stack, ByteBufAdapters.ITEM_STACK);
@@ -294,8 +297,8 @@ public class MetaTileEntityResearchStation extends RecipeMapMultiblockController
         }
 
         @Override
-        protected @Nullable Recipe setupAndConsumeRecipeInputs(@NotNull Recipe recipe,
-                                                               @NotNull IItemHandlerModifiable importInventory) {
+        protected @Nullable Recipe setupAndConsumeRecipeInputs(
+                @NotNull Recipe recipe, @NotNull IItemHandlerModifiable importInventory) {
             // this machine cannot overclock, so don't bother calling it
             if (!hasEnoughPower(recipe.getEUt(), recipe.getDuration())) {
                 return null;

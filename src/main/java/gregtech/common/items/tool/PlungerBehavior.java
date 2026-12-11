@@ -4,7 +4,7 @@ import gregtech.api.capability.impl.FluidHandlerProxy;
 import gregtech.api.capability.impl.VoidFluidHandlerItemStack;
 import gregtech.api.items.toolitem.ToolHelper;
 import gregtech.api.items.toolitem.behavior.IToolBehavior;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.player.EntityPlayer;
@@ -19,30 +19,37 @@ import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class PlungerBehavior implements IToolBehavior {
 
     public static final PlungerBehavior INSTANCE = new PlungerBehavior();
 
-    protected PlungerBehavior() {/**/}
+    protected PlungerBehavior() {
+        /**/
+    }
 
     @Override
-    public EnumActionResult onItemUseFirst(@NotNull EntityPlayer player, @NotNull World world, @NotNull BlockPos pos,
-                                           @NotNull EnumFacing facing, float hitX, float hitY, float hitZ,
-                                           @NotNull EnumHand hand) {
+    public EnumActionResult onItemUseFirst(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ,
+            @NotNull EnumHand hand) {
         IFluidHandler fluidHandler = FluidUtil.getFluidHandler(world, pos, facing);
         if (fluidHandler == null) {
             return EnumActionResult.PASS;
         }
 
-        IFluidHandler handlerToRemoveFrom = player.isSneaking() ?
-                (fluidHandler instanceof FluidHandlerProxy ? ((FluidHandlerProxy) fluidHandler).input : null) :
-                (fluidHandler instanceof FluidHandlerProxy ? ((FluidHandlerProxy) fluidHandler).output : fluidHandler);
+        IFluidHandler handlerToRemoveFrom = player.isSneaking()
+                ? (fluidHandler instanceof FluidHandlerProxy ? ((FluidHandlerProxy) fluidHandler).input : null)
+                : (fluidHandler instanceof FluidHandlerProxy
+                        ? ((FluidHandlerProxy) fluidHandler).output
+                        : fluidHandler);
 
         if (handlerToRemoveFrom != null && handlerToRemoveFrom.drain(1000, true) != null) {
             ToolHelper.onActionDone(player, world, hand);
@@ -67,8 +74,11 @@ public class PlungerBehavior implements IToolBehavior {
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flag) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World world,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flag) {
         tooltip.add(I18n.format("item.gt.tool.behavior.plunger"));
     }
 }

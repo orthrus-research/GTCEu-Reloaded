@@ -1,11 +1,10 @@
 package gregtech.api.configuration;
 
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
-
-import java.util.HashMap;
-import java.util.Map;
 
 final class PipeTestEndpoint extends TileEntity {
 

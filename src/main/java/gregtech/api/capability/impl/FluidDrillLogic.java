@@ -2,16 +2,14 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.config.GTConfig;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.worldgen.bedrockFluids.BedrockFluidVeinHandler;
-import gregtech.common.ConfigHolder;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityFluidDrill;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.NotNull;
 
 public class FluidDrillLogic {
@@ -45,17 +43,13 @@ public class FluidDrillLogic {
         if (metaTileEntity.getWorld().isRemote) return;
 
         // if we have no fluid, try to get a new one
-        if (veinFluid == null)
-            if (!acquireNewFluid())
-                return; // stop if we still have no fluid
+        if (veinFluid == null) if (!acquireNewFluid()) return; // stop if we still have no fluid
 
         // drills that cannot work do nothing
-        if (!this.isWorkingEnabled)
-            return;
+        if (!this.isWorkingEnabled) return;
 
         // check if drilling is possible
-        if (!checkCanDrain())
-            return;
+        if (!checkCanDrain()) return;
 
         // if the inventory is not full, drain energy etc. from the drill
         // the storages have already been checked earlier
@@ -64,19 +58,16 @@ public class FluidDrillLogic {
             consumeEnergy(false);
 
             // since energy is being consumed the rig is now active
-            if (!this.isActive)
-                setActive(true);
+            if (!this.isActive) setActive(true);
         } else {
             // the rig cannot drain, therefore it is inactive
-            if (this.isActive)
-                setActive(false);
+            if (this.isActive) setActive(false);
             return;
         }
 
         // increase progress
         progressTime++;
-        if (progressTime % MAX_PROGRESS != 0)
-            return;
+        if (progressTime % MAX_PROGRESS != 0) return;
         progressTime = 0;
 
         int amount = getFluidToProduce();
@@ -113,14 +104,15 @@ public class FluidDrillLogic {
     }
 
     public int getFluidToProduce() {
-        int depletedYield = BedrockFluidVeinHandler.getDepletedFluidYield(metaTileEntity.getWorld(), getChunkX(),
-                getChunkZ());
+        int depletedYield =
+                BedrockFluidVeinHandler.getDepletedFluidYield(metaTileEntity.getWorld(), getChunkX(), getChunkZ());
         int regularYield = BedrockFluidVeinHandler.getFluidYield(metaTileEntity.getWorld(), getChunkX(), getChunkZ());
-        int remainingOperations = BedrockFluidVeinHandler.getOperationsRemaining(metaTileEntity.getWorld(), getChunkX(),
-                getChunkZ());
+        int remainingOperations =
+                BedrockFluidVeinHandler.getOperationsRemaining(metaTileEntity.getWorld(), getChunkX(), getChunkZ());
 
-        int produced = Math.max(depletedYield,
-                regularYield * remainingOperations / BedrockFluidVeinHandler.MAXIMUM_VEIN_OPERATIONS);
+        // yield * operations passes Integer.MAX_VALUE for yields above 21,474, so scale in long
+        int produced = Math.max(depletedYield, (int)
+                ((long) regularYield * remainingOperations / BedrockFluidVeinHandler.MAXIMUM_VEIN_OPERATIONS));
         produced *= metaTileEntity.getRigMultiplier();
 
         // Overclocks produce 50% more fluid
@@ -137,18 +129,16 @@ public class FluidDrillLogic {
     protected boolean checkCanDrain() {
         if (!consumeEnergy(true)) {
             if (progressTime >= 2) {
-                if (ConfigHolder.machines.recipeProgressLowEnergy)
-                    this.progressTime = 1;
-                else
-                    this.progressTime = Math.max(1, progressTime - 2);
+                if (GTConfig.get().recipeProgressLowEnergy()) this.progressTime = 1;
+                else this.progressTime = Math.max(1, progressTime - 2);
 
                 hasNotEnoughEnergy = true;
             }
             return false;
         }
 
-        if (this.hasNotEnoughEnergy &&
-                metaTileEntity.getEnergyInputPerSecond() > 19L * GTValues.VA[metaTileEntity.getEnergyTier()]) {
+        if (this.hasNotEnoughEnergy
+                && metaTileEntity.getEnergyInputPerSecond() > 19L * GTValues.VA[metaTileEntity.getEnergyTier()]) {
             this.hasNotEnoughEnergy = false;
         }
 
@@ -204,8 +194,8 @@ public class FluidDrillLogic {
             this.isWorkingEnabled = isWorkingEnabled;
             metaTileEntity.markDirty();
             if (metaTileEntity.getWorld() != null && !metaTileEntity.getWorld().isRemote) {
-                this.metaTileEntity.writeCustomData(GregtechDataCodes.WORKING_ENABLED,
-                        buf -> buf.writeBoolean(isWorkingEnabled));
+                this.metaTileEntity.writeCustomData(
+                        GregtechDataCodes.WORKING_ENABLED, buf -> buf.writeBoolean(isWorkingEnabled));
             }
         }
     }

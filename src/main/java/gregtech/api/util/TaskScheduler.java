@@ -2,19 +2,16 @@ package gregtech.api.util;
 
 import gregtech.api.GTValues;
 import gregtech.api.util.function.Task;
-
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.world.World;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 @EventBusSubscriber(modid = GTValues.MODID)
 public class TaskScheduler {
@@ -67,8 +64,11 @@ public class TaskScheduler {
                     scheduler.scheduledTasks.clear();
                 }
                 scheduler.running = true;
-                scheduler.tasks.removeIf(task -> !task.run());
-                scheduler.running = false;
+                try {
+                    scheduler.tasks.removeIf(task -> !task.run());
+                } finally {
+                    scheduler.running = false;
+                }
             }
         }
     }

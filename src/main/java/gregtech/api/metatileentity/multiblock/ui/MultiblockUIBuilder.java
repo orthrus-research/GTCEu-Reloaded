@@ -1,5 +1,14 @@
 package gregtech.api.metatileentity.multiblock.ui;
 
+import com.cleanroommc.modularui.api.drawable.IDrawable;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.drawable.IRichTextBuilder;
+import com.cleanroommc.modularui.drawable.ItemDrawable;
+import com.cleanroommc.modularui.utils.serialization.ByteBufAdapters;
+import com.cleanroommc.modularui.utils.serialization.IByteBufDeserializer;
+import com.cleanroommc.modularui.utils.serialization.IByteBufSerializer;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.SyncHandler;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.capability.impl.AbstractRecipeLogic;
@@ -23,27 +32,10 @@ import gregtech.api.util.function.ByteSupplier;
 import gregtech.api.util.function.FloatSupplier;
 import gregtech.common.ConfigHolder;
 import gregtech.common.items.ToolItems;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraftforge.fluids.FluidStack;
-
-import com.cleanroommc.modularui.api.drawable.IDrawable;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.api.drawable.IRichTextBuilder;
-import com.cleanroommc.modularui.drawable.ItemDrawable;
-import com.cleanroommc.modularui.utils.serialization.ByteBufAdapters;
-import com.cleanroommc.modularui.utils.serialization.IByteBufDeserializer;
-import com.cleanroommc.modularui.utils.serialization.IByteBufSerializer;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.SyncHandler;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -58,8 +50,14 @@ import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.fluids.FluidStack;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-@SuppressWarnings({ "UnusedReturnValue", "unused" })
+@SuppressWarnings({"UnusedReturnValue", "unused"})
 public class MultiblockUIBuilder {
 
     private final List<Operation> operations = new ArrayList<>();
@@ -102,8 +100,7 @@ public class MultiblockUIBuilder {
         updateFormed(structureFormed);
         if (!this.isStructureFormed) {
             var base = KeyUtil.lang(TextFormatting.RED, "gregtech.multiblock.invalid_structure");
-            var hover = KeyUtil.lang(TextFormatting.GRAY,
-                    "gregtech.multiblock.invalid_structure.tooltip");
+            var hover = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.invalid_structure.tooltip");
             addHoverableKey(base, hover);
         }
         return this;
@@ -123,15 +120,21 @@ public class MultiblockUIBuilder {
 
     public MultiblockUIBuilder addPaintGroupLine(RecipeMapMultiblockController controller) {
         boolean enabled = getSyncer().syncBoolean(controller::isPaintGroupingEnabled);
-        addKey(KeyUtil.lang(TextFormatting.GRAY, enabled ? "gregtech.multiblock.paint_groups.enabled" :
-                "gregtech.multiblock.paint_groups.disabled"));
-        boolean running = getSyncer().syncBoolean(() -> controller.getRecipeMapWorkable().getProgress() > 0);
+        addKey(KeyUtil.lang(
+                TextFormatting.GRAY,
+                enabled ? "gregtech.multiblock.paint_groups.enabled" : "gregtech.multiblock.paint_groups.disabled"));
+        boolean running =
+                getSyncer().syncBoolean(() -> controller.getRecipeMapWorkable().getProgress() > 0);
         if (running) {
-            int color = getSyncer().syncInt(() -> controller.getRecipeMapWorkable().getActiveOutputColor());
-            IKey route = color == -3 ? IKey.lang("gregtech.multiblock.paint_groups.legacy") :
-                    color == -2 ? IKey.lang("gregtech.multiblock.paint_groups.unavailable") :
-                            color == -1 ? IKey.lang("gregtech.multiblock.paint_groups.unpainted") :
-                                    IKey.str(String.format("#%06X", color));
+            int color =
+                    getSyncer().syncInt(() -> controller.getRecipeMapWorkable().getActiveOutputColor());
+            IKey route = color == -3
+                    ? IKey.lang("gregtech.multiblock.paint_groups.legacy")
+                    : color == -2
+                            ? IKey.lang("gregtech.multiblock.paint_groups.unavailable")
+                            : color == -1
+                                    ? IKey.lang("gregtech.multiblock.paint_groups.unpainted")
+                                    : IKey.str(String.format("#%06X", color));
             addKey(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.paint_groups.active_route", route));
         }
         return this;
@@ -173,13 +176,13 @@ public class MultiblockUIBuilder {
         long maxVoltage = Math.max(inV, outV);
         int tier = GTUtility.getFloorTierByVoltage(maxVoltage);
 
-        IKey bodyText = KeyUtil.lang(TextFormatting.GRAY,
+        IKey bodyText = KeyUtil.lang(
+                TextFormatting.GRAY,
                 "gregtech.multiblock.max_energy_per_tick",
                 KeyUtil.number(maxVoltage),
                 KeyUtil.string(GTValues.VOCNF[tier]));
 
-        var hoverText = KeyUtil.lang(TextFormatting.GRAY,
-                "gregtech.multiblock.max_energy_per_tick_hover");
+        var hoverText = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.max_energy_per_tick_hover");
 
         addHoverableKey(bodyText, hoverText);
         return this;
@@ -195,10 +198,8 @@ public class MultiblockUIBuilder {
         tier = getSyncer().syncInt(tier);
         if (tier < GTValues.ULV || tier > GTValues.MAX_TRUE) return this;
 
-        var bodyText = KeyUtil.lang(TextFormatting.GRAY,
-                "gregtech.multiblock.max_recipe_tier", GTValues.VOCNF[tier]);
-        var hoverText = KeyUtil.lang(TextFormatting.GRAY,
-                "gregtech.multiblock.max_recipe_tier_hover");
+        var bodyText = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.max_recipe_tier", GTValues.VOCNF[tier]);
+        var hoverText = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.max_recipe_tier_hover");
         addHoverableKey(bodyText, hoverText);
         return this;
     }
@@ -217,8 +218,8 @@ public class MultiblockUIBuilder {
             int tier = GTUtility.getOCTierByVoltage(energyUsage);
             var voltageName = KeyUtil.string(GTValues.VOCNF[tier]);
 
-            addKey(KeyUtil.lang(TextFormatting.GRAY,
-                    "gregtech.multiblock.energy_consumption", energyFormatted, voltageName));
+            addKey(KeyUtil.lang(
+                    TextFormatting.GRAY, "gregtech.multiblock.energy_consumption", energyFormatted, voltageName));
         }
         return this;
     }
@@ -238,8 +239,8 @@ public class MultiblockUIBuilder {
             int tier = GTUtility.getFloorTierByVoltage(maxVoltage);
             var voltageName = KeyUtil.string(GTValues.VOCNF[tier]);
 
-            addKey(KeyUtil.lang(TextFormatting.GRAY,
-                    "gregtech.multiblock.max_energy_per_tick", energyFormatted, voltageName));
+            addKey(KeyUtil.lang(
+                    TextFormatting.GRAY, "gregtech.multiblock.max_energy_per_tick", energyFormatted, voltageName));
         }
         return this;
     }
@@ -261,9 +262,12 @@ public class MultiblockUIBuilder {
             int tier = GTUtility.getFloorTierByVoltage(maxVoltage);
             var voltageName = KeyUtil.string(GTValues.VOCNF[tier]);
 
-            addKey(KeyUtil.lang(TextFormatting.GRAY,
+            addKey(KeyUtil.lang(
+                    TextFormatting.GRAY,
                     "gregtech.multiblock.max_energy_per_tick_amps",
-                    energyFormatted, amperage, voltageName));
+                    energyFormatted,
+                    amperage,
+                    voltageName));
         }
         return this;
     }
@@ -278,8 +282,7 @@ public class MultiblockUIBuilder {
         maxCWUt = getSyncer().syncInt(maxCWUt);
         if (maxCWUt > 0) {
             var computation = KeyUtil.number(TextFormatting.AQUA, maxCWUt);
-            addKey(KeyUtil.lang(TextFormatting.GRAY,
-                    "gregtech.multiblock.computation.max", computation));
+            addKey(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.computation.max", computation));
         }
         return this;
     }
@@ -294,8 +297,7 @@ public class MultiblockUIBuilder {
         currentCWUt = getSyncer().syncInt(currentCWUt);
         if (isActive && currentCWUt > 0) {
             var computation = KeyUtil.number(TextFormatting.AQUA, currentCWUt, " CWU/t");
-            addKey(KeyUtil.lang(TextFormatting.GRAY,
-                    "gregtech.multiblock.computation.usage", computation));
+            addKey(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.computation.usage", computation));
         }
         return this;
     }
@@ -373,13 +375,20 @@ public class MultiblockUIBuilder {
         maxProgress = getSyncer().syncInt(maxProgress);
 
         if (maxProgress <= 20) {
-            addKey(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.recipe_progress.ticks",
+            addKey(KeyUtil.lang(
+                    TextFormatting.GRAY,
+                    "gregtech.multiblock.recipe_progress.ticks",
                     // %02d is not supported by lang
-                    String.format("%02d", progress), String.format("%02d", maxProgress),
+                    String.format("%02d", progress),
+                    String.format("%02d", maxProgress),
                     (float) progress / maxProgress * 100f));
         } else {
-            addKey(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.recipe_progress.seconds",
-                    progress / 20f, maxProgress / 20f, (float) progress / maxProgress * 100f));
+            addKey(KeyUtil.lang(
+                    TextFormatting.GRAY,
+                    "gregtech.multiblock.recipe_progress.seconds",
+                    progress / 20f,
+                    maxProgress / 20f,
+                    (float) progress / maxProgress * 100f));
         }
 
         return this;
@@ -418,7 +427,8 @@ public class MultiblockUIBuilder {
         if (!isStructureFormed) return this;
         numParallels = getSyncer().syncInt(numParallels);
         if (numParallels > 1) {
-            addKey(KeyUtil.lang(TextFormatting.GRAY,
+            addKey(KeyUtil.lang(
+                    TextFormatting.GRAY,
                     "gregtech.multiblock.parallel",
                     KeyUtil.number(TextFormatting.DARK_PURPLE, numParallels)));
         }
@@ -451,13 +461,16 @@ public class MultiblockUIBuilder {
     public MultiblockUIBuilder addRecipeFailureLine(AbstractRecipeLogic logic) {
         if (!isStructureFormed) return this;
         RecipeFailure serverFailure = isServer() ? logic.getRecipeFailure() : RecipeFailure.NONE;
-        RecipeFailureReason reason = RecipeFailureReason.fromId(getSyncer().syncInt(serverFailure.getReason().getId()));
+        RecipeFailureReason reason = RecipeFailureReason.fromId(
+                getSyncer().syncInt(serverFailure.getReason().getId()));
         long required = getSyncer().syncLong(serverFailure.getRequired());
         long available = getSyncer().syncLong(serverFailure.getAvailable());
         // The standard status/error/maintenance lines already cover these machine-wide gates.
-        if (reason != RecipeFailureReason.NONE && reason != RecipeFailureReason.DISABLED &&
-                reason != RecipeFailureReason.UNFORMED && reason != RecipeFailureReason.MUFFLER_OBSTRUCTED &&
-                reason != RecipeFailureReason.MAINTENANCE) {
+        if (reason != RecipeFailureReason.NONE
+                && reason != RecipeFailureReason.DISABLED
+                && reason != RecipeFailureReason.UNFORMED
+                && reason != RecipeFailureReason.MUFFLER_OBSTRUCTED
+                && reason != RecipeFailureReason.MAINTENANCE) {
             RecipeFailure failure = RecipeFailure.of(reason, required, available);
             addKey(KeyUtil.lang(TextFormatting.YELLOW, reason.getTranslationKey(), failure.getTranslationArguments()));
         }
@@ -472,8 +485,7 @@ public class MultiblockUIBuilder {
     public MultiblockUIBuilder addLowComputationLine(boolean isLowComputation) {
         if (!isStructureFormed) return this;
         if (getSyncer().syncBoolean(isLowComputation)) {
-            addKey(KeyUtil.lang(TextFormatting.YELLOW,
-                    "gregtech.multiblock.computation.not_enough_computation"));
+            addKey(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.computation.not_enough_computation"));
         }
         return this;
     }
@@ -486,8 +498,7 @@ public class MultiblockUIBuilder {
     public MultiblockUIBuilder addLowDynamoTierLine(boolean isTooLow) {
         if (!isStructureFormed) return this;
         if (getSyncer().syncBoolean(isTooLow)) {
-            addKey(KeyUtil.lang(TextFormatting.YELLOW,
-                    "gregtech.multiblock.not_enough_energy_output"));
+            addKey(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.not_enough_energy_output"));
         }
         return this;
     }
@@ -500,71 +511,60 @@ public class MultiblockUIBuilder {
      * setting for if maintenance is enabled automatically.
      */
     public MultiblockUIBuilder addMaintenanceProblemLines(byte maintenanceProblems, boolean warning) {
-        if (!isStructureFormed || !ConfigHolder.machines.enableMaintenance) return this;
+        if (!isStructureFormed) return this;
+        // a local config: sync the server's value, or a client configured otherwise reads the stream misaligned
+        if (!getSyncer().syncBoolean(ConfigHolder.machines.enableMaintenance)) return this;
         maintenanceProblems = getSyncer().syncByte(maintenanceProblems);
 
-        if (warning && maintenanceProblems < 0b111111 && maintenanceProblems > 0b000000 ||
-                !warning && maintenanceProblems == 0b000000) {
-            addKey(KeyUtil.lang(TextFormatting.YELLOW,
-                    "gregtech.multiblock.universal.has_problems"));
+        if (warning && maintenanceProblems < 0b111111 && maintenanceProblems > 0b000000
+                || !warning && maintenanceProblems == 0b000000) {
+            addKey(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.universal.has_problems"));
 
             // Wrench
             if ((maintenanceProblems & 1) == 0) {
-                addOperation(richText -> richText
-                        .add(new ItemDrawable(ToolItems.WRENCH.get(Materials.Iron)))
+                addOperation(richText -> richText.add(new ItemDrawable(ToolItems.WRENCH.get(Materials.Iron)))
                         .add(IKey.SPACE)
-                        .add(KeyUtil.lang(TextFormatting.YELLOW,
-                                "gregtech.multiblock.universal.problem.wrench"))
+                        .add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.universal.problem.wrench"))
                         .newLine());
             }
 
             // Screwdriver
             if (((maintenanceProblems >> 1) & 1) == 0) {
-                addOperation(richText -> richText
-                        .add(new ItemDrawable(ToolItems.SCREWDRIVER.get(Materials.Iron)))
+                addOperation(richText -> richText.add(new ItemDrawable(ToolItems.SCREWDRIVER.get(Materials.Iron)))
                         .add(IKey.SPACE)
-                        .add(KeyUtil.lang(TextFormatting.YELLOW,
-                                "gregtech.multiblock.universal.problem.screwdriver"))
+                        .add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.universal.problem.screwdriver"))
                         .newLine());
             }
 
             // Soft Mallet
             if (((maintenanceProblems >> 2) & 1) == 0) {
-                addOperation(richText -> richText
-                        .add(new ItemDrawable(ToolItems.SOFT_MALLET.get(Materials.Wood)))
+                addOperation(richText -> richText.add(new ItemDrawable(ToolItems.SOFT_MALLET.get(Materials.Wood)))
                         .add(IKey.SPACE)
-                        .add(KeyUtil.lang(TextFormatting.YELLOW,
-                                "gregtech.multiblock.universal.problem.soft_mallet"))
+                        .add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.universal.problem.soft_mallet"))
                         .newLine());
             }
 
             // Hammer
             if (((maintenanceProblems >> 3) & 1) == 0) {
-                addOperation(richText -> richText
-                        .add(new ItemDrawable(ToolItems.HARD_HAMMER.get(Materials.Iron)))
+                addOperation(richText -> richText.add(new ItemDrawable(ToolItems.HARD_HAMMER.get(Materials.Iron)))
                         .add(IKey.SPACE)
-                        .add(KeyUtil.lang(TextFormatting.YELLOW,
-                                "gregtech.multiblock.universal.problem.hard_hammer"))
+                        .add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.universal.problem.hard_hammer"))
                         .newLine());
             }
 
             // Wire Cutters
             if (((maintenanceProblems >> 4) & 1) == 0) {
-                addOperation(richText -> richText
-                        .add(new ItemDrawable(ToolItems.WIRE_CUTTER.get(Materials.Iron)))
+                addOperation(richText -> richText.add(new ItemDrawable(ToolItems.WIRE_CUTTER.get(Materials.Iron)))
                         .add(IKey.SPACE)
-                        .add(KeyUtil.lang(TextFormatting.YELLOW,
-                                "gregtech.multiblock.universal.problem.wire_cutter"))
+                        .add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.universal.problem.wire_cutter"))
                         .newLine());
             }
 
             // Crowbar
             if (((maintenanceProblems >> 5) & 1) == 0) {
-                addOperation(richText -> richText
-                        .add(new ItemDrawable(ToolItems.CROWBAR.get(Materials.Iron)))
+                addOperation(richText -> richText.add(new ItemDrawable(ToolItems.CROWBAR.get(Materials.Iron)))
                         .add(IKey.SPACE)
-                        .add(KeyUtil.lang(TextFormatting.YELLOW,
-                                "gregtech.multiblock.universal.problem.crowbar"))
+                        .add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.multiblock.universal.problem.crowbar"))
                         .newLine());
             }
         }
@@ -579,10 +579,8 @@ public class MultiblockUIBuilder {
     public MultiblockUIBuilder addMufflerObstructedLine(boolean isObstructed) {
         if (!isStructureFormed) return this;
         if (getSyncer().syncBoolean(isObstructed)) {
-            addKey(KeyUtil.lang(TextFormatting.RED,
-                    "gregtech.multiblock.universal.muffler_obstructed"));
-            addKey(KeyUtil.lang(TextFormatting.GRAY,
-                    "gregtech.multiblock.universal.muffler_obstructed_desc"));
+            addKey(KeyUtil.lang(TextFormatting.RED, "gregtech.multiblock.universal.muffler_obstructed"));
+            addKey(KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.universal.muffler_obstructed_desc"));
         }
         return this;
     }
@@ -596,7 +594,8 @@ public class MultiblockUIBuilder {
         if (!isStructureFormed || !isActive) return this;
         fuelAmount = getSyncer().syncString(fuelAmount);
         previousRecipeDuration = getSyncer().syncInt(previousRecipeDuration);
-        addKey(KeyUtil.lang(TextFormatting.GRAY,
+        addKey(KeyUtil.lang(
+                TextFormatting.GRAY,
                 "gregtech.multiblock.turbine.fuel_needed",
                 KeyUtil.string(TextFormatting.RED, fuelAmount),
                 KeyUtil.number(TextFormatting.AQUA, previousRecipeDuration)));
@@ -632,22 +631,41 @@ public class MultiblockUIBuilder {
      * @param arl      an instance of an {@link AbstractRecipeLogic} to gather the outputs from.
      * @param maxLines the maximum number of lines to print until truncating with {@code ...}
      */
-    public MultiblockUIBuilder addRecipeOutputLine(AbstractRecipeLogic arl, int maxLines) {
-        // todo recipe is null on first load, fix in the future
-        Recipe recipe = arl.getPreviousRecipe();
+    private Recipe trimSource;
 
-        if (getSyncer().syncBoolean(recipe == null)) return this;
+    private RecipeMap<?> trimMap;
+    private int trimItemLimit;
+    private int trimFluidLimit;
+    private Recipe trimResult;
+
+    public MultiblockUIBuilder addRecipeOutputLine(AbstractRecipeLogic arl, int maxLines) {
+        Recipe recipe = arl.getPreviousRecipe();
+        // After a world load the running recipe is unknown until the next one starts; the outputs it saved, which
+        // already hold its parallels and chanced rolls, are shown instead
+        boolean savedOutputs = recipe == null && arl.getMaxProgress() > 0;
+
+        if (getSyncer().syncBoolean(recipe == null && !savedOutputs)) return this;
+        savedOutputs = getSyncer().syncBoolean(savedOutputs);
         RecipeMap<?> map = arl.getRecipeMap();
         if (getSyncer().syncBoolean(map == null)) return this;
 
         Recipe trimmed = null;
-        if (isServer()) {
+        if (isServer() && !savedOutputs) {
             MetaTileEntity mte = arl.getMetaTileEntity();
-            trimmed = Recipe.trimRecipeOutputs(recipe, map, mte.getItemOutputLimit(), mte.getFluidOutputLimit());
+            int itemLimit = mte.getItemOutputLimit(), fluidLimit = mte.getFluidOutputLimit();
+            // the display rebuilds every tick; trim again only when the recipe or the limits change
+            if (recipe != trimSource || map != trimMap || itemLimit != trimItemLimit || fluidLimit != trimFluidLimit) {
+                trimSource = recipe;
+                trimMap = map;
+                trimItemLimit = itemLimit;
+                trimFluidLimit = fluidLimit;
+                trimResult = Recipe.trimRecipeOutputs(recipe, map, itemLimit, fluidLimit);
+            }
+            trimmed = trimResult;
         }
 
         int p = getSyncer().syncInt(arl.getParallelRecipesPerformed());
-        if (p == 0) p = 1;
+        if (p == 0 || savedOutputs) p = 1;
 
         long eut = getSyncer().syncLong(trimmed == null ? 0 : trimmed.getEUt());
         long maxVoltage = getSyncer().syncLong(arl.getMaximumOverclockVoltage());
@@ -660,7 +678,10 @@ public class MultiblockUIBuilder {
         List<FluidStack> fluidOutputs = new ArrayList<>();
         List<ChancedFluidOutput> chancedFluidOutputs = new ArrayList<>();
 
-        if (isServer()) {
+        if (isServer() && savedOutputs) {
+            itemOutputs.addAll(arl.getCurrentItemOutputs());
+            fluidOutputs.addAll(arl.getCurrentFluidOutputs());
+        } else if (isServer()) {
             // recipe searching has to be done server only
             itemOutputs.addAll(trimmed.getOutputs());
             chancedItemOutputs.addAll(trimmed.getChancedOutputs().getChancedEntries());
@@ -721,13 +742,15 @@ public class MultiblockUIBuilder {
     private void addItemOutputLine(@NotNull ItemStack stack, long count, int recipeLength) {
         IKey name = KeyUtil.string(TextFormatting.AQUA, stack.getDisplayName());
         IKey amount = KeyUtil.number(TextFormatting.GOLD, count);
-        IKey rate = KeyUtil.string(TextFormatting.WHITE,
-                formatRecipeRate(getSyncer().syncInt(recipeLength), count));
+        IKey rate = KeyUtil.string(
+                TextFormatting.WHITE, formatRecipeRate(getSyncer().syncInt(recipeLength), count));
 
-        addKey(new GTObjectDrawable(stack, count)
-                .asIcon()
-                .asHoverable()
-                .addTooltipLine(formatRecipeData(name, amount, rate)), Operation::add);
+        addKey(
+                new GTObjectDrawable(stack, count)
+                        .asIcon()
+                        .asHoverable()
+                        .addTooltipLine(formatRecipeData(name, amount, rate)),
+                Operation::add);
     }
 
     /**
@@ -739,13 +762,15 @@ public class MultiblockUIBuilder {
     private void addFluidOutputLine(@NotNull FluidStack stack, long count, int recipeLength) {
         IKey name = KeyUtil.fluid(TextFormatting.AQUA, stack);
         IKey amount = KeyUtil.number(TextFormatting.GOLD, count);
-        IKey rate = KeyUtil.string(TextFormatting.WHITE,
-                formatRecipeRate(getSyncer().syncInt(recipeLength), count));
+        IKey rate = KeyUtil.string(
+                TextFormatting.WHITE, formatRecipeRate(getSyncer().syncInt(recipeLength), count));
 
-        addKey(new GTObjectDrawable(stack, count)
-                .asIcon()
-                .asHoverable()
-                .addTooltipLine(formatRecipeData(name, amount, rate)), Operation::add);
+        addKey(
+                new GTObjectDrawable(stack, count)
+                        .asIcon()
+                        .asHoverable()
+                        .addTooltipLine(formatRecipeData(name, amount, rate)),
+                Operation::add);
     }
 
     /**
@@ -753,17 +778,19 @@ public class MultiblockUIBuilder {
      *
      * @param recipeLength max duration of the recipe
      */
-    private void addChancedItemOutputLine(@NotNull ChancedItemOutput output,
-                                          int count, int chance, int recipeLength) {
+    private void addChancedItemOutputLine(@NotNull ChancedItemOutput output, int count, int chance, int recipeLength) {
         IKey name = KeyUtil.string(TextFormatting.AQUA, output.getIngredient().getDisplayName());
         IKey amount = KeyUtil.number(TextFormatting.GOLD, count);
-        IKey rate = KeyUtil.string(TextFormatting.WHITE, formatRecipeRate(getSyncer().syncInt(recipeLength), count));
+        IKey rate = KeyUtil.string(
+                TextFormatting.WHITE, formatRecipeRate(getSyncer().syncInt(recipeLength), count));
 
-        addKey(new GTObjectDrawable(output, count)
-                .setBoostFunction(entry -> chance)
-                .asIcon()
-                .asHoverable()
-                .addTooltipLine(formatRecipeData(name, amount, rate)), Operation::add);
+        addKey(
+                new GTObjectDrawable(output, count)
+                        .setBoostFunction(entry -> chance)
+                        .asIcon()
+                        .asHoverable()
+                        .addTooltipLine(formatRecipeData(name, amount, rate)),
+                Operation::add);
     }
 
     /**
@@ -771,22 +798,25 @@ public class MultiblockUIBuilder {
      *
      * @param recipeLength max duration of the recipe
      */
-    private void addChancedFluidOutputLine(ChancedFluidOutput output,
-                                           int count, int chance, int recipeLength) {
+    private void addChancedFluidOutputLine(ChancedFluidOutput output, int count, int chance, int recipeLength) {
         IKey name = KeyUtil.fluid(TextFormatting.AQUA, output.getIngredient());
         IKey amount = KeyUtil.number(TextFormatting.GOLD, count);
-        IKey rate = KeyUtil.string(TextFormatting.WHITE,
-                formatRecipeRate(getSyncer().syncInt(recipeLength), count));
+        IKey rate = KeyUtil.string(
+                TextFormatting.WHITE, formatRecipeRate(getSyncer().syncInt(recipeLength), count));
 
-        addKey(new GTObjectDrawable(output, count)
-                .setBoostFunction(entry -> chance)
-                .asIcon()
-                .asHoverable()
-                .addTooltipLine(formatRecipeData(name, amount, rate)), Operation::add);
+        addKey(
+                new GTObjectDrawable(output, count)
+                        .setBoostFunction(entry -> chance)
+                        .asIcon()
+                        .asHoverable()
+                        .addTooltipLine(formatRecipeData(name, amount, rate)),
+                Operation::add);
     }
 
     private static String formatRecipeRate(int recipeLength, long amount) {
         float perSecond = ((float) amount / recipeLength) * 20f;
+        // a zero amount would print an infinite time per item
+        if (!(perSecond > 0) || Float.isInfinite(perSecond)) return "(0/s)";
 
         String rate;
         if (perSecond > 1) {
@@ -808,7 +838,13 @@ public class MultiblockUIBuilder {
         return this;
     }
 
-    /** Add custom text dynamically, allowing for custom application logic. */
+    /**
+     * Add custom text dynamically, allowing for custom application logic.
+     * <p>
+     * The server runs the consumer and writes each {@code syncX} value; the client runs it again and reads them back
+     * in order, with no tags or lengths. Every branch between two {@code syncX} calls must depend only on values
+     * that were themselves synced, never on client-local state such as a config option.
+     */
     public MultiblockUIBuilder addCustom(BiConsumer<KeyManager, UISyncer> customConsumer) {
         customConsumer.accept(this::addOperation, getSyncer());
         return this;
@@ -860,7 +896,7 @@ public class MultiblockUIBuilder {
 
     /**
      * Set the action for this builder. Called on server and client.
-     * 
+     *
      * @param action the action to apply to this builder
      */
     public void setAction(Consumer<MultiblockUIBuilder> action) {
@@ -973,8 +1009,8 @@ public class MultiblockUIBuilder {
 
         @Override
         @NotNull
-        public <T> T syncObject(@NotNull Supplier<T> initial, IByteBufSerializer<T> serializer,
-                                IByteBufDeserializer<T> deserializer) {
+        public <T> T syncObject(
+                @NotNull Supplier<T> initial, IByteBufSerializer<T> serializer, IByteBufDeserializer<T> deserializer) {
             if (isServer()) {
                 T val = initial.get();
                 serializer.serializeSafe(internal, Objects.requireNonNull(val));
@@ -989,8 +1025,8 @@ public class MultiblockUIBuilder {
         }
 
         @Override
-        public <T, C extends Collection<T>> C syncCollection(C initial, IByteBufSerializer<T> serializer,
-                                                             IByteBufDeserializer<T> deserializer) {
+        public <T, C extends Collection<T>> C syncCollection(
+                C initial, IByteBufSerializer<T> serializer, IByteBufDeserializer<T> deserializer) {
             if (isServer()) {
                 internal.writeVarInt(initial.size());
                 initial.forEach(t -> serializer.serializeSafe(internal, t));
@@ -1032,12 +1068,14 @@ public class MultiblockUIBuilder {
         }
 
         public boolean hasChanged() {
-            byte[] old = internal.array().clone();
+            // compare the written bytes only: the backing array is larger, and after a shorter rewrite its stale
+            // tail could make different content compare equal
+            ByteBuf old = internal.copy();
             this.internal.clear();
             clear();
             onRebuild();
             runAction();
-            return !Arrays.equals(old, internal.array());
+            return !ByteBufUtil.equals(old, internal);
         }
     }
 

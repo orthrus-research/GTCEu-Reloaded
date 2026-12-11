@@ -1,8 +1,19 @@
 package gregtech.api.block;
 
+import com.google.common.base.Optional;
 import gregtech.api.util.LocalizationUtils;
 import gregtech.common.creativetab.GTCreativeTabs;
-
+import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import java.lang.reflect.Array;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
@@ -22,22 +33,8 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.google.common.base.Optional;
-import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.lang.reflect.Array;
-import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.Type;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
 
 public abstract class VariantBlock<T extends IStringSerializable & Comparable<T>> extends Block {
 
@@ -55,8 +52,8 @@ public abstract class VariantBlock<T extends IStringSerializable & Comparable<T>
         if (VALUES.length > 0 && VALUES[0] instanceof IStateHarvestLevel stateHarvestLevel) {
             for (T t : VALUES) {
                 IBlockState state = getState(t);
-                setHarvestLevel(stateHarvestLevel.getHarvestTool(state),
-                        stateHarvestLevel.getHarvestLevel(state), state);
+                setHarvestLevel(
+                        stateHarvestLevel.getHarvestTool(state), stateHarvestLevel.getHarvestLevel(state), state);
             }
         }
     }
@@ -108,15 +105,19 @@ public abstract class VariantBlock<T extends IStringSerializable & Comparable<T>
             }
         }
         if (enumClass == null) {
-            enumClass = getActualTypeParameter(getClass(), VariantBlock.class);;
+            enumClass = getActualTypeParameter(getClass(), VariantBlock.class);
+            ;
         }
         return Arrays.asList(enumClass.getEnumConstants());
     }
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void addInformation(@NotNull ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag advanced) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World player,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag advanced) {
         // tier less tooltip like: tile.turbine_casing.tooltip
         String unlocalizedVariantTooltip = getTranslationKey() + ".tooltip";
         if (I18n.hasKey(unlocalizedVariantTooltip))
@@ -146,8 +147,8 @@ public abstract class VariantBlock<T extends IStringSerializable & Comparable<T>
 
     @NotNull
     @Override
-    public SoundType getSoundType(@NotNull IBlockState state, @NotNull World world, @NotNull BlockPos pos,
-                                  @Nullable Entity entity) {
+    public SoundType getSoundType(
+            @NotNull IBlockState state, @NotNull World world, @NotNull BlockPos pos, @Nullable Entity entity) {
         if (getState(state) instanceof IStateSoundType stateSoundType) {
             return stateSoundType.getSoundType(state);
         }
@@ -155,8 +156,11 @@ public abstract class VariantBlock<T extends IStringSerializable & Comparable<T>
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull EntityLiving.SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityLiving.SpawnPlacementType type) {
         if (getState(state) instanceof IStateSpawnControl stateSpawnControl) {
             return stateSpawnControl.canCreatureSpawn(state, world, pos, type);
         }
@@ -183,7 +187,7 @@ public abstract class VariantBlock<T extends IStringSerializable & Comparable<T>
     }
 
     protected static class PropertyIntMap<O extends Comparable<O> & IStringSerializable>
-                                         extends PropertyHelper<Integer> {
+            extends PropertyHelper<Integer> {
 
         private final Int2ObjectMap<O> intMap;
         private final Object2IntMap<O> reverse;

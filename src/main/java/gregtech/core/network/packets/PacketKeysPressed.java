@@ -3,13 +3,10 @@ package gregtech.core.network.packets;
 import gregtech.api.network.IPacket;
 import gregtech.api.network.IServerExecutor;
 import gregtech.api.util.input.KeyBind;
-
+import java.util.List;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.PacketBuffer;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public class PacketKeysPressed implements IPacket, IServerExecutor {
 
@@ -37,7 +34,12 @@ public class PacketKeysPressed implements IPacket, IServerExecutor {
 
     @Override
     public void decode(@NotNull PacketBuffer buf) {
-        final int size = buf.readVarInt();
+        int size = buf.readVarInt();
+        // the size comes from the client: no more entries than there are key binds
+        if (size < 0 || size > KeyBind.VALUES.length) {
+            buf.skipBytes(buf.readableBytes());
+            size = 0;
+        }
         this.serverKeysUpdated = new int[size];
         this.serverKeysPressed = new boolean[size];
         this.serverKeysDown = new boolean[size];
@@ -55,7 +57,9 @@ public class PacketKeysPressed implements IPacket, IServerExecutor {
         }
 
         for (int i = 0; i < serverKeysUpdated.length; i++) {
-            KeyBind.VALUES[i].updateServerState(handler.player, serverKeysPressed[i], serverKeysDown[i]);
+            int ordinal = serverKeysUpdated[i];
+            if (ordinal < 0 || ordinal >= KeyBind.VALUES.length) continue;
+            KeyBind.VALUES[ordinal].updateServerState(handler.player, serverKeysPressed[i], serverKeysDown[i]);
         }
     }
 }

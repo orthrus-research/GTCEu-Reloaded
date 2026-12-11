@@ -1,5 +1,8 @@
 package gregtech.common.metatileentities.multi;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.capability.impl.FluidHandlerProxy;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -12,7 +15,7 @@ import gregtech.api.util.GTTransferUtils;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockPart;
-
+import java.util.List;
 import net.minecraft.block.SoundType;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -22,17 +25,11 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
 public class MetaTileEntityTankValve extends MetaTileEntityMultiblockPart
-                                     implements IMultiblockAbilityPart<IFluidHandler> {
+        implements IMultiblockAbilityPart<IFluidHandler> {
 
     private final boolean isMetal;
 
@@ -55,8 +52,7 @@ public class MetaTileEntityTankValve extends MetaTileEntityMultiblockPart
     @Override
     public ICubeRenderer getBaseTexture() {
         if (getController() == null) {
-            if (isMetal)
-                return Textures.SOLID_STEEL_CASING;
+            if (isMetal) return Textures.SOLID_STEEL_CASING;
             return Textures.WOOD_WALL;
         }
         return super.getBaseTexture();
@@ -70,11 +66,16 @@ public class MetaTileEntityTankValve extends MetaTileEntityMultiblockPart
     @Override
     public void update() {
         super.update();
-        if (!getWorld().isRemote && getOffsetTimer() % 5 == 0L && isAttachedToMultiBlock() &&
-                getFrontFacing() == EnumFacing.DOWN) {
+        if (!getWorld().isRemote
+                && getOffsetTimer() % 5 == 0L
+                && isAttachedToMultiBlock()
+                && getFrontFacing() == EnumFacing.DOWN) {
             TileEntity tileEntity = getNeighbor(getFrontFacing());
-            IFluidHandler fluidHandler = tileEntity == null ? null : tileEntity
-                    .getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, getFrontFacing().getOpposite());
+            IFluidHandler fluidHandler = tileEntity == null
+                    ? null
+                    : tileEntity.getCapability(
+                            CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY,
+                            getFrontFacing().getOpposite());
             if (fluidHandler != null) {
                 GTTransferUtils.transferFluids(fluidInventory, fluidHandler);
             }
@@ -99,7 +100,7 @@ public class MetaTileEntityTankValve extends MetaTileEntityMultiblockPart
     public void addToMultiBlock(MultiblockControllerBase controllerBase) {
         super.addToMultiBlock(controllerBase);
         this.fluidInventory = controllerBase.getFluidInventory(); // directly use controllers fluid inventory as there
-                                                                  // is no reason to proxy it
+        // is no reason to proxy it
     }
 
     @Override
@@ -134,8 +135,8 @@ public class MetaTileEntityTankValve extends MetaTileEntityMultiblockPart
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.tank_valve.tooltip"));
     }

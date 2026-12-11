@@ -1,22 +1,5 @@
 package gregtech.common.covers.filter;
 
-import gregtech.api.cover.CoverWithUI;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.unification.OreDictUnifier;
-import gregtech.api.unification.stack.ItemVariantMap;
-import gregtech.api.unification.stack.MultiItemVariantMap;
-import gregtech.api.unification.stack.SingleItemVariantMap;
-import gregtech.api.util.oreglob.OreGlobCompileResult;
-import gregtech.common.covers.filter.readers.OreDictFilterReader;
-import gregtech.common.mui.widget.HighlightedTextField;
-import gregtech.common.mui.widget.orefilter.OreFilterTestSlot;
-
-import net.minecraft.client.resources.I18n;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.text.TextFormatting;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.drawable.UITexture;
 import com.cleanroommc.modularui.screen.ModularPanel;
@@ -30,13 +13,27 @@ import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.CycleButtonWidget;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import gregtech.api.cover.CoverWithUI;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.unification.OreDictUnifier;
+import gregtech.api.unification.stack.ItemVariantMap;
+import gregtech.api.unification.stack.MultiItemVariantMap;
+import gregtech.api.unification.stack.SingleItemVariantMap;
+import gregtech.api.util.oreglob.OreGlobCompileResult;
+import gregtech.common.covers.filter.readers.OreDictFilterReader;
+import gregtech.common.mui.widget.HighlightedTextField;
+import gregtech.common.mui.widget.orefilter.OreFilterTestSlot;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.text.TextFormatting;
+import org.jetbrains.annotations.NotNull;
 
 public class OreDictionaryItemFilter extends BaseFilter {
 
@@ -107,7 +104,9 @@ public class OreDictionaryItemFilter extends BaseFilter {
         var caseSensitive = new BooleanSyncValue(this.filterReader::isCaseSensitive, setCaseSensitive);
         var matchAll = new BooleanSyncValue(this.filterReader::shouldMatchAll, setMatchAll);
 
-        return Flow.column().widthRel(1f).coverChildrenHeight()
+        return Flow.column()
+                .widthRel(1f)
+                .coverChildrenHeight()
                 .child(new HighlightedTextField()
                         .setHighlightRule(this::highlightRule)
                         .onUnfocus(() -> {
@@ -116,48 +115,54 @@ public class OreDictionaryItemFilter extends BaseFilter {
                             }
                         })
                         .setTextColor(Color.WHITE.darker(1))
-                        .value(expression).marginBottom(4)
-                        .height(18).widthRel(1f))
-                .child(Flow.row().coverChildrenHeight()
+                        .value(expression)
+                        .marginBottom(4)
+                        .height(18)
+                        .widthRel(1f))
+                .child(Flow.row()
+                        .coverChildrenHeight()
                         .widthRel(1f)
-                        .child(Flow.column().height(18)
-                                .coverChildrenWidth().marginRight(2)
-                                .child(GTGuiTextures.OREDICT_INFO.asWidget()
-                                        .size(8).top(0)
+                        .child(Flow.column()
+                                .height(18)
+                                .coverChildrenWidth()
+                                .marginRight(2)
+                                .child(GTGuiTextures.OREDICT_INFO
+                                        .asWidget()
+                                        .size(8)
+                                        .top(0)
                                         .addTooltipLine(IKey.lang("cover.ore_dictionary_filter.info")))
                                 .child(new Widget<>()
-                                        .size(8).bottom(0)
+                                        .size(8)
+                                        .bottom(0)
                                         .onUpdateListener(this::getStatusIcon)
                                         .tooltipBuilder(this::createStatusTooltip)
                                         .tooltip(tooltip -> tooltip.setAutoUpdate(true))))
                         .child(SlotGroupWidget.builder()
                                 .row("XXXXX")
                                 .key('X', i -> {
-                                    var slot = new OreFilterTestSlot()
-                                            .setGlobSupplier(this.filterReader::getGlob);
+                                    var slot = new OreFilterTestSlot().setGlobSupplier(this.filterReader::getGlob);
                                     slot.setMatchAll(this.filterReader.shouldMatchAll());
                                     oreSlots.add(slot);
                                     return slot;
                                 })
-                                .build().marginRight(2))
+                                .build()
+                                .marginRight(2))
                         .child(new CycleButtonWidget()
-                                .size(18).value(caseSensitive)
+                                .size(18)
+                                .value(caseSensitive)
                                 .marginRight(2)
                                 .stateBackground(0, GTGuiTextures.BUTTON_CASE_SENSITIVE[0])
                                 .stateBackground(1, GTGuiTextures.BUTTON_CASE_SENSITIVE[1])
-                                .addTooltip(0,
-                                        IKey.lang("cover.ore_dictionary_filter.button.case_sensitive.disabled"))
-                                .addTooltip(1,
-                                        IKey.lang("cover.ore_dictionary_filter.button.case_sensitive.enabled")))
+                                .addTooltip(0, IKey.lang("cover.ore_dictionary_filter.button.case_sensitive.disabled"))
+                                .addTooltip(1, IKey.lang("cover.ore_dictionary_filter.button.case_sensitive.enabled")))
                         .child(new CycleButtonWidget()
-                                .size(18).value(matchAll)
+                                .size(18)
+                                .value(matchAll)
                                 .marginRight(2)
                                 .stateBackground(0, GTGuiTextures.BUTTON_MATCH_ALL[0])
                                 .stateBackground(1, GTGuiTextures.BUTTON_MATCH_ALL[1])
-                                .addTooltip(0,
-                                        IKey.lang("cover.ore_dictionary_filter.button.match_all.disabled"))
-                                .addTooltip(1,
-                                        IKey.lang("cover.ore_dictionary_filter.button.match_all.enabled")))
+                                .addTooltip(0, IKey.lang("cover.ore_dictionary_filter.button.match_all.disabled"))
+                                .addTooltip(1, IKey.lang("cover.ore_dictionary_filter.button.match_all.enabled")))
                         .child(createBlacklistUI()));
     }
 
@@ -294,9 +299,9 @@ public class OreDictionaryItemFilter extends BaseFilter {
             }
             this.matchCache.put(item, cacheEntry);
         }
-        boolean matches = this.filterReader.shouldMatchAll() ?
-                this.filterReader.getGlob().matchesAll(itemStack) :
-                this.filterReader.getGlob().matchesAny(itemStack);
+        boolean matches = this.filterReader.shouldMatchAll()
+                ? this.filterReader.getGlob().matchesAll(itemStack)
+                : this.filterReader.getGlob().matchesAny(itemStack);
         cacheEntry.put(itemStack, matches);
         return matches;
     }

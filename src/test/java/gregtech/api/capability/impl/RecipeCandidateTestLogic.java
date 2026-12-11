@@ -3,10 +3,8 @@ package gregtech.api.capability.impl;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
-
-import net.minecraftforge.items.IItemHandlerModifiable;
-
 import java.util.function.Predicate;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 class RecipeCandidateTestLogic extends AbstractRecipeLogic {
 
@@ -23,11 +21,6 @@ class RecipeCandidateTestLogic extends AbstractRecipeLogic {
     @Override
     public boolean isRecipeEligible(Recipe recipe) {
         return super.isRecipeEligible(recipe) && eligibility.test(recipe);
-    }
-
-    @Override
-    protected boolean supportsRecipeCandidateEligibility() {
-        return true;
     }
 
     @Override

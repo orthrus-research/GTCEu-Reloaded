@@ -2,12 +2,10 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.capability.IRecipeInputViewProvider;
 import gregtech.api.capability.RecipeInputView;
-
-import net.minecraftforge.fluids.FluidTank;
-import net.minecraftforge.items.ItemStackHandler;
-
 import java.util.Collections;
 import java.util.List;
+import net.minecraftforge.fluids.FluidTank;
+import net.minecraftforge.items.ItemStackHandler;
 
 final class PaintGroupTestProvider extends PaintGroupTestPart implements IRecipeInputViewProvider {
 
@@ -36,9 +34,9 @@ final class PaintGroupTestProvider extends PaintGroupTestPart implements IRecipe
     @Override
     public List<RecipeInputView> getRecipeInputViews() {
         // Deliberately unpainted descriptor: routing must use the attached part's actual paint.
-        return available ?
-                Collections.singletonList(new RecipeInputView(this, key, privateItems, privateFluids, -1, true)) :
-                Collections.emptyList();
+        return available
+                ? Collections.singletonList(new RecipeInputView(this, key, privateItems, privateFluids, -1, true))
+                : Collections.emptyList();
     }
 
     @Override

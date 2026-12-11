@@ -1,16 +1,15 @@
 package gregtech.api.unification.stack;
 
 import gregtech.api.GTValues;
-
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-
 import org.jetbrains.annotations.NotNull;
 
 public final class ItemAndMetadata {
 
     @NotNull
     public final Item item;
+
     public final int itemDamage;
 
     public ItemAndMetadata(@NotNull Item item, int itemDamage) {

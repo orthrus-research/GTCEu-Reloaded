@@ -105,7 +105,7 @@ public enum GTCombType {
 
     GTCombType(String name, int primary, int secondary, boolean show) {
         this.name = name;
-        this.color = new int[] { primary, secondary };
+        this.color = new int[] {primary, secondary};
         this.showInList = show;
     }
 

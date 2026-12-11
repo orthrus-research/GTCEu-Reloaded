@@ -2,7 +2,6 @@ package gregtech.api.block;
 
 import gregtech.api.GTValues;
 import gregtech.api.metatileentity.multiblock.CleanroomType;
-
 import org.jetbrains.annotations.Nullable;
 
 public interface ICleanroomFilter {

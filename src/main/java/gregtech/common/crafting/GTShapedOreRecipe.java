@@ -1,8 +1,15 @@
 package gregtech.common.crafting;
 
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonSyntaxException;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTStringUtils;
-
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
+import java.util.HashMap;
+import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
@@ -19,23 +26,13 @@ import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.OreIngredient;
 import net.minecraftforge.oredict.ShapedOreRecipe;
-
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonSyntaxException;
 import org.jetbrains.annotations.NotNull;
-
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationTargetException;
-import java.util.HashMap;
-import java.util.Set;
 
 public class GTShapedOreRecipe extends ShapedOreRecipe {
 
     boolean isClearing;
-    public static Constructor<IngredientNBT> ingredientNBT = ReflectionHelper.findConstructor(IngredientNBT.class,
-            ItemStack.class);
+    public static Constructor<IngredientNBT> ingredientNBT =
+            ReflectionHelper.findConstructor(IngredientNBT.class, ItemStack.class);
 
     public GTShapedOreRecipe(boolean isClearing, ResourceLocation group, @NotNull ItemStack result, Object... recipe) {
         super(group, result, parseShaped(isClearing, recipe));
@@ -45,8 +42,7 @@ public class GTShapedOreRecipe extends ShapedOreRecipe {
     // a copy of the CraftingHelper.ShapedPrimer.parseShaped method.
     // the only difference is calling getIngredient of this class.
 
-    public static CraftingHelper.ShapedPrimer parseShaped(boolean isClearing,
-                                                          Object... recipe) {
+    public static CraftingHelper.ShapedPrimer parseShaped(boolean isClearing, Object... recipe) {
         CraftingHelper.ShapedPrimer ret = new CraftingHelper.ShapedPrimer();
         StringBuilder shape = new StringBuilder();
         int idx = 0;
@@ -131,8 +127,8 @@ public class GTShapedOreRecipe extends ShapedOreRecipe {
         if (obj instanceof Ingredient ing) return ing;
         else if (obj instanceof ItemStack stk) {
             if (stk.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)) {
-                IFluidHandlerItem handler = stk.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY,
-                        null);
+                IFluidHandlerItem handler =
+                        stk.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
                 if (handler != null) {
                     FluidStack drained = handler.drain(Integer.MAX_VALUE, false);
                     if (drained != null && drained.amount > 0) {
@@ -143,7 +139,8 @@ public class GTShapedOreRecipe extends ShapedOreRecipe {
                         try {
                             return ingredientNBT.newInstance(i);
                         } catch (IllegalAccessException | InvocationTargetException | InstantiationException e) {
-                            GTLog.logger.error("Failure to instantiate an IngredientNBT of item {}",
+                            GTLog.logger.error(
+                                    "Failure to instantiate an IngredientNBT of item {}",
                                     GTStringUtils.prettyPrintItemStack(i));
                         }
                     }

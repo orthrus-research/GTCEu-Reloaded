@@ -2,16 +2,26 @@ package gregtech.api.items.armor;
 
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IElectricItem;
+import gregtech.api.config.GTConfig;
+import gregtech.api.config.GTConfigView;
 import gregtech.api.util.ItemStackHashStrategy;
-import gregtech.common.ConfigHolder;
-
+import gregtech.core.sound.GTSoundEvents;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.MobEffects;
 import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.*;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -20,21 +30,39 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 
-import java.text.DecimalFormat;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
 public class ArmorUtils {
 
+    /**
+     * Remove night vision only if armour applied it. Armour applies it as an ambient effect without particles
+     * and with a duration far longer than any brewed potion, so a potion's night vision is left alone.
+     */
+    public static void removeArmorNightVision(@NotNull EntityLivingBase entity) {
+        PotionEffect effect = entity.getActivePotionEffect(MobEffects.NIGHT_VISION);
+        if (effect != null
+                && effect.getIsAmbient()
+                && !effect.doesShowParticles()
+                && effect.getDuration() > LONGEST_POTION_DURATION) {
+            entity.removePotionEffect(MobEffects.NIGHT_VISION);
+        }
+    }
+
+    /**
+     * Sync the player's inventory container after armour changed a stack. The server already syncs the open
+     * container every tick, which is this one unless another GUI is open, and the client has nothing to send.
+     */
+    public static void syncInventoryContainer(@NotNull EntityPlayer player) {
+        if (!player.world.isRemote && player.openContainer != player.inventoryContainer) {
+            player.inventoryContainer.detectAndSendChanges();
+        }
+    }
+
+    /** Eight minutes, the longest night vision a brewed potion gives. */
+    private static final int LONGEST_POTION_DURATION = 9600;
+
     public static final Side SIDE = FMLCommonHandler.instance().getSide();
-    public static final SoundEvent JET_ENGINE = new SoundEvent(new ResourceLocation("gregtech:jet_engine"));
 
     /**
      * Check is possible to charge item
@@ -42,8 +70,8 @@ public class ArmorUtils {
     public static boolean isPossibleToCharge(ItemStack chargeable) {
         IElectricItem container = chargeable.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
         if (container != null) {
-            return container.getCharge() < container.getMaxCharge() &&
-                    (container.getCharge() + container.getTransferLimit()) <= container.getMaxCharge();
+            return container.getCharge() < container.getMaxCharge()
+                    && (container.getCharge() + container.getTransferLimit()) <= container.getMaxCharge();
         }
         return false;
     }
@@ -108,8 +136,8 @@ public class ArmorUtils {
     public static void spawnParticle(World world, EntityPlayer player, EnumParticleTypes type, double speedY) {
         if (type != null && SIDE.isClient()) {
             Vec3d forward = player.getForward();
-            world.spawnParticle(type, player.posX - forward.x, player.posY + 0.5D, player.posZ - forward.z, 0.0D,
-                    speedY, 0.0D);
+            world.spawnParticle(
+                    type, player.posX - forward.x, player.posY + 0.5D, player.posZ - forward.z, 0.0D, speedY, 0.0D);
         }
     }
 
@@ -126,7 +154,7 @@ public class ArmorUtils {
                 cons -= 0.4F;
             }
 
-            player.playSound(JET_ENGINE, 0.3F, cons);
+            player.playSound(GTSoundEvents.JET_ENGINE, 0.3F, cons);
         }
     }
 
@@ -136,8 +164,12 @@ public class ArmorUtils {
     @SuppressWarnings("deprecation")
     public static void resetPlayerFloatingTime(EntityPlayer player) {
         if (player instanceof EntityPlayerMP) {
-            ObfuscationReflectionHelper.setPrivateValue(NetHandlerPlayServer.class,
-                    ((EntityPlayerMP) player).connection, 0, "field_147365_f", "floatingTickCount");
+            ObfuscationReflectionHelper.setPrivateValue(
+                    NetHandlerPlayServer.class,
+                    ((EntityPlayerMP) player).connection,
+                    0,
+                    "field_147365_f",
+                    "floatingTickCount");
         }
     }
 
@@ -169,8 +201,10 @@ public class ArmorUtils {
 
             // Use this method to add stats for compat with TFC, who overrides addStats(int amount, float saturation)
             // for their food and does nothing
-            player.getFoodStats().addStats(
-                    new ItemFood(foodItem.getHealAmount(food), saturation, foodItem.isWolfsFavoriteMeat()), food);
+            player.getFoodStats()
+                    .addStats(
+                            new ItemFood(foodItem.getHealAmount(food), saturation, foodItem.isWolfsFavoriteMeat()),
+                            food);
 
             return new ActionResult<>(EnumActionResult.SUCCESS, food);
         } else {
@@ -185,8 +219,8 @@ public class ArmorUtils {
      * @return Formated list
      */
     public static List<ItemStack> format(List<ItemStack> input) {
-        Object2IntMap<ItemStack> items = new Object2IntOpenCustomHashMap<>(
-                ItemStackHashStrategy.comparingAllButCount());
+        Object2IntMap<ItemStack> items =
+                new Object2IntOpenCustomHashMap<>(ItemStackHashStrategy.comparingAllButCount());
         List<ItemStack> output = new ArrayList<>();
         for (ItemStack itemStack : input) {
             if (items.containsKey(itemStack)) {
@@ -237,8 +271,8 @@ public class ArmorUtils {
         public void draw() {
             for (int i = 0; i < stringAmount; i++) {
                 Pair<Integer, Integer> coords = this.getStringCoord(i);
-                mc.ingameGUI.drawString(mc.fontRenderer, stringList.get(i), coords.getLeft(), coords.getRight(),
-                        0xFFFFFF);
+                mc.ingameGUI.drawString(
+                        mc.fontRenderer, stringList.get(i), coords.getLeft(), coords.getRight(), 0xFFFFFF);
             }
         }
 
@@ -250,18 +284,19 @@ public class ArmorUtils {
             int windowHeight = new ScaledResolution(mc).getScaledHeight();
             int windowWidth = new ScaledResolution(mc).getScaledWidth();
             int stringWidth = mc.fontRenderer.getStringWidth(stringList.get(index));
-            if (ConfigHolder.client.armorHud.hudLocation == 1) {
-                posX = 1 + ConfigHolder.client.armorHud.hudOffsetX;
-                posY = 1 + ConfigHolder.client.armorHud.hudOffsetY + (fontHeight * index);
-            } else if (ConfigHolder.client.armorHud.hudLocation == 2) {
-                posX = windowWidth - (1 + ConfigHolder.client.armorHud.hudOffsetX) - stringWidth;
-                posY = 1 + ConfigHolder.client.armorHud.hudOffsetY + (fontHeight * index);
-            } else if (ConfigHolder.client.armorHud.hudLocation == 3) {
-                posX = 1 + ConfigHolder.client.armorHud.hudOffsetX;
-                posY = windowHeight - fontHeight * (stringAmount - index) - 1 - ConfigHolder.client.armorHud.hudOffsetY;
-            } else if (ConfigHolder.client.armorHud.hudLocation == 4) {
-                posX = windowWidth - (1 + ConfigHolder.client.armorHud.hudOffsetX) - stringWidth;
-                posY = windowHeight - fontHeight * (stringAmount - index) - 1 - ConfigHolder.client.armorHud.hudOffsetY;
+            GTConfigView config = GTConfig.get();
+            if (config.hudLocation() == 1) {
+                posX = 1 + config.hudOffsetX();
+                posY = 1 + config.hudOffsetY() + (fontHeight * index);
+            } else if (config.hudLocation() == 2) {
+                posX = windowWidth - (1 + config.hudOffsetX()) - stringWidth;
+                posY = 1 + config.hudOffsetY() + (fontHeight * index);
+            } else if (config.hudLocation() == 3) {
+                posX = 1 + config.hudOffsetX();
+                posY = windowHeight - fontHeight * (stringAmount - index) - 1 - config.hudOffsetY();
+            } else if (config.hudLocation() == 4) {
+                posX = windowWidth - (1 + config.hudOffsetX()) - stringWidth;
+                posY = windowHeight - fontHeight * (stringAmount - index) - 1 - config.hudOffsetY();
             } else {
                 throw new IllegalArgumentException("Armor Hud config hudLocation is improperly configured.");
             }

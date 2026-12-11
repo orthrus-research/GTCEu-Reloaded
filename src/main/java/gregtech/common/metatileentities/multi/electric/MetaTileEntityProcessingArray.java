@@ -1,5 +1,9 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import static gregtech.api.GTValues.ULV;
+import static gregtech.api.recipes.logic.OverclockingLogic.subTickNonParallelOC;
+
+import com.cleanroommc.modularui.api.drawable.IKey;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.capability.impl.AbstractRecipeLogic;
@@ -38,7 +42,7 @@ import gregtech.common.ConfigHolder;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -49,16 +53,9 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
 import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-
-import static gregtech.api.GTValues.ULV;
-import static gregtech.api.recipes.logic.OverclockingLogic.subTickNonParallelOC;
 
 public class MetaTileEntityProcessingArray extends RecipeMapMultiblockController implements IMachineHatchMultiblock {
 
@@ -74,6 +71,12 @@ public class MetaTileEntityProcessingArray extends RecipeMapMultiblockController
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
         return new MetaTileEntityProcessingArray(metaTileEntityId, tier);
+    }
+
+    /** Offers paint groups and private input views; subclasses inherit this unless they override it. */
+    @Override
+    public boolean canUseRecipeInputViews() {
+        return true;
     }
 
     @Override
@@ -96,18 +99,23 @@ public class MetaTileEntityProcessingArray extends RecipeMapMultiblockController
                 .aisle("XXX", "XSX", "XXX")
                 .where('L', states(getCasingState()))
                 .where('S', selfPredicate())
-                .where('X', states(getCasingState())
-                        .setMinGlobalLimited(tier == 0 ? 11 : 4)
-                        .or(autoAbilities(false, true, true, true, true, true, true))
-                        .or(abilities(MultiblockAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(4))
-                        .or(abilities(MultiblockAbility.MACHINE_HATCH).setExactLimit(1)))
+                .where(
+                        'X',
+                        states(getCasingState())
+                                .setMinGlobalLimited(tier == 0 ? 11 : 4)
+                                .or(autoAbilities(false, true, true, true, true, true, true))
+                                .or(abilities(MultiblockAbility.INPUT_ENERGY)
+                                        .setMinGlobalLimited(1)
+                                        .setMaxGlobalLimited(4))
+                                .or(abilities(MultiblockAbility.MACHINE_HATCH).setExactLimit(1)))
                 .where('#', air())
                 .build();
     }
 
     public IBlockState getCasingState() {
-        return tier == 0 ? MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.TUNGSTENSTEEL_ROBUST) :
-                MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.HSSE_STURDY);
+        return tier == 0
+                ? MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.TUNGSTENSTEEL_ROBUST)
+                : MetaBlocks.METAL_CASING.getState(BlockMetalCasing.MetalCasingType.HSSE_STURDY);
     }
 
     @SideOnly(Side.CLIENT)
@@ -128,47 +136,47 @@ public class MetaTileEntityProcessingArray extends RecipeMapMultiblockController
 
                     // Machine mode text
                     // Shared text components for both states
-                    IKey maxMachinesText = KeyUtil.number(TextFormatting.DARK_PURPLE,
-                            syncer.syncInt(getMachineLimit()));
-                    maxMachinesText = KeyUtil.lang(TextFormatting.GRAY,
-                            "gregtech.machine.machine_hatch.machines_max", maxMachinesText);
+                    IKey maxMachinesText =
+                            KeyUtil.number(TextFormatting.DARK_PURPLE, syncer.syncInt(getMachineLimit()));
+                    maxMachinesText = KeyUtil.lang(
+                            TextFormatting.GRAY, "gregtech.machine.machine_hatch.machines_max", maxMachinesText);
 
                     if (syncer.syncBoolean(logic.activeRecipeMap == null)) {
                         // No machines in hatch
-                        IKey noneText = KeyUtil.lang(TextFormatting.YELLOW,
-                                "gregtech.machine.machine_hatch.machines_none");
-                        IKey bodyText = KeyUtil.lang(TextFormatting.GRAY,
-                                "gregtech.machine.machine_hatch.machines", noneText);
-                        IKey hoverText1 = KeyUtil.lang(TextFormatting.GRAY,
-                                "gregtech.machine.machine_hatch.machines_none_hover");
+                        IKey noneText =
+                                KeyUtil.lang(TextFormatting.YELLOW, "gregtech.machine.machine_hatch.machines_none");
+                        IKey bodyText =
+                                KeyUtil.lang(TextFormatting.GRAY, "gregtech.machine.machine_hatch.machines", noneText);
+                        IKey hoverText1 =
+                                KeyUtil.lang(TextFormatting.GRAY, "gregtech.machine.machine_hatch.machines_none_hover");
                         manager.add(KeyUtil.setHover(bodyText, hoverText1, maxMachinesText));
                     } else {
                         // Some amount of machines in hatch
                         String key = syncer.syncString(logic.getMachineStack().getTranslationKey());
-                        IKey mapText = KeyUtil.lang(TextFormatting.DARK_PURPLE,
-                                key + ".name");
+                        IKey mapText = KeyUtil.lang(TextFormatting.DARK_PURPLE, key + ".name");
                         mapText = KeyUtil.string(
                                 TextFormatting.DARK_PURPLE,
                                 "%sx %s",
-                                syncer.syncInt(logic.getParallelLimit()), mapText);
-                        IKey bodyText = KeyUtil.lang(TextFormatting.GRAY,
-                                "gregtech.machine.machine_hatch.machines", mapText);
+                                syncer.syncInt(logic.getParallelLimit()),
+                                mapText);
+                        IKey bodyText =
+                                KeyUtil.lang(TextFormatting.GRAY, "gregtech.machine.machine_hatch.machines", mapText);
                         int tier = syncer.syncInt(logic.machineTier);
                         IKey voltageName = KeyUtil.string(GTValues.VNF[tier]);
                         int amps = syncer.syncInt(logic.getMachineStack().getCount());
-                        String energyFormatted = TextFormattingUtil
-                                .formatNumbers(GTValues.V[tier] * amps);
+                        String energyFormatted = TextFormattingUtil.formatNumbers(GTValues.V[tier] * amps);
                         IKey hoverText = KeyUtil.lang(
                                 TextFormatting.GRAY,
                                 "gregtech.machine.machine_hatch.machines_max_eut",
-                                energyFormatted, amps, voltageName);
+                                energyFormatted,
+                                amps,
+                                voltageName);
                         manager.add(KeyUtil.setHover(bodyText, hoverText, maxMachinesText));
                     }
 
                     // Hatch locked status
                     if (syncer.syncBoolean(isActive())) {
-                        manager.add(KeyUtil.lang(TextFormatting.DARK_RED,
-                                "gregtech.machine.machine_hatch.locked"));
+                        manager.add(KeyUtil.lang(TextFormatting.DARK_RED, "gregtech.machine.machine_hatch.locked"));
                     }
                 })
                 .addParallelsLine(recipeMapWorkable.getParallelLimit())
@@ -210,12 +218,22 @@ public class MetaTileEntityProcessingArray extends RecipeMapMultiblockController
     }
 
     @Override
-    public TraceabilityPredicate autoAbilities(boolean checkEnergyIn, boolean checkMaintenance, boolean checkItemIn,
-                                               boolean checkItemOut, boolean checkFluidIn, boolean checkFluidOut,
-                                               boolean checkMuffler) {
+    public TraceabilityPredicate autoAbilities(
+            boolean checkEnergyIn,
+            boolean checkMaintenance,
+            boolean checkItemIn,
+            boolean checkItemOut,
+            boolean checkFluidIn,
+            boolean checkFluidOut,
+            boolean checkMuffler) {
         TraceabilityPredicate predicate = super.autoAbilities(checkMaintenance, checkMuffler)
-                .or(checkEnergyIn ? abilities(MultiblockAbility.INPUT_ENERGY).setMinGlobalLimited(1)
-                        .setMaxGlobalLimited(4).setPreviewCount(1) : new TraceabilityPredicate());
+                .or(
+                        checkEnergyIn
+                                ? abilities(MultiblockAbility.INPUT_ENERGY)
+                                        .setMinGlobalLimited(1)
+                                        .setMaxGlobalLimited(4)
+                                        .setPreviewCount(1)
+                                : new TraceabilityPredicate());
 
         predicate = predicate.or(abilities(MultiblockAbility.IMPORT_ITEMS).setPreviewCount(1));
 
@@ -301,13 +319,13 @@ public class MetaTileEntityProcessingArray extends RecipeMapMultiblockController
          */
         @Override
         public boolean isRecipeMapValid(@NotNull RecipeMap<?> recipeMap) {
-            if (ArrayUtils.contains(((IMachineHatchMultiblock) metaTileEntity).getBlacklist(),
-                    recipeMap.getUnlocalizedName())) {
+            if (ArrayUtils.contains(
+                    ((IMachineHatchMultiblock) metaTileEntity).getBlacklist(), recipeMap.getUnlocalizedName())) {
                 return false;
             }
 
-            return GTUtility.isMachineValidForMachineHatch(currentMachineStack,
-                    ((IMachineHatchMultiblock) metaTileEntity).getBlacklist());
+            return GTUtility.isMachineValidForMachineHatch(
+                    currentMachineStack, ((IMachineHatchMultiblock) metaTileEntity).getBlacklist());
         }
 
         @Override
@@ -339,7 +357,10 @@ public class MetaTileEntityProcessingArray extends RecipeMapMultiblockController
             RecipeMapMultiblockController controller = (RecipeMapMultiblockController) this.metaTileEntity;
 
             // The Processing Array is limited to 1 Machine Interface per multiblock, and only has 1 slot
-            ItemStack machine = controller.getAbilities(MultiblockAbility.MACHINE_HATCH).get(0).getStackInSlot(0);
+            ItemStack machine = controller
+                    .getAbilities(MultiblockAbility.MACHINE_HATCH)
+                    .get(0)
+                    .getStackInSlot(0);
 
             mte = GTUtility.getMetaTileEntity(machine);
 
@@ -395,11 +416,6 @@ public class MetaTileEntityProcessingArray extends RecipeMapMultiblockController
         }
 
         @Override
-        protected boolean supportsRecipeCandidateEligibility() {
-            return usesLegacyRecipeCheck(ProcessingArrayWorkable.class);
-        }
-
-        @Override
         public boolean checkRecipe(@NotNull Recipe recipe) {
             if (mte == null) return false;
             if (mte instanceof IRecipeModifierProvider)
@@ -419,8 +435,9 @@ public class MetaTileEntityProcessingArray extends RecipeMapMultiblockController
 
         @Override
         public int getParallelLimit() {
-            return (currentMachineStack == null || currentMachineStack.isEmpty()) ? getMachineLimit() :
-                    Math.min(currentMachineStack.getCount(), getMachineLimit());
+            return (currentMachineStack == null || currentMachineStack.isEmpty())
+                    ? getMachineLimit()
+                    : Math.min(currentMachineStack.getCount(), getMachineLimit());
         }
 
         @Override
@@ -439,8 +456,8 @@ public class MetaTileEntityProcessingArray extends RecipeMapMultiblockController
         protected int getNumberOfOCs(long recipeEUt) {
             if (!isAllowOverclocking()) return 0;
 
-            int recipeTier = Math.max(0,
-                    GTUtility.getTierByVoltage(recipeEUt / Math.max(1, this.parallelRecipesPerformed)));
+            int recipeTier =
+                    Math.max(0, GTUtility.getTierByVoltage(recipeEUt / Math.max(1, this.parallelRecipesPerformed)));
             int maximumTier = Math.min(this.machineTier, GTUtility.getTierByVoltage(getMaxVoltage()));
 
             // The maximum number of overclocks is determined by the difference between the tier the recipe is running
@@ -453,10 +470,13 @@ public class MetaTileEntityProcessingArray extends RecipeMapMultiblockController
         }
 
         @Override
-        protected void runOverclockingLogic(@NotNull OCParams ocParams, @NotNull OCResult ocResult,
-                                            @NotNull RecipePropertyStorage propertyStorage, long maxVoltage) {
-            subTickNonParallelOC(ocParams, ocResult, maxVoltage, getOverclockingDurationFactor(),
-                    getOverclockingVoltageFactor());
+        protected void runOverclockingLogic(
+                @NotNull OCParams ocParams,
+                @NotNull OCResult ocResult,
+                @NotNull RecipePropertyStorage propertyStorage,
+                long maxVoltage) {
+            subTickNonParallelOC(
+                    ocParams, ocResult, maxVoltage, getOverclockingDurationFactor(), getOverclockingVoltageFactor());
         }
 
         private ItemStack getMachineStack() {

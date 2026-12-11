@@ -1,9 +1,15 @@
 package gregtech.common.blocks;
 
+import static gregtech.api.unification.material.info.MaterialFlags.FORCE_GENERATE_BLOCK;
+import static gregtech.api.unification.material.info.MaterialFlags.GENERATE_FRAME;
+import static gregtech.api.util.GTUtility.gregtechId;
+
+import com.google.common.collect.ImmutableMap;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.coil.CoilRegistry;
 import gregtech.api.block.coil.CustomCoilBlock;
 import gregtech.api.block.machines.BlockMachine;
+import gregtech.api.fluids.GTFluidRegistration;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.pipenet.longdist.BlockLongDistancePipe;
@@ -61,7 +67,17 @@ import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
 import gregtech.common.pipelike.optical.BlockOpticalPipe;
 import gregtech.common.pipelike.optical.OpticalPipeType;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
-
+import it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Objects;
+import java.util.function.Predicate;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFence;
 import net.minecraft.block.BlockFenceGate;
@@ -90,27 +106,7 @@ import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.google.common.collect.ImmutableMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.Objects;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
-
-import static gregtech.api.unification.material.info.MaterialFlags.FORCE_GENERATE_BLOCK;
-import static gregtech.api.unification.material.info.MaterialFlags.GENERATE_FRAME;
-import static gregtech.api.util.GTUtility.gregtechId;
 
 public class MetaBlocks {
 
@@ -120,7 +116,7 @@ public class MetaBlocks {
     public static final Map<String, BlockFluidPipe[]> FLUID_PIPES = new Object2ObjectOpenHashMap<>();
     public static final Map<String, BlockItemPipe[]> ITEM_PIPES = new Object2ObjectOpenHashMap<>();
     public static final BlockOpticalPipe[] OPTICAL_PIPES = new BlockOpticalPipe[OpticalPipeType.values().length];
-    public static final BlockLaserPipe[] LASER_PIPES = new BlockLaserPipe[OpticalPipeType.values().length];
+    public static final BlockLaserPipe[] LASER_PIPES = new BlockLaserPipe[LaserPipeType.values().length];
     public static BlockLongDistancePipe LD_ITEM_PIPE;
     public static BlockLongDistancePipe LD_FLUID_PIPE;
 
@@ -146,8 +142,8 @@ public class MetaBlocks {
 
     public static BlockAsphalt ASPHALT;
 
-    public static final EnumMap<StoneVariantBlock.StoneVariant, StoneVariantBlock> STONE_BLOCKS = new EnumMap<>(
-            StoneVariantBlock.StoneVariant.class);
+    public static final EnumMap<StoneVariantBlock.StoneVariant, StoneVariantBlock> STONE_BLOCKS =
+            new EnumMap<>(StoneVariantBlock.StoneVariant.class);
 
     public static BlockFoam FOAM;
     public static BlockFoam REINFORCED_FOAM;
@@ -186,12 +182,12 @@ public class MetaBlocks {
     public static final List<BlockSurfaceRock> SURFACE_ROCK_BLOCKS = new ArrayList<>();
 
     public static final List<BlockOre> ORES = new ArrayList<>();
-    public static final List<BlockFluidBase> FLUID_BLOCKS = new ArrayList<>();
+    public static final List<BlockFluidBase> FLUID_BLOCKS = GTFluidRegistration.INSTANCE.getFluidBlocks();
 
     public static void init() {
         for (MTERegistry registry : GregTechAPI.mteManager.getRegistries()) {
             BlockMachine machine = new BlockMachine();
-            machine.setRegistryName(registry.getModid(), "mte");
+            GTUtility.setOwnedRegistryName(machine, registry.getModid(), "mte");
             registry.setBlock(machine);
         }
 
@@ -200,21 +196,23 @@ public class MetaBlocks {
             BlockCable[] cables = new BlockCable[Insulation.VALUES.length];
             for (Insulation ins : Insulation.VALUES) {
                 cables[ins.ordinal()] = new BlockCable(ins, registry);
-                cables[ins.ordinal()].setRegistryName(modid, ins.getName());
+                GTUtility.setOwnedRegistryName(cables[ins.ordinal()], modid, ins.getName());
             }
             CABLES.put(modid, cables);
 
             BlockFluidPipe[] fluidPipes = new BlockFluidPipe[FluidPipeType.VALUES.length];
             for (FluidPipeType type : FluidPipeType.VALUES) {
                 fluidPipes[type.ordinal()] = new BlockFluidPipe(type, registry);
-                fluidPipes[type.ordinal()].setRegistryName(modid, String.format("fluid_pipe_%s", type.name));
+                GTUtility.setOwnedRegistryName(
+                        fluidPipes[type.ordinal()], modid, String.format("fluid_pipe_%s", type.name));
             }
             FLUID_PIPES.put(modid, fluidPipes);
 
             BlockItemPipe[] itemPipes = new BlockItemPipe[ItemPipeType.VALUES.length];
             for (ItemPipeType type : ItemPipeType.VALUES) {
                 itemPipes[type.ordinal()] = new BlockItemPipe(type, registry);
-                itemPipes[type.ordinal()].setRegistryName(modid, String.format("item_pipe_%s", type.name));
+                GTUtility.setOwnedRegistryName(
+                        itemPipes[type.ordinal()], modid, String.format("item_pipe_%s", type.name));
             }
             ITEM_PIPES.put(modid, itemPipes);
         }
@@ -329,24 +327,37 @@ public class MetaBlocks {
         BRITTLE_CHARCOAL = new BlockBrittleCharcoal();
         BRITTLE_CHARCOAL.setRegistryName("brittle_charcoal");
 
-        METAL_SHEET = new BlockColored(net.minecraft.block.material.Material.IRON, "metal_sheet", 2.0f, 5.0f,
-                SoundType.METAL, EnumDyeColor.WHITE);
+        METAL_SHEET = new BlockColored(
+                net.minecraft.block.material.Material.IRON,
+                "metal_sheet",
+                2.0f,
+                5.0f,
+                SoundType.METAL,
+                EnumDyeColor.WHITE);
         METAL_SHEET.setRegistryName("metal_sheet");
-        LARGE_METAL_SHEET = new BlockColored(net.minecraft.block.material.Material.IRON, "large_metal_sheet", 2.0f,
-                5.0f, SoundType.METAL, EnumDyeColor.WHITE);
+        LARGE_METAL_SHEET = new BlockColored(
+                net.minecraft.block.material.Material.IRON,
+                "large_metal_sheet",
+                2.0f,
+                5.0f,
+                SoundType.METAL,
+                EnumDyeColor.WHITE);
         LARGE_METAL_SHEET.setRegistryName("large_metal_sheet");
-        STUDS = new BlockColored(net.minecraft.block.material.Material.CARPET, "studs", 1.5f, 2.5f, SoundType.CLOTH,
-                EnumDyeColor.BLACK);
+        STUDS = new BlockColored(
+                net.minecraft.block.material.Material.CARPET, "studs", 1.5f, 2.5f, SoundType.CLOTH, EnumDyeColor.BLACK);
         STUDS.setRegistryName("studs");
 
-        createGeneratedBlock(m -> m.hasProperty(PropertyKey.DUST) && m.hasFlag(GENERATE_FRAME),
-                MetaBlocks::createFrameBlock);
-        createGeneratedBlock(m -> m.hasProperty(PropertyKey.ORE) && m.hasProperty(PropertyKey.DUST),
+        createGeneratedBlock(
+                m -> m.hasProperty(PropertyKey.DUST) && m.hasFlag(GENERATE_FRAME), MetaBlocks::createFrameBlock);
+        createGeneratedBlock(
+                m -> m.hasProperty(PropertyKey.ORE) && m.hasProperty(PropertyKey.DUST),
                 MetaBlocks::createSurfaceRockBlock);
 
         createGeneratedBlock(
-                material -> (material.hasProperty(PropertyKey.INGOT) || material.hasProperty(PropertyKey.GEM) ||
-                        material.hasFlag(FORCE_GENERATE_BLOCK)) && !OrePrefix.block.isIgnored(material),
+                material -> (material.hasProperty(PropertyKey.INGOT)
+                                || material.hasProperty(PropertyKey.GEM)
+                                || material.hasFlag(FORCE_GENERATE_BLOCK))
+                        && !OrePrefix.block.isIgnored(material),
                 MetaBlocks::createCompressedBlock);
 
         registerTileEntity();
@@ -378,8 +389,8 @@ public class MetaBlocks {
      * @param blockGenerator    a function which accepts a Materials set to pack into a MetaBlock, and the ordinal this
      *                          MetaBlock should have within its category.
      */
-    protected static void createGeneratedBlock(Predicate<Material> materialPredicate,
-                                               TriConsumer<String, Material[], Integer> blockGenerator) {
+    protected static void createGeneratedBlock(
+            Predicate<Material> materialPredicate, TriConsumer<String, Material[], Integer> blockGenerator) {
         for (MaterialRegistry registry : GregTechAPI.materialManager.getRegistries()) {
             Int2ObjectMap<Material[]> blocksToGenerate = new Int2ObjectAVLTreeMap<>();
             for (Material material : registry) {
@@ -403,7 +414,7 @@ public class MetaBlocks {
 
     private static void createCompressedBlock(String modid, Material[] materials, int index) {
         BlockCompressed block = BlockCompressed.create(materials);
-        block.setRegistryName(modid, "meta_block_compressed_" + index);
+        GTUtility.setOwnedRegistryName(block, modid, "meta_block_compressed_" + index);
         for (Material m : materials) {
             COMPRESSED.put(m, block);
         }
@@ -412,7 +423,7 @@ public class MetaBlocks {
 
     private static void createFrameBlock(String modid, Material[] materials, int index) {
         BlockFrame block = BlockFrame.create(materials);
-        block.setRegistryName(modid, "meta_block_frame_" + index);
+        GTUtility.setOwnedRegistryName(block, modid, "meta_block_frame_" + index);
         for (Material m : materials) {
             FRAMES.put(m, block);
         }
@@ -421,7 +432,7 @@ public class MetaBlocks {
 
     private static void createSurfaceRockBlock(String modid, Material[] materials, int index) {
         BlockSurfaceRock block = BlockSurfaceRock.create(materials);
-        block.setRegistryName(modid, "meta_block_surface_rock_" + index);
+        GTUtility.setOwnedRegistryName(block, modid, "meta_block_surface_rock_" + index);
         for (Material m : materials) {
             SURFACE_ROCK.put(m, block);
         }
@@ -443,8 +454,8 @@ public class MetaBlocks {
     @SideOnly(Side.CLIENT)
     public static void registerItemModels() {
         for (MTERegistry registry : GregTechAPI.mteManager.getRegistries()) {
-            ModelLoader.setCustomMeshDefinition(Item.getItemFromBlock(registry.getBlock()),
-                    stack -> MetaTileEntityRenderer.MODEL_LOCATION);
+            ModelLoader.setCustomMeshDefinition(
+                    Item.getItemFromBlock(registry.getBlock()), stack -> MetaTileEntityRenderer.MODEL_LOCATION);
         }
 
         for (MaterialRegistry registry : GregTechAPI.materialManager.getRegistries()) {
@@ -453,11 +464,11 @@ public class MetaBlocks {
             for (BlockItemPipe pipe : ITEM_PIPES.get(registry.getModid())) pipe.onModelRegister();
         }
         for (BlockOpticalPipe pipe : OPTICAL_PIPES)
-            ModelLoader.setCustomMeshDefinition(Item.getItemFromBlock(pipe),
-                    stack -> OpticalPipeRenderer.INSTANCE.getModelLocation());
+            ModelLoader.setCustomMeshDefinition(
+                    Item.getItemFromBlock(pipe), stack -> OpticalPipeRenderer.INSTANCE.getModelLocation());
         for (BlockLaserPipe pipe : LASER_PIPES)
-            ModelLoader.setCustomMeshDefinition(Item.getItemFromBlock(pipe),
-                    stack -> LaserPipeRenderer.INSTANCE.getModelLocation());
+            ModelLoader.setCustomMeshDefinition(
+                    Item.getItemFromBlock(pipe), stack -> LaserPipeRenderer.INSTANCE.getModelLocation());
 
         registerItemModel(BOILER_CASING);
         registerItemModel(METAL_CASING);
@@ -471,31 +482,44 @@ public class MetaBlocks {
         registerItemModel(COMPUTER_CASING);
         registerItemModel(BATTERY_BLOCK);
         registerItemModel(ASPHALT);
-        for (StoneVariantBlock block : STONE_BLOCKS.values())
-            registerItemModel(block);
+        for (StoneVariantBlock block : STONE_BLOCKS.values()) registerItemModel(block);
         registerItemModelWithOverride(RUBBER_LOG, ImmutableMap.of(BlockLog.LOG_AXIS, EnumAxis.Y));
         registerItemModel(RUBBER_LEAVES);
         registerItemModel(RUBBER_SAPLING);
-        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(RUBBER_SAPLING), 0,
+        ModelLoader.setCustomModelResourceLocation(
+                Item.getItemFromBlock(RUBBER_SAPLING),
+                0,
                 new ModelResourceLocation(Objects.requireNonNull(RUBBER_SAPLING.getRegistryName()), "inventory"));
         registerItemModel(PLANKS);
         registerItemModel(LD_ITEM_PIPE);
         registerItemModel(LD_FLUID_PIPE);
         registerItemModelWithOverride(WOOD_SLAB, ImmutableMap.of(BlockSlab.HALF, EnumBlockHalf.BOTTOM));
-        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(RUBBER_WOOD_STAIRS), 0,
+        ModelLoader.setCustomModelResourceLocation(
+                Item.getItemFromBlock(RUBBER_WOOD_STAIRS),
+                0,
                 new ModelResourceLocation(Objects.requireNonNull(RUBBER_WOOD_STAIRS.getRegistryName()), "inventory"));
-        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(TREATED_WOOD_STAIRS), 0,
+        ModelLoader.setCustomModelResourceLocation(
+                Item.getItemFromBlock(TREATED_WOOD_STAIRS),
+                0,
                 new ModelResourceLocation(Objects.requireNonNull(TREATED_WOOD_STAIRS.getRegistryName()), "inventory"));
-        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(RUBBER_WOOD_FENCE), 0,
+        ModelLoader.setCustomModelResourceLocation(
+                Item.getItemFromBlock(RUBBER_WOOD_FENCE),
+                0,
                 new ModelResourceLocation(Objects.requireNonNull(RUBBER_WOOD_FENCE.getRegistryName()), "inventory"));
-        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(TREATED_WOOD_FENCE), 0,
+        ModelLoader.setCustomModelResourceLocation(
+                Item.getItemFromBlock(TREATED_WOOD_FENCE),
+                0,
                 new ModelResourceLocation(Objects.requireNonNull(TREATED_WOOD_FENCE.getRegistryName()), "inventory"));
-        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(RUBBER_WOOD_FENCE_GATE), 0,
-                new ModelResourceLocation(Objects.requireNonNull(RUBBER_WOOD_FENCE_GATE.getRegistryName()),
-                        "inventory"));
-        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(TREATED_WOOD_FENCE_GATE), 0,
-                new ModelResourceLocation(Objects.requireNonNull(TREATED_WOOD_FENCE_GATE.getRegistryName()),
-                        "inventory"));
+        ModelLoader.setCustomModelResourceLocation(
+                Item.getItemFromBlock(RUBBER_WOOD_FENCE_GATE),
+                0,
+                new ModelResourceLocation(
+                        Objects.requireNonNull(RUBBER_WOOD_FENCE_GATE.getRegistryName()), "inventory"));
+        ModelLoader.setCustomModelResourceLocation(
+                Item.getItemFromBlock(TREATED_WOOD_FENCE_GATE),
+                0,
+                new ModelResourceLocation(
+                        Objects.requireNonNull(TREATED_WOOD_FENCE_GATE.getRegistryName()), "inventory"));
         registerItemModel(BRITTLE_CHARCOAL);
         registerItemModel(POWDERBARREL);
         registerItemModel(ITNT);
@@ -528,10 +552,10 @@ public class MetaBlocks {
     private static void registerItemModel(Block block) {
         for (IBlockState state : block.getBlockState().getValidStates()) {
             // noinspection ConstantConditions
-            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block),
+            ModelLoader.setCustomModelResourceLocation(
+                    Item.getItemFromBlock(block),
                     block.getMetaFromState(state),
-                    new ModelResourceLocation(block.getRegistryName(),
-                            statePropertiesToString(state.getProperties())));
+                    new ModelResourceLocation(block.getRegistryName(), statePropertiesToString(state.getProperties())));
         }
     }
 
@@ -541,18 +565,18 @@ public class MetaBlocks {
             Map<IProperty<?>, Comparable<?>> stringProperties = new Object2ObjectOpenHashMap<>(state.getProperties());
             stringProperties.putAll(stateOverrides);
             // noinspection ConstantConditions
-            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block),
+            ModelLoader.setCustomModelResourceLocation(
+                    Item.getItemFromBlock(block),
                     block.getMetaFromState(state),
-                    new ModelResourceLocation(block.getRegistryName(),
-                            statePropertiesToString(stringProperties)));
+                    new ModelResourceLocation(block.getRegistryName(), statePropertiesToString(stringProperties)));
         }
     }
 
     @SideOnly(Side.CLIENT)
     public static void registerStateMappers() {
         for (MTERegistry registry : GregTechAPI.mteManager.getRegistries()) {
-            ModelLoader.setCustomStateMapper(registry.getBlock(),
-                    new SimpleStateMapper(MetaTileEntityRenderer.MODEL_LOCATION));
+            ModelLoader.setCustomStateMapper(
+                    registry.getBlock(), new SimpleStateMapper(MetaTileEntityRenderer.MODEL_LOCATION));
         }
 
         IStateMapper normalStateMapper;
@@ -612,7 +636,10 @@ public class MetaBlocks {
 
         blockColors.registerBlockColorHandler(
                 (s, w, p, i) -> s.getValue(net.minecraft.block.BlockColored.COLOR).colorValue,
-                FOAM, REINFORCED_FOAM, PETRIFIED_FOAM, REINFORCED_PETRIFIED_FOAM);
+                FOAM,
+                REINFORCED_FOAM,
+                PETRIFIED_FOAM,
+                REINFORCED_PETRIFIED_FOAM);
 
         final int rubberLeavesColor = 0x98de4b;
 
@@ -620,37 +647,41 @@ public class MetaBlocks {
         itemColors.registerItemColorHandler((s, i) -> rubberLeavesColor, RUBBER_LEAVES);
 
         for (BlockCompressed block : COMPRESSED_BLOCKS) {
-            blockColors.registerBlockColorHandler((s, w, p, i) -> block.getGtMaterial(s).getMaterialRGB(), block);
+            blockColors.registerBlockColorHandler(
+                    (s, w, p, i) -> block.getGtMaterial(s).getMaterialRGB(), block);
             itemColors.registerItemColorHandler((s, i) -> block.getGtMaterial(s).getMaterialRGB(), block);
         }
 
         for (BlockFrame block : FRAME_BLOCKS) {
-            blockColors.registerBlockColorHandler((s, w, p, i) -> block.getGtMaterial(s).getMaterialRGB(), block);
+            blockColors.registerBlockColorHandler(
+                    (s, w, p, i) -> block.getGtMaterial(s).getMaterialRGB(), block);
             itemColors.registerItemColorHandler((s, i) -> block.getGtMaterial(s).getMaterialRGB(), block);
         }
 
         for (BlockSurfaceRock block : SURFACE_ROCK_BLOCKS) {
-            blockColors.registerBlockColorHandler((s, w, p, i) -> i == 1 ? block.getGtMaterial(s).getMaterialRGB() : -1,
-                    block);
+            blockColors.registerBlockColorHandler(
+                    (s, w, p, i) -> i == 1 ? block.getGtMaterial(s).getMaterialRGB() : -1, block);
         }
 
         for (BlockOre block : ORES) {
-            blockColors.registerBlockColorHandler((s, w, p, i) -> i == 1 ? block.material.getMaterialRGB() : 0xFFFFFF,
-                    block);
+            blockColors.registerBlockColorHandler(
+                    (s, w, p, i) -> i == 1 ? block.material.getMaterialRGB() : 0xFFFFFF, block);
             itemColors.registerItemColorHandler((s, i) -> i == 1 ? block.material.getMaterialRGB() : 0xFFFFFF, block);
         }
 
         blockColors.registerBlockColorHandler(
-                (s, w, p, i) -> MACHINE_CASING.getState(s) == BlockMachineCasing.MachineCasingType.ULV ?
-                        0xFFFFFF : ConfigHolder.client.defaultPaintingColor,
+                (s, w, p, i) -> MACHINE_CASING.getState(s) == BlockMachineCasing.MachineCasingType.ULV
+                        ? 0xFFFFFF
+                        : ConfigHolder.client.defaultPaintingColor,
                 MACHINE_CASING);
         itemColors.registerItemColorHandler(
-                (s, i) -> MACHINE_CASING.getState(s) == BlockMachineCasing.MachineCasingType.ULV ?
-                        0xFFFFFF : ConfigHolder.client.defaultPaintingColor,
+                (s, i) -> MACHINE_CASING.getState(s) == BlockMachineCasing.MachineCasingType.ULV
+                        ? 0xFFFFFF
+                        : ConfigHolder.client.defaultPaintingColor,
                 MACHINE_CASING);
 
-        blockColors.registerBlockColorHandler((s, w, p, i) -> ConfigHolder.client.defaultPaintingColor,
-                HERMETIC_CASING);
+        blockColors.registerBlockColorHandler(
+                (s, w, p, i) -> ConfigHolder.client.defaultPaintingColor, HERMETIC_CASING);
         itemColors.registerItemColorHandler((s, i) -> ConfigHolder.client.defaultPaintingColor, HERMETIC_CASING);
 
         WIRE_COIL.onColorRegister(blockColors, itemColors);
@@ -670,9 +701,11 @@ public class MetaBlocks {
             BlockUtility.setWalkingSpeedBonus(state, BlockUtility.STUDS_WALKING_SPEED_BONUS);
         }
         for (StoneVariantBlock block : STONE_BLOCKS.values()) {
-            BlockUtility.setWalkingSpeedBonus(block.getState(StoneVariantBlock.StoneType.CONCRETE_DARK),
+            BlockUtility.setWalkingSpeedBonus(
+                    block.getState(StoneVariantBlock.StoneType.CONCRETE_DARK),
                     BlockUtility.ASPHALT_WALKING_SPEED_BONUS);
-            BlockUtility.setWalkingSpeedBonus(block.getState(StoneVariantBlock.StoneType.CONCRETE_LIGHT),
+            BlockUtility.setWalkingSpeedBonus(
+                    block.getState(StoneVariantBlock.StoneType.CONCRETE_LIGHT),
                     BlockUtility.ASPHALT_WALKING_SPEED_BONUS);
         }
     }
@@ -706,8 +739,8 @@ public class MetaBlocks {
             Material material = blockOre.material;
             for (StoneType stoneType : blockOre.STONE_TYPE.getAllowedValues()) {
                 if (stoneType == null) continue;
-                ItemStack normalStack = GTUtility.toItem(blockOre.getDefaultState()
-                        .withProperty(blockOre.STONE_TYPE, stoneType));
+                ItemStack normalStack =
+                        GTUtility.toItem(blockOre.getDefaultState().withProperty(blockOre.STONE_TYPE, stoneType));
                 OreDictUnifier.registerOre(normalStack, stoneType.processingPrefix, material);
             }
         }
@@ -733,33 +766,8 @@ public class MetaBlocks {
         }
     }
 
+    /** The same as {@link BlockUtility#statePropertiesToString(Map)}, which the API uses. */
     public static String statePropertiesToString(Map<IProperty<?>, Comparable<?>> properties) {
-        StringBuilder stringbuilder = new StringBuilder();
-
-        List<Entry<IProperty<?>, Comparable<?>>> entries = properties.entrySet().stream()
-                .sorted(Comparator.comparing(c -> c.getKey().getName()))
-                .collect(Collectors.toList());
-
-        for (Map.Entry<IProperty<?>, Comparable<?>> entry : entries) {
-            if (stringbuilder.length() != 0) {
-                stringbuilder.append(",");
-            }
-
-            IProperty<?> property = entry.getKey();
-            stringbuilder.append(property.getName());
-            stringbuilder.append("=");
-            stringbuilder.append(getPropertyName(property, entry.getValue()));
-        }
-
-        if (stringbuilder.length() == 0) {
-            stringbuilder.append("normal");
-        }
-
-        return stringbuilder.toString();
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T extends Comparable<T>> String getPropertyName(IProperty<T> property, Comparable<?> value) {
-        return property.getName((T) value);
+        return BlockUtility.statePropertiesToString(properties);
     }
 }

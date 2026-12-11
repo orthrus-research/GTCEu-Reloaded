@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.definition.DefinitionResult;
@@ -9,28 +11,23 @@ import gregtech.api.recipes.definition.FurnaceRecipeDefinition;
 import gregtech.api.recipes.definition.ItemIngredient;
 import gregtech.api.recipes.definition.ItemValue;
 import gregtech.api.recipes.definition.RecipeDefinition;
-
-import net.minecraft.init.Items;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.FurnaceRecipes;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.ResourceLocation;
-
 import groovy.lang.GroovyShell;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class RecipeFurnaceOwnershipTest {
 
@@ -85,12 +82,15 @@ class RecipeFurnaceOwnershipTest {
         assertThrows(IllegalArgumentException.class, () -> FurnaceRecipeDefinition.of(input, output, 0));
         assertThrows(IllegalArgumentException.class, () -> effect(ItemStack.EMPTY, output, 0));
         assertThrows(IllegalArgumentException.class, () -> effect(new ItemStack(Items.APPLE), ItemStack.EMPTY, 0));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> effect(new ItemStack(Items.APPLE), new ItemStack(Items.BREAD, 65), 0));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> effect(new ItemStack(Items.APPLE), new ItemStack(Items.BREAD, 1, GTValues.W), 0));
-        for (float invalid : new float[] { -1, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY }) {
-            assertThrows(IllegalArgumentException.class,
+        for (float invalid : new float[] {-1, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY}) {
+            assertThrows(
+                    IllegalArgumentException.class,
                     () -> effect(new ItemStack(Items.APPLE), new ItemStack(Items.BREAD), invalid));
         }
     }
@@ -151,9 +151,13 @@ class RecipeFurnaceOwnershipTest {
     @Test
     void machineConflictNeverPublishesItsFurnaceEffects() {
         var map = map(effect(new ItemStack(Items.APPLE), new ItemStack(Items.BREAD), .5f));
-        map.recipeBuilder().inputs(ItemIngredient.exact(new ItemStack(Items.APPLE)).compile())
+        map.recipeBuilder()
+                .inputs(ItemIngredient.exact(new ItemStack(Items.APPLE)).compile())
                 .outputs(new ItemStack(Items.DIAMOND))
-                .duration(20).EUt(8).ignoreAllBuildActions().buildAndRegister();
+                .duration(20)
+                .EUt(8)
+                .ignoreAllBuildActions()
+                .buildAndRegister();
         failed(owner.replace("baking", List.of(definition(map))), "recipe.index.conflict");
         assertTrue(recipes.isEmpty());
         assertTrue(experience.isEmpty());
@@ -165,8 +169,8 @@ class RecipeFurnaceOwnershipTest {
         for (boolean existingWildcard : List.of(false, true)) {
             ItemStack outside = new ItemStack(Items.DYE, 1, existingWildcard ? GTValues.W : 2);
             recipes.put(outside, new ItemStack(Items.COAL));
-            var map = map(effect(new ItemStack(Items.DYE, 1, existingWildcard ? 2 : GTValues.W),
-                    new ItemStack(Items.BREAD), .5f));
+            var map = map(effect(
+                    new ItemStack(Items.DYE, 1, existingWildcard ? 2 : GTValues.W), new ItemStack(Items.BREAD), .5f));
             failed(owner.replace("baking", List.of(definition(map))), "recipe.furnace.conflict");
             assertTrue(map.getRecipeList().isEmpty());
             assertEquals(1, recipes.size());
@@ -318,9 +322,14 @@ class RecipeFurnaceOwnershipTest {
 
             @Override
             public float getSmeltingExperience(ItemStack stack) {
-                if (mutate.getAndSet(false)) affected.recipeBuilder().inputs(new ItemStack(Items.CARROT))
-                        .outputs(new ItemStack(Items.DIAMOND)).duration(20).EUt(8)
-                        .ignoreAllBuildActions().buildAndRegister();
+                if (mutate.getAndSet(false))
+                    affected.recipeBuilder()
+                            .inputs(new ItemStack(Items.CARROT))
+                            .outputs(new ItemStack(Items.DIAMOND))
+                            .duration(20)
+                            .EUt(8)
+                            .ignoreAllBuildActions()
+                            .buildAndRegister();
                 return -1;
             }
         };
@@ -423,9 +432,14 @@ class RecipeFurnaceOwnershipTest {
         var first = map(effect(new ItemStack(Items.APPLE), new ItemStack(Items.BREAD), .5f));
         var second = map(effect(new ItemStack(Items.CARROT), new ItemStack(Items.COAL), .5f));
         var secondSource = new SourceOrigin("groovy", "OtherRecipes.groovy", 83, 5, "other", "recipes");
-        var secondDefinition = new RecipeDefinition(secondSource, second.unlocalizedName,
+        var secondDefinition = new RecipeDefinition(
+                secondSource,
+                second.unlocalizedName,
                 List.of(ItemIngredient.exact(new ItemStack(Items.CARROT))),
-                List.of(ItemValue.of(new ItemStack(Items.BREAD))), 80, 8, false);
+                List.of(ItemValue.of(new ItemStack(Items.BREAD))),
+                80,
+                8,
+                false);
         ItemStack foreign = new ItemStack(Items.CARROT);
         recipes.put(foreign, new ItemStack(Items.DIAMOND));
         var before = new FurnaceRegistrySnapshot(recipes, experience);
@@ -441,30 +455,33 @@ class RecipeFurnaceOwnershipTest {
     @Test
     void staticGroovyCreatesTheSameImmutableFurnaceDescriptor() {
         Object authored = new GroovyShell().evaluate("""
-                import groovy.transform.CompileStatic
-                import gregtech.api.recipes.definition.FurnaceRecipeDefinition
-                import net.minecraft.init.Items
-                import net.minecraft.item.ItemStack
-                @CompileStatic
-                class FurnaceAuthoring {
-                    static FurnaceRecipeDefinition make() {
-                        FurnaceRecipeDefinition.of(new ItemStack(Items.APPLE), new ItemStack(Items.BREAD, 2), 0.5f)
-                    }
+            import groovy.transform.CompileStatic
+            import gregtech.api.recipes.definition.FurnaceRecipeDefinition
+            import net.minecraft.init.Items
+            import net.minecraft.item.ItemStack
+            @CompileStatic
+            class FurnaceAuthoring {
+                static FurnaceRecipeDefinition make() {
+                    FurnaceRecipeDefinition.of(new ItemStack(Items.APPLE), new ItemStack(Items.BREAD, 2), 0.5f)
                 }
-                FurnaceAuthoring.make()
-                """);
+            }
+            FurnaceAuthoring.make()
+            """);
         assertEquals(effect(new ItemStack(Items.APPLE), new ItemStack(Items.BREAD, 2), .5f), authored);
     }
 
     private static RecipeMap<SimpleRecipeBuilder> map(FurnaceRecipeDefinition... effects) {
         var map = new RecipeMapBuilder<>("typed_furnace_" + IDS.incrementAndGet(), new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(1).build();
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
         addExpansion(map, effects);
         return map;
     }
 
     private static void addExpansion(RecipeMap<SimpleRecipeBuilder> map, FurnaceRecipeDefinition... effects) {
-        map.onRecipeBuild(new ResourceLocation("test", "furnace_" + IDS.incrementAndGet()),
+        map.onRecipeBuild(
+                new ResourceLocation("test", "furnace_" + IDS.incrementAndGet()),
                 new RecipeExpansion<SimpleRecipeBuilder>() {
 
                     @Override
@@ -482,9 +499,14 @@ class RecipeFurnaceOwnershipTest {
     }
 
     private static RecipeDefinition definition(RecipeMap<?> map) {
-        return new RecipeDefinition(SOURCE, map.unlocalizedName,
+        return new RecipeDefinition(
+                SOURCE,
+                map.unlocalizedName,
                 List.of(ItemIngredient.exact(new ItemStack(Items.APPLE))),
-                List.of(ItemValue.of(new ItemStack(Items.BREAD))), 80, 8, false);
+                List.of(ItemValue.of(new ItemStack(Items.BREAD))),
+                80,
+                8,
+                false);
     }
 
     private static void success(DefinitionResult<?> result) {

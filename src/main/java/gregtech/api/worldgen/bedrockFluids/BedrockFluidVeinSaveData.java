@@ -1,16 +1,13 @@
 package gregtech.api.worldgen.bedrockFluids;
 
 import gregtech.api.GTValues;
-
+import java.util.Map;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.relauncher.Side;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Map;
 
 public class BedrockFluidVeinSaveData extends WorldSavedData {
 
@@ -24,14 +21,14 @@ public class BedrockFluidVeinSaveData extends WorldSavedData {
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         NBTTagList veinList = nbt.getTagList("veinInfo", 10);
-        BedrockFluidVeinHandler.veinCache.clear();
+        BedrockFluidVeinHandler.clearVeinCache();
         for (int i = 0; i < veinList.tagCount(); i++) {
             NBTTagCompound tag = veinList.getCompoundTagAt(i);
             ChunkPosDimension coords = ChunkPosDimension.readFromNBT(tag);
             if (coords != null) {
-                BedrockFluidVeinHandler.FluidVeinWorldEntry info = BedrockFluidVeinHandler.FluidVeinWorldEntry
-                        .readFromNBT(tag.getCompoundTag("info"));
-                BedrockFluidVeinHandler.veinCache.put(coords, info);
+                BedrockFluidVeinHandler.FluidVeinWorldEntry info =
+                        BedrockFluidVeinHandler.FluidVeinWorldEntry.readFromNBT(tag.getCompoundTag("info"));
+                BedrockFluidVeinHandler.cacheVein(coords, info);
             }
         }
 
@@ -49,8 +46,8 @@ public class BedrockFluidVeinSaveData extends WorldSavedData {
     @Override
     public @NotNull NBTTagCompound writeToNBT(@NotNull NBTTagCompound nbt) {
         NBTTagList oilList = new NBTTagList();
-        for (Map.Entry<ChunkPosDimension, BedrockFluidVeinHandler.FluidVeinWorldEntry> e : BedrockFluidVeinHandler.veinCache
-                .entrySet()) {
+        for (Map.Entry<ChunkPosDimension, BedrockFluidVeinHandler.FluidVeinWorldEntry> e :
+                BedrockFluidVeinHandler.getVeinCache().entrySet()) {
             if (e.getKey() != null && e.getValue() != null) {
                 NBTTagCompound tag = e.getKey().writeToNBT();
                 tag.setTag("info", e.getValue().writeToNBT());
@@ -64,12 +61,10 @@ public class BedrockFluidVeinSaveData extends WorldSavedData {
     }
 
     public static void setDirty() {
-        if (FMLCommonHandler.instance().getEffectiveSide() == Side.SERVER && INSTANCE != null)
-            INSTANCE.markDirty();
+        if (FMLCommonHandler.instance().getEffectiveSide() == Side.SERVER && INSTANCE != null) INSTANCE.markDirty();
     }
 
     public static void setInstance(BedrockFluidVeinSaveData in) {
-        if (FMLCommonHandler.instance().getEffectiveSide() == Side.SERVER)
-            INSTANCE = in;
+        if (FMLCommonHandler.instance().getEffectiveSide() == Side.SERVER) INSTANCE = in;
     }
 }

@@ -1,5 +1,8 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IMufflerHatch;
 import gregtech.api.metatileentity.ITieredMetaTileEntity;
@@ -7,28 +10,24 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.*;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.particle.VanillaParticleEffects;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.TooltipHelper;
-
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
-public class MetaTileEntityMufflerHatch extends MetaTileEntityMultiblockPart implements
-                                        IMultiblockAbilityPart<IMufflerHatch>, ITieredMetaTileEntity, IMufflerHatch {
+public class MetaTileEntityMufflerHatch extends MetaTileEntityMultiblockPart
+        implements IMultiblockAbilityPart<IMufflerHatch>, ITieredMetaTileEntity, IMufflerHatch {
 
     private boolean frontFaceFree;
 
@@ -52,8 +51,8 @@ public class MetaTileEntityMufflerHatch extends MetaTileEntityMultiblockPart imp
             boolean frontFaceFree = checkFrontFaceFree();
             if (frontFaceFree != this.frontFaceFree) {
                 this.frontFaceFree = frontFaceFree;
-                writeCustomData(GregtechDataCodes.MUFFLER_OBSTRUCTED,
-                        buffer -> buffer.writeBoolean(this.frontFaceFree));
+                writeCustomData(
+                        GregtechDataCodes.MUFFLER_OBSTRUCTED, buffer -> buffer.writeBoolean(this.frontFaceFree));
             }
         }
     }
@@ -68,7 +67,9 @@ public class MetaTileEntityMufflerHatch extends MetaTileEntityMultiblockPart imp
 
     private boolean checkFrontFaceFree() {
         BlockPos frontPos = getPos().offset(getFrontFacing());
-        IBlockState blockState = getWorld().getBlockState(frontPos);
+        IBlockState blockState = LoadedWorld.getState(getWorld(), frontPos);
+        // with the block in front in a part of the world that is not loaded, the last answer stands
+        if (blockState == null) return this.frontFaceFree;
 
         // break a snow layer if it exists, and if this machine is running
         if (getController() instanceof MultiblockWithDisplayBase controller && controller.isActive()) {
@@ -78,6 +79,19 @@ public class MetaTileEntityMufflerHatch extends MetaTileEntityMultiblockPart imp
             return blockState.getBlock().isAir(blockState, getWorld(), frontPos);
         }
         return blockState.getBlock().isAir(blockState, getWorld(), frontPos) || GTUtility.isBlockSnow(blockState);
+    }
+
+    @Override
+    public NBTTagCompound writeToNBT(NBTTagCompound data) {
+        super.writeToNBT(data);
+        data.setBoolean("FrontFree", frontFaceFree);
+        return data;
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound data) {
+        super.readFromNBT(data);
+        this.frontFaceFree = data.getBoolean("FrontFree");
     }
 
     @Override

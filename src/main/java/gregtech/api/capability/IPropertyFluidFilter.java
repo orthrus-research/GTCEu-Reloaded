@@ -1,21 +1,18 @@
 package gregtech.api.capability;
 
+import static gregtech.api.fluids.FluidConstants.CRYOGENIC_FLUID_THRESHOLD;
+
 import gregtech.api.fluids.FluidState;
 import gregtech.api.fluids.attribute.AttributedFluid;
 import gregtech.api.fluids.attribute.FluidAttribute;
-import gregtech.client.utils.TooltipHelper;
-
+import gregtech.api.util.input.ModifierKeys;
+import java.util.Collection;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
-
-import java.util.Collection;
-import java.util.List;
-
-import static gregtech.api.fluids.FluidConstants.CRYOGENIC_FLUID_THRESHOLD;
 
 /**
  * Fluid filter based on fluid properties; i.e. temperature, fluid state, and various material flags such as acid
@@ -93,7 +90,7 @@ public interface IPropertyFluidFilter<R> extends IFilter<FluidStack> {
      * @param showTemperatureInfo if the temperature information should be displayed
      */
     default void appendTooltips(@NotNull List<String> tooltip, boolean showToolsInfo, boolean showTemperatureInfo) {
-        if (TooltipHelper.isShiftDown()) {
+        if (ModifierKeys.isShiftDown()) {
             if (showTemperatureInfo)
                 tooltip.add(I18n.format("gregtech.fluid_pipe.max_temperature", getMaxFluidTemperature()));
             if (isGasProof()) tooltip.add(I18n.format("gregtech.fluid_pipe.gas_proof"));
@@ -101,7 +98,10 @@ public interface IPropertyFluidFilter<R> extends IFilter<FluidStack> {
             if (isPlasmaProof()) tooltip.add(I18n.format("gregtech.fluid_pipe.plasma_proof"));
             if (isCryoProof()) tooltip.add(I18n.format("gregtech.fluid_pipe.cryo_proof"));
             getContainedAttributes().forEach(a -> a.appendContainerTooltips(tooltip));
-        } else if (isGasProof() || isCryoProof() || isPlasmaProof() || !getContainedAttributes().isEmpty()) {
+        } else if (isGasProof()
+                || isCryoProof()
+                || isPlasmaProof()
+                || !getContainedAttributes().isEmpty()) {
             if (showToolsInfo) {
                 tooltip.add(I18n.format("gregtech.tooltip.tool_fluid_hold_shift"));
             } else {

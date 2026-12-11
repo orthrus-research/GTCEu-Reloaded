@@ -1,18 +1,15 @@
 package gregtech.api.capability.impl;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.Bootstrap;
+import java.lang.reflect.Field;
+import java.util.Collections;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Field;
-import java.util.Collections;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class PendingGeneratorOutputTest {
 
@@ -55,7 +52,9 @@ class PendingGeneratorOutputTest {
         controller.getOutputInventory().setStackInSlot(0, ItemStack.EMPTY);
         logic.tryCompleteRecipe();
         assertFalse(logic.isAwaitingOutputs());
-        assertEquals(Items.GOLD_INGOT, controller.getOutputInventory().getStackInSlot(0).getItem());
+        assertEquals(
+                Items.GOLD_INGOT,
+                controller.getOutputInventory().getStackInSlot(0).getItem());
         assertEquals(1, controller.getOutputInventory().getStackInSlot(0).getCount());
         assertEquals(1, controller.getEnergyContainer().getEnergyStored());
     }

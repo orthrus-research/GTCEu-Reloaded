@@ -1,16 +1,7 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTBase;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagString;
-import net.minecraftforge.fluids.FluidStack;
-
 import appeng.api.storage.data.IAEFluidStack;
 import appeng.api.storage.data.IAEItemStack;
-
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -20,6 +11,13 @@ import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
+import net.minecraftforge.fluids.FluidStack;
 
 /** Deterministic tie keys, independent of compound map order, quantity and runtime item IDs. */
 final class MEStockingIdentity {
@@ -28,9 +26,9 @@ final class MEStockingIdentity {
 
     static String item(IAEItemStack stack) {
         ItemStack identity = stack.copy().setStackSize(1).createItemStack();
-        return identity.getItem().getRegistryName() + "\0" +
-                String.format(Locale.ROOT, "%08x", identity.getItemDamage() ^ Integer.MIN_VALUE) + "\0" +
-                nbt(identity.serializeNBT());
+        return identity.getItem().getRegistryName() + "\0"
+                + String.format(Locale.ROOT, "%08x", identity.getItemDamage() ^ Integer.MIN_VALUE)
+                + "\0" + nbt(identity.serializeNBT());
     }
 
     static String fluid(IAEFluidStack stack) {

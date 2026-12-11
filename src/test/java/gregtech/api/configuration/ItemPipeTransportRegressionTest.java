@@ -1,19 +1,17 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.util.GTTransferUtils;
 import gregtech.common.pipelike.itempipe.net.ItemNetHandler;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipeTickable;
-
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class ItemPipeTransportRegressionTest {
 
@@ -24,7 +22,7 @@ public class ItemPipeTransportRegressionTest {
 
     @Test
     void slowExactBatchProgressesAndConservesWithBothCoverTickOrders() {
-        for (boolean coverFirst : new boolean[] { false, true }) {
+        for (boolean coverFirst : new boolean[] {false, true}) {
             ItemPipeTransportFixture fixture = new ItemPipeTransportFixture(64);
             fixture.source.setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE, 64));
             for (int tick = 0; tick <= 40; tick++) {
@@ -32,8 +30,10 @@ public class ItemPipeTransportRegressionTest {
                 if (coverFirst) fixture.pipe.update();
                 GTTransferUtils.moveInventoryItems(fixture.source, fixture.input);
                 if (!coverFirst) fixture.pipe.update();
-                assertEquals(64, fixture.source.getStackInSlot(0).getCount() +
-                        fixture.destination.getStackInSlot(0).getCount());
+                assertEquals(
+                        64,
+                        fixture.source.getStackInSlot(0).getCount()
+                                + fixture.destination.getStackInSlot(0).getCount());
             }
             assertTrue(fixture.source.getStackInSlot(0).isEmpty());
             assertEquals(64, fixture.destination.getStackInSlot(0).getCount());
@@ -69,20 +69,29 @@ public class ItemPipeTransportRegressionTest {
         fixture.source.setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE, 64));
         second.setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE, 64));
         fixture.output(EnumFacing.NORTH, second);
-        ItemNetHandler north = (ItemNetHandler) fixture.pipe.getCapability(
-                CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH);
+        ItemNetHandler north = (ItemNetHandler)
+                fixture.pipe.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH);
         assertNotNull(north);
-        assertEquals(64, fixture.input.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 64), true).getCount(),
+        assertEquals(
+                64,
+                fixture.input
+                        .insertItem(0, new ItemStack(Blocks.COBBLESTONE, 64), true)
+                        .getCount(),
                 "initial probe");
         fixture.time(20);
         assertEquals(64, fixture.pipe.getAvailableExactTransferItems(32, 64), "elapsed exact allowance");
-        assertTrue(fixture.input.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 64), true).isEmpty(),
+        assertTrue(
+                fixture.input
+                        .insertItem(0, new ItemStack(Blocks.COBBLESTONE, 64), true)
+                        .isEmpty(),
                 "ready direct probe");
         assertEquals(64, fixture.source.extractItem(0, Integer.MAX_VALUE, true).getCount(), "source probe");
         GTTransferUtils.moveInventoryItems(fixture.source, fixture.input);
-        assertTrue(fixture.source.getStackInSlot(0).isEmpty(),
-                "first producer did not move; sink=" + fixture.destination.getStackInSlot(0).getCount() +
-                        ", ledger=" + fixture.pipe.getTransferredItems());
+        assertTrue(
+                fixture.source.getStackInSlot(0).isEmpty(),
+                "first producer did not move; sink="
+                        + fixture.destination.getStackInSlot(0).getCount() + ", ledger="
+                        + fixture.pipe.getTransferredItems());
         assertEquals(64, fixture.destination.getStackInSlot(0).getCount(), "first producer sink");
         assertEquals(64, fixture.pipe.getTransferredItems(), "first producer ledger");
         assertEquals(0, fixture.pipe.getAvailableExactTransferItems(32, 64), "spent exact credit");
@@ -98,11 +107,21 @@ public class ItemPipeTransportRegressionTest {
         ItemPipeTransportFixture fixture = new ItemPipeTransportFixture(0);
         ItemStack batch = new ItemStack(Blocks.COBBLESTONE, 64);
         assertEquals(32, fixture.input.insertItem(0, batch, false).getCount());
-        assertEquals(32, fixture.input.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 32), false).getCount());
+        assertEquals(
+                32,
+                fixture.input
+                        .insertItem(0, new ItemStack(Blocks.COBBLESTONE, 32), false)
+                        .getCount());
         fixture.time(19);
-        assertEquals(32, fixture.input.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 32), false).getCount());
+        assertEquals(
+                32,
+                fixture.input
+                        .insertItem(0, new ItemStack(Blocks.COBBLESTONE, 32), false)
+                        .getCount());
         fixture.time(20);
-        assertTrue(fixture.input.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 32), false).isEmpty());
+        assertTrue(fixture.input
+                .insertItem(0, new ItemStack(Blocks.COBBLESTONE, 32), false)
+                .isEmpty());
         assertEquals(64, fixture.destination.getStackInSlot(0).getCount());
     }
 
@@ -167,7 +186,9 @@ public class ItemPipeTransportRegressionTest {
         TileEntityItemPipeTickable replacement = new TileEntityItemPipeTickable();
         fixture.world.put(ItemPipeTransportFixture.POS, replacement, fixture.block.getDefaultState());
         replacement.transferDataFrom(fixture.pipe);
-        assertTrue(fixture.input.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 8), false).isEmpty());
+        assertTrue(fixture.input
+                .insertItem(0, new ItemStack(Blocks.COBBLESTONE, 8), false)
+                .isEmpty());
         assertEquals(16, replacement.getTransferredItems());
         assertEquals(16, fixture.destination.getStackInSlot(0).getCount());
     }
@@ -176,7 +197,11 @@ public class ItemPipeTransportRegressionTest {
     void unloadedSourceRejectsRetainedCapabilityWithoutReadingTheTile() {
         ItemPipeTransportFixture fixture = new ItemPipeTransportFixture(0);
         fixture.world.unloaded.add(ItemPipeTransportFixture.POS);
-        assertEquals(8, fixture.input.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 8), false).getCount());
+        assertEquals(
+                8,
+                fixture.input
+                        .insertItem(0, new ItemStack(Blocks.COBBLESTONE, 8), false)
+                        .getCount());
         assertTrue(fixture.destination.getStackInSlot(0).isEmpty());
     }
 
@@ -184,7 +209,11 @@ public class ItemPipeTransportRegressionTest {
     void closingBareIngressAlsoClosesPreviouslyRetainedCapability() {
         ItemPipeTransportFixture fixture = new ItemPipeTransportFixture(0);
         fixture.pipe.setConnection(EnumFacing.WEST, false, false);
-        assertEquals(8, fixture.input.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 8), false).getCount());
+        assertEquals(
+                8,
+                fixture.input
+                        .insertItem(0, new ItemStack(Blocks.COBBLESTONE, 8), false)
+                        .getCount());
         assertTrue(fixture.destination.getStackInSlot(0).isEmpty());
     }
 
@@ -194,19 +223,23 @@ public class ItemPipeTransportRegressionTest {
         ItemStackHandler northInventory = new ItemStackHandler(1);
         northInventory.setStackInSlot(0, new ItemStack(Blocks.COBBLESTONE, 64));
         fixture.output(EnumFacing.NORTH, northInventory);
-        ItemNetHandler north = (ItemNetHandler) fixture.pipe.getCapability(
-                CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH);
-        int[] nestedAccepted = { 0 };
+        ItemNetHandler north = (ItemNetHandler)
+                fixture.pipe.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH);
+        int[] nestedAccepted = {0};
         fixture.output(EnumFacing.EAST, new ItemStackHandler(1) {
 
             @Override
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                if (!simulate) nestedAccepted[0] += 1 - north.insertItem(0,
-                        new ItemStack(Blocks.COBBLESTONE), false).getCount();
+                if (!simulate)
+                    nestedAccepted[0] += 1
+                            - north.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false)
+                                    .getCount();
                 return super.insertItem(slot, stack, simulate);
             }
         });
-        assertTrue(fixture.input.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 8), false).isEmpty());
+        assertTrue(fixture.input
+                .insertItem(0, new ItemStack(Blocks.COBBLESTONE, 8), false)
+                .isEmpty());
         assertEquals(0, nestedAccepted[0]);
         assertEquals(8, fixture.pipe.getTransferredItems());
     }
@@ -221,10 +254,13 @@ public class ItemPipeTransportRegressionTest {
                 throw new IllegalStateException("regression destination");
             }
         });
-        assertThrows(IllegalStateException.class,
+        assertThrows(
+                IllegalStateException.class,
                 () -> fixture.input.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false));
         fixture.output(EnumFacing.EAST, fixture.destination);
-        assertTrue(fixture.input.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false).isEmpty());
+        assertTrue(fixture.input
+                .insertItem(0, new ItemStack(Blocks.COBBLESTONE), false)
+                .isEmpty());
         assertEquals(1, fixture.destination.getStackInSlot(0).getCount());
     }
 
@@ -253,6 +289,9 @@ public class ItemPipeTransportRegressionTest {
         assertTrue(destination.getStackInSlot(1).isEmpty());
         assertTrue(fixture.input.insertItem(0, packet, false).isEmpty());
         assertEquals(128, fixture.pipe.getTransferredItems());
-        assertEquals(128, destination.getStackInSlot(0).getCount() + destination.getStackInSlot(1).getCount());
+        assertEquals(
+                128,
+                destination.getStackInSlot(0).getCount()
+                        + destination.getStackInSlot(1).getCount());
     }
 }

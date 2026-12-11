@@ -1,11 +1,10 @@
 package gregtech.api.util.oreglob;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Builder for OreGlob instance visualization.

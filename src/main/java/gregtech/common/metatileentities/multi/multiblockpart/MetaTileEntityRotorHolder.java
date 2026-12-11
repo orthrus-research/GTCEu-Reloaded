@@ -1,5 +1,17 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.SyncHandlers;
+import com.cleanroommc.modularui.widgets.SlotGroupWidget;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IRotorHolder;
 import gregtech.api.capability.impl.MultiblockFuelRecipeLogic;
@@ -14,12 +26,13 @@ import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuis;
 import gregtech.api.util.RelativeDirection;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.items.behaviors.AbstractMaterialPartBehavior;
 import gregtech.common.items.behaviors.TurbineRotorBehavior;
 import gregtech.common.metatileentities.multi.electric.generator.MetaTileEntityLargeTurbine;
 import gregtech.core.advancement.AdvancementTriggers;
-
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
@@ -33,26 +46,11 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.SyncHandlers;
-import com.cleanroommc.modularui.widgets.SlotGroupWidget;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
 public class MetaTileEntityRotorHolder extends MetaTileEntityMultiblockNotifiablePart
-                                       implements IMultiblockAbilityPart<IRotorHolder>, IRotorHolder {
+        implements IMultiblockAbilityPart<IRotorHolder>, IRotorHolder {
 
     static final int SPEED_INCREMENT = 1;
     static final int SPEED_DECREMENT = 3;
@@ -99,7 +97,8 @@ public class MetaTileEntityRotorHolder extends MetaTileEntityMultiblockNotifiabl
                                 .changeListener(
                                         (newItem, onlyAmountChanged, client, init) -> inventory.onContentsChanged(0)))
                         .background(GTGuiTextures.SLOT, GTGuiTextures.TURBINE_OVERLAY)
-                        .left(79).top(36));
+                        .left(79)
+                        .top(36));
     }
 
     @Override
@@ -135,9 +134,7 @@ public class MetaTileEntityRotorHolder extends MetaTileEntityMultiblockNotifiabl
             }
         }
 
-        MetaTileEntityLargeTurbine controller = (MetaTileEntityLargeTurbine) getController();
-
-        if (controller != null && controller.isActive()) {
+        if (getController() instanceof MetaTileEntityLargeTurbine controller && controller.isActive()) {
             if (currentSpeed < maxSpeed) {
                 setCurrentSpeed(currentSpeed + SPEED_INCREMENT);
             }
@@ -188,25 +185,28 @@ public class MetaTileEntityRotorHolder extends MetaTileEntityMultiblockNotifiabl
         // this can be anything really, as long as it is not up/down when on Y axis
         final EnumFacing upwards = front.getAxis() == EnumFacing.Axis.Y ? EnumFacing.NORTH : EnumFacing.UP;
 
+        boolean allKnown = true;
         for (int left = -1; left <= 1; left++) {
             for (int up = -1; up <= 1; up++) {
                 // flip doesn't affect anything here since we are checking a square anyway
-                final BlockPos checkPos = RelativeDirection.offsetPos(
-                        getPos(), front, upwards, false, up, left, 1);
-                final IBlockState state = getWorld().getBlockState(checkPos);
-                if (!state.getBlock().isAir(state, getWorld(), checkPos)) {
+                final BlockPos checkPos = RelativeDirection.offsetPos(getPos(), front, upwards, false, up, left, 1);
+                final IBlockState state = LoadedWorld.getState(getWorld(), checkPos);
+                if (state == null) {
+                    allKnown = false;
+                } else if (!state.getBlock().isAir(state, getWorld(), checkPos)) {
                     return false;
                 }
             }
         }
-        return true;
+        // with part of the face in a part of the world that is not loaded, the last answer stands
+        return allKnown || this.frontFaceFree;
     }
 
     private boolean onRotorHolderInteract(@NotNull EntityPlayer player) {
         if (player.isCreative()) return false;
 
         if (!getWorld().isRemote && isRotorSpinning) {
-            float damageApplied = Math.min(1, currentSpeed / 1000);
+            float damageApplied = Math.min(1.0f, currentSpeed / 1000.0f);
             player.attackEntityFrom(DamageSources.getTurbineDamage(), damageApplied);
             AdvancementTriggers.ROTOR_HOLDER_DEATH.trigger((EntityPlayerMP) player);
             return true;
@@ -278,8 +278,7 @@ public class MetaTileEntityRotorHolder extends MetaTileEntityMultiblockNotifiabl
     @Override
     public int getHolderEfficiency() {
         int tierDifference = getTierDifference();
-        if (tierDifference == -1)
-            return -1;
+        if (tierDifference == -1) return -1;
 
         return 100 + 10 * tierDifference;
     }
@@ -292,20 +291,20 @@ public class MetaTileEntityRotorHolder extends MetaTileEntityMultiblockNotifiabl
     }
 
     @Override
-    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                CuboidRayTraceResult hitResult) {
+    public boolean onRightClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         return onRotorHolderInteract(playerIn) || super.onRightClick(playerIn, hand, facing, hitResult);
     }
 
     @Override
-    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                 CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         return onRotorHolderInteract(playerIn) || super.onWrenchClick(playerIn, hand, facing, hitResult);
     }
 
     @Override
-    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                      CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         return onRotorHolderInteract(playerIn);
     }
 
@@ -371,8 +370,15 @@ public class MetaTileEntityRotorHolder extends MetaTileEntityMultiblockNotifiabl
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         Textures.ROTOR_HOLDER_OVERLAY.renderSided(getFrontFacing(), renderState, translation, pipeline);
-        Textures.LARGE_TURBINE_ROTOR_RENDERER.renderSided(renderState, translation, pipeline, getFrontFacing(),
-                getController() != null, hasRotor(), isRotorSpinning, getRotorColor());
+        Textures.LARGE_TURBINE_ROTOR_RENDERER.renderSided(
+                renderState,
+                translation,
+                pipeline,
+                getFrontFacing(),
+                getController() != null,
+                hasRotor(),
+                isRotorSpinning,
+                getRotorColor());
     }
 
     private class InventoryRotorHolder extends NotifiableItemStackHandler {
@@ -400,8 +406,7 @@ public class MetaTileEntityRotorHolder extends MetaTileEntityMultiblockNotifiabl
 
         @Nullable
         private ItemStack getTurbineStack() {
-            if (!hasRotor())
-                return null;
+            if (!hasRotor()) return null;
             return getStackInSlot(0);
         }
 
@@ -448,8 +453,8 @@ public class MetaTileEntityRotorHolder extends MetaTileEntityMultiblockNotifiabl
         private void damageRotor(int damageAmount) {
             if (!hasRotor()) return;
 
-            if (getTurbineBehavior().getPartMaxDurability(getTurbineStack()) <=
-                    AbstractMaterialPartBehavior.getPartDamage(getTurbineStack()) + damageAmount) {
+            if (getTurbineBehavior().getPartMaxDurability(getTurbineStack())
+                    <= AbstractMaterialPartBehavior.getPartDamage(getTurbineStack()) + damageAmount) {
                 var holder = (MultiblockFuelRecipeLogic) getController().getRecipeLogic();
                 if (holder != null && holder.isWorking()) {
                     holder.invalidate();
@@ -469,7 +474,7 @@ public class MetaTileEntityRotorHolder extends MetaTileEntityMultiblockNotifiabl
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             ItemStack itemStack = super.extractItem(slot, amount, simulate);
-            if (!simulate && itemStack != ItemStack.EMPTY) setRotorColor(-1);
+            if (!simulate && !itemStack.isEmpty()) setRotorColor(-1);
             return itemStack;
         }
     }

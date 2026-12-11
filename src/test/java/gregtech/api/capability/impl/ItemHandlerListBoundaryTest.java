@@ -1,19 +1,16 @@
 package gregtech.api.capability.impl;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.Bootstrap;
+import java.util.List;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class ItemHandlerListBoundaryTest {
 
@@ -23,7 +20,7 @@ class ItemHandlerListBoundaryTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = { -1, 2, Integer.MAX_VALUE })
+    @ValueSource(ints = {-1, 2, Integer.MAX_VALUE})
     void rejectedSlotsPreserveTheOfferedStackAndBackingInventories(int slot) {
         var first = new ItemStackHandler(1);
         var second = new ItemStackHandler(1);

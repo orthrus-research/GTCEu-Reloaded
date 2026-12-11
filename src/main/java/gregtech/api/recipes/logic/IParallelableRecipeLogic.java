@@ -7,9 +7,7 @@ import gregtech.api.metatileentity.multiblock.ParallelLogicType;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeBuilder;
 import gregtech.api.recipes.RecipeMap;
-
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,13 +37,16 @@ public interface IParallelableRecipeLogic {
      * @param voidable      the voidable performing the parallel recipe
      * @return the recipe builder with the parallelized recipe. returns null the recipe can't fit
      */
-    default RecipeBuilder<?> findMultipliedParallelRecipe(@NotNull RecipeMap<?> recipeMap,
-                                                          @NotNull Recipe currentRecipe,
-                                                          @NotNull IItemHandlerModifiable inputs,
-                                                          @NotNull IMultipleTankHandler fluidInputs,
-                                                          @NotNull IItemHandlerModifiable outputs,
-                                                          @NotNull IMultipleTankHandler fluidOutputs, int parallelLimit,
-                                                          long maxVoltage, @NotNull IVoidable voidable) {
+    default RecipeBuilder<?> findMultipliedParallelRecipe(
+            @NotNull RecipeMap<?> recipeMap,
+            @NotNull Recipe currentRecipe,
+            @NotNull IItemHandlerModifiable inputs,
+            @NotNull IMultipleTankHandler fluidInputs,
+            @NotNull IItemHandlerModifiable outputs,
+            @NotNull IMultipleTankHandler fluidOutputs,
+            int parallelLimit,
+            long maxVoltage,
+            @NotNull IVoidable voidable) {
         return ParallelLogic.doParallelRecipes(
                 currentRecipe,
                 recipeMap,
@@ -70,30 +71,41 @@ public interface IParallelableRecipeLogic {
      * @param voidable      the voidable performing the parallel recipe
      * @return the recipe builder with the parallelized recipe. returns null the recipe can't fit
      */
-    default RecipeBuilder<?> findAppendedParallelItemRecipe(@NotNull RecipeMap<?> recipeMap,
-                                                            @NotNull IItemHandlerModifiable inputs,
-                                                            @NotNull IItemHandlerModifiable outputs, int parallelLimit,
-                                                            long maxVoltage, @NotNull IVoidable voidable) {
-        return ParallelLogic.appendItemRecipes(
-                recipeMap,
-                inputs,
-                outputs,
-                parallelLimit,
-                maxVoltage,
-                voidable);
+    default RecipeBuilder<?> findAppendedParallelItemRecipe(
+            @NotNull RecipeMap<?> recipeMap,
+            @NotNull IItemHandlerModifiable inputs,
+            @NotNull IItemHandlerModifiable outputs,
+            int parallelLimit,
+            long maxVoltage,
+            @NotNull IVoidable voidable) {
+        return ParallelLogic.appendItemRecipes(recipeMap, inputs, outputs, parallelLimit, maxVoltage, voidable);
     }
 
     // Recipes passed in here should be already trimmed, if desired
-    default Recipe findParallelRecipe(@NotNull Recipe currentRecipe, @NotNull IItemHandlerModifiable inputs,
-                                      @NotNull IMultipleTankHandler fluidInputs,
-                                      @NotNull IItemHandlerModifiable outputs,
-                                      @NotNull IMultipleTankHandler fluidOutputs, long maxVoltage, int parallelLimit) {
+    default Recipe findParallelRecipe(
+            @NotNull Recipe currentRecipe,
+            @NotNull IItemHandlerModifiable inputs,
+            @NotNull IMultipleTankHandler fluidInputs,
+            @NotNull IItemHandlerModifiable outputs,
+            @NotNull IMultipleTankHandler fluidOutputs,
+            long maxVoltage,
+            int parallelLimit) {
         if (parallelLimit > 1 && getRecipeMap() != null) {
             RecipeBuilder<?> parallelBuilder = switch (getParallelLogicType()) {
-                case MULTIPLY -> findMultipliedParallelRecipe(getRecipeMap(), currentRecipe, inputs, fluidInputs,
-                        outputs, fluidOutputs, parallelLimit, maxVoltage, getMetaTileEntity());
-                case APPEND_ITEMS -> findAppendedParallelItemRecipe(getRecipeMap(), inputs, outputs, parallelLimit,
-                        maxVoltage, getMetaTileEntity());
+                case MULTIPLY ->
+                    findMultipliedParallelRecipe(
+                            getRecipeMap(),
+                            currentRecipe,
+                            inputs,
+                            fluidInputs,
+                            outputs,
+                            fluidOutputs,
+                            parallelLimit,
+                            maxVoltage,
+                            getMetaTileEntity());
+                case APPEND_ITEMS ->
+                    findAppendedParallelItemRecipe(
+                            getRecipeMap(), inputs, outputs, parallelLimit, maxVoltage, getMetaTileEntity());
             };
 
             // if the builder returned is null, no recipe was found.

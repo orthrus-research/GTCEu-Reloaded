@@ -1,12 +1,15 @@
 package gregtech.api.pipenet.tile;
 
+import static gregtech.api.capability.GregtechDataCodes.*;
+
+import gregtech.api.config.GTConfig;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverHolder;
 import gregtech.api.cover.CoverSaveHandler;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.util.GTUtility;
-import gregtech.common.ConfigHolder;
-
+import java.util.EnumMap;
+import java.util.function.Consumer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
@@ -16,14 +19,8 @@ import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.EnumMap;
-import java.util.function.Consumer;
-
-import static gregtech.api.capability.GregtechDataCodes.*;
 
 public class PipeCoverableImplementation implements CoverHolder {
 
@@ -73,6 +70,7 @@ public class PipeCoverableImplementation implements CoverHolder {
             }
         }
 
+        holder.onCoversChanged();
         holder.notifyBlockUpdate();
         holder.markAsDirty();
     }
@@ -88,6 +86,7 @@ public class PipeCoverableImplementation implements CoverHolder {
         if (cover.shouldAutoConnectToPipes()) {
             holder.setConnection(side, false, false);
         }
+        holder.onCoversChanged();
         holder.notifyBlockUpdate();
         holder.markAsDirty();
     }
@@ -101,6 +100,8 @@ public class PipeCoverableImplementation implements CoverHolder {
 
     public void onLoad() {
         for (EnumFacing side : EnumFacing.VALUES) {
+            // a side that is not loaded is not asked: asking would load it. It is read when it loads
+            if (!getWorld().isBlockLoaded(getPos().offset(side))) continue;
             this.sidedRedstoneInput[side.getIndex()] = GTUtility.getRedstonePower(getWorld(), getPos(), side);
         }
     }
@@ -113,8 +114,13 @@ public class PipeCoverableImplementation implements CoverHolder {
         return sidedRedstoneInput[side.getIndex()];
     }
 
+    /**
+     * Reads the redstone signal at every side that is loaded. A side that is not loaded keeps the signal it had: asking
+     * would load it, and a signal does not change because its source unloaded. It is read again when that side loads.
+     */
     public void updateInputRedstoneSignals() {
         for (EnumFacing side : EnumFacing.VALUES) {
+            if (!getWorld().isBlockLoaded(getPos().offset(side))) continue;
             int redstoneValue = GTUtility.getRedstonePower(getWorld(), getPos(), side);
             int currentValue = sidedRedstoneInput[side.getIndex()];
             if (redstoneValue != currentValue) {
@@ -135,9 +141,9 @@ public class PipeCoverableImplementation implements CoverHolder {
     @Override
     public void scheduleRenderUpdate() {
         BlockPos pos = getPos();
-        getWorld().markBlockRangeForRenderUpdate(
-                pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1,
-                pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
+        getWorld()
+                .markBlockRangeForRenderUpdate(
+                        pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
     }
 
     @Override
@@ -159,7 +165,7 @@ public class PipeCoverableImplementation implements CoverHolder {
 
     @Override
     public int getPaintingColorForRendering() {
-        return ConfigHolder.client.defaultPaintingColor;
+        return GTConfig.get().defaultPaintingColor();
     }
 
     @Override
@@ -176,8 +182,7 @@ public class PipeCoverableImplementation implements CoverHolder {
         // so far null side means either upwards or downwards redstone wire connection
         // so check both top cover and bottom cover
         if (side == null) {
-            return canConnectRedstone(EnumFacing.UP) ||
-                    canConnectRedstone(EnumFacing.DOWN);
+            return canConnectRedstone(EnumFacing.UP) || canConnectRedstone(EnumFacing.DOWN);
         }
         Cover cover = getCoverAtSide(side);
         return cover != null && cover.canConnectRedstone();
@@ -202,6 +207,8 @@ public class PipeCoverableImplementation implements CoverHolder {
     }
 
     public void update() {
+        // most pipes carry no cover, and they are asked this every tick
+        if (covers.isEmpty()) return;
         if (!getWorld().isRemote) {
             updateCovers();
         }
@@ -218,6 +225,14 @@ public class PipeCoverableImplementation implements CoverHolder {
 
     public void writeInitialSyncData(PacketBuffer buf) {
         CoverSaveHandler.writeInitialSyncData(buf, this);
+    }
+
+    /**
+     * Lets go of every cover as a client holds it, without a word to anyone: for a client's tile that turns out to
+     * stand where another pipe was put in its place.
+     */
+    public void forgetCovers() {
+        this.covers.clear();
     }
 
     public void readInitialSyncData(PacketBuffer buf) {

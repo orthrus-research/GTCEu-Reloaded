@@ -1,5 +1,11 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import appeng.api.storage.data.IAEItemStack;
+import appeng.util.item.AEItemStack;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
@@ -8,16 +14,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.fluids.FluidStack;
-
-import appeng.api.storage.data.IAEItemStack;
-import appeng.util.item.AEItemStack;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class PatternBufferStorageTest {
 
@@ -71,7 +69,7 @@ class PatternBufferStorageTest {
         assertFalse(storage.accept(0, details(huge, huge), overflowing, false));
         assertEquals(Integer.MAX_VALUE, overflowing.getStackInSlot(1).getCount());
         IAEItemStack excessive = AEItemStack.fromItemStack(iron).setStackSize((long) Integer.MAX_VALUE + 1);
-        assertFalse(storage.accept(0, details(new IAEItemStack[] { excessive }), table, false));
+        assertFalse(storage.accept(0, details(new IAEItemStack[] {excessive}), table, false));
 
         ItemStack tagged = new ItemStack(Items.IRON_INGOT);
         tagged.setTagCompound(new NBTTagCompound());
@@ -89,7 +87,8 @@ class PatternBufferStorageTest {
         ItemStack iron = new ItemStack(Items.IRON_INGOT);
         for (int i = 0; i < 27; i++) assertTrue(storage.accept(0, details(iron), table(iron), false));
         assertEquals(27, storage.getBatches().size());
-        assertNotEquals(storage.getBatches().get(0).getId(), storage.getBatches().get(1).getId());
+        assertNotEquals(
+                storage.getBatches().get(0).getId(), storage.getBatches().get(1).getId());
         InventoryCrafting last = table(iron);
         NBTTagCompound before = storage.write();
         assertFalse(storage.canAccept());
@@ -213,7 +212,9 @@ class PatternBufferStorageTest {
         reload.read(saved);
         assertFalse(reload.isQuarantined());
         assertEquals(saved, reload.write());
-        assertEquals(Integer.MAX_VALUE, reload.getBatches().get(0).getItems().getStackInSlot(0).getCount());
+        assertEquals(
+                Integer.MAX_VALUE,
+                reload.getBatches().get(0).getItems().getStackInSlot(0).getCount());
         assertEquals(storage.getIdentity(), reload.getIdentity());
         assertEquals(storage.getIncarnation(), reload.getIncarnation());
         reload.renewIncarnation();
@@ -267,20 +268,24 @@ class PatternBufferStorageTest {
     void arbitraryTableClearOverrideIsRejectedBeforeEitherOwnerChanges() {
         PatternBufferStorage storage = storage(() -> {});
         AtomicInteger clears = new AtomicInteger();
-        InventoryCrafting unsafe = new InventoryCrafting(new Container() {
+        InventoryCrafting unsafe =
+                new InventoryCrafting(
+                        new Container() {
 
-            @Override
-            public boolean canInteractWith(EntityPlayer player) {
-                return true;
-            }
-        }, 3, 3) {
+                            @Override
+                            public boolean canInteractWith(EntityPlayer player) {
+                                return true;
+                            }
+                        },
+                        3,
+                        3) {
 
-            @Override
-            public void clear() {
-                clears.incrementAndGet();
-                throw new IllegalStateException("Must not call");
-            }
-        };
+                    @Override
+                    public void clear() {
+                        clears.incrementAndGet();
+                        throw new IllegalStateException("Must not call");
+                    }
+                };
         unsafe.setInventorySlotContents(0, new ItemStack(Items.IRON_INGOT));
         NBTTagCompound before = storage.write();
         assertFalse(storage.accept(0, details(new ItemStack(Items.IRON_INGOT)), unsafe, false));

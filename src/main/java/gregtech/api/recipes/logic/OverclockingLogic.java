@@ -36,8 +36,12 @@ public final class OverclockingLogic {
      * @param durationFactor the factor to multiply duration by
      * @param voltageFactor  the factor to multiply voltage by
      */
-    public static void standardOC(@NotNull OCParams params, @NotNull OCResult result, long maxVoltage,
-                                  double durationFactor, double voltageFactor) {
+    public static void standardOC(
+            @NotNull OCParams params,
+            @NotNull OCResult result,
+            long maxVoltage,
+            double durationFactor,
+            double voltageFactor) {
         double duration = params.duration();
         double eut = params.eut();
         int ocAmount = params.ocAmount();
@@ -78,8 +82,12 @@ public final class OverclockingLogic {
      * @param durationFactor the factor to multiply duration by
      * @param voltageFactor  the factor to multiply voltage by
      */
-    public static void subTickNonParallelOC(@NotNull OCParams params, @NotNull OCResult result, long maxVoltage,
-                                            double durationFactor, double voltageFactor) {
+    public static void subTickNonParallelOC(
+            @NotNull OCParams params,
+            @NotNull OCResult result,
+            long maxVoltage,
+            double durationFactor,
+            double voltageFactor) {
         double duration = params.duration();
         double eut = params.eut();
         int ocAmount = params.ocAmount();
@@ -124,8 +132,12 @@ public final class OverclockingLogic {
      * @param durationFactor the factor to multiply duration by
      * @param voltageFactor  the factor to multiply voltage by
      */
-    public static void subTickParallelOC(@NotNull OCParams params, @NotNull OCResult result, long maxVoltage,
-                                         double durationFactor, double voltageFactor) {
+    public static void subTickParallelOC(
+            @NotNull OCParams params,
+            @NotNull OCResult result,
+            long maxVoltage,
+            double durationFactor,
+            double voltageFactor) {
         double duration = params.duration();
         double eut = params.eut();
         int ocAmount = params.ocAmount();
@@ -155,8 +167,8 @@ public final class OverclockingLogic {
             }
         }
 
-        result.init((long) (eut / Math.pow(voltageFactor, parallelIterAmount)), (int) duration, (int) parallel,
-                (long) eut);
+        result.init(
+                (long) (eut / Math.pow(voltageFactor, parallelIterAmount)), (int) duration, (int) parallel, (long) eut);
     }
 
     /**
@@ -181,8 +193,8 @@ public final class OverclockingLogic {
      * @param providedTemp the provided temperature
      * @param requiredTemp the temperature required by the recipe
      */
-    public static void heatingCoilOC(@NotNull OCParams params, @NotNull OCResult result, long maxVoltage,
-                                     int providedTemp, int requiredTemp) {
+    public static void heatingCoilOC(
+            @NotNull OCParams params, @NotNull OCResult result, long maxVoltage, int providedTemp, int requiredTemp) {
         int perfectOCAmount = calculateAmountCoilEUtDiscount(providedTemp, requiredTemp) / 2;
         double duration = params.duration();
         double eut = params.eut();
@@ -230,8 +242,9 @@ public final class OverclockingLogic {
             }
         }
 
-        result.init((long) (eut / Math.pow(STD_VOLTAGE_FACTOR, parallelIterAmount)), (int) duration, (int) parallel,
-                (long) eut);
+        result.init(
+                (long) (eut / Math.pow(STD_VOLTAGE_FACTOR, parallelIterAmount)), (int) duration, (int) parallel, (long)
+                        eut);
     }
 
     /**
@@ -256,8 +269,8 @@ public final class OverclockingLogic {
      * @param providedTemp the provided temperature
      * @param requiredTemp the temperature required by the recipe
      */
-    public static void heatingCoilNonSubTickOC(@NotNull OCParams params, @NotNull OCResult result, long maxVoltage,
-                                               int providedTemp, int requiredTemp) {
+    public static void heatingCoilNonSubTickOC(
+            @NotNull OCParams params, @NotNull OCResult result, long maxVoltage, int providedTemp, int requiredTemp) {
         int perfectOCAmount = calculateAmountCoilEUtDiscount(providedTemp, requiredTemp) / 2;
         double duration = params.duration();
         double eut = params.eut();

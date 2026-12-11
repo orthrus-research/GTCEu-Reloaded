@@ -6,7 +6,6 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.logic.OCParams;
 import gregtech.api.recipes.logic.OCResult;
 import gregtech.api.recipes.properties.RecipePropertyStorage;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -49,8 +48,11 @@ public class PrimitiveRecipeLogic extends AbstractRecipeLogic {
     }
 
     @Override
-    protected void runOverclockingLogic(@NotNull OCParams ocParams, @NotNull OCResult ocResult,
-                                        @NotNull RecipePropertyStorage propertyStorage, long maxVoltage) {
+    protected void runOverclockingLogic(
+            @NotNull OCParams ocParams,
+            @NotNull OCResult ocResult,
+            @NotNull RecipePropertyStorage propertyStorage,
+            long maxVoltage) {
         ocParams.setEut(1L);
         super.runOverclockingLogic(ocParams, ocResult, propertyStorage, maxVoltage);
     }

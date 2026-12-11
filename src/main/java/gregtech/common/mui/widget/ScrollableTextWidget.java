@@ -1,7 +1,5 @@
 package gregtech.common.mui.widget;
 
-import net.minecraft.client.gui.FontRenderer;
-
 import com.cleanroommc.modularui.api.GuiAxis;
 import com.cleanroommc.modularui.api.UpOrDown;
 import com.cleanroommc.modularui.api.drawable.IHoverable;
@@ -27,14 +25,13 @@ import com.cleanroommc.modularui.widget.scroll.ScrollArea;
 import com.cleanroommc.modularui.widget.scroll.ScrollData;
 import com.cleanroommc.modularui.widget.sizer.Area;
 import com.cleanroommc.modularui.widget.sizer.Box;
+import java.util.function.Consumer;
+import net.minecraft.client.gui.FontRenderer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Consumer;
-
 public class ScrollableTextWidget extends Widget<ScrollableTextWidget>
-                                  implements IRichTextBuilder<ScrollableTextWidget>, Interactable, IViewport,
-                                  RecipeViewerIngredientProvider {
+        implements IRichTextBuilder<ScrollableTextWidget>, Interactable, IViewport, RecipeViewerIngredientProvider {
 
     private final RichText text = new RichText();
     private Consumer<IRichTextBuilder<?>> builder;
@@ -77,8 +74,8 @@ public class ScrollableTextWidget extends Widget<ScrollableTextWidget>
                 tooltip.draw(context);
             }
         }
-        if (getHoveredElement() instanceof IIcon icon &&
-                icon.getRootDrawable() instanceof RecipeViewerIngredientProvider provider) {
+        if (getHoveredElement() instanceof IIcon icon
+                && icon.getRootDrawable() instanceof RecipeViewerIngredientProvider provider) {
             lastIngredient = provider.getIngredient();
         } else {
             lastIngredient = null;
@@ -156,8 +153,9 @@ public class ScrollableTextWidget extends Widget<ScrollableTextWidget>
 
     @Override
     public boolean canHover() {
-        return super.canHover() ||
-                this.scroll.isInsideScrollbarArea(getContext().getMouseX(), getContext().getMouseY());
+        return super.canHover()
+                || this.scroll.isInsideScrollbarArea(
+                        getContext().getMouseX(), getContext().getMouseY());
     }
 
     @Override
@@ -195,8 +193,14 @@ public class ScrollableTextWidget extends Widget<ScrollableTextWidget>
         int y = (int) (area.h() * alignment.y);
         y -= (int) (this.renderer.getLastTrimmedHeight() * alignment.y);
         y = Math.min(Math.max(padding.getTop(), y), area.h() - padding.getBottom());
-        this.text.setupRenderer(this.renderer, x, y - getScrollY(), area.paddedWidth(), area.paddedHeight(),
-                textTheme.getTextColor(), textTheme.getTextShadow());
+        this.text.setupRenderer(
+                this.renderer,
+                x,
+                y - getScrollY(),
+                area.paddedWidth(),
+                area.paddedHeight(),
+                textTheme.getTextColor(),
+                textTheme.getTextShadow());
 
         this.text.compileAndDraw(this.renderer, context, false);
     }
@@ -206,7 +210,8 @@ public class ScrollableTextWidget extends Widget<ScrollableTextWidget>
         if (!transformed) {
             Stencil.remove();
             WidgetThemeEntry<WidgetTheme> theme = context.getTheme().getScrollbarTheme();
-            this.scroll.drawScrollbar(context, theme.getTheme(isHovering()), theme.getTheme().getBackground());
+            this.scroll.drawScrollbar(
+                    context, theme.getTheme(isHovering()), theme.getTheme().getBackground());
         }
     }
 

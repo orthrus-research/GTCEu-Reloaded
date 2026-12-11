@@ -1,20 +1,17 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.conditions.RecipeConditionSet;
 import gregtech.api.recipes.conditions.RecipeConditions;
 import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.api.unification.material.Materials;
-
+import java.lang.reflect.Field;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidTank;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.lang.reflect.Field;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class ConditionSpecialRuntimeTest {
 
@@ -39,8 +36,8 @@ class ConditionSpecialRuntimeTest {
         controller.environment.daytime = false;
         controller.lubricant.setFluid(null);
         for (controller.tick = 20; controller.tick <= 60; controller.tick++) logic.updateWorkable();
-        assertEquals(2, logic.getProgress(),
-                "Legacy lubricant check would have invalidated this work without the hold");
+        assertEquals(
+                2, logic.getProgress(), "Legacy lubricant check would have invalidated this work without the hold");
         assertTrue(logic.isRecipeConditionPaused());
         assertEquals(1, controller.getEnergyContainer().getEnergyStored());
         assertEquals(80, controller.oxygen.getFluidAmount());
@@ -93,9 +90,9 @@ class ConditionSpecialRuntimeTest {
     @Test
     void bothComputationModesSkipEvenAbsentResourceProbesDuringHoldAndResumeLegacyBehavior() {
         for (ComputationRecipeLogic.ComputationType type : ComputationRecipeLogic.ComputationType.values()) {
-            ConditionComputationController controller = new ConditionComputationController(
-                    ConditionRecipeSelectionTest.map());
-            int[] energyDraws = { 0 };
+            ConditionComputationController controller =
+                    new ConditionComputationController(ConditionRecipeSelectionTest.map());
+            int[] energyDraws = {0};
             ComputationRecipeLogic logic = new ComputationRecipeLogic(controller, type) {
 
                 @Override
@@ -134,11 +131,13 @@ class ConditionSpecialRuntimeTest {
             assertEquals(0, controller.maintenanceCalls);
             controller.environment.daytime = true;
             controller.runFormed();
-            assertEquals(RecipeFailureReason.COMPUTATION, logic.getRecipeFailure().getReason());
+            assertEquals(
+                    RecipeFailureReason.COMPUTATION, logic.getRecipeFailure().getReason());
             assertEquals(2, energyDraws[0], "Existing computation logic draws EU before discovering missing CWU");
             assertEquals(probes + 1, controller.simulatedCWU);
             assertEquals(1, controller.actualCWU);
-            assertEquals(type == ComputationRecipeLogic.ComputationType.SPORADIC ? progress : Math.max(1, progress - 2),
+            assertEquals(
+                    type == ComputationRecipeLogic.ComputationType.SPORADIC ? progress : Math.max(1, progress - 2),
                     logic.getProgress());
         }
     }
@@ -175,7 +174,8 @@ class ConditionSpecialRuntimeTest {
         logic.maxProgressTime = duration;
         logic.recipeEUt = eut;
         NBTTagCompound running = logic.serializeNBT();
-        running.setTag("ActiveRecipeConditions",
+        running.setTag(
+                "ActiveRecipeConditions",
                 RecipeConditionSet.EMPTY.add(RecipeConditions.daytime(false)).serialize());
         return running;
     }

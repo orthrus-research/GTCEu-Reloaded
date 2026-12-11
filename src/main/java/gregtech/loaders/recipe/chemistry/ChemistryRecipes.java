@@ -1,14 +1,13 @@
 package gregtech.loaders.recipe.chemistry;
 
-import gregtech.api.fluids.store.FluidStorageKeys;
-
-import net.minecraft.init.Items;
-
 import static gregtech.api.GTValues.*;
 import static gregtech.api.recipes.RecipeMaps.*;
 import static gregtech.api.unification.material.Materials.*;
 import static gregtech.api.unification.ore.OrePrefix.dust;
 import static gregtech.api.unification.ore.OrePrefix.ingot;
+
+import gregtech.api.fluids.store.FluidStorageKeys;
+import net.minecraft.init.Items;
 
 public class ChemistryRecipes {
 
@@ -32,81 +31,123 @@ public class ChemistryRecipes {
         TitaniumRecipes.init();
 
         // A Few Random Recipes
-        FLUID_HEATER_RECIPES.recipeBuilder()
+        FLUID_HEATER_RECIPES
+                .recipeBuilder()
                 .circuitMeta(1)
                 .fluidInputs(Acetone.getFluid(100))
                 .fluidOutputs(Ethenone.getFluid(100))
-                .duration(16).EUt(VA[LV]).buildAndRegister();
+                .duration(16)
+                .EUt(VA[LV])
+                .buildAndRegister();
 
-        FLUID_HEATER_RECIPES.recipeBuilder()
+        FLUID_HEATER_RECIPES
+                .recipeBuilder()
                 .circuitMeta(1)
                 .fluidInputs(DissolvedCalciumAcetate.getFluid(200))
                 .fluidOutputs(Acetone.getFluid(200))
-                .duration(16).EUt(VA[LV]).buildAndRegister();
+                .duration(16)
+                .EUt(VA[LV])
+                .buildAndRegister();
 
-        VACUUM_RECIPES.recipeBuilder()
+        VACUUM_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Water.getFluid(1000))
                 .fluidOutputs(Ice.getFluid(1000))
-                .duration(50).EUt(VA[LV]).buildAndRegister();
+                .duration(50)
+                .EUt(VA[LV])
+                .buildAndRegister();
 
-        VACUUM_RECIPES.recipeBuilder()
+        VACUUM_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Air.getFluid(4000))
                 .fluidOutputs(LiquidAir.getFluid(4000))
-                .duration(80).EUt(VA[HV]).buildAndRegister();
+                .duration(80)
+                .EUt(VA[HV])
+                .buildAndRegister();
 
-        VACUUM_RECIPES.recipeBuilder()
+        VACUUM_RECIPES
+                .recipeBuilder()
                 .fluidInputs(NetherAir.getFluid(4000))
                 .fluidOutputs(LiquidNetherAir.getFluid(4000))
-                .duration(80).EUt(VA[EV]).buildAndRegister();
+                .duration(80)
+                .EUt(VA[EV])
+                .buildAndRegister();
 
-        VACUUM_RECIPES.recipeBuilder()
+        VACUUM_RECIPES
+                .recipeBuilder()
                 .fluidInputs(EnderAir.getFluid(4000))
                 .fluidOutputs(LiquidEnderAir.getFluid(4000))
-                .duration(80).EUt(VA[IV]).buildAndRegister();
+                .duration(80)
+                .EUt(VA[IV])
+                .buildAndRegister();
 
-        VACUUM_RECIPES.recipeBuilder()
+        VACUUM_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Oxygen.getFluid(1000))
                 .fluidOutputs(Oxygen.getFluid(FluidStorageKeys.LIQUID, 1000))
-                .duration(240).EUt(VA[EV]).buildAndRegister();
+                .duration(240)
+                .EUt(VA[EV])
+                .buildAndRegister();
 
-        VACUUM_RECIPES.recipeBuilder()
+        VACUUM_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Helium.getFluid(1000))
                 .fluidOutputs(Helium.getFluid(FluidStorageKeys.LIQUID, 1000))
-                .duration(240).EUt(VA[EV]).buildAndRegister();
+                .duration(240)
+                .EUt(VA[EV])
+                .buildAndRegister();
 
-        BLAST_RECIPES.recipeBuilder()
+        BLAST_RECIPES
+                .recipeBuilder()
                 .input(dust, FerriteMixture)
                 .fluidInputs(Oxygen.getFluid(2000))
                 .output(ingot, NickelZincFerrite)
                 .blastFurnaceTemp(1500)
-                .duration(400).EUt(VA[MV]).buildAndRegister();
+                .duration(400)
+                .EUt(VA[MV])
+                .buildAndRegister();
 
-        FERMENTING_RECIPES.recipeBuilder()
+        FERMENTING_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Biomass.getFluid(100))
                 .fluidOutputs(FermentedBiomass.getFluid(100))
-                .duration(150).EUt(2).buildAndRegister();
+                .duration(150)
+                .EUt(2)
+                .buildAndRegister();
 
-        WIREMILL_RECIPES.recipeBuilder()
+        WIREMILL_RECIPES
+                .recipeBuilder()
                 .input(ingot, Polycaprolactam)
                 .output(Items.STRING, 32)
-                .duration(80).EUt(48).buildAndRegister();
+                .duration(80)
+                .EUt(48)
+                .buildAndRegister();
 
-        GAS_COLLECTOR_RECIPES.recipeBuilder()
+        GAS_COLLECTOR_RECIPES
+                .recipeBuilder()
                 .circuitMeta(1)
                 .fluidOutputs(Air.getFluid(10000))
                 .dimension(0)
-                .duration(200).EUt(16).buildAndRegister();
+                .duration(200)
+                .EUt(16)
+                .buildAndRegister();
 
-        GAS_COLLECTOR_RECIPES.recipeBuilder()
+        GAS_COLLECTOR_RECIPES
+                .recipeBuilder()
                 .circuitMeta(2)
                 .fluidOutputs(NetherAir.getFluid(10000))
                 .dimension(-1)
-                .duration(200).EUt(64).buildAndRegister();
+                .duration(200)
+                .EUt(64)
+                .buildAndRegister();
 
-        GAS_COLLECTOR_RECIPES.recipeBuilder()
+        GAS_COLLECTOR_RECIPES
+                .recipeBuilder()
                 .circuitMeta(3)
                 .fluidOutputs(EnderAir.getFluid(10000))
                 .dimension(1)
-                .duration(200).EUt(256).buildAndRegister();
+                .duration(200)
+                .EUt(256)
+                .buildAndRegister();
     }
 }

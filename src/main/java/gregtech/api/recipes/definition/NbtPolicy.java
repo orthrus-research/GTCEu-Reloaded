@@ -1,7 +1,6 @@
 package gregtech.api.recipes.definition;
 
 import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher;
-
 import net.minecraft.nbt.NBTTagCompound;
 
 /** An immutable NBT matching policy shared by Java and scripting frontends. */

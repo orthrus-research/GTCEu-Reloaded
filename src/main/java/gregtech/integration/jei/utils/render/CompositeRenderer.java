@@ -1,15 +1,13 @@
 package gregtech.integration.jei.utils.render;
 
+import java.util.LinkedList;
+import java.util.List;
+import mcp.MethodsReturnNonnullByDefault;
+import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.util.ITooltipFlag;
-
-import mcp.MethodsReturnNonnullByDefault;
-import mezz.jei.api.ingredients.IIngredientRenderer;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.LinkedList;
-import java.util.List;
 
 @MethodsReturnNonnullByDefault
 public class CompositeRenderer<T> implements IIngredientRenderer<T> {
@@ -18,22 +16,22 @@ public class CompositeRenderer<T> implements IIngredientRenderer<T> {
     private final FontRendererSupplier<T> fontRendererSupplier;
     private final List<RenderNode<T>> steps;
 
-    public CompositeRenderer(TooltipSupplier<T> tooltipSupplier,
-                             FontRendererSupplier<T> fontRendererSupplier,
-                             List<RenderNode<T>> steps) {
+    public CompositeRenderer(
+            TooltipSupplier<T> tooltipSupplier,
+            FontRendererSupplier<T> fontRendererSupplier,
+            List<RenderNode<T>> steps) {
         this.tooltipSupplier = tooltipSupplier;
         this.fontRendererSupplier = fontRendererSupplier;
         this.steps = steps;
     }
 
-    public static <T> Builder<T> startBuilder(TooltipSupplier<T> tooltipSupplier,
-                                              FontRendererSupplier<T> fontRendererSupplier) {
+    public static <T> Builder<T> startBuilder(
+            TooltipSupplier<T> tooltipSupplier, FontRendererSupplier<T> fontRendererSupplier) {
         return new Builder<>(tooltipSupplier, fontRendererSupplier);
     }
 
     public static <T> Builder<T> startBuilder(IIngredientRenderer<T> ingredientRenderer) {
-        return startBuilder(ingredientRenderer::getTooltip,
-                ingredientRenderer::getFontRenderer);
+        return startBuilder(ingredientRenderer::getTooltip, ingredientRenderer::getFontRenderer);
     }
 
     @Override
@@ -59,8 +57,7 @@ public class CompositeRenderer<T> implements IIngredientRenderer<T> {
         private final FontRendererSupplier<T> fontRendererSupplier;
         private final List<RenderNode<T>> steps = new LinkedList<>();
 
-        public Builder(TooltipSupplier<T> tooltipSupplier,
-                       FontRendererSupplier<T> fontRendererSupplier) {
+        public Builder(TooltipSupplier<T> tooltipSupplier, FontRendererSupplier<T> fontRendererSupplier) {
             this.tooltipSupplier = tooltipSupplier;
             this.fontRendererSupplier = fontRendererSupplier;
         }

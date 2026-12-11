@@ -2,7 +2,9 @@ package gregtech.api.recipes;
 
 import gregtech.api.recipes.definition.CraftingDefinition;
 import gregtech.api.recipes.definition.ItemValue;
-
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
@@ -11,13 +13,8 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.registries.IForgeRegistryEntry;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /** Native execution of a prevalidated definition, without authoring-engine callbacks. */
 abstract class NativeCraftingRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {

@@ -1,5 +1,11 @@
 package gregtech.loaders.recipe.handlers;
 
+import static gregtech.api.GTValues.*;
+import static gregtech.api.recipes.RecipeMaps.LATHE_RECIPES;
+import static gregtech.api.unification.material.info.MaterialFlags.*;
+import static gregtech.api.unification.material.properties.PropertyKey.GEM;
+
+import com.google.common.collect.ImmutableList;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IElectricItem;
@@ -19,25 +25,16 @@ import gregtech.api.util.GTUtility;
 import gregtech.common.crafting.ToolHeadReplaceRecipe;
 import gregtech.common.items.MetaItems;
 import gregtech.common.items.ToolItems;
-
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
-
-import com.google.common.collect.ImmutableList;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-import static gregtech.api.GTValues.*;
-import static gregtech.api.recipes.RecipeMaps.LATHE_RECIPES;
-import static gregtech.api.unification.material.info.MaterialFlags.*;
-import static gregtech.api.unification.material.properties.PropertyKey.GEM;
 
 public class ToolRecipeHandler {
 
@@ -71,15 +68,25 @@ public class ToolRecipeHandler {
         powerUnitItems.put(GTValues.IV, MetaItems.POWER_UNIT_IV);
 
         batteryItems.put(GTValues.ULV, Collections.singletonList(MetaItems.BATTERY_ULV_TANTALUM));
-        batteryItems.put(GTValues.LV, ImmutableList.of(MetaItems.BATTERY_LV_LITHIUM, MetaItems.BATTERY_LV_CADMIUM,
-                MetaItems.BATTERY_LV_SODIUM));
-        batteryItems.put(GTValues.MV, ImmutableList.of(MetaItems.BATTERY_MV_LITHIUM, MetaItems.BATTERY_MV_CADMIUM,
-                MetaItems.BATTERY_MV_SODIUM));
-        batteryItems.put(GTValues.HV, ImmutableList.of(MetaItems.BATTERY_HV_LITHIUM, MetaItems.BATTERY_HV_CADMIUM,
-                MetaItems.BATTERY_HV_SODIUM, MetaItems.ENERGIUM_CRYSTAL));
+        batteryItems.put(
+                GTValues.LV,
+                ImmutableList.of(
+                        MetaItems.BATTERY_LV_LITHIUM, MetaItems.BATTERY_LV_CADMIUM, MetaItems.BATTERY_LV_SODIUM));
+        batteryItems.put(
+                GTValues.MV,
+                ImmutableList.of(
+                        MetaItems.BATTERY_MV_LITHIUM, MetaItems.BATTERY_MV_CADMIUM, MetaItems.BATTERY_MV_SODIUM));
+        batteryItems.put(
+                GTValues.HV,
+                ImmutableList.of(
+                        MetaItems.BATTERY_HV_LITHIUM,
+                        MetaItems.BATTERY_HV_CADMIUM,
+                        MetaItems.BATTERY_HV_SODIUM,
+                        MetaItems.ENERGIUM_CRYSTAL));
         batteryItems.put(GTValues.EV, ImmutableList.of(MetaItems.BATTERY_EV_VANADIUM, MetaItems.LAPOTRON_CRYSTAL));
         batteryItems.put(GTValues.IV, ImmutableList.of(MetaItems.BATTERY_IV_VANADIUM, MetaItems.ENERGY_LAPOTRONIC_ORB));
-        batteryItems.put(GTValues.LuV,
+        batteryItems.put(
+                GTValues.LuV,
                 ImmutableList.of(MetaItems.BATTERY_LUV_VANADIUM, MetaItems.ENERGY_LAPOTRONIC_ORB_CLUSTER));
         batteryItems.put(GTValues.ZPM, ImmutableList.of(MetaItems.BATTERY_ZPM_NAQUADRIA, MetaItems.ENERGY_MODULE));
         batteryItems.put(GTValues.UV, ImmutableList.of(MetaItems.BATTERY_UV_NAQUADRIA, MetaItems.ENERGY_CLUSTER));
@@ -96,8 +103,8 @@ public class ToolRecipeHandler {
         ToolHeadReplaceRecipe.setToolHeadForTool(OrePrefix.toolHeadBuzzSaw, ToolItems.BUZZSAW);
         ToolHeadReplaceRecipe.setToolHeadForTool(OrePrefix.toolHeadScrewdriver, ToolItems.SCREWDRIVER_LV);
 
-        ForgeRegistries.RECIPES
-                .register(new ToolHeadReplaceRecipe().setRegistryName(new ResourceLocation(MODID, "replacetoolhead")));
+        ForgeRegistries.RECIPES.register(
+                new ToolHeadReplaceRecipe().setRegistryName(new ResourceLocation(MODID, "replacetoolhead")));
     }
 
     public static void registerPowerUnitRecipes() {
@@ -105,20 +112,32 @@ public class ToolRecipeHandler {
             List<MetaValueItem> tieredBatteryItems = batteryItems.get(tier);
             for (MetaValueItem batteryItem : tieredBatteryItems) {
                 ItemStack batteryStack = batteryItem.getStackForm();
-                long maxCharge = batteryStack.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null)
+                long maxCharge = batteryStack
+                        .getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null)
                         .getMaxCharge();
                 ItemStack powerUnitStack = powerUnitItems.get(tier).getMaxChargeOverrideStack(maxCharge);
-                String recipeName = String.format("%s_%s", powerUnitItems.get(tier).unlocalizedName,
-                        batteryItem.unlocalizedName);
+                String recipeName =
+                        String.format("%s_%s", powerUnitItems.get(tier).unlocalizedName, batteryItem.unlocalizedName);
 
-                ModHandler.addShapedEnergyTransferRecipe(recipeName, powerUnitStack,
-                        Ingredient.fromStacks(batteryStack), true, false,
-                        "S d", "GMG", "PBP",
-                        'M', motorItems.get(tier).getStackForm(),
-                        'S', new UnificationEntry(OrePrefix.screw, baseMaterials.get(tier)),
-                        'P', new UnificationEntry(OrePrefix.plate, baseMaterials.get(tier)),
-                        'G', new UnificationEntry(OrePrefix.gearSmall, baseMaterials.get(tier)),
-                        'B', batteryStack);
+                ModHandler.addShapedEnergyTransferRecipe(
+                        recipeName,
+                        powerUnitStack,
+                        Ingredient.fromStacks(batteryStack),
+                        true,
+                        false,
+                        "S d",
+                        "GMG",
+                        "PBP",
+                        'M',
+                        motorItems.get(tier).getStackForm(),
+                        'S',
+                        new UnificationEntry(OrePrefix.screw, baseMaterials.get(tier)),
+                        'P',
+                        new UnificationEntry(OrePrefix.plate, baseMaterials.get(tier)),
+                        'G',
+                        new UnificationEntry(OrePrefix.gearSmall, baseMaterials.get(tier)),
+                        'B',
+                        batteryStack);
             }
         }
     }
@@ -126,114 +145,89 @@ public class ToolRecipeHandler {
     private static void processTool(OrePrefix prefix, Material material, MaterialToolProperty property) {
         UnificationEntry stick = new UnificationEntry(OrePrefix.stick, Materials.Wood);
         UnificationEntry plate = new UnificationEntry(OrePrefix.plate, material);
-        UnificationEntry ingot = new UnificationEntry(material.hasProperty(GEM) ? OrePrefix.gem : OrePrefix.ingot,
-                material);
+        UnificationEntry ingot =
+                new UnificationEntry(material.hasProperty(GEM) ? OrePrefix.gem : OrePrefix.ingot, material);
 
         if (material.hasFlag(GENERATE_PLATE)) {
-            addToolRecipe(material, ToolItems.MINING_HAMMER, true,
-                    "PPf", "PPS", "PPh",
-                    'P', plate,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.MINING_HAMMER, true, "PPf", "PPS", "PPh", 'P', plate, 'S', stick);
 
-            addToolRecipe(material, ToolItems.SPADE, false,
-                    "fPh", "PSP", " S ",
-                    'P', plate,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.SPADE, false, "fPh", "PSP", " S ", 'P', plate, 'S', stick);
 
-            addToolRecipe(material, ToolItems.SAW, false,
-                    "PPS", "fhS",
-                    'P', plate,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.SAW, false, "PPS", "fhS", 'P', plate, 'S', stick);
 
-            addToolRecipe(material, ToolItems.AXE, false,
-                    "PIh", "PS ", "fS ",
-                    'P', plate,
-                    'I', ingot,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.AXE, false, "PIh", "PS ", "fS ", 'P', plate, 'I', ingot, 'S', stick);
 
-            addToolRecipe(material, ToolItems.HOE, false,
-                    "PIh", "fS ", " S ",
-                    'P', plate,
-                    'I', ingot,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.HOE, false, "PIh", "fS ", " S ", 'P', plate, 'I', ingot, 'S', stick);
 
-            addToolRecipe(material, ToolItems.PICKAXE, false,
-                    "PII", "fSh", " S ",
-                    'P', plate,
-                    'I', ingot,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.PICKAXE, false, "PII", "fSh", " S ", 'P', plate, 'I', ingot, 'S', stick);
 
-            addToolRecipe(material, ToolItems.SCYTHE, false,
-                    "PPI", "fSh", " S ",
-                    'P', plate,
-                    'I', ingot,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.SCYTHE, false, "PPI", "fSh", " S ", 'P', plate, 'I', ingot, 'S', stick);
 
-            addToolRecipe(material, ToolItems.SHOVEL, false,
-                    "fPh", " S ", " S ",
-                    'P', plate,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.SHOVEL, false, "fPh", " S ", " S ", 'P', plate, 'S', stick);
 
-            addToolRecipe(material, ToolItems.SWORD, false,
-                    " P ", "fPh", " S ",
-                    'P', plate,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.SWORD, false, " P ", "fPh", " S ", 'P', plate, 'S', stick);
 
-            addToolRecipe(material, ToolItems.HARD_HAMMER, true,
-                    "II ", "IIS", "II ",
-                    'I', ingot,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.HARD_HAMMER, true, "II ", "IIS", "II ", 'I', ingot, 'S', stick);
 
-            addToolRecipe(material, ToolItems.FILE, true,
-                    "P", "P", "S",
-                    'P', plate,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.FILE, true, "P", "P", "S", 'P', plate, 'S', stick);
 
-            addToolRecipe(material, ToolItems.KNIFE, false,
-                    "fPh", " S ",
-                    'P', plate,
-                    'S', stick);
+            addToolRecipe(material, ToolItems.KNIFE, false, "fPh", " S ", 'P', plate, 'S', stick);
 
-            addToolRecipe(material, ToolItems.WRENCH, false,
-                    "PhP", " P ", " P ",
-                    'P', plate);
+            addToolRecipe(material, ToolItems.WRENCH, false, "PhP", " P ", " P ", 'P', plate);
         }
 
         if (material.hasFlag(GENERATE_ROD)) {
             UnificationEntry rod = new UnificationEntry(OrePrefix.stick, material);
 
             if (material.hasFlag(GENERATE_PLATE)) {
-                addToolRecipe(material, ToolItems.BUTCHERY_KNIFE, false,
-                        "PPf", "PP ", "Sh ",
-                        'P', plate,
-                        'S', rod);
+                addToolRecipe(material, ToolItems.BUTCHERY_KNIFE, false, "PPf", "PP ", "Sh ", 'P', plate, 'S', rod);
 
                 if (material.hasFlag(GENERATE_BOLT_SCREW)) {
-                    addToolRecipe(material, ToolItems.WIRE_CUTTER, false,
-                            "PfP", "hPd", "STS",
-                            'P', plate,
-                            'T', new UnificationEntry(OrePrefix.screw, material),
-                            'S', rod);
+                    addToolRecipe(
+                            material,
+                            ToolItems.WIRE_CUTTER,
+                            false,
+                            "PfP",
+                            "hPd",
+                            "STS",
+                            'P',
+                            plate,
+                            'T',
+                            new UnificationEntry(OrePrefix.screw, material),
+                            'S',
+                            rod);
                 }
             }
 
             if (material.hasFlag(GENERATE_BOLT_SCREW) && material.hasFlag(GENERATE_RING)) {
-                addToolRecipe(material, ToolItems.TOOLBELT, false,
-                        "SSS", "LLL", "RSR",
-                        'L', Items.LEATHER,
-                        'S', new UnificationEntry(OrePrefix.screw, material),
-                        'R', new UnificationEntry(OrePrefix.ring, material));
+                addToolRecipe(
+                        material,
+                        ToolItems.TOOLBELT,
+                        false,
+                        "SSS",
+                        "LLL",
+                        "RSR",
+                        'L',
+                        Items.LEATHER,
+                        'S',
+                        new UnificationEntry(OrePrefix.screw, material),
+                        'R',
+                        new UnificationEntry(OrePrefix.ring, material));
             }
 
-            addToolRecipe(material, ToolItems.SCREWDRIVER, true,
-                    " fS", " Sh", "W  ",
-                    'S', rod,
-                    'W', stick);
+            addToolRecipe(material, ToolItems.SCREWDRIVER, true, " fS", " Sh", "W  ", 'S', rod, 'W', stick);
 
-            addToolRecipe(material, ToolItems.CROWBAR, true,
-                    "hDS", "DSD", "SDf",
-                    'S', rod,
-                    'D', new UnificationEntry(OrePrefix.dye, MarkerMaterials.Color.Blue));
+            addToolRecipe(
+                    material,
+                    ToolItems.CROWBAR,
+                    true,
+                    "hDS",
+                    "DSD",
+                    "SDf",
+                    'S',
+                    rod,
+                    'D',
+                    new UnificationEntry(OrePrefix.dye, MarkerMaterials.Color.Blue));
         }
     }
 
@@ -251,50 +245,70 @@ public class ToolRecipeHandler {
             ModHandler.addShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("drill_head_%s", material)),
                     OreDictUnifier.get(toolPrefix, material),
-                    "XSX", "XSX", "ShS",
-                    'X', plate,
-                    'S', steelPlate);
+                    "XSX",
+                    "XSX",
+                    "ShS",
+                    'X',
+                    plate,
+                    'S',
+                    steelPlate);
 
-            addElectricToolRecipe(toolPrefix, material, new IGTTool[] { ToolItems.DRILL_LV, ToolItems.DRILL_MV,
-                    ToolItems.DRILL_HV, ToolItems.DRILL_EV, ToolItems.DRILL_IV });
+            addElectricToolRecipe(toolPrefix, material, new IGTTool[] {
+                ToolItems.DRILL_LV, ToolItems.DRILL_MV, ToolItems.DRILL_HV, ToolItems.DRILL_EV, ToolItems.DRILL_IV
+            });
 
             // chainsaw
             toolPrefix = OrePrefix.toolHeadChainsaw;
             ModHandler.addShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("chainsaw_head_%s", material)),
                     OreDictUnifier.get(toolPrefix, material),
-                    "SRS", "XhX", "SRS",
-                    'X', plate,
-                    'S', steelPlate,
-                    'R', steelRing);
+                    "SRS",
+                    "XhX",
+                    "SRS",
+                    'X',
+                    plate,
+                    'S',
+                    steelPlate,
+                    'R',
+                    steelRing);
 
-            addElectricToolRecipe(toolPrefix, material, new IGTTool[] { ToolItems.CHAINSAW_LV });
+            addElectricToolRecipe(toolPrefix, material, new IGTTool[] {ToolItems.CHAINSAW_LV});
 
             // wrench
             toolPrefix = OrePrefix.toolHeadWrench;
-            addElectricToolRecipe(toolPrefix, material,
-                    new IGTTool[] { ToolItems.WRENCH_LV, ToolItems.WRENCH_HV, ToolItems.WRENCH_IV });
+            addElectricToolRecipe(
+                    toolPrefix, material, new IGTTool[] {ToolItems.WRENCH_LV, ToolItems.WRENCH_HV, ToolItems.WRENCH_IV
+                    });
 
             ModHandler.addShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("wrench_head_%s", material)),
                     OreDictUnifier.get(toolPrefix, material),
-                    "hXW", "XRX", "WXd",
-                    'X', plate,
-                    'R', steelRing,
-                    'W', new UnificationEntry(OrePrefix.screw, Materials.Steel));
+                    "hXW",
+                    "XRX",
+                    "WXd",
+                    'X',
+                    plate,
+                    'R',
+                    steelRing,
+                    'W',
+                    new UnificationEntry(OrePrefix.screw, Materials.Steel));
 
             // buzzsaw
             toolPrefix = OrePrefix.toolHeadBuzzSaw;
-            addElectricToolRecipe(toolPrefix, material, new IGTTool[] { ToolItems.BUZZSAW });
+            addElectricToolRecipe(toolPrefix, material, new IGTTool[] {ToolItems.BUZZSAW});
 
             ModHandler.addShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("buzzsaw_blade_%s", material)),
                     OreDictUnifier.get(toolPrefix, material),
-                    "sXh", "X X", "fXx",
-                    'X', plate);
+                    "sXh",
+                    "X X",
+                    "fXx",
+                    'X',
+                    plate);
 
             if (material.hasFlag(GENERATE_GEAR)) {
-                LATHE_RECIPES.recipeBuilder()
+                LATHE_RECIPES
+                        .recipeBuilder()
                         .input(OrePrefix.gear, material)
                         .output(toolPrefix, material)
                         .duration((int) material.getMass() * 4)
@@ -303,20 +317,23 @@ public class ToolRecipeHandler {
             }
 
             // wirecutter
-            addElectricWirecutterRecipe(material,
-                    new IGTTool[] { ToolItems.WIRECUTTER_LV, ToolItems.WIRECUTTER_HV, ToolItems.WIRECUTTER_IV });
+            addElectricWirecutterRecipe(
+                    material,
+                    new IGTTool[] {ToolItems.WIRECUTTER_LV, ToolItems.WIRECUTTER_HV, ToolItems.WIRECUTTER_IV});
         }
 
         // screwdriver
         if (material.hasFlag(GENERATE_LONG_ROD)) {
             toolPrefix = OrePrefix.toolHeadScrewdriver;
-            addElectricToolRecipe(toolPrefix, material, new IGTTool[] { ToolItems.SCREWDRIVER_LV });
+            addElectricToolRecipe(toolPrefix, material, new IGTTool[] {ToolItems.SCREWDRIVER_LV});
 
             ModHandler.addShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("screwdriver_tip_%s", material)),
                     OreDictUnifier.get(toolPrefix, material),
-                    "fR", " h",
-                    'R', new UnificationEntry(OrePrefix.stickLong, material));
+                    "fR",
+                    " h",
+                    'R',
+                    new UnificationEntry(OrePrefix.stickLong, material));
         }
     }
 
@@ -329,10 +346,15 @@ public class ToolRecipeHandler {
             ModHandler.addShapedEnergyTransferRecipe(
                     ModHandler.materialRecipeName(material, String.format("%s_%s", toolItem.getToolId(), material)),
                     tool,
-                    Ingredient.fromStacks(powerUnitStack), true, true,
-                    "wHd", " U ",
-                    'H', new UnificationEntry(toolHead, material),
-                    'U', powerUnitStack);
+                    Ingredient.fromStacks(powerUnitStack),
+                    true,
+                    true,
+                    "wHd",
+                    " U ",
+                    'H',
+                    new UnificationEntry(toolHead, material),
+                    'U',
+                    powerUnitStack);
         }
     }
 
@@ -345,24 +367,33 @@ public class ToolRecipeHandler {
             ModHandler.addShapedEnergyTransferRecipe(
                     ModHandler.materialRecipeName(material, String.format("%s_%s", toolItem.getToolId(), material)),
                     tool,
-                    Ingredient.fromStacks(powerUnitStack), true, true,
-                    "PfP", "hPd", "RUR",
-                    'P', new UnificationEntry(OrePrefix.plate, material),
-                    'U', powerUnitStack,
-                    'R', new UnificationEntry(OrePrefix.stick, material));
+                    Ingredient.fromStacks(powerUnitStack),
+                    true,
+                    true,
+                    "PfP",
+                    "hPd",
+                    "RUR",
+                    'P',
+                    new UnificationEntry(OrePrefix.plate, material),
+                    'U',
+                    powerUnitStack,
+                    'R',
+                    new UnificationEntry(OrePrefix.stick, material));
         }
     }
 
-    public static void addToolRecipe(@NotNull Material material, @NotNull IGTTool tool, boolean mirrored,
-                                     Object... recipe) {
+    public static void addToolRecipe(
+            @NotNull Material material, @NotNull IGTTool tool, boolean mirrored, Object... recipe) {
         if (mirrored) {
             ModHandler.addMirroredShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("%s_%s", tool.getToolId(), material)),
-                    tool.get(material), recipe);
+                    tool.get(material),
+                    recipe);
         } else {
             ModHandler.addShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("%s_%s", tool.getToolId(), material)),
-                    tool.get(material), recipe);
+                    tool.get(material),
+                    recipe);
         }
     }
 
@@ -377,51 +408,43 @@ public class ToolRecipeHandler {
         final UnificationEntry flint = new UnificationEntry(OrePrefix.gem, Materials.Flint);
         final UnificationEntry stick = new UnificationEntry(OrePrefix.stick, Materials.Wood);
 
-        addToolRecipe(Materials.Flint, ToolItems.MORTAR, false,
-                " I ", "SIS", "SSS",
-                'I', flint,
-                'S', OrePrefix.stone);
+        addToolRecipe(Materials.Flint, ToolItems.MORTAR, false, " I ", "SIS", "SSS", 'I', flint, 'S', OrePrefix.stone);
 
-        addToolRecipe(Materials.Flint, ToolItems.SWORD, false,
-                "I", "I", "S",
-                'I', flint,
-                'S', stick);
+        addToolRecipe(Materials.Flint, ToolItems.SWORD, false, "I", "I", "S", 'I', flint, 'S', stick);
 
-        addToolRecipe(Materials.Flint, ToolItems.PICKAXE, false,
-                "III", " S ", " S ",
-                'I', flint,
-                'S', stick);
+        addToolRecipe(Materials.Flint, ToolItems.PICKAXE, false, "III", " S ", " S ", 'I', flint, 'S', stick);
 
-        addToolRecipe(Materials.Flint, ToolItems.SHOVEL, false,
-                "I", "S", "S",
-                'I', flint,
-                'S', stick);
+        addToolRecipe(Materials.Flint, ToolItems.SHOVEL, false, "I", "S", "S", 'I', flint, 'S', stick);
 
-        addToolRecipe(Materials.Flint, ToolItems.AXE, true,
-                "II", "IS", " S",
-                'I', flint,
-                'S', stick);
+        addToolRecipe(Materials.Flint, ToolItems.AXE, true, "II", "IS", " S", 'I', flint, 'S', stick);
 
-        addToolRecipe(Materials.Flint, ToolItems.HOE, true,
-                "II", " S", " S",
-                'I', flint,
-                'S', stick);
+        addToolRecipe(Materials.Flint, ToolItems.HOE, true, "II", " S", " S", 'I', flint, 'S', stick);
 
-        addToolRecipe(Materials.Flint, ToolItems.KNIFE, false,
-                "I", "S",
-                'I', flint,
-                'S', stick);
+        addToolRecipe(Materials.Flint, ToolItems.KNIFE, false, "I", "S", 'I', flint, 'S', stick);
     }
 
     private static void registerMortarRecipes() {
         for (Material material : new Material[] {
-                Materials.Bronze, Materials.Iron, Materials.Invar, Materials.Steel,
-                Materials.DamascusSteel, Materials.CobaltBrass, Materials.WroughtIron }) {
+            Materials.Bronze,
+            Materials.Iron,
+            Materials.Invar,
+            Materials.Steel,
+            Materials.DamascusSteel,
+            Materials.CobaltBrass,
+            Materials.WroughtIron
+        }) {
 
-            addToolRecipe(material, ToolItems.MORTAR, false,
-                    " I ", "SIS", "SSS",
-                    'I', new UnificationEntry(material.hasProperty(GEM) ? OrePrefix.gem : OrePrefix.ingot, material),
-                    'S', OrePrefix.stone);
+            addToolRecipe(
+                    material,
+                    ToolItems.MORTAR,
+                    false,
+                    " I ",
+                    "SIS",
+                    "SSS",
+                    'I',
+                    new UnificationEntry(material.hasProperty(GEM) ? OrePrefix.gem : OrePrefix.ingot, material),
+                    'S',
+                    OrePrefix.stone);
         }
     }
 
@@ -432,93 +455,176 @@ public class ToolRecipeHandler {
 
         for (Material material : softMaterials) {
             if (ModHandler.isMaterialWood(material)) {
-                addToolRecipe(material, ToolItems.SOFT_MALLET, true,
-                        "II ", "IIS", "II ",
-                        'I', new UnificationEntry(OrePrefix.plank, material),
-                        'S', stick);
+                addToolRecipe(
+                        material,
+                        ToolItems.SOFT_MALLET,
+                        true,
+                        "II ",
+                        "IIS",
+                        "II ",
+                        'I',
+                        new UnificationEntry(OrePrefix.plank, material),
+                        'S',
+                        stick);
             } else {
-                addToolRecipe(material, ToolItems.SOFT_MALLET, true,
-                        "II ", "IIS", "II ",
-                        'I', new UnificationEntry(OrePrefix.ingot, material),
-                        'S', stick);
+                addToolRecipe(
+                        material,
+                        ToolItems.SOFT_MALLET,
+                        true,
+                        "II ",
+                        "IIS",
+                        "II ",
+                        'I',
+                        new UnificationEntry(OrePrefix.ingot, material),
+                        'S',
+                        stick);
 
-                addToolRecipe(material, ToolItems.PLUNGER, true,
-                        "xPP", " SP", "S f",
-                        'P', new UnificationEntry(OrePrefix.plate, material),
-                        'S', stick);
+                addToolRecipe(
+                        material,
+                        ToolItems.PLUNGER,
+                        true,
+                        "xPP",
+                        " SP",
+                        "S f",
+                        'P',
+                        new UnificationEntry(OrePrefix.plate, material),
+                        'S',
+                        stick);
             }
         }
     }
 
     private static void registerElectricRecipes() {
         for (MetaValueItem batteryItem : batteryItems.get(LV)) {
-            ModHandler.addShapedEnergyTransferRecipe("prospector_lv_" + batteryItem.unlocalizedName,
+            ModHandler.addShapedEnergyTransferRecipe(
+                    "prospector_lv_" + batteryItem.unlocalizedName,
                     MetaItems.PROSPECTOR_LV.getStackForm(),
-                    batteryItem::isItemEqual, true, true,
-                    "EPS", "CDC", "PBP",
-                    'E', MetaItems.EMITTER_LV.getStackForm(),
-                    'P', new UnificationEntry(OrePrefix.plate, Materials.Steel),
-                    'S', MetaItems.SENSOR_LV.getStackForm(),
-                    'D', new UnificationEntry(OrePrefix.plate, Materials.Glass),
-                    'C', new UnificationEntry(OrePrefix.circuit, MarkerMaterials.Tier.LV),
-                    'B', batteryItem.getStackForm());
+                    batteryItem::isItemEqual,
+                    true,
+                    true,
+                    "EPS",
+                    "CDC",
+                    "PBP",
+                    'E',
+                    MetaItems.EMITTER_LV.getStackForm(),
+                    'P',
+                    new UnificationEntry(OrePrefix.plate, Materials.Steel),
+                    'S',
+                    MetaItems.SENSOR_LV.getStackForm(),
+                    'D',
+                    new UnificationEntry(OrePrefix.plate, Materials.Glass),
+                    'C',
+                    new UnificationEntry(OrePrefix.circuit, MarkerMaterials.Tier.LV),
+                    'B',
+                    batteryItem.getStackForm());
 
-            ModHandler.addShapedEnergyTransferRecipe("magnet_lv_" + batteryItem.unlocalizedName,
+            ModHandler.addShapedEnergyTransferRecipe(
+                    "magnet_lv_" + batteryItem.unlocalizedName,
                     MetaItems.ITEM_MAGNET_LV.getStackForm(),
-                    batteryItem::isItemEqual, true, true,
-                    "MwM", "MBM", "CPC",
-                    'M', new UnificationEntry(OrePrefix.stick, Materials.SteelMagnetic),
-                    'P', new UnificationEntry(OrePrefix.plate, Materials.Steel),
-                    'C', new UnificationEntry(OrePrefix.cableGtSingle, Materials.Tin),
-                    'B', batteryItem.getStackForm());
+                    batteryItem::isItemEqual,
+                    true,
+                    true,
+                    "MwM",
+                    "MBM",
+                    "CPC",
+                    'M',
+                    new UnificationEntry(OrePrefix.stick, Materials.SteelMagnetic),
+                    'P',
+                    new UnificationEntry(OrePrefix.plate, Materials.Steel),
+                    'C',
+                    new UnificationEntry(OrePrefix.cableGtSingle, Materials.Tin),
+                    'B',
+                    batteryItem.getStackForm());
         }
 
         for (MetaValueItem batteryItem : batteryItems.get(MV)) {
-            ModHandler.addShapedEnergyTransferRecipe("tricorder_" + batteryItem.unlocalizedName,
+            ModHandler.addShapedEnergyTransferRecipe(
+                    "tricorder_" + batteryItem.unlocalizedName,
                     MetaItems.TRICORDER_SCANNER.getStackForm(),
-                    batteryItem::isItemEqual, true, true,
-                    "EPS", "CDC", "PBP",
-                    'E', MetaItems.EMITTER_MV.getStackForm(),
-                    'P', new UnificationEntry(OrePrefix.plate, Materials.Aluminium),
-                    'S', MetaItems.SENSOR_MV.getStackForm(),
-                    'D', MetaItems.COVER_SCREEN.getStackForm(),
-                    'C', new UnificationEntry(OrePrefix.circuit, MarkerMaterials.Tier.HV),
-                    'B', batteryItem.getStackForm());
+                    batteryItem::isItemEqual,
+                    true,
+                    true,
+                    "EPS",
+                    "CDC",
+                    "PBP",
+                    'E',
+                    MetaItems.EMITTER_MV.getStackForm(),
+                    'P',
+                    new UnificationEntry(OrePrefix.plate, Materials.Aluminium),
+                    'S',
+                    MetaItems.SENSOR_MV.getStackForm(),
+                    'D',
+                    MetaItems.COVER_SCREEN.getStackForm(),
+                    'C',
+                    new UnificationEntry(OrePrefix.circuit, MarkerMaterials.Tier.HV),
+                    'B',
+                    batteryItem.getStackForm());
         }
 
         for (MetaValueItem batteryItem : batteryItems.get(HV)) {
-            ModHandler.addShapedEnergyTransferRecipe("prospector_hv_" + batteryItem.unlocalizedName,
+            ModHandler.addShapedEnergyTransferRecipe(
+                    "prospector_hv_" + batteryItem.unlocalizedName,
                     MetaItems.PROSPECTOR_HV.getStackForm(),
-                    batteryItem::isItemEqual, true, true,
-                    "EPS", "CDC", "PBP",
-                    'E', MetaItems.EMITTER_HV.getStackForm(),
-                    'P', new UnificationEntry(OrePrefix.plate, Materials.StainlessSteel),
-                    'S', MetaItems.SENSOR_HV.getStackForm(),
-                    'D', MetaItems.COVER_SCREEN.getStackForm(),
-                    'C', new UnificationEntry(OrePrefix.circuit, MarkerMaterials.Tier.HV),
-                    'B', batteryItem.getStackForm());
+                    batteryItem::isItemEqual,
+                    true,
+                    true,
+                    "EPS",
+                    "CDC",
+                    "PBP",
+                    'E',
+                    MetaItems.EMITTER_HV.getStackForm(),
+                    'P',
+                    new UnificationEntry(OrePrefix.plate, Materials.StainlessSteel),
+                    'S',
+                    MetaItems.SENSOR_HV.getStackForm(),
+                    'D',
+                    MetaItems.COVER_SCREEN.getStackForm(),
+                    'C',
+                    new UnificationEntry(OrePrefix.circuit, MarkerMaterials.Tier.HV),
+                    'B',
+                    batteryItem.getStackForm());
 
-            ModHandler.addShapedEnergyTransferRecipe("magnet_hv_" + batteryItem.unlocalizedName,
+            ModHandler.addShapedEnergyTransferRecipe(
+                    "magnet_hv_" + batteryItem.unlocalizedName,
                     MetaItems.ITEM_MAGNET_HV.getStackForm(),
-                    batteryItem::isItemEqual, true, true,
-                    "MwM", "MBM", "CPC",
-                    'M', new UnificationEntry(OrePrefix.stick, Materials.NeodymiumMagnetic),
-                    'P', new UnificationEntry(OrePrefix.plate, Materials.StainlessSteel),
-                    'C', new UnificationEntry(OrePrefix.cableGtSingle, Materials.Gold),
-                    'B', batteryItem.getStackForm());
+                    batteryItem::isItemEqual,
+                    true,
+                    true,
+                    "MwM",
+                    "MBM",
+                    "CPC",
+                    'M',
+                    new UnificationEntry(OrePrefix.stick, Materials.NeodymiumMagnetic),
+                    'P',
+                    new UnificationEntry(OrePrefix.plate, Materials.StainlessSteel),
+                    'C',
+                    new UnificationEntry(OrePrefix.cableGtSingle, Materials.Gold),
+                    'B',
+                    batteryItem.getStackForm());
         }
 
         for (MetaValueItem batteryItem : batteryItems.get(LuV)) {
-            ModHandler.addShapedEnergyTransferRecipe("prospector_luv_" + batteryItem.unlocalizedName,
+            ModHandler.addShapedEnergyTransferRecipe(
+                    "prospector_luv_" + batteryItem.unlocalizedName,
                     MetaItems.PROSPECTOR_LUV.getStackForm(),
-                    batteryItem::isItemEqual, true, true,
-                    "EPS", "CDC", "PBP",
-                    'E', MetaItems.EMITTER_LuV.getStackForm(),
-                    'P', new UnificationEntry(OrePrefix.plate, Materials.RhodiumPlatedPalladium),
-                    'S', MetaItems.SENSOR_LuV.getStackForm(),
-                    'D', MetaItems.COVER_SCREEN.getStackForm(),
-                    'C', new UnificationEntry(OrePrefix.circuit, MarkerMaterials.Tier.LuV),
-                    'B', batteryItem.getStackForm());
+                    batteryItem::isItemEqual,
+                    true,
+                    true,
+                    "EPS",
+                    "CDC",
+                    "PBP",
+                    'E',
+                    MetaItems.EMITTER_LuV.getStackForm(),
+                    'P',
+                    new UnificationEntry(OrePrefix.plate, Materials.RhodiumPlatedPalladium),
+                    'S',
+                    MetaItems.SENSOR_LuV.getStackForm(),
+                    'D',
+                    MetaItems.COVER_SCREEN.getStackForm(),
+                    'C',
+                    new UnificationEntry(OrePrefix.circuit, MarkerMaterials.Tier.LuV),
+                    'B',
+                    batteryItem.getStackForm());
         }
     }
 }

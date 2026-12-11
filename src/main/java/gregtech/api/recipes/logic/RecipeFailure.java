@@ -6,10 +6,6 @@ import gregtech.api.recipes.conditions.ConditionEvaluation;
 import gregtech.api.recipes.conditions.ConditionState;
 import gregtech.api.recipes.modifiers.RecipeModifierResult;
 import gregtech.api.util.TextFormattingUtil;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -17,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiFunction;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
 
 /** A bounded, immutable display snapshot. It is deliberately not persisted with machine NBT. */
 public final class RecipeFailure {
@@ -39,8 +37,8 @@ public final class RecipeFailure {
         this(reason, required, available, Collections.emptyList());
     }
 
-    private RecipeFailure(RecipeFailureReason reason, long required, long available,
-                          List<ConditionDescription> conditions) {
+    private RecipeFailure(
+            RecipeFailureReason reason, long required, long available, List<ConditionDescription> conditions) {
         this.reason = Objects.requireNonNull(reason);
         this.required = required;
         this.available = available;
@@ -57,8 +55,13 @@ public final class RecipeFailure {
 
     public static RecipeFailure condition(ConditionEvaluation result) {
         if (result.isSuccess()) return NONE;
-        return new RecipeFailure(result.state() == ConditionState.UNAVAILABLE ?
-                RecipeFailureReason.CONDITION_UNAVAILABLE : RecipeFailureReason.CONDITION, 0, 0, result.alternatives());
+        return new RecipeFailure(
+                result.state() == ConditionState.UNAVAILABLE
+                        ? RecipeFailureReason.CONDITION_UNAVAILABLE
+                        : RecipeFailureReason.CONDITION,
+                0,
+                0,
+                result.alternatives());
     }
 
     public static RecipeFailure modifier(RecipeModifierResult result) {
@@ -68,9 +71,15 @@ public final class RecipeFailure {
             case UNSUPPORTED -> RecipeFailureReason.MODIFIER_UNSUPPORTED;
             default -> RecipeFailureReason.MODIFIER_INVALID;
         };
-        return new RecipeFailure(reason, 0, 0, Collections.singletonList(new ConditionDescription(
-                "gregtech.recipe.modifier.detail", result.modifierId(), Integer.toString(result.index() + 1),
-                result.reasonKey())));
+        return new RecipeFailure(
+                reason,
+                0,
+                0,
+                Collections.singletonList(new ConditionDescription(
+                        "gregtech.recipe.modifier.detail",
+                        result.modifierId(),
+                        Integer.toString(result.index() + 1),
+                        result.reasonKey())));
     }
 
     public List<ConditionDescription> getConditionDescriptions() {
@@ -94,8 +103,9 @@ public final class RecipeFailure {
     }
 
     public Object[] getTranslationArguments() {
-        return reason.hasAmounts() ? new Object[] { TextFormattingUtil.formatNumbers(required),
-                TextFormattingUtil.formatNumbers(available) } : new Object[0];
+        return reason.hasAmounts()
+                ? new Object[] {TextFormattingUtil.formatNumbers(required), TextFormattingUtil.formatNumbers(available)}
+                : new Object[0];
     }
 
     public String format(BiFunction<String, Object[], String> translator) {
@@ -103,17 +113,18 @@ public final class RecipeFailure {
         if (conditions.isEmpty()) return text;
         if (reason.hasModifierDetails()) {
             ConditionDescription detail = conditions.get(0);
-            if (!detail.key().equals("gregtech.recipe.modifier.detail") || detail.arguments().size() != 3) return text;
+            if (!detail.key().equals("gregtech.recipe.modifier.detail")
+                    || detail.arguments().size() != 3) return text;
             List<String> arguments = detail.arguments();
-            String description = arguments.get(0) + " [" + arguments.get(1) + "]: " +
-                    translator.apply(arguments.get(2), new Object[0]);
+            String description = arguments.get(0) + " [" + arguments.get(1) + "]: "
+                    + translator.apply(arguments.get(2), new Object[0]);
             if (description.length() > 256) description = description.substring(0, 253) + "...";
             return text + ": " + description;
         }
         List<String> alternatives = new ArrayList<>();
         for (ConditionDescription description : conditions) alternatives.add(description.format(translator));
-        String details = String.join(" " + translator.apply("gregtech.recipe.condition.or", new Object[0]) + " ",
-                alternatives);
+        String details =
+                String.join(" " + translator.apply("gregtech.recipe.condition.or", new Object[0]) + " ", alternatives);
         if (details.length() > 256) details = details.substring(0, 253) + "...";
         return text + ": " + details;
     }
@@ -130,8 +141,9 @@ public final class RecipeFailure {
         RecipeFailureReason reason = RecipeFailureReason.fromId(buffer.readVarInt());
         long required = buffer.readLong();
         long available = buffer.readLong();
-        return reason.hasConditions() ? new RecipeFailure(reason, 0, 0, ConditionDescriptionCodec.read(buffer)) :
-                of(reason, required, available);
+        return reason.hasConditions()
+                ? new RecipeFailure(reason, 0, 0, ConditionDescriptionCodec.read(buffer))
+                : of(reason, required, available);
     }
 
     /** Probe transport, independent of the machine's persisted processing snapshot. */
@@ -144,9 +156,9 @@ public final class RecipeFailure {
 
     public static RecipeFailure readFromNBT(NBTTagCompound tag) {
         RecipeFailureReason reason = RecipeFailureReason.fromId(tag.getInteger("Failure"));
-        return reason.hasConditions() ?
-                new RecipeFailure(reason, 0, 0, ConditionDescriptionCodec.deserialize(tag.getTag("ConditionDetails"))) :
-                of(reason, tag.getLong("Required"), tag.getLong("Available"));
+        return reason.hasConditions()
+                ? new RecipeFailure(reason, 0, 0, ConditionDescriptionCodec.deserialize(tag.getTag("ConditionDetails")))
+                : of(reason, tag.getLong("Required"), tag.getLong("Available"));
     }
 
     @Override
@@ -154,8 +166,10 @@ public final class RecipeFailure {
         if (this == other) return true;
         if (!(other instanceof RecipeFailure)) return false;
         RecipeFailure that = (RecipeFailure) other;
-        return reason == that.reason && required == that.required && available == that.available &&
-                conditions.equals(that.conditions);
+        return reason == that.reason
+                && required == that.required
+                && available == that.available
+                && conditions.equals(that.conditions);
     }
 
     @Override

@@ -1,13 +1,11 @@
 package gregtech.api.metatileentity.multiblock;
 
-import net.minecraftforge.items.ItemStackHandler;
-
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Arrays;
 import java.util.function.Consumer;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraftforge.items.ItemStackHandler;
+import org.junit.jupiter.api.Test;
 
 class AbilityOwnershipTest {
 

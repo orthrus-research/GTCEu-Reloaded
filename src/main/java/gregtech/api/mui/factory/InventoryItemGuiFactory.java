@@ -1,13 +1,5 @@
 package gregtech.api.mui.factory;
 
-import gregtech.api.items.metaitem.MetaItem;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumHand;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-
 import com.cleanroommc.modularui.api.IGuiHolder;
 import com.cleanroommc.modularui.factory.AbstractUIFactory;
 import com.cleanroommc.modularui.factory.GuiManager;
@@ -15,9 +7,14 @@ import com.cleanroommc.modularui.factory.PlayerInventoryGuiData;
 import com.cleanroommc.modularui.factory.inventory.InventoryType;
 import com.cleanroommc.modularui.factory.inventory.InventoryTypes;
 import com.cleanroommc.modularui.utils.Platform;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.items.metaitem.MetaItem;
 import java.util.Objects;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumHand;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import org.jetbrains.annotations.NotNull;
 
 /** Inventory/slot UI support adapted from SussyPatches, LGPL-3.0; see NOTICE.md. */
 public final class InventoryItemGuiFactory extends AbstractUIFactory<PlayerInventoryGuiData> {

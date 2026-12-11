@@ -8,24 +8,19 @@ import gregtech.api.unification.material.properties.ItemPipeProperties;
 import gregtech.api.util.FacingPos;
 import gregtech.common.pipelike.itempipe.ItemPipeType;
 import gregtech.common.pipelike.itempipe.net.ItemNetHandler;
-import gregtech.common.pipelike.itempipe.net.ItemPipeNet;
-import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
-
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import org.jetbrains.annotations.Nullable;
-
-import java.lang.ref.WeakReference;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType, ItemPipeProperties> {
 
@@ -34,7 +29,6 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
     private ItemNetHandler defaultHandler;
     // the ItemNetHandler can only be created on the server so we have a empty placeholder for the client
     private final IItemHandler clientCapability = new ItemStackHandler(0);
-    private WeakReference<ItemPipeNet> currentPipeNet = new WeakReference<>(null);
 
     private int transferredItems = 0;
     private long timer = 0;
@@ -47,10 +41,13 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
         return hasWorld() ? getWorld().getTotalWorldTime() : 0L;
     }
 
+    /**
+     * Copies this pipe's connections with the configuration card. Subclasses inherit it, including the ticking form;
+     * one that changes how connections open or close overrides this to return null.
+     */
     @Override
     public @Nullable ConfigurationAdapter getConfigurationAdapter() {
-        return getClass() == TileEntityItemPipe.class || getClass() == TileEntityItemPipeTickable.class ?
-                new PipeConfigurationAdapter(this, "gregtech:item_pipe/1") : null;
+        return new PipeConfigurationAdapter(this, "gregtech:item_pipe/1");
     }
 
     @Override
@@ -76,15 +73,32 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
         return owner;
     }
 
+    /** What crossing this pipe adds to a route's reluctance. */
+    @Override
+    protected long graphWeight() {
+        return getNodeData().getPriority();
+    }
+
+    /** A shutter or a filter between two item pipes decides what a route through them lets by. */
+    @Override
+    protected boolean coversShapeRoutes() {
+        return true;
+    }
+
+    /** A route ends where a pipe is open towards something that is not an item pipe and takes items there. */
+    @Override
+    protected boolean isGraphEndpoint(EnumFacing face) {
+        TileEntity neighbour = getNeighbor(face);
+        return neighbour != null
+                && !(neighbour instanceof TileEntityItemPipe)
+                && neighbour.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, face.getOpposite()) != null;
+    }
+
     private void initHandlers() {
-        ItemPipeNet net = getItemPipeNet();
-        if (net == null) {
-            return;
-        }
         for (EnumFacing facing : EnumFacing.values()) {
-            handlers.put(facing, new ItemNetHandler(net, this, facing));
+            handlers.put(facing, new ItemNetHandler(this, facing));
         }
-        defaultHandler = new ItemNetHandler(net, this, null);
+        defaultHandler = new ItemNetHandler(this, null);
     }
 
     @Nullable
@@ -92,42 +106,12 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
     public <T> T getCapabilityInternal(Capability<T> capability, @Nullable EnumFacing facing) {
         if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
 
-            if (world.isRemote)
-                return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(clientCapability);
+            if (world.isRemote) return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(clientCapability);
 
-            if (handlers.size() == 0)
-                initHandlers();
-            checkNetwork();
+            if (handlers.size() == 0) initHandlers();
             return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(handlers.getOrDefault(facing, defaultHandler));
         }
         return super.getCapabilityInternal(capability, facing);
-    }
-
-    public void checkNetwork() {
-        if (defaultHandler != null) {
-            ItemPipeNet current = getItemPipeNet();
-            if (defaultHandler.getNet() != current) {
-                defaultHandler.updateNetwork(current);
-                for (ItemNetHandler handler : handlers.values()) {
-                    handler.updateNetwork(current);
-                }
-            }
-        }
-    }
-
-    public ItemPipeNet getItemPipeNet() {
-        if (world == null || world.isRemote)
-            return null;
-        ItemPipeNet currentPipeNet = this.currentPipeNet.get();
-        if (currentPipeNet != null && currentPipeNet.isValid() &&
-                currentPipeNet.containsNode(getPipePos()))
-            return currentPipeNet; // if current net is valid and does contain position, return it
-        WorldItemPipeNet worldFluidPipeNet = (WorldItemPipeNet) getPipeBlock().getWorldPipeNet(getPipeWorld());
-        currentPipeNet = worldFluidPipeNet.getNetFromPos(getPipePos());
-        if (currentPipeNet != null) {
-            this.currentPipeNet = new WeakReference<>(currentPipeNet);
-        }
-        return currentPipeNet;
     }
 
     public void resetTransferred() {
@@ -148,8 +132,8 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
         this.transferred.clear();
         this.transferred.putAll(accounting.transferred);
         this.exactTransferBudgets.clear();
-        accounting.exactTransferBudgets
-                .forEach((rate, budget) -> this.exactTransferBudgets.put(rate, new ItemTransferBudget(budget)));
+        accounting.exactTransferBudgets.forEach(
+                (rate, budget) -> this.exactTransferBudgets.put(rate, new ItemTransferBudget(budget)));
         this.transferInProgress = itemPipe.transferInProgress;
         // take handlers from old pipe
         if (!itemPipe.handlers.isEmpty()) {
@@ -211,8 +195,8 @@ public class TileEntityItemPipe extends TileEntityMaterialPipeBase<ItemPipeType,
         if (rate <= 0 || batch <= 0) return 0;
         updateTransferredState();
         long now = getWorldTime();
-        ItemTransferBudget budget = exactTransferBudgets.computeIfAbsent(rate,
-                ignored -> new ItemTransferBudget(rate, transferredItems, batch, now));
+        ItemTransferBudget budget = exactTransferBudgets.computeIfAbsent(
+                rate, ignored -> new ItemTransferBudget(rate, transferredItems, batch, now));
         return budget.available(batch, now);
     }
 

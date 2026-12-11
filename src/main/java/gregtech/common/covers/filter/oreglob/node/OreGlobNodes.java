@@ -1,7 +1,6 @@
 package gregtech.common.covers.filter.oreglob.node;
 
 import com.google.common.collect.Lists;
-
 import java.util.List;
 
 /**

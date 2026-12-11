@@ -17,24 +17,22 @@ import gregtech.common.blocks.StoneVariantBlock.StoneVariant;
 import gregtech.common.blocks.wood.BlockGregPlanks;
 import gregtech.integration.IntegrationSubmodule;
 import gregtech.modules.GregTechModules;
-
+import java.util.Locale;
+import java.util.Objects;
 import net.minecraft.block.Block;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.IStringSerializable;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLInterModComms;
-
 import team.chisel.common.carving.Carving;
 
-import java.util.Objects;
-
 @GregTechModule(
-                moduleID = GregTechModules.MODULE_CHISEL,
-                containerID = GTValues.MODID,
-                modDependencies = Mods.Names.CHISEL,
-                name = "GregTech Chisel Integration",
-                description = "Chisel Integration Module")
+        moduleID = GregTechModules.MODULE_CHISEL,
+        containerID = GTValues.MODID,
+        modDependencies = Mods.Names.CHISEL,
+        name = "GregTech Chisel Integration",
+        description = "Chisel Integration Module")
 public class ChiselModule extends IntegrationSubmodule {
 
     @Override
@@ -48,7 +46,7 @@ public class ChiselModule extends IntegrationSubmodule {
         for (EnumDyeColor color : EnumDyeColor.values()) {
             Block lamp = MetaBlocks.LAMPS.get(color);
             Block lampBorderless = MetaBlocks.BORDERLESS_LAMPS.get(color);
-            String group = "gt_lamp_" + color.getName().toLowerCase();
+            String group = "gt_lamp_" + color.getName().toLowerCase(Locale.ROOT);
             for (int i = 0; i < 8; i++) {
                 addVariation(group, lamp, i);
                 addVariation(group, lampBorderless, i);
@@ -73,9 +71,8 @@ public class ChiselModule extends IntegrationSubmodule {
     }
 
     @SafeVarargs
-    private <U extends Enum<U> & IStringSerializable, T extends VariantBlock<U>> void addVariations(String group,
-                                                                                                    T block,
-                                                                                                    U... variants) {
+    private <U extends Enum<U> & IStringSerializable, T extends VariantBlock<U>> void addVariations(
+            String group, T block, U... variants) {
         if (variants != null) {
             for (U variant : variants) {
                 addVariation(group, block, block.getMetaFromState(block.getState(variant)));

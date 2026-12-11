@@ -1,6 +1,8 @@
 package gregtech.api.util;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
+
+import gregtech.GameStateExtension;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.machines.BlockMachine;
 import gregtech.api.block.machines.MachineItemBlock;
@@ -11,32 +13,21 @@ import gregtech.common.ConfigHolder;
 import gregtech.common.metatileentities.storage.MetaTileEntityCreativeTank;
 import gregtech.common.metatileentities.storage.MetaTileEntityDrum;
 import gregtech.common.metatileentities.storage.MetaTileEntityQuantumTank;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityInject;
-import net.minecraftforge.common.capabilities.CapabilityManager;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
-import net.minecraftforge.fml.common.discovery.ASMDataTable;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.Type;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.util.Collections;
-
-import static org.junit.jupiter.api.Assertions.*;
-
+@ExtendWith(GameStateExtension.class)
 class TankItemFluidPreviewTest {
 
     private static CountingMachineItemBlock item;
@@ -44,18 +35,8 @@ class TankItemFluidPreviewTest {
 
     @BeforeAll
     static void bootstrap() {
-        Bootstrap.perform();
-        ASMDataTable capabilities = new ASMDataTable();
-        capabilities.addASMData(null, CapabilityInject.class.getName(), CapabilityFluidHandler.class.getName(),
-                "FLUID_HANDLER_CAPABILITY", Collections.singletonMap("value", Type.getType(IFluidHandler.class)));
-        capabilities.addASMData(null, CapabilityInject.class.getName(), CapabilityFluidHandler.class.getName(),
-                "FLUID_HANDLER_ITEM_CAPABILITY",
-                Collections.singletonMap("value", Type.getType(IFluidHandlerItem.class)));
-        CapabilityManager.INSTANCE.injectCapabilities(capabilities);
-        if (CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY == null) CapabilityFluidHandler.register();
-        assertNotNull(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY);
-
         MTERegistry registry = GregTechAPI.mteManager.createRegistry("q7_preview_test");
+        registry.unfreeze();
         BlockMachine block = new BlockMachine();
         block.setRegistryName("q7_preview_test", "machine");
         registry.setBlock(block);
@@ -65,6 +46,13 @@ class TankItemFluidPreviewTest {
         register(registry, 2, new MetaTileEntityCreativeTank(id("creative")));
         register(registry, 3, new MetaTileEntityDrum(id("addon_drum"), Materials.Steel, 32000) {});
         register(registry, 4, new MetaTileEntityQuantumTank(id("addon_tank"), 5, 64000) {});
+        register(registry, 5, new MetaTileEntityDrum(id("opted_out_drum"), Materials.Steel, 32000) {
+
+            @Override
+            public boolean showsItemFluidBadge() {
+                return false;
+            }
+        });
         item = new CountingMachineItemBlock(block);
         item.setRegistryName("q7_preview_test", "machine");
     }
@@ -88,8 +76,14 @@ class TankItemFluidPreviewTest {
     }
 
     @Test
-    void onlyTheTwoExactFamiliesAreAdmitted() {
-        for (int metadata : new int[] { 2, 3, 4 }) {
+    void subclassesInheritTheBadgeUnlessTheyOptOut() {
+        for (int metadata : new int[] {3, 4}) {
+            FluidStack preview = TankItemFluidPreview.getFluid(
+                    filled(metadata, new FluidStack(FluidRegistry.WATER, 1000)), true, true);
+            assertNotNull(preview);
+            assertEquals(1000, preview.amount);
+        }
+        for (int metadata : new int[] {2, 5}) {
             ItemStack excluded = filled(metadata, new FluidStack(FluidRegistry.WATER, 1000));
             item.queries = 0;
             assertNull(TankItemFluidPreview.getFluid(excluded, true, true));
@@ -101,14 +95,15 @@ class TankItemFluidPreviewTest {
 
     @Test
     void emptyNonpositiveAndInvalidFluidDataHaveNoBadge() {
-        for (int metadata : new int[] { 0, 1 }) {
+        for (int metadata : new int[] {0, 1}) {
             assertNull(TankItemFluidPreview.getFluid(new ItemStack(item, 1, metadata), true, true));
-            assertNull(TankItemFluidPreview.getFluid(filled(metadata, new FluidStack(FluidRegistry.WATER, 0)), true,
-                    true));
-            assertNull(TankItemFluidPreview.getFluid(filled(metadata, new FluidStack(FluidRegistry.WATER, -1)), true,
-                    true));
+            assertNull(TankItemFluidPreview.getFluid(
+                    filled(metadata, new FluidStack(FluidRegistry.WATER, 0)), true, true));
+            assertNull(TankItemFluidPreview.getFluid(
+                    filled(metadata, new FluidStack(FluidRegistry.WATER, -1)), true, true));
             ItemStack invalid = filled(metadata, new FluidStack(FluidRegistry.WATER, 1000));
-            invalid.getTagCompound().getCompoundTag(FluidHandlerItemStack.FLUID_NBT_KEY)
+            invalid.getTagCompound()
+                    .getCompoundTag(FluidHandlerItemStack.FLUID_NBT_KEY)
                     .setString("FluidName", "q7_unknown_fluid");
             assertNull(TankItemFluidPreview.getFluid(invalid, true, true));
         }

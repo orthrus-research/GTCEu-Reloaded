@@ -1,5 +1,7 @@
 package gregtech.api.recipes.conditions;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
@@ -9,17 +11,13 @@ import gregtech.api.recipes.properties.RecipePropertyStorageImpl;
 import gregtech.api.recipes.properties.impl.ConditionProperty;
 import gregtech.api.recipes.properties.impl.TemperatureProperty;
 import gregtech.api.util.EnumValidationResult;
-
+import groovy.lang.Binding;
+import groovy.lang.GroovyShell;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-
-import groovy.lang.Binding;
-import groovy.lang.GroovyShell;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeConditionBuilderTest {
 
@@ -29,7 +27,9 @@ class RecipeConditionBuilderTest {
     static void bootstrap() {
         Bootstrap.perform();
         map = new RecipeMapBuilder<>("condition_builder_test", new SimpleRecipeBuilder())
-                .itemInputs(8).itemOutputs(8).build();
+                .itemInputs(8)
+                .itemOutputs(8)
+                .build();
     }
 
     @Test
@@ -56,11 +56,18 @@ class RecipeConditionBuilderTest {
 
     @Test
     void parallelAppendAndRawCtPropertyCompositionKeepSourceAndBoundaries() {
-        Recipe first = builder().conditionBiome("minecraft:plains").conditionBiome("minecraft:desert").build()
+        Recipe first = builder()
+                .conditionBiome("minecraft:plains")
+                .conditionBiome("minecraft:desert")
+                .build()
                 .getResult();
-        Recipe second = builder().conditionBiome("minecraft:desert").conditionBiome("minecraft:forest").build()
+        Recipe second = builder()
+                .conditionBiome("minecraft:desert")
+                .conditionBiome("minecraft:forest")
+                .build()
                 .getResult();
-        SimpleRecipeBuilder appended = map.recipeBuilder().append(first, 3, false).append(second, 2, false);
+        SimpleRecipeBuilder appended =
+                map.recipeBuilder().append(first, 3, false).append(second, 2, false);
         Recipe combined = appended.build().getResult();
         assertEquals(2, conditions(combined).clauseCount());
         TestRecipeConditionContext context = new TestRecipeConditionContext();
@@ -86,17 +93,27 @@ class RecipeConditionBuilderTest {
         assertSame(set, storage.copy().get(ConditionProperty.getInstance(), null));
         RecipePropertyStorageImpl loaded = new RecipePropertyStorageImpl();
         loaded.deserializeNBT(storage.serializeNBT());
-        assertEquals(set.serialize(), loaded.get(ConditionProperty.getInstance(), null).serialize());
+        assertEquals(
+                set.serialize(),
+                loaded.get(ConditionProperty.getInstance(), null).serialize());
     }
 
     @Test
     void nativeConditionsShareValidationWithoutAFrontendWrapper() {
         SimpleRecipeBuilder nativeBuilder = builder();
-        nativeBuilder.conditionBiome("minecraft:plains").conditionHeight(1, 100).conditionDaytime()
-                .conditionTime(0, 12000).conditionRain(0).conditionThunder(1, true)
-                .conditionAdjacentBlocks(new String[][] { { "minecraft:air" } });
+        nativeBuilder
+                .conditionBiome("minecraft:plains")
+                .conditionHeight(1, 100)
+                .conditionDaytime()
+                .conditionTime(0, 12000)
+                .conditionRain(0)
+                .conditionThunder(1, true)
+                .conditionAdjacentBlocks(new String[][] {{"minecraft:air"}});
         assertEquals(7, nativeBuilder.getRecipeConditions().clauseCount());
-        assertTrue(nativeBuilder.getRecipeConditions().evaluate(new TestRecipeConditionContext()).isSuccess());
+        assertTrue(nativeBuilder
+                .getRecipeConditions()
+                .evaluate(new TestRecipeConditionContext())
+                .isSuccess());
         SimpleRecipeBuilder invalid = builder();
         assertThrows(IllegalArgumentException.class, () -> invalid.conditionRain(Float.NaN));
         assertEquals(EnumValidationResult.INVALID, invalid.build().getType());
@@ -108,19 +125,24 @@ class RecipeConditionBuilderTest {
         SimpleRecipeBuilder builder = builder();
         Binding binding = new Binding();
         binding.setVariable("builder", builder);
-        Object result = new GroovyShell(getClass().getClassLoader(), binding).evaluate(
-                "builder.conditionBiome('minecraft:plains').conditionBiome('minecraft:desert')" +
-                        ".conditionHeight(0, 100).conditionDaytime().conditionTime(0, 12000)" +
-                        ".conditionRain(0.0f).conditionThunder(1.0f, true)" +
-                        ".conditionAdjacentBlocks([['minecraft:air']] as String[][])");
+        Object result = new GroovyShell(getClass().getClassLoader(), binding)
+                .evaluate("builder.conditionBiome('minecraft:plains').conditionBiome('minecraft:desert')"
+                        + ".conditionHeight(0, 100).conditionDaytime().conditionTime(0, 12000)"
+                        + ".conditionRain(0.0f).conditionThunder(1.0f, true)"
+                        + ".conditionAdjacentBlocks([['minecraft:air']] as String[][])");
         assertSame(builder, result);
         assertEquals(7, builder.getRecipeConditions().clauseCount());
-        assertTrue(builder.getRecipeConditions().evaluate(new TestRecipeConditionContext()).isSuccess());
+        assertTrue(builder.getRecipeConditions()
+                .evaluate(new TestRecipeConditionContext())
+                .isSuccess());
     }
 
     private static SimpleRecipeBuilder builder() {
-        return map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).outputs(new ItemStack(Items.GOLD_INGOT))
-                .EUt(8).duration(40);
+        return map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.GOLD_INGOT))
+                .EUt(8)
+                .duration(40);
     }
 
     private static RecipeConditionSet conditions(Recipe recipe) {

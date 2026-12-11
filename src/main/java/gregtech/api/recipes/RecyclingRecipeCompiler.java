@@ -6,7 +6,6 @@ import gregtech.api.definition.DefinitionResult;
 import gregtech.api.recipes.definition.RecyclingRecipeDefinition;
 import gregtech.api.unification.stack.MaterialStack;
 import gregtech.loaders.recipe.RecyclingRecipes;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,13 +30,20 @@ final class RecyclingRecipeCompiler {
             long mass = 0;
             for (var value : definition.materials()) {
                 Math.toIntExact(Math.multiplyExact(value.amount(), GTValues.L) / GTValues.M);
-                mass = Math.addExact(mass, Math.multiplyExact(value.amount(), value.material().getMass()));
+                mass = Math.addExact(
+                        mass,
+                        Math.multiplyExact(value.amount(), value.material().getMass()));
             }
             Math.toIntExact(mass / GTValues.M);
             var materials = definition.materials().stream()
-                    .map(value -> new MaterialStack(value.material(), value.amount())).toList();
-            RecyclingRecipes.generateRecyclingRecipes(definition.input().stack(), materials,
-                    definition.ignoreArcSmelting(), definition.prefix(), builder -> {
+                    .map(value -> new MaterialStack(value.material(), value.amount()))
+                    .toList();
+            RecyclingRecipes.generateRecyclingRecipes(
+                    definition.input().stack(),
+                    materials,
+                    definition.ignoreArcSmelting(),
+                    definition.prefix(),
+                    builder -> {
                         var result = RecipePreparation.prepare(builder, definition.origin());
                         errors.addAll(result.diagnostics());
                         result.value().ifPresent(prepared::addAll);
@@ -48,9 +54,13 @@ final class RecyclingRecipeCompiler {
         return errors.isEmpty() ? DefinitionResult.success(List.copyOf(prepared)) : DefinitionResult.failure(errors);
     }
 
-    private static void error(List<DefinitionDiagnostic> errors, RecyclingRecipeDefinition definition,
-                              String field, String message) {
-        errors.add(new DefinitionDiagnostic("recipe.recycling.generation", DefinitionDiagnostic.Severity.ERROR,
-                definition.origin(), field, message));
+    private static void error(
+            List<DefinitionDiagnostic> errors, RecyclingRecipeDefinition definition, String field, String message) {
+        errors.add(new DefinitionDiagnostic(
+                "recipe.recycling.generation",
+                DefinitionDiagnostic.Severity.ERROR,
+                definition.origin(),
+                field,
+                message));
     }
 }

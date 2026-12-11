@@ -7,8 +7,8 @@ import java.util.List;
 /** Result of one observed check. Descriptions in the failed clause are alternatives. */
 public final class ConditionEvaluation {
 
-    public static final ConditionEvaluation PASS = new ConditionEvaluation(ConditionState.PASS,
-            Collections.emptyList());
+    public static final ConditionEvaluation PASS =
+            new ConditionEvaluation(ConditionState.PASS, Collections.emptyList());
     private final ConditionState state;
     private final List<ConditionDescription> alternatives;
 

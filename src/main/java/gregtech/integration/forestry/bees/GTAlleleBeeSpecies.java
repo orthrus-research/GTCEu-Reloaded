@@ -1,11 +1,5 @@
 package gregtech.integration.forestry.bees;
 
-import gregtech.api.GTValues;
-import gregtech.integration.IntegrationModule;
-
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-
 import forestry.api.apiculture.EnumBeeChromosome;
 import forestry.api.apiculture.IAlleleBeeSpeciesBuilder;
 import forestry.api.genetics.AlleleManager;
@@ -13,16 +7,37 @@ import forestry.api.genetics.IAlleleFloat;
 import forestry.api.genetics.IClassification;
 import forestry.apiculture.genetics.alleles.AlleleBeeSpecies;
 import forestry.core.genetics.alleles.AlleleFloat;
+import gregtech.api.GTValues;
+import gregtech.integration.IntegrationModule;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 public class GTAlleleBeeSpecies extends AlleleBeeSpecies {
 
     public static IAlleleFloat speedBlinding;
 
-    public GTAlleleBeeSpecies(String modId, String uid, String unlocalizedName, String authority,
-                              String unlocalizedDescription, boolean dominant, IClassification branch,
-                              String binomial, int primaryColor, int secondaryColor) {
-        super(modId, uid, unlocalizedName, authority, unlocalizedDescription, dominant, branch, binomial, primaryColor,
+    public GTAlleleBeeSpecies(
+            String modId,
+            String uid,
+            String unlocalizedName,
+            String authority,
+            String unlocalizedDescription,
+            boolean dominant,
+            IClassification branch,
+            String binomial,
+            int primaryColor,
+            int secondaryColor) {
+        super(
+                modId,
+                uid,
+                unlocalizedName,
+                authority,
+                unlocalizedDescription,
+                dominant,
+                branch,
+                binomial,
+                primaryColor,
                 secondaryColor);
         AlleleManager.alleleRegistry.registerAllele(this, EnumBeeChromosome.SPECIES);
     }
@@ -30,7 +45,7 @@ public class GTAlleleBeeSpecies extends AlleleBeeSpecies {
     @NotNull
     @Override
     public IAlleleBeeSpeciesBuilder addProduct(@NotNull ItemStack product, @NotNull Float chance) {
-        if (product == ItemStack.EMPTY) {
+        if (product.isEmpty()) {
             IntegrationModule.logger.warn(
                     "GTAlleleBeeSpecies#addProduct() passed an empty ItemStack for allele {}! Setting default",
                     getUID());
@@ -48,7 +63,7 @@ public class GTAlleleBeeSpecies extends AlleleBeeSpecies {
     @NotNull
     @Override
     public IAlleleBeeSpeciesBuilder addSpecialty(@NotNull ItemStack specialty, @NotNull Float chance) {
-        if (specialty == ItemStack.EMPTY) {
+        if (specialty.isEmpty()) {
             IntegrationModule.logger.warn(
                     "GTAlleleBeeSpecies#addProduct() passed an empty ItemStack for allele {}! Setting default",
                     getUID());
@@ -56,7 +71,8 @@ public class GTAlleleBeeSpecies extends AlleleBeeSpecies {
         }
         if (chance <= 0.0f || chance > 1.0f) {
             IntegrationModule.logger.warn(
-                    "GTAlleleBeeSpecies#addSpecialty() passed a chance value out of bounds for allele {}! Setting to 0.1",
+                    "GTAlleleBeeSpecies#addSpecialty() passed a chance value out of bounds for allele {}! Setting to"
+                            + " 0.1",
                     getUID());
             chance = 0.1f;
         }

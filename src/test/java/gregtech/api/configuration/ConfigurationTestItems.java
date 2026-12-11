@@ -45,8 +45,8 @@ final class ConfigurationTestItems {
         }
         MetaItems.FLUID_FILTER = existingOrNew(meta, 290, "fluid_filter");
         if (MetaItems.FLUID_FILTER.getFilterFactory() == null) {
-            MetaItems.FLUID_FILTER.addComponents(new SimpleFluidFilterUIManager(),
-                    IFilter.factory(SimpleFluidFilter::new));
+            MetaItems.FLUID_FILTER.addComponents(
+                    new SimpleFluidFilterUIManager(), IFilter.factory(SimpleFluidFilter::new));
         }
     }
 

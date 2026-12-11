@@ -2,7 +2,6 @@ package gregtech.common.covers.filter.oreglob.impl;
 
 import gregtech.api.util.oreglob.OreGlob;
 import gregtech.api.util.oreglob.OreGlobTextBuilder;
-
 import org.jetbrains.annotations.NotNull;
 
 /**

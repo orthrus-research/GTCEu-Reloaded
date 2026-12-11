@@ -1,22 +1,19 @@
 package gregtech.api.recipes;
 
 import gregtech.api.GTValues;
+import gregtech.api.config.GTConfig;
 import gregtech.api.persistence.PersistentData;
 import gregtech.api.recipes.ingredients.GTRecipeInput;
 import gregtech.api.util.GTLog;
-import gregtech.common.ConfigHolder;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.math.MathHelper;
-
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.MathHelper;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Cache of GTRecipeInput instances for deduplication.
@@ -39,14 +36,18 @@ public final class GTRecipeInputCache {
         @Override
         public int hashCode(GTRecipeInput input) {
             if (input == null) return 0;
-            return 31 * (31 * input.getClass().hashCode() + input.hashCode()) +
-                    Boolean.hashCode(input.isRecyclingInput());
+            return 31 * (31 * input.getClass().hashCode() + input.hashCode())
+                    + Boolean.hashCode(input.isRecyclingInput());
         }
 
         @Override
         public boolean equals(GTRecipeInput first, GTRecipeInput second) {
-            return first == second || first != null && second != null && first.getClass() == second.getClass() &&
-                    first.isRecyclingInput() == second.isRecyclingInput() && first.equals(second);
+            return first == second
+                    || first != null
+                            && second != null
+                            && first.getClass() == second.getClass()
+                            && first.isRecyclingInput() == second.isRecyclingInput()
+                            && first.equals(second);
         }
     };
 
@@ -64,7 +65,7 @@ public final class GTRecipeInputCache {
             int size = calculateOptimalExpectedSize();
             instances = createCache(size);
 
-            if (ConfigHolder.misc.debug || GTValues.isDeobfEnvironment()) {
+            if (GTConfig.get().debug() || GTValues.isDeobfEnvironment()) {
                 GTLog.logger.info("GTRecipeInput cache enabled with expected size {}", size);
             }
         }
@@ -78,7 +79,7 @@ public final class GTRecipeInputCache {
     public static void disableCache() {
         if (isCacheEnabled()) {
             int size = instances.size();
-            if (ConfigHolder.misc.debug || GTValues.isDeobfEnvironment()) {
+            if (GTConfig.get().debug() || GTValues.isDeobfEnvironment()) {
                 GTLog.logger.info("GTRecipeInput cache disabled; releasing {} unique instances", size);
             }
             instances = null;

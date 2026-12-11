@@ -1,5 +1,8 @@
 package gregtech.client.event;
 
+import static gregtech.api.GTValues.CLIENT_TIME;
+
+import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import gregtech.api.GTValues;
 import gregtech.api.items.armor.ArmorMetaItem;
 import gregtech.api.items.metaitem.MetaItem;
@@ -8,14 +11,15 @@ import gregtech.api.items.metaitem.stats.IItemHUDProvider;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.util.CapesRegistry;
 import gregtech.client.particle.GTParticleManager;
+import gregtech.client.renderer.EmissiveLayer;
 import gregtech.client.renderer.handler.BlockPosHighlightRenderer;
 import gregtech.client.renderer.handler.MultiblockPreviewRenderer;
-import gregtech.client.utils.BloomEffectUtil;
-import gregtech.client.utils.DepthTextureUtil;
 import gregtech.client.utils.TooltipHelper;
 import gregtech.common.ConfigHolder;
 import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityMonitorScreen;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.inventory.EntityEquipmentSlot;
@@ -32,15 +36,8 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.mojang.authlib.minecraft.MinecraftProfileTexture;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Map;
-import java.util.UUID;
-
-import static gregtech.api.GTValues.CLIENT_TIME;
+import org.jetbrains.annotations.Nullable;
 
 @SideOnly(Side.CLIENT)
 @Mod.EventBusSubscriber(Side.CLIENT)
@@ -52,17 +49,13 @@ public class ClientEventHandler {
         if (event.getTarget().getBlockPos() == null) {
             return;
         }
-        TileEntity tileEntity = event.getPlayer().world.getTileEntity(event.getTarget().getBlockPos());
+        TileEntity tileEntity =
+                event.getPlayer().world.getTileEntity(event.getTarget().getBlockPos());
         if (tileEntity instanceof MetaTileEntityHolder) {
             if (((MetaTileEntityHolder) tileEntity).getMetaTileEntity() instanceof MetaTileEntityMonitorScreen) {
                 event.setCanceled(true);
             }
         }
-    }
-
-    @SubscribeEvent
-    public static void onPreWorldRender(TickEvent.RenderTickEvent event) {
-        DepthTextureUtil.onPreWorldRender(event);
     }
 
     @SubscribeEvent
@@ -76,7 +69,6 @@ public class ClientEventHandler {
 
     @SubscribeEvent
     public static void onRenderWorldLast(RenderWorldLastEvent event) {
-        DepthTextureUtil.renderWorld(event);
         MultiblockPreviewRenderer.renderWorldLastEvent(event);
         BlockPosHighlightRenderer.renderWorldLastEvent(event);
         GTParticleManager.renderWorld(event);
@@ -89,7 +81,10 @@ public class ClientEventHandler {
         }
     }
 
-    private static final Map<UUID, ResourceLocation> DEFAULT_CAPES = new Object2ObjectOpenHashMap<>();
+    /** For each player wearing a GregTech cape: the cape it replaced, and the GregTech cape put in its place. */
+    private record ReplacedCape(@Nullable ResourceLocation original, ResourceLocation applied) {}
+
+    private static final Map<UUID, ReplacedCape> REPLACED_CAPES = new Object2ObjectOpenHashMap<>();
 
     @SubscribeEvent
     public static void onPlayerRender(RenderPlayerEvent.Pre event) {
@@ -97,22 +92,32 @@ public class ClientEventHandler {
         if (clientPlayer.hasPlayerInfo() && clientPlayer.playerInfo != null) {
             Map<MinecraftProfileTexture.Type, ResourceLocation> playerTextures = clientPlayer.playerInfo.playerTextures;
             UUID uuid = clientPlayer.getPersistentID();
-            ResourceLocation defaultPlayerCape;
-            if (!DEFAULT_CAPES.containsKey(uuid)) {
-                defaultPlayerCape = playerTextures.get(MinecraftProfileTexture.Type.CAPE);
-                DEFAULT_CAPES.put(uuid, defaultPlayerCape);
-            } else {
-                defaultPlayerCape = DEFAULT_CAPES.get(uuid);
-            }
+            ResourceLocation current = playerTextures.get(MinecraftProfileTexture.Type.CAPE);
             ResourceLocation cape = CapesRegistry.getPlayerCape(uuid);
-            playerTextures.put(MinecraftProfileTexture.Type.CAPE, cape == null ? defaultPlayerCape : cape);
+            ReplacedCape replaced = REPLACED_CAPES.get(uuid);
+            if (cape != null) {
+                // profile textures load asynchronously: if the profile set a cape since, that is the one to keep
+                if (current != cape) {
+                    REPLACED_CAPES.put(uuid, new ReplacedCape(current, cape));
+                    playerTextures.put(MinecraftProfileTexture.Type.CAPE, cape);
+                }
+            } else if (replaced != null) {
+                // the GregTech cape was taken off: give back what it replaced, unless the profile changed it
+                REPLACED_CAPES.remove(uuid);
+                if (current == replaced.applied()) {
+                    playerTextures.put(MinecraftProfileTexture.Type.CAPE, replaced.original());
+                }
+            }
         }
     }
 
     @SubscribeEvent
     public static void onConfigChanged(ConfigChangedEvent.PostConfigChangedEvent event) {
-        if (GTValues.MODID.equals(event.getModID()) && event.isWorldRunning()) {
-            Minecraft.getMinecraft().renderGlobal.loadRenderers();
+        if (GTValues.MODID.equals(event.getModID())) {
+            EmissiveLayer.refresh();
+            if (event.isWorldRunning()) {
+                Minecraft.getMinecraft().renderGlobal.loadRenderers();
+            }
         }
     }
 
@@ -153,6 +158,7 @@ public class ClientEventHandler {
 
     @SubscribeEvent
     public static void onWorldUnload(WorldEvent.Unload event) {
-        BloomEffectUtil.invalidateWorldTickets(event.getWorld());
+        // player infos belong to the connection being left
+        if (event.getWorld().isRemote) REPLACED_CAPES.clear();
     }
 }

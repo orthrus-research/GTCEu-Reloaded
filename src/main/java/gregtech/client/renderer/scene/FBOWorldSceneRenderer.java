@@ -1,7 +1,7 @@
 package gregtech.client.renderer.scene;
 
 import gregtech.api.util.GTLog;
-
+import javax.vecmath.Vector3f;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -13,11 +13,8 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.lwjgl.opengl.EXTFramebufferObject;
 import org.lwjgl.opengl.GL11;
-
-import javax.vecmath.Vector3f;
 
 /**
  * Created with IntelliJ IDEA.
@@ -71,8 +68,8 @@ public class FBOWorldSceneRenderer extends WorldSceneRenderer {
 
     public RayTraceResult screenPos2BlockPosFace(int mouseX, int mouseY) {
         int lastID = bindFBO();
-        RayTraceResult looking = super.screenPos2BlockPosFace(mouseX, mouseY, 0, 0, this.resolutionWidth,
-                this.resolutionHeight);
+        RayTraceResult looking =
+                super.screenPos2BlockPosFace(mouseX, mouseY, 0, 0, this.resolutionWidth, this.resolutionHeight);
         unbindFBO(lastID);
         return looking;
     }
@@ -87,8 +84,9 @@ public class FBOWorldSceneRenderer extends WorldSceneRenderer {
     public void render(float x, float y, float width, float height, float mouseX, float mouseY) {
         // bind to FBO
         int lastID = bindFBO();
-        super.render(0, 0, this.resolutionWidth, this.resolutionHeight, (int) (this.resolutionWidth * mouseX / width),
-                (int) (this.resolutionHeight * (1 - mouseY / height)));
+        super.render(
+                0, 0, this.resolutionWidth, this.resolutionHeight, (int) (this.resolutionWidth * mouseX / width), (int)
+                        (this.resolutionHeight * (1 - mouseY / height)));
         // unbind FBO
         unbindFBO(lastID);
 

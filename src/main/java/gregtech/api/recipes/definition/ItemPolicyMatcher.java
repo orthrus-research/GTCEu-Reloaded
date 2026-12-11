@@ -2,11 +2,9 @@ package gregtech.api.recipes.definition;
 
 import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher;
-
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
-import java.util.List;
 
 record ItemPolicyMatcher(List<ItemValue> alternatives, NbtPolicy nbt, CapabilityPolicy capabilities)
         implements NBTMatcher {

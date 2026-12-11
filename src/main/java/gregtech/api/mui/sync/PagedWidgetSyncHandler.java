@@ -1,9 +1,8 @@
 package gregtech.api.mui.sync;
 
-import net.minecraft.network.PacketBuffer;
-
 import com.cleanroommc.modularui.value.sync.SyncHandler;
 import com.cleanroommc.modularui.widgets.PagedWidget;
+import net.minecraft.network.PacketBuffer;
 
 public class PagedWidgetSyncHandler extends SyncHandler {
 

@@ -1,7 +1,6 @@
 package gregtech.api.configuration;
 
 import gregtech.api.util.GTLog;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;

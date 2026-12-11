@@ -1,11 +1,9 @@
 package gregtech.api.recipes;
 
 import gregtech.api.recipes.definition.ItemValue;
-
-import net.minecraft.item.ItemStack;
-
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.item.ItemStack;
 
 record OwnedFurnaceExperience(ItemStack key, ItemValue snapshot, float amount) {
 

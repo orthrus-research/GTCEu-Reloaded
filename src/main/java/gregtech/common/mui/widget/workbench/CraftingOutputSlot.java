@@ -1,21 +1,5 @@
 package gregtech.common.mui.widget.workbench;
 
-import gregtech.client.utils.RenderUtil;
-import gregtech.common.metatileentities.storage.CraftingRecipeLogic;
-import gregtech.common.metatileentities.storage.CraftingRecipeMemory;
-import gregtech.common.metatileentities.storage.MetaTileEntityWorkbench;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.IInventory;
-import net.minecraft.inventory.Slot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.fml.common.FMLCommonHandler;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.items.ItemHandlerHelper;
-
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerIngredientProvider;
 import com.cleanroommc.modularui.network.NetworkUtils;
@@ -30,15 +14,28 @@ import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import com.cleanroommc.modularui.widgets.slot.SlotGroup;
 import com.google.common.collect.Lists;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.client.utils.RenderUtil;
+import gregtech.common.metatileentities.storage.CraftingRecipeLogic;
+import gregtech.common.metatileentities.storage.CraftingRecipeMemory;
+import gregtech.common.metatileentities.storage.MetaTileEntityWorkbench;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemHandlerHelper;
+import org.jetbrains.annotations.NotNull;
 
-public class CraftingOutputSlot extends Widget<CraftingOutputSlot> implements Interactable,
-                                RecipeViewerIngredientProvider {
+public class CraftingOutputSlot extends Widget<CraftingOutputSlot>
+        implements Interactable, RecipeViewerIngredientProvider {
 
     private static final int MOUSE_CLICK = 2;
     private static final int SYNC_STACK = 5;
@@ -65,8 +62,7 @@ public class CraftingOutputSlot extends Widget<CraftingOutputSlot> implements In
     public @NotNull Result onMousePressed(int mouseButton) {
         MouseData mouseData = MouseData.create(mouseButton);
         // if there's a valid recipe, then the output slot should not be empty
-        if (!getIngredient().isEmpty())
-            this.syncHandler.syncToServer(MOUSE_CLICK, mouseData::writeToPacket);
+        if (!getIngredient().isEmpty()) this.syncHandler.syncToServer(MOUSE_CLICK, mouseData::writeToPacket);
         return Result.SUCCESS;
     }
 
@@ -123,40 +119,43 @@ public class CraftingOutputSlot extends Widget<CraftingOutputSlot> implements In
             if (id == MOUSE_CLICK) {
                 EntityPlayer player = getSyncManager().getPlayer();
                 ForgeHooks.setCraftingPlayer(player);
-                var data = MouseData.readPacket(buf);
+                try {
+                    var data = MouseData.readPacket(buf);
 
-                if (recipeLogic.isRecipeValid()) {
-                    ItemStack outputStack = getOutputStack();
-                    boolean hasSpace;
-                    if (data.shift) {
-                        hasSpace = quickTransfer(getOutputStack(), true);
-                    } else {
-                        hasSpace = this.slot.canTakeStack(player);
-                    }
-                    if (hasSpace && recipeLogic.performRecipe()) {
-                        handleItemCraft(outputStack, player);
-
+                    if (recipeLogic.isRecipeValid()) {
+                        ItemStack outputStack = getOutputStack();
+                        boolean hasSpace;
                         if (data.shift) {
-                            ItemStack finalStack = outputStack.copy();
-                            while (quickTransfer(finalStack, true) &&
-                                    canStack(finalStack, outputStack) &&
-                                    recipeLogic.performRecipe()) {
-                                finalStack.setCount(finalStack.getCount() + outputStack.getCount());
-                                handleItemCraft(outputStack, player);
-                            }
-                            quickTransfer(finalStack, false);
+                            hasSpace = quickTransfer(getOutputStack(), true);
                         } else {
-                            syncToClient(SYNC_STACK, this::syncCursorStack);
+                            hasSpace = this.slot.canTakeStack(player);
+                        }
+                        if (hasSpace && recipeLogic.performRecipe()) {
+                            handleItemCraft(outputStack, player);
+
+                            if (data.shift) {
+                                ItemStack finalStack = outputStack.copy();
+                                while (quickTransfer(finalStack, true)
+                                        && canStack(finalStack, outputStack)
+                                        && recipeLogic.performRecipe()) {
+                                    finalStack.setCount(finalStack.getCount() + outputStack.getCount());
+                                    handleItemCraft(outputStack, player);
+                                }
+                                quickTransfer(finalStack, false);
+                            } else {
+                                syncToClient(SYNC_STACK, this::syncCursorStack);
+                            }
                         }
                     }
+                } finally {
+                    ForgeHooks.setCraftingPlayer(null);
                 }
-                ForgeHooks.setCraftingPlayer(null);
             }
         }
 
         private static boolean canStack(ItemStack a, ItemStack b) {
-            return ItemHandlerHelper.canItemStacksStackRelaxed(a, b) &&
-                    a.getCount() + b.getCount() < b.getMaxStackSize();
+            return ItemHandlerHelper.canItemStacksStackRelaxed(a, b)
+                    && a.getCount() + b.getCount() <= b.getMaxStackSize();
         }
 
         private boolean insertStack(ItemStack fromStack, ModularSlot toSlot, boolean simulate) {
@@ -182,7 +181,7 @@ public class CraftingOutputSlot extends Widget<CraftingOutputSlot> implements In
                 return fromStack.isEmpty();
             } else if (toStack.isEmpty()) {
                 if (simulate) return true;
-                int maxSize = Math.max(toSlot.getSlotStackLimit(), fromStack.getCount());
+                int maxSize = Math.min(toSlot.getSlotStackLimit(), fromStack.getCount());
                 toSlot.putStack(fromStack.splitStack(maxSize));
                 return fromStack.isEmpty();
             }
@@ -264,9 +263,11 @@ public class CraftingOutputSlot extends Widget<CraftingOutputSlot> implements In
         private final IItemHandler craftingGrid;
 
         public CraftingOutputMS(IntSyncValue amountCrafted, MetaTileEntityWorkbench workbench) {
-            super(new InventoryWrapper(
-                    workbench.getCraftingRecipeLogic().getCraftingResultInventory(),
-                    workbench.getCraftingRecipeLogic()), 0);
+            super(
+                    new InventoryWrapper(
+                            workbench.getCraftingRecipeLogic().getCraftingResultInventory(),
+                            workbench.getCraftingRecipeLogic()),
+                    0);
             this.amountCrafted = amountCrafted;
             this.recipeLogic = workbench.getCraftingRecipeLogic();
             this.recipeMemory = workbench.getRecipeMemory();
@@ -344,8 +345,7 @@ public class CraftingOutputSlot extends Widget<CraftingOutputSlot> implements In
                 inventory.setInventorySlotContents(slot, ItemStack.EMPTY);
             }
 
-            if (!stack.isEmpty())
-                inventory.setInventorySlotContents(slot, stack);
+            if (!stack.isEmpty()) inventory.setInventorySlotContents(slot, stack);
         }
     }
 }

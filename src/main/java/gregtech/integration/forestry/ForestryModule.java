@@ -1,5 +1,7 @@
 package gregtech.integration.forestry;
 
+import forestry.api.core.ForestryAPI;
+import forestry.core.items.IColoredItem;
 import gregtech.api.GTValues;
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.items.metaitem.StandardMetaItem;
@@ -25,7 +27,10 @@ import gregtech.integration.forestry.frames.GTItemFrame;
 import gregtech.integration.forestry.recipes.*;
 import gregtech.integration.forestry.tools.ScoopBehavior;
 import gregtech.modules.GregTechModules;
-
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -39,22 +44,14 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.registries.IForgeRegistry;
-
-import forestry.api.core.ForestryAPI;
-import forestry.core.items.IColoredItem;
 import org.jetbrains.annotations.NotNull;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.util.Collections;
-import java.util.List;
-
 @GregTechModule(
-                moduleID = GregTechModules.MODULE_FR,
-                containerID = GTValues.MODID,
-                modDependencies = Mods.Names.FORESTRY,
-                name = "GregTech Forestry Integration",
-                description = "Forestry Integration Module")
+        moduleID = GregTechModules.MODULE_FR,
+        containerID = GTValues.MODID,
+        modDependencies = Mods.Names.FORESTRY,
+        name = "GregTech Forestry Integration",
+        description = "Forestry Integration Module")
 public class ForestryModule extends IntegrationSubmodule {
 
     private static MetaItem<?> forestryMetaItem;
@@ -117,9 +114,7 @@ public class ForestryModule extends IntegrationSubmodule {
         // GT Scoop
         if (ForestryConfig.enableGTScoop) {
             SCOOP = ToolItems.register(ItemGTTool.Builder.of(GTValues.MODID, "scoop")
-                    .toolStats(b -> b
-                            .cannotAttack().attackSpeed(-2.4F)
-                            .behaviors(ScoopBehavior.INSTANCE))
+                    .toolStats(b -> b.cannotAttack().attackSpeed(-2.4F).behaviors(ScoopBehavior.INSTANCE))
                     .toolClasses("scoop")
                     .oreDict("toolScoop"));
         }
@@ -172,12 +167,17 @@ public class ForestryModule extends IntegrationSubmodule {
         if (event.getSide() == Side.CLIENT) {
             if (Mods.ForestryApiculture.isModLoaded()) {
                 if (ForestryConfig.enableGTBees) {
-                    Minecraft.getMinecraft().getItemColors().registerItemColorHandler((stack, tintIndex) -> {
-                        if (stack.getItem() instanceof IColoredItem coloredItem) {
-                            return coloredItem.getColorFromItemstack(stack, tintIndex);
-                        }
-                        return 0xFFFFFF;
-                    }, DROPS, COMBS);
+                    Minecraft.getMinecraft()
+                            .getItemColors()
+                            .registerItemColorHandler(
+                                    (stack, tintIndex) -> {
+                                        if (stack.getItem() instanceof IColoredItem coloredItem) {
+                                            return coloredItem.getColorFromItemstack(stack, tintIndex);
+                                        }
+                                        return 0xFFFFFF;
+                                    },
+                                    DROPS,
+                                    COMBS);
                 }
             }
         }
@@ -373,7 +373,7 @@ public class ForestryModule extends IntegrationSubmodule {
     private static void registerAlvearyMutator(Method method, Material material, float chance) {
         try {
             ItemStack stack = OreDictUnifier.get(OrePrefix.dust, material);
-            if (stack != ItemStack.EMPTY) {
+            if (!stack.isEmpty()) {
                 method.invoke(null, stack, chance);
             }
         } catch (IllegalAccessException | IllegalArgumentException | InvocationTargetException e) {

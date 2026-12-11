@@ -1,11 +1,9 @@
 package gregtech.api.cover;
 
 import gregtech.api.GregTechAPI;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -15,8 +13,10 @@ public final class CoverDefinition {
     private final CoverCreator coverCreator;
     private final ItemStack dropItemStack;
 
-    public CoverDefinition(@NotNull ResourceLocation resourceLocation, @NotNull CoverCreator coverCreator,
-                           @NotNull ItemStack dropItemStack) {
+    public CoverDefinition(
+            @NotNull ResourceLocation resourceLocation,
+            @NotNull CoverCreator coverCreator,
+            @NotNull ItemStack dropItemStack) {
         this.resourceLocation = resourceLocation;
         this.coverCreator = coverCreator;
         this.dropItemStack = dropItemStack.copy();
@@ -64,7 +64,9 @@ public final class CoverDefinition {
     public interface CoverCreator {
 
         @NotNull
-        Cover create(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                     @NotNull EnumFacing attachedSide);
+        Cover create(
+                @NotNull CoverDefinition definition,
+                @NotNull CoverableView coverableView,
+                @NotNull EnumFacing attachedSide);
     }
 }

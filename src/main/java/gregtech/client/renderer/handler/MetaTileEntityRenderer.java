@@ -1,14 +1,27 @@
 package gregtech.client.renderer.handler;
 
+import codechicken.lib.raytracer.IndexedCuboid6;
+import codechicken.lib.render.BlockRenderer;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.block.BlockRenderingRegistry;
+import codechicken.lib.render.block.ICCBlockRenderer;
+import codechicken.lib.render.item.IItemRenderer;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.util.TransformUtils;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
+import codechicken.lib.vec.Vector3;
+import codechicken.lib.vec.uv.IconTransformation;
 import gregtech.api.metatileentity.IFastRenderMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
 import gregtech.client.renderer.CubeRendererState;
+import gregtech.client.renderer.EmissiveLayer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.ItemRenderCompat;
 import gregtech.client.utils.RenderUtil;
-
+import java.util.ArrayList;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -31,29 +44,14 @@ import net.minecraftforge.common.model.IModelState;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.raytracer.IndexedCuboid6;
-import codechicken.lib.render.BlockRenderer;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.block.BlockRenderingRegistry;
-import codechicken.lib.render.block.ICCBlockRenderer;
-import codechicken.lib.render.item.IItemRenderer;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.util.TransformUtils;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
-import codechicken.lib.vec.Vector3;
-import codechicken.lib.vec.uv.IconTransformation;
 import org.apache.commons.lang3.tuple.Pair;
 import org.lwjgl.opengl.GL11;
-
-import java.util.ArrayList;
 
 @SideOnly(Side.CLIENT)
 public class MetaTileEntityRenderer implements ICCBlockRenderer, IItemRenderer {
 
-    public static final ModelResourceLocation MODEL_LOCATION = new ModelResourceLocation(
-            GTUtility.gregtechId("machine"), "normal");
+    public static final ModelResourceLocation MODEL_LOCATION =
+            new ModelResourceLocation(GTUtility.gregtechId("machine"), "normal");
     public static final MetaTileEntityRenderer INSTANCE = new MetaTileEntityRenderer();
     public static EnumBlockRenderType BLOCK_RENDER_TYPE;
 
@@ -101,18 +99,21 @@ public class MetaTileEntityRenderer implements ICCBlockRenderer, IItemRenderer {
         renderState.bind(buffer);
         Matrix4 translation = new Matrix4().translate(pos.getX(), pos.getY(), pos.getZ());
         BlockRenderLayer renderLayer = MinecraftForgeClient.getRenderLayer();
+        // While a renderer meshes the emissive layer, Forge's layer is null and only emissive faces are drawn; the
+        // machine and its covers are asked about the layer emissive faces fall back to.
+        BlockRenderLayer partLayer = EmissiveLayer.isMeshing() ? EmissiveLayer.FALLBACK : renderLayer;
         boolean[] sideMask = new boolean[EnumFacing.VALUES.length];
         for (EnumFacing side : EnumFacing.VALUES) {
             sideMask[side.getIndex()] = state.shouldSideBeRendered(world, pos, side);
         }
-        Textures.RENDER_STATE.set(new CubeRendererState(renderLayer, sideMask, world));
-        if (metaTileEntity.canRenderInLayer(renderLayer)) {
+        Textures.RENDER_STATE.set(new CubeRendererState(renderLayer, sideMask, world, true));
+        if (metaTileEntity.canRenderInLayer(partLayer)) {
             renderState.lightMatrix.locate(world, pos);
-            IVertexOperation[] pipeline = new IVertexOperation[] { renderState.lightMatrix };
+            IVertexOperation[] pipeline = new IVertexOperation[] {renderState.lightMatrix};
             metaTileEntity.renderMetaTileEntity(renderState, translation.copy(), pipeline);
         }
 
-        metaTileEntity.renderCovers(renderState, translation.copy(), renderLayer);
+        metaTileEntity.renderCovers(renderState, translation.copy(), partLayer);
 
         Textures.RENDER_STATE.remove();
         return true;
@@ -132,8 +133,8 @@ public class MetaTileEntityRenderer implements ICCBlockRenderer, IItemRenderer {
     public void renderBrightness(IBlockState state, float brightness) {}
 
     @Override
-    public void handleRenderBlockDamage(IBlockAccess world, BlockPos pos, IBlockState state, TextureAtlasSprite sprite,
-                                        BufferBuilder buffer) {
+    public void handleRenderBlockDamage(
+            IBlockAccess world, BlockPos pos, IBlockState state, TextureAtlasSprite sprite, BufferBuilder buffer) {
         MetaTileEntity metaTileEntity = GTUtility.getMetaTileEntity(world, pos);
         ArrayList<IndexedCuboid6> boundingBox = new ArrayList<>();
         if (metaTileEntity != null) {

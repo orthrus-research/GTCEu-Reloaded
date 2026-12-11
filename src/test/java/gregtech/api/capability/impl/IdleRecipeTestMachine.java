@@ -8,7 +8,6 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.GTTransferUtils;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.DummyWorld;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fluids.FluidTank;
@@ -72,6 +71,12 @@ class IdleRecipeTestMachine extends SimpleMachineMetaTileEntity {
     @Override
     public boolean supportsIdleRecipeScheduling() {
         return scheduling;
+    }
+
+    // This machine counts its own push calls, so it keeps auto-output on the push methods.
+    @Override
+    protected boolean supportsAutoOutputScheduling() {
+        return false;
     }
 
     @Override

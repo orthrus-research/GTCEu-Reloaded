@@ -1,9 +1,8 @@
 package gregtech.mixins.groovy;
 
-import gregtech.integration.groovy.cache.GroovyCacheIntegrity;
-
 import com.cleanroommc.groovyscript.sandbox.CustomGroovyScriptEngine;
 import com.cleanroommc.groovyscript.sandbox.GroovyScriptSandbox;
+import gregtech.integration.groovy.cache.GroovyCacheIntegrity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

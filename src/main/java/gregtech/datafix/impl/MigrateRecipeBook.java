@@ -2,19 +2,16 @@ package gregtech.datafix.impl;
 
 import gregtech.datafix.GTDataVersion;
 import gregtech.datafix.RecipeBookMigrationTable;
-
+import java.util.LinkedHashSet;
+import java.util.Objects;
+import java.util.function.Predicate;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.datafix.IFixableData;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.LinkedHashSet;
-import java.util.Objects;
-import java.util.function.Predicate;
 
 /** Preserve all surviving discoveries when an old recipe ID had multiple possible material owners. */
 public final class MigrateRecipeBook implements IFixableData {
@@ -25,7 +22,9 @@ public final class MigrateRecipeBook implements IFixableData {
     public MigrateRecipeBook() {
         this(RecipeBookMigrationTable.GENERATED, name -> {
             var recipe = ForgeRegistries.RECIPES.getValue(name);
-            return recipe != null && !recipe.isDynamic() && !recipe.getRecipeOutput().isEmpty();
+            return recipe != null
+                    && !recipe.isDynamic()
+                    && !recipe.getRecipeOutput().isEmpty();
         });
     }
 

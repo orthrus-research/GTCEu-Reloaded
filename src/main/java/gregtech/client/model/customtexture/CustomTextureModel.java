@@ -1,8 +1,22 @@
 package gregtech.client.model.customtexture;
 
+import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import gregtech.api.util.GTLog;
-import gregtech.client.utils.CTMHooks;
-
+import gregtech.client.renderer.EmissiveLayer;
+import java.io.IOException;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.BlockPart;
 import net.minecraft.client.renderer.block.model.IBakedModel;
@@ -17,27 +31,14 @@ import net.minecraftforge.common.model.IModelState;
 import net.minecraftforge.common.model.animation.IClip;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
 import org.jetbrains.annotations.NotNull;
-
-import java.io.IOException;
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.function.Function;
 
 @SideOnly(Side.CLIENT)
 public class CustomTextureModel implements IModel {
+
+    // The bit of layers for textures in GTCEu's emissive layer; the game layers' ordinals are below it, and the sign
+    // bit marks textures that name no layer.
+    private static final int EMISSIVE_BIT = 4;
 
     private final ModelBlock modelInfo;
     private final IModel vanillaModel;
@@ -60,25 +61,38 @@ public class CustomTextureModel implements IModel {
     }
 
     public boolean canRenderInLayer(IBlockState state, BlockRenderLayer layer) {
-        boolean canRenderInLayer = (layers < 0 && state.getBlock().getRenderLayer() == layer) ||
-                ((layers >> layer.ordinal()) & 1) == 1;
-        return CTMHooks.checkLayerWithOptiFine(canRenderInLayer, layers, layer);
+        return (layers < 0 && state.getBlock().getRenderLayer() == layer)
+                || ((layers >> layer.ordinal()) & 1) == 1
+                || (hasEmissiveTextures() && layer == EmissiveLayer.gameLayer());
+    }
+
+    /**
+     * @return whether a texture of the model is in GTCEu's emissive layer
+     */
+    public boolean hasEmissiveTextures() {
+        return ((layers >> EMISSIVE_BIT) & 1) == 1;
     }
 
     @Override
     @NotNull
-    public IBakedModel bake(@NotNull IModelState state, @NotNull VertexFormat format,
-                            @NotNull Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter) {
+    public IBakedModel bake(
+            @NotNull IModelState state,
+            @NotNull VertexFormat format,
+            @NotNull Function<ResourceLocation, TextureAtlasSprite> bakedTextureGetter) {
         IBakedModel parent = vanillaModel.bake(state, format, rl -> {
             TextureAtlasSprite sprite = bakedTextureGetter.apply(rl);
             MetadataSectionCTM meta = null;
             try {
                 meta = CustomTextureModelHandler.getMetadata(sprite);
-            } catch (IOException ignored) {}
+            } catch (IOException ignored) {
+            }
             MetadataSectionCTM finalMeta = meta;
             textures.computeIfAbsent(sprite.getIconName(), s -> {
                 CustomTexture tex = new CustomTexture(finalMeta);
-                layers |= 1 << (tex.getLayer() == null ? 7 : tex.getLayer().ordinal());
+                int bit = tex.isEmissive()
+                        ? EMISSIVE_BIT
+                        : tex.getLayer() == null ? 7 : tex.getLayer().ordinal();
+                layers |= 1 << bit;
                 return tex;
             });
             return sprite;
@@ -168,6 +182,7 @@ public class CustomTextureModel implements IModel {
     }
 
     private static final MethodHandle _asVanillaModel;
+
     static {
         MethodHandle mh;
         try {
@@ -206,14 +221,18 @@ public class CustomTextureModel implements IModel {
         // Deep copy logic taken from ModelLoader$VanillaModelWrapper
         List<BlockPart> parts = new ArrayList<>();
         for (BlockPart part : modelInfo.getElements()) {
-            parts.add(new BlockPart(part.positionFrom, part.positionTo, Maps.newHashMap(part.mapFaces),
-                    part.partRotation, part.shade));
+            parts.add(new BlockPart(
+                    part.positionFrom, part.positionTo, Maps.newHashMap(part.mapFaces), part.partRotation, part.shade));
         }
 
-        ModelBlock newModel = new ModelBlock(modelInfo.getParentLocation(), parts,
-                Maps.newHashMap(modelInfo.textures), ao == null ? modelInfo.isAmbientOcclusion() : ao,
+        ModelBlock newModel = new ModelBlock(
+                modelInfo.getParentLocation(),
+                parts,
+                Maps.newHashMap(modelInfo.textures),
+                ao == null ? modelInfo.isAmbientOcclusion() : ao,
                 gui3d == null ? modelInfo.isGui3d() : gui3d,
-                modelInfo.getAllTransforms(), Lists.newArrayList(modelInfo.getOverrides()));
+                modelInfo.getAllTransforms(),
+                Lists.newArrayList(modelInfo.getOverrides()));
 
         newModel.name = modelInfo.name;
         newModel.parent = modelInfo.parent;

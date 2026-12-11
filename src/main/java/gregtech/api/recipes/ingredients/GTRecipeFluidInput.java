@@ -1,11 +1,9 @@
 package gregtech.api.recipes.ingredients;
 
+import java.util.Objects;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Objects;
 
 public class GTRecipeFluidInput extends GTRecipeInput {
 
@@ -24,30 +22,6 @@ public class GTRecipeFluidInput extends GTRecipeInput {
         this.inputStack = inputStack.copy();
         this.inputStack.amount = amount;
         this.amount = amount;
-    }
-
-    /**
-     * @deprecated Use constructors
-     */
-    @Deprecated
-    public static GTRecipeInput getOrCreate(FluidStack fluidStack, int amount) {
-        return new GTRecipeFluidInput(fluidStack, amount);
-    }
-
-    /**
-     * @deprecated Use constructors
-     */
-    @Deprecated
-    public static GTRecipeInput getOrCreate(Fluid fluid, int amount) {
-        return new GTRecipeFluidInput(fluid, amount);
-    }
-
-    /**
-     * @deprecated Use constructors
-     */
-    @Deprecated
-    public static GTRecipeInput getOrCreate(GTRecipeInput ri, int i) {
-        return new GTRecipeFluidInput(ri.getInputFluidStack(), i);
     }
 
     @Override
@@ -86,7 +60,11 @@ public class GTRecipeFluidInput extends GTRecipeInput {
 
     @Override
     protected int computeHash() {
-        return Objects.hash(this.inputStack.getFluid().getName(), this.amount, this.nbtMatcher, this.nbtCondition,
+        return Objects.hash(
+                this.inputStack.getFluid().getName(),
+                this.amount,
+                this.nbtMatcher,
+                this.nbtCondition,
                 this.nbtMatcher == null ? this.inputStack.tag : 0);
     }
 
@@ -102,8 +80,8 @@ public class GTRecipeFluidInput extends GTRecipeInput {
         if (!Objects.equals(this.nbtMatcher, other.nbtMatcher)) return false;
         if (!Objects.equals(this.nbtCondition, other.nbtCondition)) return false;
 
-        return areFluidsEqual(this.inputStack, other.inputStack) &&
-                (this.nbtMatcher != null || FluidStack.areFluidStackTagsEqual(this.inputStack, other.inputStack));
+        return areFluidsEqual(this.inputStack, other.inputStack)
+                && (this.nbtMatcher != null || FluidStack.areFluidStackTagsEqual(this.inputStack, other.inputStack));
     }
 
     @Override
@@ -117,8 +95,8 @@ public class GTRecipeFluidInput extends GTRecipeInput {
         if (!Objects.equals(this.nbtMatcher, other.nbtMatcher)) return false;
         if (!Objects.equals(this.nbtCondition, other.nbtCondition)) return false;
 
-        return areFluidsEqual(this.inputStack, other.inputStack) &&
-                (this.nbtMatcher != null || FluidStack.areFluidStackTagsEqual(this.inputStack, other.inputStack));
+        return areFluidsEqual(this.inputStack, other.inputStack)
+                && (this.nbtMatcher != null || FluidStack.areFluidStackTagsEqual(this.inputStack, other.inputStack));
     }
 
     @Override

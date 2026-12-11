@@ -1,22 +1,32 @@
 package gregtech.api.metatileentity;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.DoubleSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IActiveOutputSide;
 import gregtech.api.capability.impl.EnergyContainerHandler;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.capability.impl.FuelRecipeLogic;
 import gregtech.api.capability.impl.RecipeLogicEnergy;
-import gregtech.api.gui.GuiTextures;
-import gregtech.api.gui.ModularUI;
-import gregtech.api.gui.widgets.LabelWidget;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.mui.GTGuis;
 import gregtech.api.recipes.RecipeMap;
+import gregtech.api.recipes.ui.RecipeMapLayout;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.PipelineUtil;
-
+import java.util.List;
+import java.util.function.DoubleSupplier;
+import java.util.function.Function;
 import net.minecraft.client.resources.I18n;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
@@ -24,36 +34,39 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.items.CapabilityItemHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-import java.util.function.Function;
-
 public class SimpleGeneratorMetaTileEntity extends WorkableTieredMetaTileEntity implements IActiveOutputSide {
 
-    private static final int FONT_HEIGHT = 9; // Minecraft's FontRenderer FONT_HEIGHT value
-
-    public SimpleGeneratorMetaTileEntity(ResourceLocation metaTileEntityId, RecipeMap<?> recipeMap,
-                                         ICubeRenderer renderer, int tier,
-                                         Function<Integer, Integer> tankScalingFunction) {
+    public SimpleGeneratorMetaTileEntity(
+            ResourceLocation metaTileEntityId,
+            RecipeMap<?> recipeMap,
+            ICubeRenderer renderer,
+            int tier,
+            Function<Integer, Integer> tankScalingFunction) {
         this(metaTileEntityId, recipeMap, renderer, tier, tankScalingFunction, false);
     }
 
-    public SimpleGeneratorMetaTileEntity(ResourceLocation metaTileEntityId, RecipeMap<?> recipeMap,
-                                         ICubeRenderer renderer, int tier,
-                                         Function<Integer, Integer> tankScalingFunction, boolean handlesRecipeOutputs) {
+    public SimpleGeneratorMetaTileEntity(
+            ResourceLocation metaTileEntityId,
+            RecipeMap<?> recipeMap,
+            ICubeRenderer renderer,
+            int tier,
+            Function<Integer, Integer> tankScalingFunction,
+            boolean handlesRecipeOutputs) {
         super(metaTileEntityId, recipeMap, renderer, tier, tankScalingFunction, handlesRecipeOutputs);
     }
 
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
-        return new SimpleGeneratorMetaTileEntity(metaTileEntityId, workable.getRecipeMap(), renderer, getTier(),
-                getTankScalingFunction(), handlesRecipeOutputs);
+        return new SimpleGeneratorMetaTileEntity(
+                metaTileEntityId,
+                workable.getRecipeMap(),
+                renderer,
+                getTier(),
+                getTankScalingFunction(),
+                handlesRecipeOutputs);
     }
 
     @Override
@@ -63,8 +76,7 @@ public class SimpleGeneratorMetaTileEntity extends WorkableTieredMetaTileEntity 
 
     @Override
     protected FluidTankList createExportFluidHandler() {
-        if (handlesRecipeOutputs)
-            return super.createExportFluidHandler();
+        if (handlesRecipeOutputs) return super.createExportFluidHandler();
         return new FluidTankList(false);
     }
 
@@ -95,58 +107,60 @@ public class SimpleGeneratorMetaTileEntity extends WorkableTieredMetaTileEntity 
         return super.getCapability(capability, side);
     }
 
-    protected ModularUI.Builder createGuiTemplate(EntityPlayer player) {
-        RecipeMap<?> workableRecipeMap = workable.getRecipeMap();
-        int yOffset = 0;
-        if (workableRecipeMap.getMaxInputs() >= 6 || workableRecipeMap.getMaxFluidInputs() >= 6 ||
-                workableRecipeMap.getMaxOutputs() >= 6 || workableRecipeMap.getMaxFluidOutputs() >= 6)
-            yOffset = FONT_HEIGHT;
+    @Override
+    protected @NotNull RecipeMapLayout createRecipeLayout(@NotNull DoubleSupplier progress) {
+        if (handlesRecipeOutputs) return super.createRecipeLayout(progress);
+        return workable.getRecipeMap()
+                .getRecipeMapUI()
+                .createLayout(progress, importItems.getSlots(), 0, importFluids.getTanks(), 0, getRecipeLayoutOffset());
+    }
 
-        ModularUI.Builder builder;
-        if (handlesRecipeOutputs)
-            builder = workableRecipeMap.getRecipeMapUI().createUITemplate(workable::getProgressPercent,
-                    importItems, exportItems, importFluids, exportFluids, yOffset);
-        else builder = workableRecipeMap.getRecipeMapUI().createUITemplateNoOutputs(workable::getProgressPercent,
-                importItems,
-                exportItems, importFluids, exportFluids, yOffset);
-        builder.widget(new LabelWidget(6, 6, getMetaFullName()))
-                .bindPlayerInventory(player.inventory, GuiTextures.SLOT, yOffset);
+    @Override
+    public boolean usesMui2() {
+        return true;
+    }
 
-        return builder;
+    /** The screen: the recipe map's input slots and tanks, its progress bar and the player's inventory. */
+    @Override
+    public ModularPanel buildUI(PosGuiData guiData, PanelSyncManager syncManager, UISettings settings) {
+        DoubleSyncValue progress = new DoubleSyncValue(workable::getProgressPercent);
+        syncManager.syncValue("recipe_progress", progress);
+        RecipeMapLayout layout = createRecipeLayout(progress::getDoubleValue);
+
+        ModularPanel panel = GTGuis.createPanel(this, layout.getWidth(), layout.getHeight())
+                .child(IKey.lang(getMetaFullName()).asWidget().pos(6, 6));
+        layout.addWidgets(panel, importItems, exportItems, importFluids, exportFluids);
+        return panel.child(SlotGroupWidget.playerInventory(false).pos(7, 84 + getRecipeLayoutOffset()));
     }
 
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         renderOverlays(renderState, translation, pipeline);
-        Textures.ENERGY_OUT.renderSided(getFrontFacing(), renderState, translation,
-                PipelineUtil.color(pipeline, GTValues.VC[getTier()]));
+        Textures.ENERGY_OUT.renderSided(
+                getFrontFacing(), renderState, translation, PipelineUtil.color(pipeline, GTValues.VC[getTier()]));
     }
 
     protected void renderOverlays(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        this.renderer.renderOrientedState(renderState, translation, pipeline, getFrontFacing(), workable.isActive(),
-                workable.isWorkingEnabled());
+        this.renderer.renderOrientedState(
+                renderState, translation, pipeline, getFrontFacing(), workable.isActive(), workable.isWorkingEnabled());
     }
 
     @Override
-    protected ModularUI createUI(EntityPlayer entityPlayer) {
-        return createGuiTemplate(entityPlayer).build(getHolder(), entityPlayer);
-    }
-
-    @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         String key = this.metaTileEntityId.getPath().split("\\.")[0];
         String mainKey = String.format("gregtech.machine.%s.tooltip", key);
         if (I18n.hasKey(mainKey)) {
             tooltip.add(1, I18n.format(mainKey));
         }
-        tooltip.add(I18n.format("gregtech.universal.tooltip.voltage_out", energyContainer.getOutputVoltage(),
-                GTValues.VNF[getTier()]));
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.voltage_out", energyContainer.getOutputVoltage(), GTValues.VNF[getTier()]));
         tooltip.add(
                 I18n.format("gregtech.universal.tooltip.energy_storage_capacity", energyContainer.getEnergyCapacity()));
         if (recipeMap.getMaxFluidInputs() > 0 || recipeMap.getMaxFluidOutputs() > 0)
-            tooltip.add(I18n.format("gregtech.universal.tooltip.fluid_storage_capacity",
+            tooltip.add(I18n.format(
+                    "gregtech.universal.tooltip.fluid_storage_capacity",
                     this.getTankScalingFunction().apply(getTier())));
     }
 

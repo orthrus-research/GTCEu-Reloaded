@@ -1,5 +1,13 @@
 package gregtech.api.metatileentity.multiblock;
 
+import static gregtech.api.capability.GregtechDataCodes.*;
+
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import codechicken.lib.vec.Rotation;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.VariantActiveBlock;
 import gregtech.api.capability.GregtechCapabilities;
@@ -25,7 +33,21 @@ import gregtech.client.renderer.handler.MultiblockPreviewRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOrientedCubeRenderer;
 import gregtech.common.blocks.MetaBlocks;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.Stack;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -44,36 +66,11 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.ColourMultiplier;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import codechicken.lib.vec.Rotation;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.Stack;
-import java.util.function.BiFunction;
-import java.util.function.Function;
-import java.util.function.Supplier;
-
-import static gregtech.api.capability.GregtechDataCodes.*;
 
 public abstract class MultiblockControllerBase extends MetaTileEntity implements IMultiblockController {
 
@@ -83,6 +80,8 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     private final Map<MultiblockAbility<Object>, AbilityInstances> multiblockAbilities = new HashMap<>();
     private final List<IMultiblockPart> multiblockParts = new ArrayList<>();
     private boolean structureFormed;
+    private boolean structureSuspending;
+    private int structureRevision;
 
     protected EnumFacing upwardsFacing = EnumFacing.NORTH;
     protected boolean isFlipped;
@@ -189,77 +188,100 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
         return getFrontOverlay().getParticleSprite();
     }
 
-    public static TraceabilityPredicate tilePredicate(@NotNull BiFunction<BlockWorldState, MetaTileEntity, Boolean> predicate,
-                                                      @Nullable Supplier<BlockInfo[]> candidates) {
-        return new TraceabilityPredicate(blockWorldState -> {
-            TileEntity tileEntity = blockWorldState.getTileEntity();
-            if (!(tileEntity instanceof IGregTechTileEntity))
-                return false;
-            MetaTileEntity metaTileEntity = ((IGregTechTileEntity) tileEntity).getMetaTileEntity();
-            if (predicate.apply(blockWorldState, metaTileEntity)) {
-                if (metaTileEntity instanceof IMultiblockPart) {
-                    Set<IMultiblockPart> partsFound = blockWorldState.getMatchContext().getOrCreate("MultiblockParts",
-                            HashSet::new);
-                    partsFound.add((IMultiblockPart) metaTileEntity);
-                }
-                return true;
-            }
-            return false;
-        }, candidates);
+    public static TraceabilityPredicate tilePredicate(
+            @NotNull BiFunction<BlockWorldState, MetaTileEntity, Boolean> predicate,
+            @Nullable Supplier<BlockInfo[]> candidates) {
+        return new TraceabilityPredicate(
+                blockWorldState -> {
+                    TileEntity tileEntity = blockWorldState.getTileEntity();
+                    if (!(tileEntity instanceof IGregTechTileEntity)) return false;
+                    MetaTileEntity metaTileEntity = ((IGregTechTileEntity) tileEntity).getMetaTileEntity();
+                    if (predicate.apply(blockWorldState, metaTileEntity)) {
+                        if (metaTileEntity instanceof IMultiblockPart) {
+                            Set<IMultiblockPart> partsFound =
+                                    blockWorldState.getMatchContext().getOrCreate("MultiblockParts", HashSet::new);
+                            partsFound.add((IMultiblockPart) metaTileEntity);
+                        }
+                        return true;
+                    }
+                    return false;
+                },
+                candidates);
     }
 
     public static TraceabilityPredicate metaTileEntities(MetaTileEntity... metaTileEntities) {
-        ResourceLocation[] ids = Arrays.stream(metaTileEntities).filter(Objects::nonNull)
-                .map(tile -> tile.metaTileEntityId).toArray(ResourceLocation[]::new);
-        return tilePredicate((state, tile) -> ArrayUtils.contains(ids, tile.metaTileEntityId),
-                getCandidates(metaTileEntities));
+        ResourceLocation[] ids = Arrays.stream(metaTileEntities)
+                .filter(Objects::nonNull)
+                .map(tile -> tile.metaTileEntityId)
+                .toArray(ResourceLocation[]::new);
+        return tilePredicate(
+                (state, tile) -> ArrayUtils.contains(ids, tile.metaTileEntityId), getCandidates(metaTileEntities));
     }
 
-    private static Supplier<BlockInfo[]> getCandidates(MetaTileEntity... metaTileEntities) {
-        return () -> Arrays.stream(metaTileEntities).filter(Objects::nonNull).map(tile -> {
-            // TODO
-            MetaTileEntityHolder holder = new MetaTileEntityHolder();
-            holder.setMetaTileEntity(tile);
-            holder.getMetaTileEntity().onPlacement();
-            holder.getMetaTileEntity().setFrontFacing(EnumFacing.SOUTH);
-            return new BlockInfo(tile.getBlock().getDefaultState(), holder);
-        }).toArray(BlockInfo[]::new);
+    /** @return the preview blocks of these machines, each facing south */
+    protected static Supplier<BlockInfo[]> getCandidates(MetaTileEntity... metaTileEntities) {
+        return () -> Arrays.stream(metaTileEntities)
+                .filter(Objects::nonNull)
+                .map(tile -> {
+                    // TODO
+                    MetaTileEntityHolder holder = new MetaTileEntityHolder();
+                    holder.setMetaTileEntity(tile);
+                    holder.getMetaTileEntity().onPlacement();
+                    holder.getMetaTileEntity().setFrontFacing(EnumFacing.SOUTH);
+                    return new BlockInfo(tile.getBlock().getDefaultState(), holder);
+                })
+                .toArray(BlockInfo[]::new);
     }
 
     private static Supplier<BlockInfo[]> getCandidates(IBlockState... allowedStates) {
-        return () -> Arrays.stream(allowedStates).map(state -> new BlockInfo(state, null)).toArray(BlockInfo[]::new);
+        return () -> Arrays.stream(allowedStates)
+                .map(state -> new BlockInfo(state, null))
+                .toArray(BlockInfo[]::new);
     }
 
     public static TraceabilityPredicate abilities(MultiblockAbility<?>... allowedAbilities) {
-        return tilePredicate((state, tile) -> {
-            if (tile instanceof IMultiblockAbilityPart<?> abilityPart) {
-                for (var ability : abilityPart.getAbilities()) {
-                    if (ArrayUtils.contains(allowedAbilities, ability))
-                        return true;
-                }
-            }
-            return false;
-        }, getCandidates(Arrays.stream(allowedAbilities)
-                .flatMap(ability -> MultiblockAbility.REGISTRY.get(ability).stream())
-                .toArray(MetaTileEntity[]::new)));
+        return tilePredicate(
+                (state, tile) -> {
+                    if (tile instanceof IMultiblockAbilityPart<?> abilityPart) {
+                        for (var ability : abilityPart.getAbilities()) {
+                            if (ArrayUtils.contains(allowedAbilities, ability)) return true;
+                        }
+                    }
+                    return false;
+                },
+                () -> getCandidates(Arrays.stream(allowedAbilities)
+                                // an ability can have no registered part: an add-on ability, or a part registered
+                                // conditionally
+                                .flatMap(ability ->
+                                        MultiblockAbility.REGISTRY
+                                                .getOrDefault(ability, Collections.emptyList())
+                                                .stream())
+                                .toArray(MetaTileEntity[]::new))
+                        .get());
     }
 
     public static TraceabilityPredicate states(IBlockState... allowedStates) {
-        return new TraceabilityPredicate(blockWorldState -> {
-            IBlockState state = blockWorldState.getBlockState();
-            if (state.getBlock() instanceof VariantActiveBlock) {
-                blockWorldState.getMatchContext().getOrPut("VABlock", new LinkedList<>()).add(blockWorldState.getPos());
-            }
-            return ArrayUtils.contains(allowedStates, state);
-        }, getCandidates(allowedStates));
+        return new TraceabilityPredicate(
+                blockWorldState -> {
+                    IBlockState state = blockWorldState.getBlockState();
+                    if (state.getBlock() instanceof VariantActiveBlock) {
+                        blockWorldState
+                                .getMatchContext()
+                                .getOrCreate("VABlock", LinkedList::new)
+                                .add(blockWorldState.getPos());
+                    }
+                    return ArrayUtils.contains(allowedStates, state);
+                },
+                getCandidates(allowedStates));
     }
 
     /**
      * Use this predicate for Frames in your Multiblock. Allows for Framed Pipes as well as normal Frame blocks.
      */
     public static TraceabilityPredicate frames(Material... frameMaterials) {
-        return states(Arrays.stream(frameMaterials).map(m -> MetaBlocks.FRAMES.get(m).getBlock(m))
-                .toArray(IBlockState[]::new))
+        return states(Arrays.stream(frameMaterials)
+                        .map(m -> MetaBlocks.FRAMES.get(m).getBlock(m))
+                        .toArray(IBlockState[]::new))
                 .or(new TraceabilityPredicate(blockWorldState -> {
                     TileEntity tileEntity = blockWorldState.getTileEntity();
                     if (!(tileEntity instanceof IPipeTile)) {
@@ -272,7 +294,8 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
 
     public static TraceabilityPredicate blocks(Block... block) {
         return new TraceabilityPredicate(
-                blockWorldState -> ArrayUtils.contains(block, blockWorldState.getBlockState().getBlock()),
+                blockWorldState -> ArrayUtils.contains(
+                        block, blockWorldState.getBlockState().getBlock()),
                 getCandidates(Arrays.stream(block).map(Block::getDefaultState).toArray(IBlockState[]::new)));
     }
 
@@ -295,8 +318,8 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         ICubeRenderer baseTexture = getBaseTexture(null);
-        pipeline = ArrayUtils.add(pipeline,
-                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
+        pipeline = ArrayUtils.add(
+                pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
         if (baseTexture instanceof SimpleOrientedCubeRenderer) {
             baseTexture.renderOriented(renderState, translation, pipeline, getFrontFacing());
         } else {
@@ -304,10 +327,13 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
         }
 
         if (allowsExtendedFacing()) {
-            double degree = Math.PI / 2 * (upwardsFacing == EnumFacing.EAST ? -1 :
-                    upwardsFacing == EnumFacing.SOUTH ? 2 : upwardsFacing == EnumFacing.WEST ? 1 : 0);
-            Rotation rotation = new Rotation(degree, frontFacing.getXOffset(), frontFacing.getYOffset(),
-                    frontFacing.getZOffset());
+            double degree = Math.PI
+                    / 2
+                    * (upwardsFacing == EnumFacing.EAST
+                            ? -1
+                            : upwardsFacing == EnumFacing.SOUTH ? 2 : upwardsFacing == EnumFacing.WEST ? 1 : 0);
+            Rotation rotation =
+                    new Rotation(degree, frontFacing.getXOffset(), frontFacing.getYOffset(), frontFacing.getZOffset());
             translation.translate(0.5, 0.5, 0.5);
             if (frontFacing == EnumFacing.DOWN && upwardsFacing.getAxis() == EnumFacing.Axis.Z) {
                 translation.apply(new Rotation(Math.PI, 0, 1, 0));
@@ -339,11 +365,23 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
         return BlockPos::hashCode;
     }
 
-    @SuppressWarnings({ "rawtypes", "unchecked" })
+    @SuppressWarnings({"rawtypes", "unchecked"})
     public void checkStructurePattern() {
         if (structurePattern == null) return;
-        PatternMatchContext context = structurePattern.checkPatternFastAt(getWorld(), getPos(),
-                getFrontFacing().getOpposite(), getUpwardsFacing(), allowsFlip());
+        if (structureFormed && holdsUnloadedPart()) suspendStructure();
+        PatternMatchContext context = structurePattern.checkPatternFastAt(
+                getWorld(), getPos(), getFrontFacing().getOpposite(), getUpwardsFacing(), allowsFlip());
+        if (context == null && structurePattern.metUnloaded()) {
+            // The structure reaches into a part of the world that is not loaded, so there is no answer. Looking
+            // further would load that part. A formed structure got here because something in it did change, and
+            // cannot go on as it was; it is set aside, with its work kept, until the whole of it can be seen.
+            if (structureFormed) suspendStructure();
+            return;
+        }
+        if (context != null && structureFormed && !holdsThePartsOf(context)) {
+            // the pattern still matches, with other parts than the ones held: let go of those and take these
+            suspendStructure();
+        }
         if (context != null && !structureFormed) {
             Set<IMultiblockPart> rawPartsSet = context.getOrCreate("MultiblockParts", HashSet::new);
             ArrayList<IMultiblockPart> parts = new ArrayList<>(rawPartsSet);
@@ -355,23 +393,27 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
                 }
             }
             this.setFlipped(context.neededFlip());
-            parts.sort(Comparator.comparing(it -> multiblockPartSorter().apply(((MetaTileEntity) it).getPos())));
+            // the sorter once per sort; ties in its key are broken by position, so the order never depends
+            // on set iteration
+            Function<BlockPos, Integer> sorter = multiblockPartSorter();
+            parts.sort(Comparator.<IMultiblockPart, Integer>comparing(
+                            it -> sorter.apply(((MetaTileEntity) it).getPos()))
+                    .thenComparingLong(it -> ((MetaTileEntity) it).getPos().toLong()));
             Map<MultiblockAbility<Object>, AbilityInstances> abilities = new HashMap<>();
             for (IMultiblockPart part : parts) {
                 if (part instanceof IMultiblockAbilityPart abilityPart) {
                     List<MultiblockAbility> abilityList = abilityPart.getAbilities();
                     for (MultiblockAbility ability : abilityList) {
-                        if (!checkAbilityPart(ability, ((MetaTileEntity) abilityPart).getPos()))
-                            continue;
+                        if (!checkAbilityPart(ability, ((MetaTileEntity) abilityPart).getPos())) continue;
 
-                        AbilityInstances instances = abilities.computeIfAbsent(ability,
-                                AbilityInstances::new);
+                        AbilityInstances instances = abilities.computeIfAbsent(ability, AbilityInstances::new);
                         instances.registerFrom(abilityPart);
                     }
                 }
             }
             this.multiblockParts.addAll(parts);
             this.multiblockAbilities.putAll(abilities);
+            this.structureRevision++;
             parts.forEach(part -> part.addToMultiBlock(this));
             this.structureFormed = true;
             writeCustomData(STRUCTURE_FORMED, buf -> buf.writeBoolean(true));
@@ -388,7 +430,7 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
 
     /**
      * Checks if a multiblock ability at a given block pos should be added to the ability instances
-     * 
+     *
      * @return true if the ability should be added to this multiblocks ability instances
      */
     protected <T> boolean checkAbilityPart(MultiblockAbility<T> ability, BlockPos pos) {
@@ -397,10 +439,68 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
 
     protected void formStructure(PatternMatchContext context) {}
 
+    /**
+     * @return a number that changes whenever the structure's parts or abilities change, for caching what is built
+     *         from them
+     */
+    public int getStructureRevision() {
+        return structureRevision;
+    }
+
+    private boolean holdsUnloadedPart() {
+        for (IMultiblockPart part : multiblockParts) {
+            if (part instanceof MetaTileEntity machine && machine.isUnloaded()) return true;
+        }
+        return false;
+    }
+
+    private boolean holdsThePartsOf(PatternMatchContext context) {
+        Set<IMultiblockPart> found = context.getOrCreate("MultiblockParts", HashSet::new);
+        return found.size() == multiblockParts.size() && found.containsAll(multiblockParts);
+    }
+
+    /**
+     * Takes the structure apart without giving up what the machine was doing: its parts are let go, and it works
+     * no further, but the recipe it was running, its progress and whatever else it saves stay as they are, the way
+     * they are found after the world was loaded and before the structure formed. It forms again, and goes on, once
+     * the pattern is whole.
+     * <p>
+     * This is what happens when a part of the world the structure stands in is unloaded, where
+     * {@link #invalidateStructure()} is what happens when the structure is broken. It runs
+     * {@link #invalidateStructure()} with {@link #isStructureSuspending()} set, so an override that gives up
+     * something the machine saves should leave it alone while that is set.
+     */
+    public final void suspendStructure() {
+        if (!structureFormed || structureSuspending) return;
+        this.structureSuspending = true;
+        try {
+            invalidateStructure();
+        } finally {
+            this.structureSuspending = false;
+        }
+        markDirty();
+    }
+
+    /**
+     * @return whether {@link #invalidateStructure()} is running because the structure is only set aside
+     *         ({@link #suspendStructure()}), not broken
+     */
+    public final boolean isStructureSuspending() {
+        return structureSuspending;
+    }
+
+    @Override
+    public void onOwnPartUnloading() {
+        super.onOwnPartUnloading();
+        // the parts stay behind in what is still loaded, and must not go on feeding a controller nobody saves
+        suspendStructure();
+    }
+
     public void invalidateStructure() {
         this.multiblockParts.forEach(part -> part.removeFromMultiBlock(this));
         this.multiblockAbilities.clear();
         this.multiblockParts.clear();
+        this.structureRevision++;
         this.structureFormed = false;
         this.setFlipped(false);
         writeCustomData(STRUCTURE_FORMED, buf -> buf.writeBoolean(false));
@@ -415,7 +515,9 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     }
 
     public <T> List<T> getAbilities(MultiblockAbility<T> ability) {
-        return Collections.unmodifiableList(multiblockAbilities.getOrDefault(ability, AbilityInstances.EMPTY).cast());
+        return Collections.unmodifiableList(multiblockAbilities
+                .getOrDefault(ability, AbilityInstances.EMPTY)
+                .cast());
     }
 
     /** Null means unclaimed or ambiguously claimed; callers must not treat it as shared ownership. */
@@ -432,7 +534,8 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
         if (data.hasKey("UpwardsFacing")) {
-            this.upwardsFacing = EnumFacing.VALUES[data.getByte("UpwardsFacing")];
+            this.upwardsFacing =
+                    GTUtility.enumByOrdinal(EnumFacing.VALUES, data.getByte("UpwardsFacing"), EnumFacing.NORTH);
         }
         if (data.hasKey("IsFlipped")) {
             this.isFlipped = data.getBoolean("IsFlipped");
@@ -483,8 +586,7 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     @Override
     public <T> T getCapability(Capability<T> capability, EnumFacing side) {
         T result = super.getCapability(capability, side);
-        if (result != null)
-            return result;
+        if (result != null) return result;
         if (capability == GregtechCapabilities.CAPABILITY_MULTIBLOCK_CONTROLLER) {
             return GregtechCapabilities.CAPABILITY_MULTIBLOCK_CONTROLLER.cast(this);
         }
@@ -502,8 +604,8 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
 
         // Set the upwards facing in a way that makes it "look like" the upwards facing wasn't changed
         if (allowsExtendedFacing()) {
-            EnumFacing newUpwardsFacing = RelativeDirection.simulateAxisRotation(frontFacing, oldFrontFacing,
-                    getUpwardsFacing());
+            EnumFacing newUpwardsFacing =
+                    RelativeDirection.simulateAxisRotation(frontFacing, oldFrontFacing, getUpwardsFacing());
             setUpwardsFacing(newUpwardsFacing);
         }
 
@@ -533,13 +635,14 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     }
 
     @Override
-    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                CuboidRayTraceResult hitResult) {
-        if (super.onRightClick(playerIn, hand, facing, hitResult))
-            return true;
+    public boolean onRightClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+        if (super.onRightClick(playerIn, hand, facing, hitResult)) return true;
 
-        if (this.getWorld().isRemote && !this.isStructureFormed() && playerIn.isSneaking() &&
-                playerIn.getHeldItem(hand).isEmpty()) {
+        if (this.getWorld().isRemote
+                && !this.isStructureFormed()
+                && playerIn.isSneaking()
+                && playerIn.getHeldItem(hand).isEmpty()) {
             MultiblockPreviewRenderer.renderMultiBlockPreview(this, 60000);
             return true;
         }
@@ -547,8 +650,8 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     }
 
     @Override
-    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide,
-                                 CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, CuboidRayTraceResult hitResult) {
         if (wrenchSide == getFrontFacing() && allowsExtendedFacing()) {
             if (!getWorld().isRemote) {
                 setUpwardsFacing(playerIn.isSneaking() ? upwardsFacing.rotateYCCW() : upwardsFacing.rotateY());
@@ -577,7 +680,7 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     /**
      * Opt in to the client preview editor. Implementations must support independent factory clones,
      * NBT snapshots and standalone pattern matching without formation callbacks or a real world.
-     * Subclasses with additional constraints should explicitly reconsider this contract.
+     * Subclasses inherit an implementation's answer; one that no longer meets the contract returns false.
      */
     public boolean supportsPreviewEditing() {
         return false;
@@ -594,17 +697,19 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
         return repetitionDFS(new ArrayList<>(), aisleRepetitions, new Stack<>());
     }
 
-    private List<MultiblockShapeInfo> repetitionDFS(List<MultiblockShapeInfo> pages, int[][] aisleRepetitions,
-                                                    Stack<Integer> repetitionStack) {
+    private List<MultiblockShapeInfo> repetitionDFS(
+            List<MultiblockShapeInfo> pages, int[][] aisleRepetitions, Stack<Integer> repetitionStack) {
         if (repetitionStack.size() == aisleRepetitions.length) {
             int[] repetition = new int[repetitionStack.size()];
             for (int i = 0; i < repetitionStack.size(); i++) {
                 repetition[i] = repetitionStack.get(i);
             }
-            pages.add(new MultiblockShapeInfo(Objects.requireNonNull(this.structurePattern).getPreview(repetition)));
+            pages.add(new MultiblockShapeInfo(
+                    Objects.requireNonNull(this.structurePattern).getPreview(repetition)));
         } else {
-            for (int i = aisleRepetitions[repetitionStack.size()][0]; i <=
-                    aisleRepetitions[repetitionStack.size()][1]; i++) {
+            for (int i = aisleRepetitions[repetitionStack.size()][0];
+                    i <= aisleRepetitions[repetitionStack.size()][1];
+                    i++) {
                 repetitionStack.push(i);
                 repetitionDFS(pages, aisleRepetitions, repetitionStack);
                 repetitionStack.pop();
@@ -615,9 +720,9 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
 
     @SideOnly(Side.CLIENT)
     public String[] getDescription() {
-        String key = String.format("%s.multiblock.%s.description", metaTileEntityId.getNamespace(),
-                metaTileEntityId.getPath());
-        return I18n.hasKey(key) ? new String[] { I18n.format(key) } : new String[0];
+        String key = String.format(
+                "%s.multiblock.%s.description", metaTileEntityId.getNamespace(), metaTileEntityId.getPath());
+        return I18n.hasKey(key) ? new String[] {I18n.format(key)} : new String[0];
     }
 
     @Override

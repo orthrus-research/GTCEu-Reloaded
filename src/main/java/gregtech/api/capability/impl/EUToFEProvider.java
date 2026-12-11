@@ -1,21 +1,19 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.util.GTUtility.safeCastLongToInt;
+
 import gregtech.api.GTValues;
 import gregtech.api.capability.FeCompat;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IEnergyContainer;
+import gregtech.api.config.GTConfig;
 import gregtech.api.util.GTUtility;
-import gregtech.common.ConfigHolder;
-
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.energy.IEnergyStorage;
-
 import org.jetbrains.annotations.NotNull;
-
-import static gregtech.api.util.GTUtility.safeCastLongToInt;
 
 public class EUToFEProvider extends CapabilityCompatProvider {
 
@@ -26,26 +24,35 @@ public class EUToFEProvider extends CapabilityCompatProvider {
      */
     private long feBuffer;
 
+    /** One wrapper per side, and one for the null side. */
+    private final GTEnergyWrapper[] wrappers = new GTEnergyWrapper[EnumFacing.VALUES.length + 1];
+
     public EUToFEProvider(TileEntity tileEntity) {
         super(tileEntity);
     }
 
     @Override
     public boolean hasCapability(@NotNull Capability<?> capability, EnumFacing facing) {
-        return ConfigHolder.compat.energy.nativeEUToFE &&
-                capability == GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER &&
-                hasUpvalueCapability(CapabilityEnergy.ENERGY, facing);
+        return GTConfig.get().nativeEUToFE()
+                && capability == GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER
+                && hasUpvalueCapability(CapabilityEnergy.ENERGY, facing);
     }
 
     @Override
     public <T> T getCapability(@NotNull Capability<T> capability, EnumFacing facing) {
-        if (!ConfigHolder.compat.energy.nativeEUToFE || capability != GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER)
+        if (!GTConfig.get().nativeEUToFE() || capability != GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER)
             return null;
 
         IEnergyStorage energyStorage = getUpvalueCapability(CapabilityEnergy.ENERGY, facing);
-        return energyStorage != null ?
-                GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(new GTEnergyWrapper(energyStorage)) :
-                null;
+        if (energyStorage == null) return null;
+        // cables ask on every transfer; reuse the wrapper while the side exposes the same storage
+        int side = facing == null ? EnumFacing.VALUES.length : facing.getIndex();
+        GTEnergyWrapper wrapper = wrappers[side];
+        if (wrapper == null || wrapper.energyStorage != energyStorage) {
+            wrapper = new GTEnergyWrapper(energyStorage);
+            wrappers[side] = wrapper;
+        }
+        return GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER.cast(wrapper);
     }
 
     public class GTEnergyWrapper implements IEnergyContainer {
@@ -65,8 +72,7 @@ public class EUToFEProvider extends CapabilityCompatProvider {
 
                 receive = energyStorage.receiveEnergy(safeCastLongToInt(feBuffer), true);
 
-                if (receive == 0)
-                    return 0;
+                if (receive == 0) return 0;
 
                 // Internal Buffer could provide the max RF the consumer could consume
                 if (feBuffer > receive) {
@@ -90,8 +96,7 @@ public class EUToFEProvider extends CapabilityCompatProvider {
                 int consumable = energyStorage.receiveEnergy(safeCastLongToInt(maximalValue + receive), true);
 
                 // Machine unable to consume any power
-                if (consumable == 0)
-                    return 0;
+                if (consumable == 0) return 0;
 
                 // Only able to consume our buffered amount
                 if (consumable == receive) {
@@ -124,8 +129,7 @@ public class EUToFEProvider extends CapabilityCompatProvider {
                 int consumable = energyStorage.receiveEnergy(safeCastLongToInt(maximalValue), true);
 
                 // Machine unable to consume any power
-                if (consumable == 0)
-                    return 0;
+                if (consumable == 0) return 0;
 
                 // Able to accept the full amount of power
                 if (consumable == maximalValue) {

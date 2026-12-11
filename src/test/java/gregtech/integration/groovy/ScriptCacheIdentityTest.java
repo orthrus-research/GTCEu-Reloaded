@@ -1,16 +1,14 @@
 package gregtech.integration.groovy;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.integration.groovy.cache.ScriptCacheIdentity;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class ScriptCacheIdentityTest {
 
@@ -78,7 +76,7 @@ class ScriptCacheIdentityTest {
         assertFalse(ScriptCacheIdentity.reusable(cache, inputs));
         ScriptCacheIdentity.invalidate(cache);
         assertFalse(ScriptCacheIdentity.reusable(cache, inputs));
-        Files.write(cache.resolve("_gtceu_content_fingerprint"), new byte[] { 0, 0, 0, 1 });
+        Files.write(cache.resolve("_gtceu_content_fingerprint"), new byte[] {0, 0, 0, 1});
         assertFalse(ScriptCacheIdentity.reusable(cache, inputs));
     }
 
@@ -101,8 +99,8 @@ class ScriptCacheIdentityTest {
     }
 
     private ScriptCacheIdentity.Inputs inputs(Path source, String configuration) throws Exception {
-        return new ScriptCacheIdentity.Inputs(ScriptCacheIdentity.sources(source),
-                ScriptCacheIdentity.environment(List.of(), configuration));
+        return new ScriptCacheIdentity.Inputs(
+                ScriptCacheIdentity.sources(source), ScriptCacheIdentity.environment(List.of(), configuration));
     }
 
     private Path cache() throws Exception {

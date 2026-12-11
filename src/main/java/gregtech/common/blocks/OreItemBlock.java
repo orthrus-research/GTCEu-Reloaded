@@ -1,11 +1,9 @@
 package gregtech.common.blocks;
 
 import gregtech.api.unification.ore.StoneType;
-
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
-
 import org.jetbrains.annotations.NotNull;
 
 public class OreItemBlock extends ItemBlock {

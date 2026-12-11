@@ -1,23 +1,22 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.RecipeMapBuilder;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.logic.RecipeFailureReason;
+import gregtech.api.util.GTUtility;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityAssemblyLine;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityElectricBlastFurnace;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class PaintGroupSelectionTest {
 
@@ -37,7 +36,7 @@ class PaintGroupSelectionTest {
 
     @Test
     void existingDecorativePaintKeepsLegacyMixingUntilExplicitlyEnabled() {
-        for (boolean enabled : new boolean[] { false, true }) {
+        for (boolean enabled : new boolean[] {false, true}) {
             RecipeMap<SimpleRecipeBuilder> map = map();
             compile(map.recipeBuilder().inputs(new ItemStack(Items.WHEAT), new ItemStack(Items.IRON_INGOT)));
             PaintGroupTestPart red = input(RED, Items.WHEAT, 1), blue = input(BLUE, Items.IRON_INGOT, 1);
@@ -47,14 +46,16 @@ class PaintGroupSelectionTest {
             controller.getRecipeMapWorkable().trySearchNewRecipe();
             assertEquals(enabled ? 0 : 1, controller.getRecipeMapWorkable().getProgress());
             assertEquals(enabled ? 1 : 0, red.getImportItems().getStackInSlot(0).getCount());
-            assertEquals(enabled ? 1 : 0, blue.getImportItems().getStackInSlot(0).getCount());
+            assertEquals(
+                    enabled ? 1 : 0, blue.getImportItems().getStackInSlot(0).getCount());
         }
     }
 
     @Test
     void unpaintedInputsAreSharedButOtherPaintedItemsAndPairedFluidsAreNot() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        compile(map.recipeBuilder().inputs(new ItemStack(Items.WHEAT), new ItemStack(Items.IRON_INGOT))
+        compile(map.recipeBuilder()
+                .inputs(new ItemStack(Items.WHEAT), new ItemStack(Items.IRON_INGOT))
                 .fluidInputs(water(100)));
         PaintGroupTestPart red = input(RED, Items.WHEAT, 1), blue = input(BLUE, Items.IRON_INGOT, 1);
         PaintGroupTestPart shared = input(-1, Items.IRON_INGOT, 1);
@@ -76,7 +77,8 @@ class PaintGroupSelectionTest {
     @Test
     void distinctStillUsesOneBusAndOnlyItsOwnPairedFluidsWithinAColor() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        compile(map.recipeBuilder().inputs(new ItemStack(Items.WHEAT), new ItemStack(Items.IRON_INGOT))
+        compile(map.recipeBuilder()
+                .inputs(new ItemStack(Items.WHEAT), new ItemStack(Items.IRON_INGOT))
                 .fluidInputs(water(100)));
         PaintGroupTestPart first = input(RED, Items.WHEAT, 1), second = input(RED, Items.IRON_INGOT, 1);
         second.getImportFluids().fill(water(100), true);
@@ -118,7 +120,9 @@ class PaintGroupSelectionTest {
         PaintGroupTestPart red = input(RED, Items.WHEAT, 1), other = input(BLUE, Items.IRON_INGOT, 1);
         PaintGroupTestController controller = grouped(map, red, other, output(RED));
         controller.getRecipeMapWorkable().trySearchNewRecipe();
-        assertEquals(RecipeFailureReason.NO_RECIPE, controller.getRecipeMapWorkable().getRecipeFailure().getReason());
+        assertEquals(
+                RecipeFailureReason.NO_RECIPE,
+                controller.getRecipeMapWorkable().getRecipeFailure().getReason());
         other.setPaintingColor(RED);
         assertTrue(controller.getRecipeMapWorkable().shouldSearchForRecipes());
         controller.getRecipeMapWorkable().trySearchNewRecipe();
@@ -126,7 +130,9 @@ class PaintGroupSelectionTest {
         PaintGroupTestPart unpainted = input(-1, Items.WHEAT, 0), white = input(0xFFFFFF, Items.WHEAT, 0);
         PaintGroupTestController whiteController = grouped(map(), unpainted, white);
         assertEquals(-1, unpainted.getPaintingColor());
-        assertEquals(2, whiteController.getRecipeInputViews().getRecipeInputViews().size(),
+        assertEquals(
+                2,
+                whiteController.getRecipeInputViews().getRecipeInputViews().size(),
                 "Default casing/render paint must not collapse unpainted and explicitly white groups");
     }
 
@@ -139,7 +145,8 @@ class PaintGroupSelectionTest {
         controller.voidItems = controller.voidFluids = true;
         controller.forgetOwner(input.getRecipeHandler());
         controller.getRecipeMapWorkable().trySearchNewRecipe();
-        assertEquals(RecipeFailureReason.INPUT_GROUP_UNAVAILABLE,
+        assertEquals(
+                RecipeFailureReason.INPUT_GROUP_UNAVAILABLE,
                 controller.getRecipeMapWorkable().getRecipeFailure().getReason());
         assertEquals(1, input.getImportItems().getStackInSlot(0).getCount());
         assertEquals(0, controller.getRecipeMapWorkable().getProgress());
@@ -162,7 +169,8 @@ class PaintGroupSelectionTest {
     @Test
     void distinctViewIncludesOrdinaryUnpaintedFluidButNotAnotherDualsPrivateFluid() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        compile(map.recipeBuilder().inputs(new ItemStack(Items.WHEAT))
+        compile(map.recipeBuilder()
+                .inputs(new ItemStack(Items.WHEAT))
                 .fluidInputs(water(100), new FluidStack(FluidRegistry.LAVA, 30)));
         PaintGroupTestPart red = input(RED, Items.WHEAT, 1), other = input(RED, Items.IRON_INGOT, 1);
         PaintGroupTestFluidPart shared = new PaintGroupTestFluidPart(-1);
@@ -190,7 +198,8 @@ class PaintGroupSelectionTest {
         controller.getRecipeMapWorkable().trySearchNewRecipe();
         assertEquals(0, controller.getRecipeMapWorkable().getProgress());
         assertEquals(1, source.getImportItems().getStackInSlot(0).getCount());
-        assertEquals(RecipeFailureReason.INPUT_CHANGED,
+        assertEquals(
+                RecipeFailureReason.INPUT_CHANGED,
                 controller.getRecipeMapWorkable().getRecipeFailure().getReason());
         controller.getRecipeMapWorkable().trySearchNewRecipe();
         assertEquals(1, controller.getRecipeMapWorkable().getProgress());
@@ -200,9 +209,15 @@ class PaintGroupSelectionTest {
     @Test
     void cachedNowIneligibleRecipeFallsBackWithinTheSameColorBeforeSelectedSideEffects() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe daytime = compile(map.recipeBuilder().inputs(new ItemStack(Items.WHEAT)).conditionDaytime());
-        Recipe alternative = map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .outputs(new ItemStack(Items.APPLE)).duration(2).EUt(1).build().getResult();
+        Recipe daytime =
+                compile(map.recipeBuilder().inputs(new ItemStack(Items.WHEAT)).conditionDaytime());
+        Recipe alternative = map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.APPLE))
+                .duration(2)
+                .EUt(1)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(alternative));
         PaintGroupTestPart source = input(RED, Items.WHEAT, 2);
         PaintGroupTestController controller = grouped(map, source, output(RED));
@@ -224,19 +239,38 @@ class PaintGroupSelectionTest {
     }
 
     @Test
-    void exactCoreAdmissionDoesNotEnableOrderedMachinesOrAddonSubclasses() {
-        assertTrue(PaintGroupSupport.supports(MetaTileEntityElectricBlastFurnace.class));
-        assertFalse(PaintGroupSupport.supports(MetaTileEntityAssemblyLine.class));
-        assertFalse(PaintGroupSupport.supports(PaintGroupTestController.class));
+    void coreAdmissionIsInheritedAndNotGivenToOrderedMachines() {
+        assertTrue(
+                new MetaTileEntityElectricBlastFurnace(GTUtility.gregtechId("paint_blast")).canUseRecipeInputViews());
+        assertTrue(
+                new MetaTileEntityElectricBlastFurnace(
+                        GTUtility.gregtechId("paint_blast_addon")) {}.canUseRecipeInputViews());
+        assertFalse(
+                new MetaTileEntityElectricBlastFurnace(GTUtility.gregtechId("paint_blast_opt_out")) {
+
+                    @Override
+                    public boolean canUseRecipeInputViews() {
+                        return false;
+                    }
+                }.canUseRecipeInputViews());
+        assertFalse(new MetaTileEntityAssemblyLine(GTUtility.gregtechId("paint_assembly")).canUseRecipeInputViews());
     }
 
     static RecipeMap<SimpleRecipeBuilder> map() {
         return new RecipeMapBuilder<>("paint_group_" + nextMap++, new SimpleRecipeBuilder())
-                .itemInputs(3).itemOutputs(2).fluidInputs(3).fluidOutputs(2).build();
+                .itemInputs(3)
+                .itemOutputs(2)
+                .fluidInputs(3)
+                .fluidOutputs(2)
+                .build();
     }
 
     static Recipe compile(SimpleRecipeBuilder builder) {
-        Recipe recipe = builder.outputs(new ItemStack(Items.GOLD_INGOT)).duration(2).EUt(1).build().getResult();
+        Recipe recipe = builder.outputs(new ItemStack(Items.GOLD_INGOT))
+                .duration(2)
+                .EUt(1)
+                .build()
+                .getResult();
         assertTrue(recipe.getRecipeCategory().getRecipeMap().compileRecipe(recipe));
         return recipe;
     }

@@ -1,12 +1,9 @@
 package gregtech.api.capability.impl;
 
 import gregtech.api.capability.IEnergyContainer;
-
-import net.minecraft.util.EnumFacing;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.List;
+import net.minecraft.util.EnumFacing;
+import org.jetbrains.annotations.NotNull;
 
 public class EnergyContainerList implements IEnergyContainer {
 
@@ -91,21 +88,12 @@ public class EnergyContainerList implements IEnergyContainer {
                 amperage = 1;
             }
         }
-        return new long[] { voltage, amperage };
+        return new long[] {voltage, amperage};
     }
 
     private static boolean hasPrimeFactorGreaterThanTwo(long l) {
-        int i = 2;
-        final long max = l / 2;
-        while (i <= max) {
-            if (l % i == 0) {
-                if (i > 2) return true;
-                l /= i;
-            } else {
-                i++;
-            }
-        }
-        return false;
+        // any factor left once the factors of two are removed is odd, so it has an odd prime factor
+        return l > 0 && (l >> Long.numberOfTrailingZeros(l)) > 1;
     }
 
     /**
@@ -114,7 +102,7 @@ public class EnergyContainerList implements IEnergyContainer {
     private static boolean isPowerOfFour(long l) {
         if (l == 0) return false;
         if ((l & (l - 1)) != 0) return false;
-        return (l & 0x55555555) != 0;
+        return (l & 0x5555555555555555L) != 0;
     }
 
     @Override
@@ -142,7 +130,7 @@ public class EnergyContainerList implements IEnergyContainer {
         long amperesUsed = 0L;
         List<IEnergyContainer> energyContainerList = this.energyContainerList;
         for (IEnergyContainer iEnergyContainer : energyContainerList) {
-            amperesUsed += iEnergyContainer.acceptEnergyFromNetwork(null, voltage, amperage);
+            amperesUsed += iEnergyContainer.acceptEnergyFromNetwork(null, voltage, amperage - amperesUsed);
             if (amperage == amperesUsed) {
                 return amperesUsed;
             }
@@ -236,14 +224,13 @@ public class EnergyContainerList implements IEnergyContainer {
 
     @Override
     public String toString() {
-        return "EnergyContainerList{" +
-                "energyContainerList=" + energyContainerList +
-                ", energyStored=" + getEnergyStored() +
-                ", energyCapacity=" + getEnergyCapacity() +
-                ", inputVoltage=" + inputVoltage +
-                ", inputAmperage=" + inputAmperage +
-                ", outputVoltage=" + outputVoltage +
-                ", outputAmperage=" + outputAmperage +
-                '}';
+        return "EnergyContainerList{" + "energyContainerList="
+                + energyContainerList + ", energyStored="
+                + getEnergyStored() + ", energyCapacity="
+                + getEnergyCapacity() + ", inputVoltage="
+                + inputVoltage + ", inputAmperage="
+                + inputAmperage + ", outputVoltage="
+                + outputVoltage + ", outputAmperage="
+                + outputAmperage + '}';
     }
 }

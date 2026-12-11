@@ -1,10 +1,8 @@
 package gregtech.common.blocks;
 
 import gregtech.api.unification.ore.OrePrefix;
-
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
-
 import org.jetbrains.annotations.NotNull;
 
 public class MaterialItemBlock extends ItemBlock {

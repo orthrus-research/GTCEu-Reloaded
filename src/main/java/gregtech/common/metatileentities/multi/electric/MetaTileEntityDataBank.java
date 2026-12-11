@@ -1,5 +1,8 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.api.capability.*;
 import gregtech.api.capability.impl.EnergyContainerList;
@@ -19,7 +22,8 @@ import gregtech.common.ConfigHolder;
 import gregtech.common.blocks.BlockComputerCasing;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -32,15 +36,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class MetaTileEntityDataBank extends MultiblockWithDisplayBase implements IControllable {
 
@@ -74,7 +71,8 @@ public class MetaTileEntityDataBank extends MultiblockWithDisplayBase implements
 
     protected int calculateEnergyUsage() {
         int receivers = getAbilities(MultiblockAbility.OPTICAL_DATA_RECEPTION).size();
-        int transmitters = getAbilities(MultiblockAbility.OPTICAL_DATA_TRANSMISSION).size();
+        int transmitters =
+                getAbilities(MultiblockAbility.OPTICAL_DATA_TRANSMISSION).size();
         int regulars = getAbilities(MultiblockAbility.DATA_ACCESS_HATCH).size();
 
         int dataHatches = receivers + transmitters + regulars;
@@ -162,17 +160,26 @@ public class MetaTileEntityDataBank extends MultiblockWithDisplayBase implements
                 .aisle("XCCCX", "XCSCX", "XCCCX")
                 .where('S', selfPredicate())
                 .where('X', states(getOuterState()))
-                .where('D', states(getInnerState()).setMinGlobalLimited(3)
-                        .or(abilities(MultiblockAbility.DATA_ACCESS_HATCH).setPreviewCount(3))
-                        .or(abilities(MultiblockAbility.OPTICAL_DATA_TRANSMISSION)
-                                .setMinGlobalLimited(1, 1))
-                        .or(abilities(MultiblockAbility.OPTICAL_DATA_RECEPTION).setPreviewCount(1)))
+                .where(
+                        'D',
+                        states(getInnerState())
+                                .setMinGlobalLimited(3)
+                                .or(abilities(MultiblockAbility.DATA_ACCESS_HATCH)
+                                        .setPreviewCount(3))
+                                .or(abilities(MultiblockAbility.OPTICAL_DATA_TRANSMISSION)
+                                        .setMinGlobalLimited(1, 1))
+                                .or(abilities(MultiblockAbility.OPTICAL_DATA_RECEPTION)
+                                        .setPreviewCount(1)))
                 .where('A', states(getInnerState()))
-                .where('C', states(getFrontState())
-                        .setMinGlobalLimited(4)
-                        .or(autoAbilities())
-                        .or(abilities(MultiblockAbility.INPUT_ENERGY)
-                                .setMinGlobalLimited(1).setMaxGlobalLimited(2).setPreviewCount(1)))
+                .where(
+                        'C',
+                        states(getFrontState())
+                                .setMinGlobalLimited(4)
+                                .or(autoAbilities())
+                                .or(abilities(MultiblockAbility.INPUT_ENERGY)
+                                        .setMinGlobalLimited(1)
+                                        .setMaxGlobalLimited(2)
+                                        .setPreviewCount(1)))
                 .build();
     }
 
@@ -213,8 +220,9 @@ public class MetaTileEntityDataBank extends MultiblockWithDisplayBase implements
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        getFrontOverlay().renderOrientedState(renderState, translation, pipeline, getFrontFacing(), this.isActive(),
-                this.isWorkingEnabled());
+        getFrontOverlay()
+                .renderOrientedState(
+                        renderState, translation, pipeline, getFrontFacing(), this.isActive(), this.isWorkingEnabled());
     }
 
     @SideOnly(Side.CLIENT)
@@ -236,22 +244,23 @@ public class MetaTileEntityDataBank extends MultiblockWithDisplayBase implements
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, world, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.data_bank.tooltip.1"));
         tooltip.add(I18n.format("gregtech.machine.data_bank.tooltip.2"));
         tooltip.add(I18n.format("gregtech.machine.data_bank.tooltip.3"));
         tooltip.add(
                 I18n.format("gregtech.machine.data_bank.tooltip.4", TextFormattingUtil.formatNumbers(EUT_PER_HATCH)));
-        tooltip.add(I18n.format("gregtech.machine.data_bank.tooltip.5",
-                TextFormattingUtil.formatNumbers(EUT_PER_HATCH_CHAINED)));
+        tooltip.add(I18n.format(
+                "gregtech.machine.data_bank.tooltip.5", TextFormattingUtil.formatNumbers(EUT_PER_HATCH_CHAINED)));
     }
 
     @Override
     protected void configureDisplayText(MultiblockUIBuilder builder) {
         builder.setWorkingStatus(true, isActive() && isWorkingEnabled()) // transform into two-state system for display
-                .setWorkingStatusKeys("gregtech.multiblock.idling",
+                .setWorkingStatusKeys(
+                        "gregtech.multiblock.idling",
                         "gregtech.multiblock.idling",
                         "gregtech.multiblock.data_bank.providing")
                 .addEnergyUsageExactLine(getEnergyUsage())

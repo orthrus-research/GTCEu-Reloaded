@@ -1,18 +1,16 @@
 package gregtech.common.entities;
 
+import static gregtech.api.metatileentity.IFastRenderMetaTileEntity.RENDER_PASS_TRANSLUCENT;
+
 import gregtech.api.util.GTTeleporter;
 import gregtech.api.util.TeleportHandler;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.List;
 import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import java.util.List;
-
-import static gregtech.api.metatileentity.IFastRenderMetaTileEntity.RENDER_PASS_TRANSLUCENT;
 
 public class PortalEntity extends Entity {
 
@@ -75,9 +73,14 @@ public class PortalEntity extends Entity {
             List<Entity> list = this.world.getEntitiesInAABBexcluding(this, this.getEntityBoundingBox(), null);
             for (Entity entity : list) {
                 if (!(entity instanceof PortalEntity)) {
-                    GTTeleporter teleporter = new GTTeleporter(TeleportHandler.getWorldByDimensionID(targetDim),
-                            targetX, targetY, targetZ);
-                    TeleportHandler.teleport(entity, targetDim, teleporter, targetX + entity.getLookVec().x, targetY,
+                    GTTeleporter teleporter = new GTTeleporter(
+                            TeleportHandler.getWorldByDimensionID(targetDim), targetX, targetY, targetZ);
+                    TeleportHandler.teleport(
+                            entity,
+                            targetDim,
+                            teleporter,
+                            targetX + entity.getLookVec().x,
+                            targetY,
                             targetZ + entity.getLookVec().z);
                 }
             }

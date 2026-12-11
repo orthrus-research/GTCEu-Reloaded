@@ -3,7 +3,6 @@ package gregtech.api.recipes.conditions;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
-
 import org.jetbrains.annotations.Nullable;
 
 /** Read-only environment access. Implementations must never load a chunk to answer a query. */

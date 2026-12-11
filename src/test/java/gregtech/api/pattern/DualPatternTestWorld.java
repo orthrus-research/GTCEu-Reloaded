@@ -3,14 +3,12 @@ package gregtech.api.pattern;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.util.world.DummyWorld;
-
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
-
-import java.util.HashMap;
-import java.util.Map;
 
 final class DualPatternTestWorld extends DummyWorld {
 

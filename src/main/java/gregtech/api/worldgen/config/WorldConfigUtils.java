@@ -1,7 +1,17 @@
 package gregtech.api.worldgen.config;
 
+import com.google.common.base.Preconditions;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import gregtech.api.util.GTUtility;
-
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map.Entry;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.DimensionType;
 import net.minecraft.world.WorldProvider;
@@ -9,18 +19,6 @@ import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeDictionary.Type;
 import net.minecraftforge.fml.common.registry.GameRegistry;
-
-import com.google.common.base.Preconditions;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map.Entry;
-import java.util.function.Function;
-import java.util.function.Predicate;
-import java.util.regex.Pattern;
 
 public class WorldConfigUtils {
 
@@ -47,12 +45,13 @@ public class WorldConfigUtils {
                 } else {
                     int indexOf = filterValue.indexOf(':');
                     int indexOfExclusive = indexOf + 1;
-                    int minDimensionId = indexOf == 0 ? -Integer.MAX_VALUE :
-                            Integer.parseInt(filterValue.substring(0, indexOf));
-                    int maxDimensionId = indexOfExclusive == filterValue.length() ? Integer.MAX_VALUE :
-                            Integer.parseInt(filterValue.substring(indexOfExclusive));
-                    allPredicates.add(provider -> provider.getDimension() >= minDimensionId &&
-                            provider.getDimension() <= maxDimensionId);
+                    int minDimensionId =
+                            indexOf == 0 ? -Integer.MAX_VALUE : Integer.parseInt(filterValue.substring(0, indexOf));
+                    int maxDimensionId = indexOfExclusive == filterValue.length()
+                            ? Integer.MAX_VALUE
+                            : Integer.parseInt(filterValue.substring(indexOfExclusive));
+                    allPredicates.add(provider ->
+                            provider.getDimension() >= minDimensionId && provider.getDimension() <= maxDimensionId);
                 }
             } else if (stringValue.startsWith("name:")) {
                 stringSupplier = provider -> provider.getDimensionType().getName();
@@ -65,12 +64,13 @@ public class WorldConfigUtils {
                 if (stringValue.startsWith("*")) {
                     Pattern pattern = Pattern.compile(stringValue.substring(1));
                     Function<WorldProvider, String> finalStringSupplier = stringSupplier;
-                    allPredicates.add(provider -> pattern.matcher(finalStringSupplier.apply(provider)).matches());
+                    allPredicates.add(provider ->
+                            pattern.matcher(finalStringSupplier.apply(provider)).matches());
                 } else {
                     String finalStringValue = stringValue;
                     Function<WorldProvider, String> finalStringSupplier1 = stringSupplier;
-                    allPredicates
-                            .add(provider -> finalStringValue.equalsIgnoreCase(finalStringSupplier1.apply(provider)));
+                    allPredicates.add(
+                            provider -> finalStringValue.equalsIgnoreCase(finalStringSupplier1.apply(provider)));
                 }
             }
         }
@@ -79,8 +79,7 @@ public class WorldConfigUtils {
     }
 
     public static Function<Biome, Integer> createBiomeWeightModifier(JsonElement element) {
-        if (!element.isJsonObject())
-            throw new IllegalArgumentException("Biome weight modifier should be object!");
+        if (!element.isJsonObject()) throw new IllegalArgumentException("Biome weight modifier should be object!");
         JsonObject object = element.getAsJsonObject();
         String influenceType = object.get("type").getAsString();
 
@@ -91,8 +90,7 @@ public class WorldConfigUtils {
                     if (elementEntry.getKey().equals("type")) continue; // skip type
                     ResourceLocation biomeName = new ResourceLocation(elementEntry.getKey());
                     Biome biome = GameRegistry.findRegistry(Biome.class).getValue(biomeName);
-                    if (biome == null)
-                        throw new IllegalArgumentException("Couldn't find biome with name " + biomeName);
+                    if (biome == null) throw new IllegalArgumentException("Couldn't find biome with name " + biomeName);
                     backedMap.put(biome, elementEntry.getValue().getAsInt());
                 }
                 return biome -> backedMap.getOrDefault(biome, 0);
@@ -101,7 +99,7 @@ public class WorldConfigUtils {
                 HashMap<Type, Integer> backedMap = new HashMap<>();
                 for (Entry<String, JsonElement> elementEntry : object.entrySet()) {
                     if (elementEntry.getKey().equals("type")) continue; // skip type
-                    String tagName = elementEntry.getKey().toUpperCase();
+                    String tagName = elementEntry.getKey().toUpperCase(Locale.ROOT);
                     Type type = GTUtility.getBiomeTypeTagByName(tagName);
                     if (type == null)
                         throw new IllegalArgumentException("Couldn't find biome dictionary tag " + tagName);

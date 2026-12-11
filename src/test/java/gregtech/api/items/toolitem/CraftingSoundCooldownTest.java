@@ -1,25 +1,22 @@
 package gregtech.api.items.toolitem;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.mojang.authlib.GameProfile;
 import gregtech.Bootstrap;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.util.world.DummyWorld;
 import gregtech.common.ConfigHolder;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.SoundCategory;
-import net.minecraft.util.SoundEvent;
-
-import com.mojang.authlib.GameProfile;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class CraftingSoundCooldownTest {
 
@@ -71,8 +68,15 @@ class CraftingSoundCooldownTest {
         var world = new DummyWorld() {
 
             @Override
-            public void playSound(EntityPlayer excluded, double x, double y, double z, SoundEvent sound,
-                                  SoundCategory category, float volume, float pitch) {
+            public void playSound(
+                    EntityPlayer excluded,
+                    double x,
+                    double y,
+                    double z,
+                    SoundEvent sound,
+                    SoundCategory category,
+                    float volume,
+                    float pitch) {
                 assertNull(excluded);
                 assertEquals(SoundCategory.PLAYERS, category);
                 broadcasts.incrementAndGet();
@@ -80,7 +84,9 @@ class CraftingSoundCooldownTest {
         };
         var player = player(world);
         var tool = ItemGTTool.Builder.of("sound_test", "hammer")
-                .toolStats(builder -> builder).sound(sound("broadcast")).build();
+                .toolStats(builder -> builder)
+                .sound(sound("broadcast"))
+                .build();
         var stack = tool.get(Materials.Iron);
         ToolHelper.getToolTag(stack).setInteger("LastCraftingUse", 12345);
         var before = stack.serializeNBT().copy();

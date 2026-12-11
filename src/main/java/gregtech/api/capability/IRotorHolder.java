@@ -19,12 +19,10 @@ public interface IRotorHolder {
      */
     default int getTotalEfficiency() {
         int rotorEfficiency = getRotorEfficiency();
-        if (rotorEfficiency == -1)
-            return -1;
+        if (rotorEfficiency == -1) return -1;
 
         int holderEfficiency = getHolderEfficiency();
-        if (holderEfficiency == -1)
-            return -1;
+        if (holderEfficiency == -1) return -1;
 
         return Math.max(getBaseEfficiency(), rotorEfficiency * holderEfficiency / 100);
     }

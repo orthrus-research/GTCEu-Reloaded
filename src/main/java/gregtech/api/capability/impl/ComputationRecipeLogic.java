@@ -8,9 +8,7 @@ import gregtech.api.recipes.logic.RecipeFailure;
 import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.api.recipes.properties.impl.ComputationProperty;
 import gregtech.api.recipes.properties.impl.TotalComputationProperty;
-
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -57,8 +55,18 @@ public class ComputationRecipeLogic extends MultiblockRecipeLogic {
         }
 
         IOpticalComputationProvider provider = getComputationProvider();
-        return provider.requestCWUt(recipeCWUt, true) >= recipeCWUt ||
-                recordRecipeFailure(RecipeFailureReason.COMPUTATION);
+        return provider.requestCWUt(recipeCWUt, true) >= recipeCWUt
+                || recordRecipeFailure(RecipeFailureReason.COMPUTATION);
+    }
+
+    /**
+     * Candidate pre-checks stay off for this logic and its subclasses, as they have been: its multiblock and
+     * computation requirements are checked for the selected recipe only. Its {@link #checkRecipe(Recipe)} calls
+     * super, so a subclass may return true to have the inherited multiblock checks applied to candidates as well.
+     */
+    @Override
+    protected boolean supportsRecipeCandidateEligibility() {
+        return false;
     }
 
     @Override
@@ -109,8 +117,10 @@ public class ComputationRecipeLogic extends MultiblockRecipeLogic {
                 this.hasNotEnoughEnergy = false;
             }
         } else {
-            setRecipeFailure(canRecipeProgress ? RecipeFailure.of(getPowerFailureReason(recipeEUt)) :
-                    getProgressConditionFailure());
+            setRecipeFailure(
+                    canRecipeProgress
+                            ? RecipeFailure.of(getPowerFailureReason(recipeEUt))
+                            : getProgressConditionFailure());
             if (recipeEUt > 0) {
                 this.hasNotEnoughEnergy = true;
                 decreaseProgress();

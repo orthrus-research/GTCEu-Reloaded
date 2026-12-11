@@ -1,10 +1,20 @@
 package gregtech.api.mui.sync;
 
+import com.cleanroommc.modularui.api.MCHelper;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.network.NetworkUtils;
+import com.cleanroommc.modularui.screen.RichTooltip;
+import com.cleanroommc.modularui.utils.BooleanConsumer;
+import com.cleanroommc.modularui.utils.MouseData;
+import com.cleanroommc.modularui.value.sync.SyncHandler;
 import gregtech.api.util.FluidTooltipUtil;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.KeyUtil;
 import gregtech.common.covers.filter.readers.SimpleFluidFilterReader;
-
+import java.util.Objects;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -16,21 +26,8 @@ import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
-
-import com.cleanroommc.modularui.api.MCHelper;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.network.NetworkUtils;
-import com.cleanroommc.modularui.screen.RichTooltip;
-import com.cleanroommc.modularui.utils.BooleanConsumer;
-import com.cleanroommc.modularui.utils.MouseData;
-import com.cleanroommc.modularui.value.sync.SyncHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Objects;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 public class GTFluidSyncHandler extends SyncHandler {
 
@@ -53,6 +50,7 @@ public class GTFluidSyncHandler extends SyncHandler {
     private BooleanSupplier showAmountInTooltip = () -> true;
     private BooleanSupplier showAmountOnSlot = () -> true;
     private BooleanSupplier drawAlwaysFull = () -> true;
+
     @Nullable
     private Consumer<@Nullable FluidStack> changeConsumer;
 
@@ -69,14 +67,15 @@ public class GTFluidSyncHandler extends SyncHandler {
         } else if (lastFluid != null && current.amount != lastFluid.amount) {
             lastFluid.amount = current.amount;
             syncToClient(UPDATE_AMOUNT, buffer -> buffer.writeInt(current.amount));
-        } else if (!isPhantom() && canLockFluid() &&
-                !GTUtility.areFluidStacksEqual(this.phantomFluid, this.lockedFluid.get())) {
-                    this.phantomFluid = this.lockedFluid.get();
-                    sync(LOCK_FLUID, buffer -> {
-                        buffer.writeBoolean(this.isLocked.getAsBoolean());
-                        NetworkUtils.writeFluidStack(buffer, this.phantomFluid);
-                    });
-                }
+        } else if (!isPhantom()
+                && canLockFluid()
+                && !GTUtility.areFluidStacksEqual(this.phantomFluid, this.lockedFluid.get())) {
+            this.phantomFluid = this.lockedFluid.get();
+            sync(LOCK_FLUID, buffer -> {
+                buffer.writeBoolean(this.isLocked.getAsBoolean());
+                NetworkUtils.writeFluidStack(buffer, this.phantomFluid);
+            });
+        }
     }
 
     public void lockFluid(FluidStack stack) {
@@ -85,14 +84,30 @@ public class GTFluidSyncHandler extends SyncHandler {
         }
     }
 
+    /**
+     * The fluid a client's recipe-viewer drop locks a tank to: one millibucket of the dropped fluid in an empty tank,
+     * one of what the tank holds, its data too, when it holds that fluid, and nothing when it holds another. A client
+     * names only the fluid; the amount and data it sends are not stored.
+     *
+     * @param dropped the fluid the client dropped
+     * @param held    what the tank holds
+     * @return the fluid to lock to, or null to refuse the drop
+     */
+    static @Nullable FluidStack lockFromViewer(@NotNull FluidStack dropped, @Nullable FluidStack held) {
+        if (GTUtility.isEmpty(held)) return new FluidStack(dropped.getFluid(), 1);
+        return held.getFluid() == dropped.getFluid() ? GTUtility.copy(1, held) : null;
+    }
+
     public void lockFluid(boolean locked) {
         if (!canLockFluid()) return;
         this.lockHandler.accept(locked);
     }
 
-    public GTFluidSyncHandler handleLocking(@NotNull Supplier<FluidStack> lockedFluid,
-                                            @NotNull Consumer<FluidStack> jeiHandler,
-                                            @NotNull BooleanConsumer lockHandler, @NotNull BooleanSupplier isLocked) {
+    public GTFluidSyncHandler handleLocking(
+            @NotNull Supplier<FluidStack> lockedFluid,
+            @NotNull Consumer<FluidStack> jeiHandler,
+            @NotNull BooleanConsumer lockHandler,
+            @NotNull BooleanSupplier isLocked) {
         this.lockedFluid = lockedFluid;
         this.jeiHandler = jeiHandler;
         this.lockHandler = lockHandler;
@@ -177,8 +192,7 @@ public class GTFluidSyncHandler extends SyncHandler {
     }
 
     public boolean showAmountInTooltip() {
-        if (!isPhantom() && phantomFluid != null)
-            return false;
+        if (!isPhantom() && phantomFluid != null) return false;
         return this.showAmountInTooltip.getAsBoolean();
     }
 
@@ -192,8 +206,7 @@ public class GTFluidSyncHandler extends SyncHandler {
     }
 
     public boolean showAmountOnSlot() {
-        if (!isPhantom() && phantomFluid != null)
-            return false;
+        if (!isPhantom() && phantomFluid != null) return false;
         return this.showAmountOnSlot.getAsBoolean();
     }
 
@@ -233,8 +246,7 @@ public class GTFluidSyncHandler extends SyncHandler {
 
     public @Nullable String getFluidLocalizedName() {
         var tankFluid = this.tank.getFluid();
-        if (tankFluid == null)
-            tankFluid = getLockedFluid();
+        if (tankFluid == null) tankFluid = getLockedFluid();
 
         return tankFluid == null ? null : tankFluid.getLocalizedName();
     }
@@ -304,8 +316,7 @@ public class GTFluidSyncHandler extends SyncHandler {
     public void readOnServer(int id, PacketBuffer buf) {
         if (id == TRY_CLICK_CONTAINER) {
             var data = MouseData.readPacket(buf);
-            if (canLockFluid())
-                toggleLockFluid();
+            if (canLockFluid()) toggleLockFluid();
             if (isPhantom()) {
                 tryClickPhantom(data);
             } else {
@@ -315,9 +326,22 @@ public class GTFluidSyncHandler extends SyncHandler {
             }
         } else if (id == UPDATE_TANK) {
             var fluid = NetworkUtils.readFluidStack(buf);
-            setFluid(fluid);
+            // a legitimate client sends this only for phantom slots; a real tank must not take a client's fluid
+            if (isPhantom()) setFluid(fluid);
         } else if (id == PHANTOM_SCROLL) {
-            tryScrollPhantom(MouseData.readPacket(buf));
+            var data = MouseData.readPacket(buf);
+            if (!isPhantom()) return;
+            // a scroll step is +1 or -1; take only the sign of what the client sent
+            int step = Integer.signum(data.mouseButton);
+            if ((step > 0 && !canFillSlot()) || (step < 0 && !canDrainSlot())) return;
+            tryScrollPhantom(new MouseData(data.side, step, data.shift, data.ctrl, data.alt));
+        } else if (id == LOCK_FLUID) {
+            // a fluid dropped from a recipe viewer; it locks only a tank that is not locked yet
+            FluidStack fluid = NetworkUtils.readFluidStack(buf);
+            if (!isPhantom() && !GTUtility.isEmpty(fluid)) {
+                FluidStack lock = lockFromViewer(fluid, getFluid());
+                if (lock != null) lockFluid(lock);
+            }
         }
     }
 
@@ -420,16 +444,14 @@ public class GTFluidSyncHandler extends SyncHandler {
 
     public ItemStack tryClickContainer(boolean tryFillAll) {
         ItemStack playerHeldStack = getSyncManager().getCursorItem();
-        if (playerHeldStack.isEmpty())
-            return ItemStack.EMPTY;
+        if (playerHeldStack.isEmpty()) return ItemStack.EMPTY;
 
         ItemStack useStack = GTUtility.copy(1, playerHeldStack);
         IFluidHandlerItem fluidHandlerItem = FluidUtil.getFluidHandler(useStack);
         FluidStack heldFluid = FluidUtil.getFluidContained(playerHeldStack);
         FluidStack tankFluid = tank.getFluid();
 
-        if (fluidHandlerItem == null || heldFluid == tankFluid)
-            return ItemStack.EMPTY;
+        if (fluidHandlerItem == null || heldFluid == tankFluid) return ItemStack.EMPTY;
 
         if (canLockFluid() && isLocked.getAsBoolean()) {
             FluidStack lockedFluid = getLockedFluid();
@@ -460,8 +482,8 @@ public class GTFluidSyncHandler extends SyncHandler {
         return returnable;
     }
 
-    private ItemStack fillTankFromStack(IFluidHandlerItem fluidHandler, @NotNull FluidStack heldFluid,
-                                        boolean tryFillAll) {
+    private ItemStack fillTankFromStack(
+            IFluidHandlerItem fluidHandler, @NotNull FluidStack heldFluid, boolean tryFillAll) {
         ItemStack heldItem = getSyncManager().getCursorItem();
         if (heldItem.isEmpty()) return ItemStack.EMPTY;
 
@@ -480,7 +502,7 @@ public class GTFluidSyncHandler extends SyncHandler {
             itemStackEmptied = fluidHandler.getContainer();
             fluidAmountTaken = drained.amount;
         }
-        if (itemStackEmptied == ItemStack.EMPTY) {
+        if (itemStackEmptied.isEmpty()) {
             return ItemStack.EMPTY;
         }
 
@@ -575,8 +597,8 @@ public class GTFluidSyncHandler extends SyncHandler {
             soundEvent = fluid.getFluid().getEmptySound(fluid);
         }
         EntityPlayer player = getSyncManager().getPlayer();
-        player.world.playSound(null, player.posX, player.posY + 0.5, player.posZ,
-                soundEvent, SoundCategory.PLAYERS, 1.0F, 1.0F);
+        player.world.playSound(
+                null, player.posX, player.posY + 0.5, player.posZ, soundEvent, SoundCategory.PLAYERS, 1.0F, 1.0F);
     }
 
     public FluidStack getPhantomFluid() {

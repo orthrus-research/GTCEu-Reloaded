@@ -3,16 +3,13 @@ package gregtech.api.capability.impl;
 import gregtech.api.capability.IOpticalComputationProvider;
 import gregtech.api.capability.IOpticalComputationReceiver;
 import gregtech.api.recipes.RecipeMap;
-
+import java.util.Collection;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Collection;
-
 class PendingComputationTestController extends RecipeFailureTestController
-                                       implements IOpticalComputationReceiver, IOpticalComputationProvider {
+        implements IOpticalComputationReceiver, IOpticalComputationProvider {
 
     final ItemStackHandler products = new ItemStackHandler(1);
     int actualCWU;

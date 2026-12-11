@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.GTValues;
 import gregtech.api.capability.DualHandler;
 import gregtech.api.capability.IMultipleTankHandler;
@@ -7,7 +9,9 @@ import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.RecipeMapBuilder;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
-
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -15,16 +19,9 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class DualInputFluidTest {
 
@@ -48,7 +45,8 @@ class DualInputFluidTest {
         second.getImportFluids().fill(new FluidStack(FluidRegistry.LAVA, 200), true);
         FluidTank shared = new FluidTank(1000);
         shared.fill(water(50), true);
-        List<IFluidTank> fluidAbilities = Arrays.asList(shared,
+        List<IFluidTank> fluidAbilities = Arrays.asList(
+                shared,
                 new FluidTankList(true, first.getRecipeHandler().getTankAt(0)).getTankAt(0),
                 second.getImportFluids().getTankAt(0));
         List<DualHandler> duals = Arrays.asList(first.getRecipeHandler(), second.getRecipeHandler());
@@ -57,8 +55,8 @@ class DualInputFluidTest {
         FluidTankList base = new FluidTankList(true, onlyShared);
         IMultipleTankHandler all = MultiblockFluidInputs.extend(base, duals);
         assertEquals(5, all.getTanks());
-        IMultipleTankHandler selected = MultiblockFluidInputs.extend(base,
-                Collections.singletonList(first.getRecipeHandler()));
+        IMultipleTankHandler selected =
+                MultiblockFluidInputs.extend(base, Collections.singletonList(first.getRecipeHandler()));
         assertEquals(3, selected.getTanks());
         assertNull(selected.drain(new FluidStack(FluidRegistry.LAVA, 1), false));
         assertEquals(150, selected.drain(water(1000), false).amount);
@@ -76,8 +74,8 @@ class DualInputFluidTest {
         DualHandler outer = new DualHandler(new ItemStackHandler(1), inner, false);
         RecipeFailureTestMachine receiver = new RecipeFailureTestMachine();
         outer.addNotifiableMetaTileEntity(receiver);
-        IMultipleTankHandler combined = MultiblockFluidInputs.extend(new FluidTankList(true),
-                Collections.singletonList(outer));
+        IMultipleTankHandler combined =
+                MultiblockFluidInputs.extend(new FluidTankList(true), Collections.singletonList(outer));
         assertFalse(combined.getTankAt(0).allowSameFluidFill());
         assertEquals(10, combined.fill(water(20), false));
         assertEquals(0, one.getFluidAmount());
@@ -177,11 +175,11 @@ class DualInputFluidTest {
     void ordinaryItemAndFluidHandlersKeepTheirOrderAndFillPolicy() {
         FluidTank first = new FluidTank(100), second = new FluidTank(200);
         FluidTankList fluids = new FluidTankList(false, first, second);
-        var shared = MultiblockFluidInputs.shared(fluids.getFluidTanks(),
-                Collections.singletonList(new ItemStackHandler(1)));
+        var shared = MultiblockFluidInputs.shared(
+                fluids.getFluidTanks(), Collections.singletonList(new ItemStackHandler(1)));
         assertEquals(fluids.getFluidTanks(), shared);
-        IMultipleTankHandler extended = MultiblockFluidInputs.extend(fluids,
-                Collections.singletonList(new ItemStackHandler(1)));
+        IMultipleTankHandler extended =
+                MultiblockFluidInputs.extend(fluids, Collections.singletonList(new ItemStackHandler(1)));
         assertSame(fluids.getTankAt(0), extended.getTankAt(0));
         assertSame(fluids.getTankAt(1), extended.getTankAt(1));
         assertFalse(extended.allowSameFluidFill());
@@ -197,13 +195,19 @@ class DualInputFluidTest {
 
     private static RecipeMap<SimpleRecipeBuilder> map() {
         return new RecipeMapBuilder<>("dual_input_" + nextMap++, new SimpleRecipeBuilder())
-                .itemInputs(2).itemOutputs(1).fluidInputs(2).build();
+                .itemInputs(2)
+                .itemOutputs(1)
+                .fluidInputs(2)
+                .build();
     }
 
     private static Recipe recipe(RecipeMap<SimpleRecipeBuilder> map, boolean circuit) {
-        SimpleRecipeBuilder builder = map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
+        SimpleRecipeBuilder builder = map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
                 .fluidInputs(water(100), new FluidStack(FluidRegistry.LAVA, 30))
-                .outputs(new ItemStack(Items.GOLD_INGOT)).duration(20).EUt(1);
+                .outputs(new ItemStack(Items.GOLD_INGOT))
+                .duration(20)
+                .EUt(1);
         if (circuit) builder.circuitMeta(4);
         Recipe recipe = builder.build().getResult();
         assertTrue(map.compileRecipe(recipe));

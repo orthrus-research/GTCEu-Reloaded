@@ -1,5 +1,9 @@
 package gregtech.common.metatileentities.multi.electric.generator;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.StringSyncValue;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IEnergyContainer;
@@ -24,13 +28,15 @@ import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.util.KeyUtil;
 import gregtech.api.util.RelativeDirection;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing.MetalCasingType;
 import gregtech.common.blocks.BlockMultiblockCasing.MultiblockCasingType;
 import gregtech.common.blocks.BlockTurbineCasing.TurbineCasingType;
 import gregtech.common.blocks.MetaBlocks;
-
+import java.util.List;
+import java.util.function.UnaryOperator;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -42,23 +48,16 @@ import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.StringSyncValue;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.function.UnaryOperator;
 
 public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockController implements ProgressBarMultiblock {
 
     private final int tier;
     private final boolean isExtreme;
     private boolean boostAllowed;
-    private boolean hasLubricant;
+    /** What the intake face last showed while all of it stood in a loaded part of the world. */
+    private boolean intakesObstructed;
 
     public MetaTileEntityLargeCombustionEngine(ResourceLocation metaTileEntityId, int tier) {
         super(metaTileEntityId, RecipeMaps.COMBUSTION_GENERATOR_FUELS, tier);
@@ -88,9 +87,9 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
         builder.addFuelNeededLine(recipeLogic.getRecipeFluidInputInfo(), recipeLogic.getPreviousRecipeDuration())
                 .addCustom((richText, syncer) -> {
                     if (isStructureFormed() && syncer.syncBoolean(recipeLogic.isOxygenBoosted)) {
-                        String key = isExtreme ?
-                                "gregtech.multiblock.large_combustion_engine.liquid_oxygen_boosted" :
-                                "gregtech.multiblock.large_combustion_engine.oxygen_boosted";
+                        String key = isExtreme
+                                ? "gregtech.multiblock.large_combustion_engine.liquid_oxygen_boosted"
+                                : "gregtech.multiblock.large_combustion_engine.oxygen_boosted";
                         richText.add(KeyUtil.lang(TextFormatting.AQUA, key));
                     }
                 })
@@ -106,15 +105,14 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
             if (!isStructureFormed()) return;
 
             if (syncer.syncBoolean(checkIntakesObstructed())) {
-                keyList.add(KeyUtil.lang(TextFormatting.RED,
-                        "gregtech.multiblock.large_combustion_engine.obstructed"));
-                keyList.add(KeyUtil.lang(TextFormatting.GRAY,
-                        "gregtech.multiblock.large_combustion_engine.obstructed.desc"));
+                keyList.add(KeyUtil.lang(TextFormatting.RED, "gregtech.multiblock.large_combustion_engine.obstructed"));
+                keyList.add(KeyUtil.lang(
+                        TextFormatting.GRAY, "gregtech.multiblock.large_combustion_engine.obstructed.desc"));
             }
 
             if (syncer.syncBoolean(!recipeLogic.checkLubricant())) {
-                keyList.add(KeyUtil.lang(TextFormatting.RED,
-                        "gregtech.multiblock.large_combustion_engine.no_lubricant"));
+                keyList.add(
+                        KeyUtil.lang(TextFormatting.RED, "gregtech.multiblock.large_combustion_engine.no_lubricant"));
             }
         });
     }
@@ -124,8 +122,8 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
         super.configureWarningText(builder);
         builder.addCustom((manager, syncer) -> {
             if (syncer.syncBoolean(this::isDynamoFull)) {
-                manager.add(KeyUtil.lang(TextFormatting.YELLOW,
-                        "gregtech.multiblock.large_combustion_engine.dynamo_hatch_full"));
+                manager.add(KeyUtil.lang(
+                        TextFormatting.YELLOW, "gregtech.multiblock.large_combustion_engine.dynamo_hatch_full"));
             }
         });
     }
@@ -136,11 +134,11 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
         tooltip.add(I18n.format("gregtech.universal.tooltip.base_production_eut", GTValues.V[tier]));
         tooltip.add(I18n.format("gregtech.universal.tooltip.uses_per_hour_lubricant", 1000));
         if (isExtreme) {
-            tooltip.add(I18n.format("gregtech.machine.large_combustion_engine.tooltip.boost_extreme",
-                    GTValues.V[tier] * 4));
+            tooltip.add(I18n.format(
+                    "gregtech.machine.large_combustion_engine.tooltip.boost_extreme", GTValues.V[tier] * 4));
         } else {
-            tooltip.add(I18n.format("gregtech.machine.large_combustion_engine.tooltip.boost_regular",
-                    GTValues.V[tier] * 3));
+            tooltip.add(I18n.format(
+                    "gregtech.machine.large_combustion_engine.tooltip.boost_regular", GTValues.V[tier] * 3));
         }
     }
 
@@ -153,36 +151,44 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
                 .aisle("AAA", "AYA", "AAA")
                 .where('X', states(getCasingState()))
                 .where('G', states(getGearboxState()))
-                .where('C',
-                        states(getCasingState()).setMinGlobalLimited(3)
+                .where(
+                        'C',
+                        states(getCasingState())
+                                .setMinGlobalLimited(3)
                                 .or(autoAbilities(false, true, true, true, true, true, true)))
-                .where('D', metaTileEntities(MultiblockAbility.REGISTRY.get(MultiblockAbility.OUTPUT_ENERGY).stream()
-                        .filter(mte -> {
-                            IEnergyContainer container = mte
-                                    .getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, null);
-                            return container != null &&
-                                    container.getOutputVoltage() * container.getOutputAmperage() >= GTValues.V[tier];
-                        })
-                        .toArray(MetaTileEntity[]::new))
-                        .addTooltip("gregtech.multiblock.pattern.error.limited.1", GTValues.VN[tier]))
+                .where(
+                        'D',
+                        metaTileEntities(MultiblockAbility.REGISTRY.get(MultiblockAbility.OUTPUT_ENERGY).stream()
+                                        .filter(mte -> {
+                                            IEnergyContainer container = mte.getCapability(
+                                                    GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, null);
+                                            return container != null
+                                                    && container.getOutputVoltage() * container.getOutputAmperage()
+                                                            >= GTValues.V[tier];
+                                        })
+                                        .toArray(MetaTileEntity[]::new))
+                                .addTooltip("gregtech.multiblock.pattern.error.limited.1", GTValues.VN[tier]))
                 .where('A', states(getIntakeState()).addTooltips("gregtech.multiblock.pattern.clear_amount_1"))
                 .where('Y', selfPredicate())
                 .build();
     }
 
     public IBlockState getCasingState() {
-        return isExtreme ? MetaBlocks.METAL_CASING.getState(MetalCasingType.TUNGSTENSTEEL_ROBUST) :
-                MetaBlocks.METAL_CASING.getState(MetalCasingType.TITANIUM_STABLE);
+        return isExtreme
+                ? MetaBlocks.METAL_CASING.getState(MetalCasingType.TUNGSTENSTEEL_ROBUST)
+                : MetaBlocks.METAL_CASING.getState(MetalCasingType.TITANIUM_STABLE);
     }
 
     public IBlockState getGearboxState() {
-        return isExtreme ? MetaBlocks.TURBINE_CASING.getState(TurbineCasingType.TUNGSTENSTEEL_GEARBOX) :
-                MetaBlocks.TURBINE_CASING.getState(TurbineCasingType.TITANIUM_GEARBOX);
+        return isExtreme
+                ? MetaBlocks.TURBINE_CASING.getState(TurbineCasingType.TUNGSTENSTEEL_GEARBOX)
+                : MetaBlocks.TURBINE_CASING.getState(TurbineCasingType.TITANIUM_GEARBOX);
     }
 
     public IBlockState getIntakeState() {
-        return isExtreme ? MetaBlocks.MULTIBLOCK_CASING.getState(MultiblockCasingType.EXTREME_ENGINE_INTAKE_CASING) :
-                MetaBlocks.MULTIBLOCK_CASING.getState(MultiblockCasingType.ENGINE_INTAKE_CASING);
+        return isExtreme
+                ? MetaBlocks.MULTIBLOCK_CASING.getState(MultiblockCasingType.EXTREME_ENGINE_INTAKE_CASING)
+                : MetaBlocks.MULTIBLOCK_CASING.getState(MultiblockCasingType.ENGINE_INTAKE_CASING);
     }
 
     @SideOnly(Side.CLIENT)
@@ -216,6 +222,7 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
     }
 
     private boolean checkIntakesObstructed() {
+        boolean allKnown = true;
         for (int left = -1; left <= 1; left++) {
             for (int up = -1; up <= 1; up++) {
                 if (left == 0 && up == 0) {
@@ -225,13 +232,17 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
 
                 final BlockPos checkPos = RelativeDirection.offsetPos(
                         getPos(), getFrontFacing(), getUpwardsFacing(), isFlipped(), up, left, 1);
-                final IBlockState state = getWorld().getBlockState(checkPos);
-                if (!state.getBlock().isAir(state, getWorld(), checkPos)) {
-                    return true;
+                final IBlockState state = LoadedWorld.getState(getWorld(), checkPos);
+                if (state == null) {
+                    allKnown = false;
+                } else if (!state.getBlock().isAir(state, getWorld(), checkPos)) {
+                    return this.intakesObstructed = true;
                 }
             }
         }
-        return false;
+        // with part of the intake face in a part of the world that is not loaded, the last answer stands
+        if (allKnown) this.intakesObstructed = false;
+        return this.intakesObstructed;
     }
 
     @Override
@@ -271,32 +282,32 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
         BooleanSyncValue boostValue = new BooleanSyncValue(this::isBoostAllowed);
         syncManager.syncValue("boost_allowed", boostValue);
 
-        bars.add(barTest -> barTest
-                .progress(() -> fuelValue.getValue(1) == 0 ? 0 :
-                        1.0 * fuelValue.getValue(0) / fuelValue.getValue(1))
+        bars.add(barTest -> barTest.progress(
+                        () -> fuelValue.getValue(1) == 0 ? 0 : 1.0 * fuelValue.getValue(0) / fuelValue.getValue(1))
                 .texture(GTGuiTextures.PROGRESS_BAR_LCE_FUEL)
                 .tooltipBuilder(t -> createFuelTooltip(t, fuelValue, fuelNameValue)));
 
-        bars.add(barTest -> barTest
-                .progress(() -> lubricantValue.getValue(1) == 0 ? 0 :
-                        1.0 * lubricantValue.getValue(0) / lubricantValue.getValue(1))
+        bars.add(barTest -> barTest.progress(() -> lubricantValue.getValue(1) == 0
+                        ? 0
+                        : 1.0 * lubricantValue.getValue(0) / lubricantValue.getValue(1))
                 .texture(GTGuiTextures.PROGRESS_BAR_LCE_LUBRICANT)
                 .tooltipBuilder(t -> {
                     if (isStructureFormed()) {
                         if (lubricantValue.getValue(0) == 0) {
                             t.addLine(IKey.lang("gregtech.multiblock.large_combustion_engine.no_lubricant"));
                         } else {
-                            t.addLine(IKey.lang("gregtech.multiblock.large_combustion_engine.lubricant_amount",
-                                    lubricantValue.getValue(0), lubricantValue.getValue(1)));
+                            t.addLine(IKey.lang(
+                                    "gregtech.multiblock.large_combustion_engine.lubricant_amount",
+                                    lubricantValue.getValue(0),
+                                    lubricantValue.getValue(1)));
                         }
                     } else {
                         t.addLine(IKey.lang("gregtech.multiblock.invalid_structure"));
                     }
                 }));
 
-        bars.add(barTest -> barTest
-                .progress(() -> oxygenValue.getValue(1) == 0 ? 0 :
-                        1.0 * oxygenValue.getValue(0) / oxygenValue.getValue(1))
+        bars.add(barTest -> barTest.progress(() ->
+                        oxygenValue.getValue(1) == 0 ? 0 : 1.0 * oxygenValue.getValue(0) / oxygenValue.getValue(1))
                 .texture(GTGuiTextures.PROGRESS_BAR_LCE_OXYGEN)
                 .tooltipBuilder(t -> {
                     if (isStructureFormed()) {
@@ -306,17 +317,19 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
                             } else if (isExtreme) {
                                 t.addLine(IKey.lang(
                                         "gregtech.multiblock.large_combustion_engine.liquid_oxygen_amount",
-                                        oxygenValue.getValue(0), oxygenValue.getValue(1)));
+                                        oxygenValue.getValue(0),
+                                        oxygenValue.getValue(1)));
                             } else {
-                                t.addLine(IKey.lang("gregtech.multiblock.large_combustion_engine.oxygen_amount",
-                                        oxygenValue.getValue(0), oxygenValue.getValue(1)));
+                                t.addLine(IKey.lang(
+                                        "gregtech.multiblock.large_combustion_engine.oxygen_amount",
+                                        oxygenValue.getValue(0),
+                                        oxygenValue.getValue(1)));
                             }
                         } else if (isExtreme) {
                             t.addLine(IKey.lang(
                                     "gregtech.multiblock.large_combustion_engine.liquid_oxygen_boost_disallowed"));
                         } else {
-                            t.addLine(IKey.lang(
-                                    "gregtech.multiblock.large_combustion_engine.oxygen_boost_disallowed"));
+                            t.addLine(IKey.lang("gregtech.multiblock.large_combustion_engine.oxygen_boost_disallowed"));
                         }
                     } else {
                         t.addLine(IKey.lang("gregtech.multiblock.invalid_structure"));
@@ -344,8 +357,7 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
      */
     private int[] getLubricantAmount() {
         if (getInputFluidInventory() != null) {
-            return getTotalFluidAmount(Materials.Lubricant.getFluid(Integer.MAX_VALUE),
-                    getInputFluidInventory());
+            return getTotalFluidAmount(Materials.Lubricant.getFluid(Integer.MAX_VALUE), getInputFluidInventory());
         }
         return new int[2];
     }
@@ -356,9 +368,9 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
     private int[] getOxygenAmount() {
         if (getInputFluidInventory() != null) {
             if (isBoostAllowed()) {
-                FluidStack oxygenStack = isExtreme ?
-                        Materials.Oxygen.getFluid(FluidStorageKeys.LIQUID, Integer.MAX_VALUE) :
-                        Materials.Oxygen.getFluid(Integer.MAX_VALUE);
+                FluidStack oxygenStack = isExtreme
+                        ? Materials.Oxygen.getFluid(FluidStorageKeys.LIQUID, Integer.MAX_VALUE)
+                        : Materials.Oxygen.getFluid(Integer.MAX_VALUE);
                 return getTotalFluidAmount(oxygenStack, getInputFluidInventory());
             }
         }
@@ -450,10 +462,8 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
         @Override
         public long getMaxVoltage() {
             // this multiplies consumption through parallel
-            if (isOxygenBoosted)
-                return GTValues.V[tier] * 2;
-            else
-                return GTValues.V[tier];
+            if (isOxygenBoosted) return GTValues.V[tier] * 2;
+            else return GTValues.V[tier];
         }
 
         @Override

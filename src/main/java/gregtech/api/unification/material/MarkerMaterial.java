@@ -2,7 +2,6 @@ package gregtech.api.unification.material;
 
 import gregtech.api.GregTechAPI;
 import gregtech.api.util.GTUtility;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -26,7 +25,7 @@ public final class MarkerMaterial extends Material {
      */
     public static @NotNull MarkerMaterial create(@NotNull String name) {
         MarkerMaterial markerMaterial = new MarkerMaterial(name);
-        return GregTechAPI.markerMaterialRegistry.registerMarkerMaterial(markerMaterial);
+        return GregTechAPI.markerMaterialRegistry().registerMarkerMaterial(markerMaterial);
     }
 
     @Override

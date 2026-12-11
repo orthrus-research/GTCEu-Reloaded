@@ -9,18 +9,15 @@ import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.material.properties.PropertyKey;
 import gregtech.api.util.LocalizationUtils;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.Constants.NBT;
-
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
-
-public abstract class AbstractMaterialPartBehavior implements IItemBehaviour, IItemDurabilityManager,
-                                                   IItemColorProvider, IItemNameProvider {
+public abstract class AbstractMaterialPartBehavior
+        implements IItemBehaviour, IItemDurabilityManager, IItemColorProvider, IItemNameProvider {
 
     protected static NBTTagCompound getPartStatsTag(ItemStack itemStack) {
         return itemStack.getSubCompound("GT.PartStats");

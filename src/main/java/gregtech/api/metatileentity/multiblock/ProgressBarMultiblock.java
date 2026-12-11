@@ -1,9 +1,7 @@
 package gregtech.api.metatileentity.multiblock;
 
-import gregtech.api.metatileentity.multiblock.ui.TemplateBarBuilder;
-
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-
+import gregtech.api.metatileentity.multiblock.ui.TemplateBarBuilder;
 import java.util.List;
 import java.util.function.UnaryOperator;
 

@@ -1,16 +1,14 @@
 package gregtech.integration.forestry.recipes;
 
+import forestry.core.fluids.Fluids;
 import gregtech.api.recipes.RecipeBuilder;
 import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.Mods;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
-
-import forestry.core.fluids.Fluids;
 
 public class ForestryExtractorRecipes {
 
@@ -148,13 +146,12 @@ public class ForestryExtractorRecipes {
         addExtractorRecipe(inputStack, outputFluid, ItemStack.EMPTY, 0);
     }
 
-    private static void addExtractorRecipe(ItemStack inputStack, FluidStack outputFluid, ItemStack extraOutput,
-                                           int chance) {
-        RecipeBuilder<?> builder = RecipeMaps.EXTRACTOR_RECIPES.recipeBuilder()
-                .inputs(inputStack)
-                .fluidOutputs(outputFluid);
+    private static void addExtractorRecipe(
+            ItemStack inputStack, FluidStack outputFluid, ItemStack extraOutput, int chance) {
+        RecipeBuilder<?> builder =
+                RecipeMaps.EXTRACTOR_RECIPES.recipeBuilder().inputs(inputStack).fluidOutputs(outputFluid);
 
-        if (extraOutput != ItemStack.EMPTY) {
+        if (!extraOutput.isEmpty()) {
             if (chance > 0) {
                 builder.chancedOutput(extraOutput, chance, 0);
             } else {

@@ -1,5 +1,7 @@
 package gregtech.common;
 
+import static gregtech.common.blocks.MetaBlocks.*;
+
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.VariantItemBlock;
@@ -24,6 +26,8 @@ import gregtech.api.unification.ore.StoneType;
 import gregtech.api.unification.stack.RecyclingData;
 import gregtech.api.util.AssemblyLineManager;
 import gregtech.api.util.GTLog;
+import gregtech.api.util.Mods;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.common.blocks.BlockCompressed;
 import gregtech.common.blocks.BlockFrame;
 import gregtech.common.blocks.BlockLamp;
@@ -47,11 +51,16 @@ import gregtech.common.pipelike.laser.ItemBlockLaserPipe;
 import gregtech.common.pipelike.optical.BlockOpticalPipe;
 import gregtech.common.pipelike.optical.ItemBlockOpticalPipe;
 import gregtech.datafix.GTDataFixers;
+import gregtech.integration.cubicchunks.CubeBorderEvents;
+import gregtech.integration.cubicchunks.SavedCubes;
 import gregtech.loaders.MaterialInfoLoader;
 import gregtech.loaders.OreDictionaryLoader;
 import gregtech.loaders.recipe.CraftingComponent;
 import gregtech.loaders.recipe.GTRecipeManager;
-
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
@@ -72,15 +81,6 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.registries.IForgeRegistry;
 
-import org.apache.commons.lang3.ArrayUtils;
-
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import static gregtech.common.blocks.MetaBlocks.*;
-
 @Mod.EventBusSubscriber(modid = GTValues.MODID)
 public class CommonProxy {
 
@@ -88,8 +88,7 @@ public class CommonProxy {
     public static void registerBlocks(RegistryEvent.Register<Block> event) {
         GTLog.logger.info("Registering Blocks...");
         IForgeRegistry<Block> registry = event.getRegistry();
-        var oreNames = OreBlockRegistryPlan.prepareRegistries(
-                GregTechAPI.materialManager.getRegistries());
+        var oreNames = OreBlockRegistryPlan.prepareRegistries(GregTechAPI.materialManager.getRegistries());
         if (oreNames.value().isEmpty()) {
             throw new IllegalStateException(oreNames.diagnostics().stream()
                     .map(DefinitionDiagnostic::format)
@@ -98,7 +97,7 @@ public class CommonProxy {
         var orePlan = oreNames.value().orElseThrow();
 
         for (MTERegistry r : GregTechAPI.mteManager.getRegistries()) {
-            if (!registry.getKeys().isEmpty()) {
+            if (!r.getKeys().isEmpty()) {
                 registry.register(r.getBlock());
             }
         }
@@ -110,6 +109,10 @@ public class CommonProxy {
         }
 
         StoneType.init();
+        // ore blocks are built from the stone types registered by now: a later one would have no block
+        if (!StoneType.STONE_TYPE_REGISTRY.isFrozen()) {
+            StoneType.STONE_TYPE_REGISTRY.freeze();
+        }
 
         for (MaterialRegistry materialRegistry : GregTechAPI.materialManager.getRegistries()) {
             for (Material material : materialRegistry) {
@@ -228,17 +231,27 @@ public class CommonProxy {
         createOreBlock(material, copyNotNull(stoneTypeBuffer), generationIndex, names);
     }
 
+    /**
+     * Drop empty slots but keep every stone type after them. Metadata is the position in the result, so types
+     * before a gap in the ids keep their metadata.
+     */
     private static <T> T[] copyNotNull(T[] src) {
-        int nullIndex = ArrayUtils.indexOf(src, null);
-        return Arrays.copyOfRange(src, 0, nullIndex == -1 ? src.length : nullIndex);
+        T[] result = Arrays.copyOf(src, src.length);
+        int count = 0;
+        for (T value : src) {
+            if (value != null) result[count++] = value;
+        }
+        return Arrays.copyOf(result, count);
     }
 
-    private static void createOreBlock(Material material, StoneType[] stoneTypes, int index,
-                                       OreBlockRegistryPlan names) {
+    private static void createOreBlock(
+            Material material, StoneType[] stoneTypes, int index, OreBlockRegistryPlan names) {
         BlockOre block = new BlockOre(material, stoneTypes);
         block.setRegistryName(names.blockName(material.getResourceLocation(), index));
         for (StoneType stoneType : stoneTypes) {
-            GregTechAPI.oreBlockTable.computeIfAbsent(material, m -> new HashMap<>()).put(stoneType, block);
+            GregTechAPI.oreBlockTable
+                    .computeIfAbsent(material, m -> new HashMap<>())
+                    .put(stoneType, block);
         }
         ORES.add(block);
     }
@@ -410,8 +423,7 @@ public class CommonProxy {
 
         // On initial load we need to postpone cache flushing until FMLPostInitializationEvent
         // to account for post-init recipe registration
-        if (Loader.instance().hasReachedState(LoaderState.AVAILABLE))
-            GTRecipeInputCache.disableCache();
+        if (Loader.instance().hasReachedState(LoaderState.AVAILABLE)) GTRecipeInputCache.disableCache();
     }
 
     @SubscribeEvent
@@ -452,7 +464,13 @@ public class CommonProxy {
         return itemBlock;
     }
 
-    public void onPreLoad() {}
+    public void onPreLoad() {
+        // a cubic world tells of its cubes on the game's event bus, in events only its mod defines
+        if (Mods.CubicChunks.isModLoaded()) {
+            MinecraftForge.EVENT_BUS.register(CubeBorderEvents.class);
+            LoadedWorld.setCubes(new SavedCubes());
+        }
+    }
 
     public void onLoad() {
         GTDataFixers.init();

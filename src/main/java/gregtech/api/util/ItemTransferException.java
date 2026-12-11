@@ -1,10 +1,9 @@
 package gregtech.api.util;
 
-import net.minecraft.item.ItemStack;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.item.ItemStack;
 
 /** Carries items that an inconsistent handler would otherwise discard during rollback. */
 public class ItemTransferException extends IllegalStateException {

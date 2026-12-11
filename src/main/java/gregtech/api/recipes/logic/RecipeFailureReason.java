@@ -2,7 +2,6 @@ package gregtech.api.recipes.logic;
 
 /** Stable diagnostic identifiers. These describe observed checks, not additional recipe requirements. */
 public enum RecipeFailureReason {
-
     NONE(0, "none"),
     DISABLED(1, "disabled"),
     UNFORMED(2, "unformed"),

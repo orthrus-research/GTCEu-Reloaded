@@ -6,16 +6,13 @@ import gregtech.api.recipes.RecyclingOwnershipRegistry;
 import gregtech.api.unification.stack.ItemAndMetadata;
 import gregtech.api.unification.stack.RecyclingData;
 import gregtech.api.util.GTUtility;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.IRecipe;
-
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Map;
 import java.util.function.BiConsumer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.IRecipe;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public final class RecyclingManager {
 
@@ -71,8 +68,7 @@ public final class RecyclingManager {
      * @param key  the key to give recycling data
      * @param data the recycling data
      */
-    public void registerRecyclingData(@NotNull ItemAndMetadata key,
-                                      @NotNull RecyclingData data) {
+    public void registerRecyclingData(@NotNull ItemAndMetadata key, @NotNull RecyclingData data) {
         map.put(key, data);
         revision++;
     }

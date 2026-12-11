@@ -1,7 +1,6 @@
 package gregtech.api.recipes.modifiers;
 
 import gregtech.api.recipes.Recipe;
-
 import org.jetbrains.annotations.Nullable;
 
 /** One private adjusted recipe, or bounded failure provenance. Exception messages are never sent to clients. */

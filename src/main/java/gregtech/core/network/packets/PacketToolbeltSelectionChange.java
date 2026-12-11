@@ -6,7 +6,6 @@ import gregtech.api.network.IClientExecutor;
 import gregtech.api.network.IPacket;
 import gregtech.api.network.IServerExecutor;
 import gregtech.core.sound.GTSoundEvents;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.network.NetHandlerPlayClient;
@@ -60,8 +59,16 @@ public abstract class PacketToolbeltSelectionChange implements IPacket {
             EntityPlayerMP player = handler.player;
             ItemStack stack = player.getHeldItemMainhand();
             if (stack.getItem() instanceof ItemGTToolbelt toolbelt) {
-                player.getServerWorld().playSound(null, player.posX, player.posY, player.posZ, GTSoundEvents.CLICK,
-                        SoundCategory.PLAYERS, 2F, 1F);
+                player.getServerWorld()
+                        .playSound(
+                                null,
+                                player.posX,
+                                player.posY,
+                                player.posZ,
+                                GTSoundEvents.CLICK,
+                                SoundCategory.PLAYERS,
+                                2F,
+                                1F);
                 toolbelt.setSelectedTool(slot, stack);
             }
         }
@@ -95,8 +102,7 @@ public abstract class PacketToolbeltSelectionChange implements IPacket {
         public void executeClient(NetHandlerPlayClient handler) {
             EntityPlayerSP player = Minecraft.getMinecraft().player;
             ItemStack stack = player.openContainer.getSlot(index).getStack();
-            if (stack.getItem() instanceof ItemGTToolbelt toolbelt)
-                toolbelt.setSelectedTool(slot, stack);
+            if (stack.getItem() instanceof ItemGTToolbelt toolbelt) toolbelt.setSelectedTool(slot, stack);
         }
     }
 }

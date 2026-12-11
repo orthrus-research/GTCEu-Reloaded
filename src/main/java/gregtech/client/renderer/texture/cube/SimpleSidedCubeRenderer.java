@@ -1,13 +1,18 @@
 package gregtech.client.renderer.texture.cube;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
-import gregtech.api.gui.resources.ResourceHelper;
+import gregtech.api.util.ResourceHelper;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.cclop.LightMapOperation;
 import gregtech.client.renderer.texture.Textures;
-import gregtech.client.utils.BloomEffectUtil;
 import gregtech.common.ConfigHolder;
-
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.util.BlockRenderLayer;
@@ -15,20 +20,11 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Matrix4;
 import org.apache.commons.lang3.ArrayUtils;
-
-import java.util.EnumMap;
-import java.util.Map;
 
 public class SimpleSidedCubeRenderer implements ICubeRenderer {
 
     public enum RenderSide {
-
         TOP,
         BOTTOM,
         SIDE;
@@ -71,9 +67,9 @@ public class SimpleSidedCubeRenderer implements ICubeRenderer {
         this.sprites = new EnumMap<>(RenderSide.class);
         this.spritesEmissive = new EnumMap<>(RenderSide.class);
         for (RenderSide overlayFace : RenderSide.VALUES) {
-            String faceName = overlayFace.name().toLowerCase();
-            ResourceLocation resourceLocation = new ResourceLocation(modID,
-                    String.format("blocks/%s/%s", basePath, faceName));
+            String faceName = overlayFace.name().toLowerCase(Locale.ROOT);
+            ResourceLocation resourceLocation =
+                    new ResourceLocation(modID, String.format("blocks/%s/%s", basePath, faceName));
             sprites.put(overlayFace, textureMap.registerSprite(resourceLocation));
 
             String emissive = String.format("blocks/%s/%s_emissive", basePath, faceName);
@@ -96,21 +92,33 @@ public class SimpleSidedCubeRenderer implements ICubeRenderer {
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void renderOrientedState(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline,
-                                    Cuboid6 bounds, EnumFacing frontFacing, boolean isActive,
-                                    boolean isWorkingEnabled) {
+    public void renderOrientedState(
+            CCRenderState renderState,
+            Matrix4 translation,
+            IVertexOperation[] pipeline,
+            Cuboid6 bounds,
+            EnumFacing frontFacing,
+            boolean isActive,
+            boolean isWorkingEnabled) {
         RenderSide overlayFace = RenderSide.bySide(frontFacing);
         TextureAtlasSprite renderSprite = sprites.get(overlayFace);
-        Textures.renderFace(renderState, translation, pipeline, frontFacing, bounds, renderSprite,
-                BlockRenderLayer.CUTOUT_MIPPED);
+        Textures.renderFace(
+                renderState, translation, pipeline, frontFacing, bounds, renderSprite, BlockRenderLayer.CUTOUT_MIPPED);
         TextureAtlasSprite spriteEmissive = spritesEmissive.get(overlayFace);
         if (spriteEmissive != null) {
             if (ConfigHolder.client.machinesEmissiveTextures) {
                 IVertexOperation[] lightPipeline = ArrayUtils.add(pipeline, new LightMapOperation(240, 240));
-                Textures.renderFace(renderState, translation, lightPipeline, frontFacing, bounds, spriteEmissive,
-                        BloomEffectUtil.getEffectiveBloomLayer());
-            } else Textures.renderFace(renderState, translation, pipeline, frontFacing, bounds, spriteEmissive,
-                    BlockRenderLayer.CUTOUT_MIPPED);
+                Textures.renderEmissiveFace(
+                        renderState, translation, lightPipeline, frontFacing, bounds, spriteEmissive);
+            } else
+                Textures.renderFace(
+                        renderState,
+                        translation,
+                        pipeline,
+                        frontFacing,
+                        bounds,
+                        spriteEmissive,
+                        BlockRenderLayer.CUTOUT_MIPPED);
         }
     }
 }

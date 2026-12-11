@@ -1,58 +1,43 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import appeng.api.storage.data.IAEFluidStack;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.GTValues;
-import gregtech.api.capability.GregtechDataCodes;
-import gregtech.api.capability.GregtechTileCapabilities;
-import gregtech.api.capability.IDataStickIntractable;
 import gregtech.api.capability.impl.FluidTankList;
-import gregtech.api.gui.GuiTextures;
-import gregtech.api.gui.ModularUI;
-import gregtech.api.gui.widgets.ImageWidget;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.AbilityInstances;
 import gregtech.api.metatileentity.multiblock.IMultiblockAbilityPart;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
+import gregtech.api.mui.GTGuiTextures;
 import gregtech.client.renderer.texture.Textures;
-import gregtech.common.gui.widget.appeng.AEFluidConfigWidget;
+import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEFluidList;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEFluidSlot;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
-
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
-import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidTank;
-
-import appeng.api.config.Actionable;
-import appeng.api.storage.IMEMonitor;
-import appeng.api.storage.channels.IFluidStorageChannel;
-import appeng.api.storage.data.IAEFluidStack;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Arrays;
-import java.util.List;
+public class MetaTileEntityMEInputHatch extends MetaTileEntityMEInputPart<IAEFluidStack, ExportOnlyAEFluidSlot>
+        implements IMultiblockAbilityPart<IFluidTank> {
 
-public class MetaTileEntityMEInputHatch extends MetaTileEntityAEHostablePart<IAEFluidStack>
-                                        implements IMultiblockAbilityPart<IFluidTank>, IDataStickIntractable {
+    public static final String FLUID_BUFFER_TAG = "FluidTanks";
+    private static final String LEFTOVER_FLUIDS_TAG = "LeftoverFluids";
+    /** What the network did not take back when this hatch was removed; written into the dropped item. */
+    private List<IAEFluidStack> removalRemainders = Collections.emptyList();
 
-    public final static String FLUID_BUFFER_TAG = "FluidTanks";
-    public final static String WORKING_TAG = "WorkingEnabled";
-    private final static int CONFIG_SIZE = 16;
-    private boolean workingEnabled = true;
     protected ExportOnlyAEFluidList aeFluidHandler;
 
     public MetaTileEntityMEInputHatch(ResourceLocation metaTileEntityId) {
@@ -60,7 +45,14 @@ public class MetaTileEntityMEInputHatch extends MetaTileEntityAEHostablePart<IAE
     }
 
     protected MetaTileEntityMEInputHatch(ResourceLocation metaTileEntityId, int tier) {
-        super(metaTileEntityId, tier, false, IFluidStorageChannel.class);
+        super(
+                metaTileEntityId,
+                tier,
+                MEStackType.FLUIDS,
+                FLUID_BUFFER_TAG,
+                "tank",
+                "MEInputHatch",
+                "gregtech.machine.me.fluid_import.data_stick.name");
     }
 
     protected ExportOnlyAEFluidList getAEFluidHandler() {
@@ -68,6 +60,16 @@ public class MetaTileEntityMEInputHatch extends MetaTileEntityAEHostablePart<IAE
             aeFluidHandler = new ExportOnlyAEFluidList(this, CONFIG_SIZE, this.getController());
         }
         return aeFluidHandler;
+    }
+
+    @Override
+    protected ExportOnlyAEFluidSlot[] getAESlots() {
+        return getAEFluidHandler().getInventory();
+    }
+
+    @Override
+    protected void takeStock(ExportOnlyAEFluidSlot slot, int amount) {
+        slot.drain(amount, true);
     }
 
     @Override
@@ -82,64 +84,41 @@ public class MetaTileEntityMEInputHatch extends MetaTileEntityAEHostablePart<IAE
     }
 
     @Override
-    public void update() {
-        super.update();
-        if (!getWorld().isRemote && shouldUpdateME()) {
-            syncME();
-        }
-    }
-
     protected boolean shouldUpdateME() {
-        return this.workingEnabled && this.shouldSyncME() && updateMEStatus();
-    }
-
-    protected void syncME() {
-        IMEMonitor<IAEFluidStack> monitor = getMonitor();
-        if (monitor == null) return;
-
-        for (ExportOnlyAEFluidSlot aeTank : this.getAEFluidHandler().getInventory()) {
-            // Try to clear the wrong fluid
-            IAEFluidStack exceedFluid = aeTank.exceedStack();
-            if (exceedFluid != null) {
-                long total = exceedFluid.getStackSize();
-                IAEFluidStack notInserted = monitor.injectItems(exceedFluid, Actionable.MODULATE,
-                        this.getActionSource());
-                if (notInserted != null && notInserted.getStackSize() > 0) {
-                    aeTank.drain((int) (total - notInserted.getStackSize()), true);
-                    continue;
-                } else {
-                    aeTank.drain((int) total, true);
-                }
-            }
-            // Fill it
-            IAEFluidStack reqFluid = aeTank.requestStack();
-            if (reqFluid != null) {
-                IAEFluidStack extracted = monitor.extractItems(reqFluid, Actionable.MODULATE, this.getActionSource());
-                if (extracted != null) {
-                    aeTank.addStack(extracted);
-                }
-            }
-        }
+        // unlike the bus, the hatch reads its network status only on the ticks it syncs
+        return this.isWorkingEnabled() && this.shouldSyncME() && updateMEStatus();
     }
 
     @Override
     public void onRemoval() {
-        flushInventory();
+        // fluids cannot drop; what the network does not take back is kept in the dropped hatch
+        this.removalRemainders = flushInventory();
         super.onRemoval();
     }
 
-    protected void flushInventory() {
-        IMEMonitor<IAEFluidStack> monitor = getMonitor();
-        if (monitor == null) return;
+    @Override
+    public void writeItemStackData(NBTTagCompound itemStack) {
+        super.writeItemStackData(itemStack);
+        if (this.removalRemainders.isEmpty()) return;
+        NBTTagList fluids = new NBTTagList();
+        for (IAEFluidStack fluid : this.removalRemainders) {
+            NBTTagCompound fluidTag = new NBTTagCompound();
+            fluid.writeToNBT(fluidTag);
+            fluids.appendTag(fluidTag);
+        }
+        itemStack.setTag(LEFTOVER_FLUIDS_TAG, fluids);
+    }
 
-        for (ExportOnlyAEFluidSlot aeTank : this.getAEFluidHandler().getInventory()) {
-            IAEFluidStack stock = aeTank.getStock();
-            if (stock instanceof WrappedFluidStack) {
-                stock = ((WrappedFluidStack) stock).getAEStack();
-            }
-            if (stock != null) {
-                monitor.injectItems(stock, Actionable.MODULATE, this.getActionSource());
-            }
+    @Override
+    public void initFromItemStackData(NBTTagCompound itemStack) {
+        super.initFromItemStackData(itemStack);
+        if (!itemStack.hasKey(LEFTOVER_FLUIDS_TAG, 9)) return;
+        // held without a config, the fluids go back to the network once the hatch is connected
+        NBTTagList fluids = itemStack.getTagList(LEFTOVER_FLUIDS_TAG, 10);
+        ExportOnlyAEFluidSlot[] tanks = this.getAEFluidHandler().getInventory();
+        for (int i = 0; i < fluids.tagCount() && i < tanks.length; i++) {
+            WrappedFluidStack fluid = WrappedFluidStack.fromNBT(fluids.getCompoundTagAt(i));
+            if (fluid != null) tanks[i].setStock(fluid);
         }
     }
 
@@ -149,121 +128,38 @@ public class MetaTileEntityMEInputHatch extends MetaTileEntityAEHostablePart<IAE
     }
 
     @Override
-    protected final ModularUI createUI(EntityPlayer player) {
-        ModularUI.Builder builder = createUITemplate(player);
-        return builder.build(this.getHolder(), player);
-    }
-
-    protected int getUIExtraHeight() {
-        return 0;
-    }
-
-    protected ModularUI.Builder createUITemplate(EntityPlayer player) {
-        ModularUI.Builder builder = ModularUI
-                .builder(GuiTextures.BACKGROUND, 176, 18 + 18 * 4 + 94 + getUIExtraHeight())
-                .label(10, 5, getMetaFullName());
-        // ME Network status
-        builder.dynamicLabel(10, 15, () -> this.isOnline ?
-                I18n.format("gregtech.gui.me_network.online") :
-                I18n.format("gregtech.gui.me_network.offline"),
-                0x404040);
-
-        // Config slots
-        builder.widget(new AEFluidConfigWidget(7, 25, this.getAEFluidHandler()));
-
-        // Arrow image
-        builder.image(7 + 18 * 4, 25 + 18, 18, 18, GuiTextures.ARROW_DOUBLE);
-
-        // GT Logo, cause there's some free real estate
-        builder.widget(new ImageWidget(7 + 18 * 4, 25 + 18 * 3, 17, 17,
-                GTValues.XMAS.get() ? GuiTextures.GREGTECH_LOGO_XMAS : GuiTextures.GREGTECH_LOGO)
-                .setIgnoreColor(true));
-
-        builder.bindPlayerInventory(player.inventory, GuiTextures.SLOT, 7, 18 + 18 * 4 + 12 + getUIExtraHeight());
-        return builder;
+    MEConfigSyncHandler<IAEFluidStack, FluidStack> createConfigSync() {
+        ExportOnlyAEFluidList handler = getAEFluidHandler();
+        return new MEConfigSyncHandler<>(
+                MEStackType.FLUIDS,
+                handler.getInventory(),
+                handler.isStocking(),
+                handler::isAutoPull,
+                stack -> handler.hasStackInConfig(stack, true),
+                this::markDirty);
     }
 
     @Override
-    public boolean isWorkingEnabled() {
-        return this.workingEnabled;
+    protected void addSideWidgets(ModularPanel panel, PanelSyncManager syncManager) {
+        panel.child(GTGuiTextures.ARROW_DOUBLE
+                        .asWidget()
+                        .pos(7 + 18 * 4, 25 + 18)
+                        .size(18))
+                // GT Logo, cause there's some free real estate
+                .child(GTGuiTextures.getLogo(getUITheme())
+                        .asWidget()
+                        .pos(7 + 18 * 4, 25 + 18 * 3)
+                        .size(17));
     }
 
     @Override
-    public void setWorkingEnabled(boolean workingEnabled) {
-        this.workingEnabled = workingEnabled;
-        World world = this.getWorld();
-        if (world != null && !world.isRemote) {
-            writeCustomData(GregtechDataCodes.WORKING_ENABLED, buf -> buf.writeBoolean(workingEnabled));
-        }
+    protected SimpleOverlayRenderer getFrontOverlay(boolean online) {
+        return online ? Textures.ME_INPUT_HATCH_ACTIVE : Textures.ME_INPUT_HATCH;
     }
 
     @Override
-    public <T> T getCapability(Capability<T> capability, EnumFacing side) {
-        if (capability == GregtechTileCapabilities.CAPABILITY_CONTROLLABLE) {
-            return GregtechTileCapabilities.CAPABILITY_CONTROLLABLE.cast(this);
-        }
-        return super.getCapability(capability, side);
-    }
-
-    @Override
-    public void writeInitialSyncData(PacketBuffer buf) {
-        super.writeInitialSyncData(buf);
-        buf.writeBoolean(workingEnabled);
-    }
-
-    @Override
-    public void receiveInitialSyncData(PacketBuffer buf) {
-        super.receiveInitialSyncData(buf);
-        this.workingEnabled = buf.readBoolean();
-    }
-
-    @Override
-    public NBTTagCompound writeToNBT(NBTTagCompound data) {
-        super.writeToNBT(data);
-        data.setBoolean(WORKING_TAG, this.workingEnabled);
-        NBTTagList tanks = new NBTTagList();
-        for (int i = 0; i < CONFIG_SIZE; i++) {
-            ExportOnlyAEFluidSlot tank = this.getAEFluidHandler().getInventory()[i];
-            NBTTagCompound tankTag = new NBTTagCompound();
-            tankTag.setInteger("slot", i);
-            tankTag.setTag("tank", tank.serializeNBT());
-            tanks.appendTag(tankTag);
-        }
-        data.setTag(FLUID_BUFFER_TAG, tanks);
-        return data;
-    }
-
-    @Override
-    public void readFromNBT(NBTTagCompound data) {
-        super.readFromNBT(data);
-        if (data.hasKey(WORKING_TAG)) {
-            this.workingEnabled = data.getBoolean(WORKING_TAG);
-        }
-        if (data.hasKey(FLUID_BUFFER_TAG, 9)) {
-            NBTTagList tanks = (NBTTagList) data.getTag(FLUID_BUFFER_TAG);
-            for (NBTBase nbtBase : tanks) {
-                NBTTagCompound tankTag = (NBTTagCompound) nbtBase;
-                ExportOnlyAEFluidSlot tank = this.getAEFluidHandler().getInventory()[tankTag.getInteger("slot")];
-                tank.deserializeNBT(tankTag.getCompoundTag("tank"));
-            }
-        }
-    }
-
-    @Override
-    public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        super.renderMetaTileEntity(renderState, translation, pipeline);
-        if (this.shouldRenderOverlay()) {
-            if (isOnline) {
-                Textures.ME_INPUT_HATCH_ACTIVE.renderSided(getFrontFacing(), renderState, translation, pipeline);
-            } else {
-                Textures.ME_INPUT_HATCH.renderSided(getFrontFacing(), renderState, translation, pipeline);
-            }
-        }
-    }
-
-    @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.fluid_hatch.import.tooltip"));
         tooltip.add(I18n.format("gregtech.machine.me.fluid_import.tooltip"));
@@ -281,62 +177,5 @@ public class MetaTileEntityMEInputHatch extends MetaTileEntityAEHostablePart<IAE
     @Override
     public void registerAbilities(@NotNull AbilityInstances abilityInstances) {
         abilityInstances.addAll(Arrays.asList(this.getAEFluidHandler().getInventory()));
-    }
-
-    @Override
-    public final void onDataStickLeftClick(EntityPlayer player, ItemStack dataStick) {
-        NBTTagCompound tag = new NBTTagCompound();
-        tag.setTag("MEInputHatch", writeConfigToTag());
-        dataStick.setTagCompound(tag);
-        dataStick.setTranslatableName("gregtech.machine.me.fluid_import.data_stick.name");
-        player.sendStatusMessage(new TextComponentTranslation("gregtech.machine.me.import_copy_settings"), true);
-    }
-
-    protected NBTTagCompound writeConfigToTag() {
-        NBTTagCompound tag = new NBTTagCompound();
-        NBTTagCompound configStacks = new NBTTagCompound();
-        tag.setTag("ConfigStacks", configStacks);
-        for (int i = 0; i < CONFIG_SIZE; i++) {
-            var slot = this.aeFluidHandler.getInventory()[i];
-            IAEFluidStack config = slot.getConfig();
-            if (config == null) {
-                continue;
-            }
-            NBTTagCompound stackNbt = new NBTTagCompound();
-            config.writeToNBT(stackNbt);
-            configStacks.setTag(Integer.toString(i), stackNbt);
-        }
-        return tag;
-    }
-
-    @Override
-    public final boolean onDataStickRightClick(EntityPlayer player, ItemStack dataStick) {
-        NBTTagCompound tag = dataStick.getTagCompound();
-        if (tag == null || !tag.hasKey("MEInputHatch")) {
-            return false;
-        }
-        readConfigFromTag(tag.getCompoundTag("MEInputHatch"));
-        onConfigPasted();
-        player.sendStatusMessage(new TextComponentTranslation("gregtech.machine.me.import_paste_settings"), true);
-        return true;
-    }
-
-    protected void onConfigPasted() {
-        syncME();
-    }
-
-    protected void readConfigFromTag(NBTTagCompound tag) {
-        if (tag.hasKey("ConfigStacks")) {
-            NBTTagCompound configStacks = tag.getCompoundTag("ConfigStacks");
-            for (int i = 0; i < CONFIG_SIZE; i++) {
-                String key = Integer.toString(i);
-                if (configStacks.hasKey(key)) {
-                    NBTTagCompound configTag = configStacks.getCompoundTag(key);
-                    this.aeFluidHandler.getInventory()[i].setConfig(WrappedFluidStack.fromNBT(configTag));
-                } else {
-                    this.aeFluidHandler.getInventory()[i].setConfig(null);
-                }
-            }
-        }
     }
 }

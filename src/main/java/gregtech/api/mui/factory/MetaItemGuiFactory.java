@@ -1,20 +1,20 @@
 package gregtech.api.mui.factory;
 
+import com.cleanroommc.modularui.api.IGuiHolder;
+import com.cleanroommc.modularui.factory.AbstractUIFactory;
+import com.cleanroommc.modularui.factory.GuiManager;
+import com.cleanroommc.modularui.factory.HandGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.items.metaitem.MetaItem;
-
+import java.util.Objects;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumHand;
-
-import com.cleanroommc.modularui.api.IGuiHolder;
-import com.cleanroommc.modularui.factory.AbstractUIFactory;
-import com.cleanroommc.modularui.factory.GuiManager;
-import com.cleanroommc.modularui.factory.HandGuiData;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Objects;
 
 public class MetaItemGuiFactory extends AbstractUIFactory<HandGuiData> {
 
@@ -42,6 +42,15 @@ public class MetaItemGuiFactory extends AbstractUIFactory<HandGuiData> {
             throw new IllegalArgumentException("Found MetaItem is not a gui holder!");
         }
         return valueItem.getUIManager();
+    }
+
+    /** Keeps the screen open only while the hand still holds the item it was opened for. */
+    @Override
+    public ModularPanel createPanel(HandGuiData guiData, PanelSyncManager syncManager, UISettings settings) {
+        ItemStack opened = guiData.getUsedItemStack().copy();
+        settings.canInteractWith(
+                player -> player == guiData.getPlayer() && ItemStack.areItemsEqual(opened, guiData.getUsedItemStack()));
+        return super.createPanel(guiData, syncManager, settings);
     }
 
     @Override

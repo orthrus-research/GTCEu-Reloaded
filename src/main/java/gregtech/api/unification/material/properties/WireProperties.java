@@ -1,11 +1,10 @@
 package gregtech.api.unification.material.properties;
 
+import static gregtech.api.unification.material.info.MaterialFlags.GENERATE_FOIL;
+
 import gregtech.api.GTValues;
 import gregtech.api.unification.material.Material;
-
 import java.util.Objects;
-
-import static gregtech.api.unification.material.info.MaterialFlags.GENERATE_FOIL;
 
 public class WireProperties implements IMaterialProperty {
 
@@ -23,8 +22,8 @@ public class WireProperties implements IMaterialProperty {
         this(voltage, baseAmperage, lossPerBlock, isSuperCon, 0);
     }
 
-    public WireProperties(int voltage, int baseAmperage, int lossPerBlock, boolean isSuperCon,
-                          int criticalTemperature) {
+    public WireProperties(
+            int voltage, int baseAmperage, int lossPerBlock, boolean isSuperCon, int criticalTemperature) {
         this.voltage = voltage;
         this.amperage = baseAmperage;
         this.lossPerBlock = isSuperCon ? 0 : lossPerBlock;
@@ -152,11 +151,11 @@ public class WireProperties implements IMaterialProperty {
         if (this == o) return true;
         if (!(o instanceof WireProperties)) return false;
         WireProperties that = (WireProperties) o;
-        return voltage == that.voltage &&
-                amperage == that.amperage &&
-                lossPerBlock == that.lossPerBlock &&
-                superconductorCriticalTemperature == that.superconductorCriticalTemperature &&
-                isSuperconductor == that.isSuperconductor;
+        return voltage == that.voltage
+                && amperage == that.amperage
+                && lossPerBlock == that.lossPerBlock
+                && superconductorCriticalTemperature == that.superconductorCriticalTemperature
+                && isSuperconductor == that.isSuperconductor;
     }
 
     @Override

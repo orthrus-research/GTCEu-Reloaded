@@ -1,15 +1,12 @@
 package gregtech.api.capability.impl;
 
-import gregtech.api.capability.IFilter;
-
-import net.minecraftforge.fluids.FluidStack;
-
 import com.google.common.collect.Iterables;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.capability.IFilter;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import net.minecraftforge.fluids.FluidStack;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Basic filter with multiple fluid templates. Can be either whitelist or blacklist.
@@ -45,16 +42,18 @@ public final class MultiFluidFilter implements IFilter<FluidStack> {
     @Override
     public boolean test(@NotNull FluidStack fluidStack) {
         for (FluidStack fluid : this.fluids) {
-            if (fluid.isFluidEqual(fluid)) return true;
+            if (fluid.isFluidEqual(fluidStack)) return !this.blacklist;
         }
-        return false;
+        return this.blacklist;
     }
 
     @Override
     public int getPriority() {
-        return this.fluids.length == 0 ? IFilter.noPriority() :
-                this.blacklist ? IFilter.blacklistPriority(this.fluids.length) :
-                        IFilter.whitelistPriority(this.fluids.length);
+        return this.fluids.length == 0
+                ? IFilter.noPriority()
+                : this.blacklist
+                        ? IFilter.blacklistPriority(this.fluids.length)
+                        : IFilter.whitelistPriority(this.fluids.length);
     }
 
     @NotNull
@@ -65,9 +64,6 @@ public final class MultiFluidFilter implements IFilter<FluidStack> {
 
     @Override
     public String toString() {
-        return "MultiFluidFilter{" +
-                "blacklist=" + blacklist +
-                ", fluids=" + Arrays.toString(fluids) +
-                '}';
+        return "MultiFluidFilter{" + "blacklist=" + blacklist + ", fluids=" + Arrays.toString(fluids) + '}';
     }
 }

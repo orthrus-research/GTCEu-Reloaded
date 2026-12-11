@@ -3,7 +3,8 @@ package gregtech.core.sound.internal;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.sound.ISoundManager;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.PositionedSoundRecord;
@@ -15,9 +16,6 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-
 public class SoundManager implements ISoundManager {
 
     private static final SoundManager INSTANCE = new SoundManager();
@@ -26,7 +24,9 @@ public class SoundManager implements ISoundManager {
     // when `INSTANCE` is instantiated on the server side
     private final Object2ObjectMap<BlockPos, ISound> soundMap = new Object2ObjectOpenHashMap<>();
 
-    private SoundManager() {/**/}
+    private SoundManager() {
+        /**/
+    }
 
     public static SoundManager getInstance() {
         return INSTANCE;
@@ -53,8 +53,17 @@ public class SoundManager implements ISoundManager {
     public ISound startTileSound(ResourceLocation soundName, float volume, BlockPos pos) {
         ISound sound = soundMap.get(pos);
         if (sound == null || !Minecraft.getMinecraft().getSoundHandler().isSoundPlaying(sound)) {
-            sound = new PositionedSoundRecord(soundName, SoundCategory.BLOCKS, volume, 1.0F,
-                    true, 0, ISound.AttenuationType.LINEAR, pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F);
+            sound = new PositionedSoundRecord(
+                    soundName,
+                    SoundCategory.BLOCKS,
+                    volume,
+                    1.0F,
+                    true,
+                    0,
+                    ISound.AttenuationType.LINEAR,
+                    pos.getX() + 0.5F,
+                    pos.getY() + 0.5F,
+                    pos.getZ() + 0.5F);
 
             soundMap.put(pos, sound);
             Minecraft.getMinecraft().getSoundHandler().playSound(sound);

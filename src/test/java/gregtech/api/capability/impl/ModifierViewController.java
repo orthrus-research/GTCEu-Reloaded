@@ -3,7 +3,6 @@ package gregtech.api.capability.impl;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.modifiers.IRecipeModifierProvider;
 import gregtech.api.recipes.modifiers.RecipeModifierList;
-
 import net.minecraft.util.math.BlockPos;
 
 final class ModifierViewController extends PaintGroupTestController implements IRecipeModifierProvider {

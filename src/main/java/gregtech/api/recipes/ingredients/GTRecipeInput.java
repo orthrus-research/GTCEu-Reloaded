@@ -3,25 +3,22 @@ package gregtech.api.recipes.ingredients;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher;
 import gregtech.api.util.GTLog;
-
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.FluidStack;
-
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectLists;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Objects;
 
 /**
  * Definition of ItemStacks, Ore dicts, of ingredients for
@@ -51,15 +48,15 @@ public abstract class GTRecipeInput {
      */
     public static final int SORTING_ORDER_INT_CIRCUIT = 10;
 
-    public static final Comparator<GTRecipeInput> RECIPE_INPUT_COMPARATOR = Comparator
-            .comparingInt(GTRecipeInput::getSortingOrder);
+    public static final Comparator<GTRecipeInput> RECIPE_INPUT_COMPARATOR =
+            Comparator.comparingInt(GTRecipeInput::getSortingOrder);
 
     /**
      * All items will initially match the with is NBT (OreDicts have a null tag?)
      * but this behavior can be changed by using a NBTMatcher and an appropriate NBTCondition.
      */
-
     protected int amount;
+
     protected boolean isConsumable = true;
     protected NBTMatcher nbtMatcher;
     protected NBTCondition nbtCondition;
@@ -68,14 +65,6 @@ public abstract class GTRecipeInput {
 
     private int hash;
     protected boolean hashCached;
-
-    /**
-     * @deprecated Calling this function is unnecessary. Use the ingredient directly.
-     */
-    @Deprecated
-    public static GTRecipeInput getOrCreate(GTRecipeInput gtRecipeIngredient) {
-        return gtRecipeIngredient;
-    }
 
     public int getAmount() {
         return amount;
@@ -246,8 +235,10 @@ public abstract class GTRecipeInput {
             return new GTRecipeItemInput(stacks, amount);
 
         } else if (tag.hasKey("material") && tag.hasKey("oreName")) {
-            return new GTRecipeOreInput(tag.getString("oreName"),
-                    new net.minecraft.util.ResourceLocation(tag.getString("material")), amount);
+            return new GTRecipeOreInput(
+                    tag.getString("oreName"),
+                    new net.minecraft.util.ResourceLocation(tag.getString("material")),
+                    amount);
         } else if (tag.hasKey("ore")) {
             return new GTRecipeOreInput(tag.getInteger("ore"), amount);
         } else if (tag.hasKey("fluid")) {

@@ -1,5 +1,11 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.value.sync.ModularSyncManager;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.Bootstrap;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.cover.CoverableView;
@@ -8,22 +14,14 @@ import gregtech.common.covers.CoverConveyor;
 import gregtech.common.covers.CoverFluidRegulator;
 import gregtech.common.covers.CoverPump;
 import gregtech.common.metatileentities.electric.MetaTileEntityHull;
-
+import io.netty.buffer.Unpooled;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
-
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.value.sync.ModularSyncManager;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class FluidRateControlsTest {
 
@@ -39,7 +37,8 @@ public class FluidRateControlsTest {
     }
 
     public static CoverDefinition definition() {
-        return new CoverDefinition(GTUtility.gregtechId("rate_controls_test"),
+        return new CoverDefinition(
+                GTUtility.gregtechId("rate_controls_test"),
                 (definition, holder, side) -> new CoverPump(definition, holder, side, 0, 64000),
                 new ItemStack(Items.STICK));
     }
@@ -104,7 +103,7 @@ public class FluidRateControlsTest {
     @Test
     void rateTextRoundTripsCanonicalIntegersAndClampsBeforeExpandingLargeExponents() {
         for (var unit : CoverPump.BucketMode.VALUES) {
-            for (int rate : new int[] { 1, 999, 1000, 2001, Integer.MAX_VALUE })
+            for (int rate : new int[] {1, 999, 1000, 2001, Integer.MAX_VALUE})
                 assertEquals(rate, unit.parseRate(unit.formatRate(rate), Integer.MAX_VALUE));
             assertEquals(Integer.MAX_VALUE, unit.parseRate("1e1000000", Integer.MAX_VALUE));
             assertEquals(1, unit.parseRate("-1e1000000", Integer.MAX_VALUE));

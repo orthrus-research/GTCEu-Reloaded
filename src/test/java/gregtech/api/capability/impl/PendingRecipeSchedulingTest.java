@@ -1,20 +1,18 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.common.items.MetaItems;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class PendingRecipeSchedulingTest {
 
@@ -53,7 +51,9 @@ class PendingRecipeSchedulingTest {
         long energy = machine.energy().getEnergyStored();
         int callbacks = machine.logic().callbacks;
         int conditions = machine.logic().conditions;
-        machine.logic().beforeProgress = () -> { throw new AssertionError("Pending output invoked processing"); };
+        machine.logic().beforeProgress = () -> {
+            throw new AssertionError("Pending output invoked processing");
+        };
         for (int tick = 10; tick <= 40; tick++) {
             NBTTagCompound before = machine.logic().serializeNBT();
             int itemNotifications = machine.getNotifiedItemOutputList().size();

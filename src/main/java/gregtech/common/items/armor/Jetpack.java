@@ -6,7 +6,7 @@ import gregtech.api.items.armor.ArmorLogicSuite;
 import gregtech.api.items.armor.ArmorUtils;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.input.KeyBind;
-
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -21,10 +21,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.ISpecialArmor.ArmorProperties;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public class Jetpack extends ArmorLogicSuite implements IJetpack {
 
@@ -54,8 +51,7 @@ public class Jetpack extends ArmorLogicSuite implements IJetpack {
             if (!world.isRemote) {
                 if (hover)
                     player.sendStatusMessage(new TextComponentTranslation("metaarmor.jetpack.hover.enable"), true);
-                else
-                    player.sendStatusMessage(new TextComponentTranslation("metaarmor.jetpack.hover.disable"), true);
+                else player.sendStatusMessage(new TextComponentTranslation("metaarmor.jetpack.hover.disable"), true);
             }
         }
 
@@ -65,30 +61,27 @@ public class Jetpack extends ArmorLogicSuite implements IJetpack {
 
         data.setBoolean("hover", hover);
         data.setByte("toggleTimer", toggleTimer);
-        player.inventoryContainer.detectAndSendChanges();
+        ArmorUtils.syncInventoryContainer(player);
     }
 
     @Override
     public boolean canUseEnergy(@NotNull ItemStack stack, int amount) {
         IElectricItem container = getIElectricItem(stack);
-        if (container == null)
-            return false;
+        if (container == null) return false;
         return container.canUse(amount);
     }
 
     @Override
     public void drainEnergy(@NotNull ItemStack stack, int amount) {
         IElectricItem container = getIElectricItem(stack);
-        if (container == null)
-            return;
+        if (container == null) return;
         container.discharge(amount, tier, true, false, false);
     }
 
     @Override
     public boolean hasEnergy(@NotNull ItemStack stack) {
         IElectricItem container = getIElectricItem(stack);
-        if (container == null)
-            return false;
+        if (container == null) return false;
         return container.getCharge() > 0;
     }
 
@@ -102,8 +95,12 @@ public class Jetpack extends ArmorLogicSuite implements IJetpack {
     }
 
     @Override
-    public ArmorProperties getProperties(EntityLivingBase player, @NotNull ItemStack armor, DamageSource source,
-                                         double damage, EntityEquipmentSlot equipmentSlot) {
+    public ArmorProperties getProperties(
+            EntityLivingBase player,
+            @NotNull ItemStack armor,
+            DamageSource source,
+            double damage,
+            EntityEquipmentSlot equipmentSlot) {
         return new ArmorProperties(0, 0, 0);
     }
 
@@ -114,8 +111,9 @@ public class Jetpack extends ArmorLogicSuite implements IJetpack {
         NBTTagCompound data = item.getTagCompound();
         if (data != null) {
             if (data.hasKey("hover")) {
-                String status = (data.getBoolean("hover") ? I18n.format("metaarmor.hud.status.enabled") :
-                        I18n.format("metaarmor.hud.status.disabled"));
+                String status = (data.getBoolean("hover")
+                        ? I18n.format("metaarmor.hud.status.enabled")
+                        : I18n.format("metaarmor.hud.status.disabled"));
                 String result = I18n.format("metaarmor.hud.hover_mode", status);
                 this.HUD.newString(result);
             }
@@ -131,8 +129,7 @@ public class Jetpack extends ArmorLogicSuite implements IJetpack {
         if (data != null) {
             String status = I18n.format("metaarmor.hud.status.disabled");
             if (data.hasKey("hover")) {
-                if (data.getBoolean("hover"))
-                    status = I18n.format("metaarmor.hud.status.enabled");
+                if (data.getBoolean("hover")) status = I18n.format("metaarmor.hud.status.enabled");
             }
             lines.add(I18n.format("metaarmor.hud.hover_mode", status));
         }

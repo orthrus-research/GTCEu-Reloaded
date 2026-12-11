@@ -1,15 +1,14 @@
 package gregtech.api.pattern;
 
+import gregtech.api.util.world.LoadedWorld;
+import java.util.Map;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.BlockPos.MutableBlockPos;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Map;
 
 public class BlockWorldState {
 
@@ -24,10 +23,13 @@ public class BlockWorldState {
     protected TraceabilityPredicate predicate;
     protected PatternError error;
 
-    public void update(World worldIn, BlockPos posIn, PatternMatchContext matchContext,
-                       Map<TraceabilityPredicate.SimplePredicate, Integer> globalCount,
-                       Map<TraceabilityPredicate.SimplePredicate, Integer> layerCount,
-                       TraceabilityPredicate predicate) {
+    public void update(
+            World worldIn,
+            BlockPos posIn,
+            PatternMatchContext matchContext,
+            Map<TraceabilityPredicate.SimplePredicate, Integer> globalCount,
+            Map<TraceabilityPredicate.SimplePredicate, Integer> layerCount,
+            TraceabilityPredicate predicate) {
         this.world = worldIn;
         this.pos = posIn;
         this.state = null;
@@ -77,14 +79,13 @@ public class BlockWorldState {
         return this.pos.toImmutable();
     }
 
+    /**
+     * @return the block beside the one being tested, or air where the world is not loaded there: a look to the side
+     *         does not load the world
+     */
     public IBlockState getOffsetState(EnumFacing face) {
-        if (pos instanceof MutableBlockPos) {
-            ((MutableBlockPos) pos).move(face);
-            IBlockState blockState = world.getBlockState(pos);
-            ((MutableBlockPos) pos).move(face.getOpposite());
-            return blockState;
-        }
-        return world.getBlockState(this.pos.offset(face));
+        IBlockState beside = LoadedWorld.getState(world, this.pos.offset(face));
+        return beside == null ? Blocks.AIR.getDefaultState() : beside;
     }
 
     public World getWorld() {

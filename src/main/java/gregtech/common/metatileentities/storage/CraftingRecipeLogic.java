@@ -1,5 +1,7 @@
 package gregtech.common.metatileentities.storage;
 
+import com.cleanroommc.modularui.network.NetworkUtils;
+import com.cleanroommc.modularui.value.sync.SyncHandler;
 import gregtech.api.items.toolitem.ItemGTToolbelt;
 import gregtech.api.util.DummyContainer;
 import gregtech.api.util.GTTransferUtils;
@@ -7,23 +9,6 @@ import gregtech.api.util.GTUtility;
 import gregtech.api.util.ItemStackHashStrategy;
 import gregtech.common.crafting.ShapedOreEnergyTransferRecipe;
 import gregtech.common.mui.widget.workbench.CraftingInputSlot;
-
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.inventory.IInventory;
-import net.minecraft.inventory.InventoryCraftResult;
-import net.minecraft.inventory.InventoryCrafting;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.CraftingManager;
-import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.item.crafting.Ingredient;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.world.World;
-import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.common.crafting.IShapedRecipe;
-import net.minecraftforge.items.IItemHandlerModifiable;
-
-import com.cleanroommc.modularui.network.NetworkUtils;
-import com.cleanroommc.modularui.value.sync.SyncHandler;
 import it.unimi.dsi.fastutil.ints.Int2BooleanArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2BooleanMap;
 import it.unimi.dsi.fastutil.ints.Int2IntArrayMap;
@@ -38,9 +23,21 @@ import it.unimi.dsi.fastutil.objects.Object2BooleanOpenCustomHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
-
 import java.util.Collections;
 import java.util.Map;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.InventoryCraftResult;
+import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.CraftingManager;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.common.crafting.IShapedRecipe;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 public class CraftingRecipeLogic extends SyncHandler {
 
@@ -69,8 +66,7 @@ public class CraftingRecipeLogic extends SyncHandler {
      * List of items needed to complete the crafting recipe, filled by
      * {@link CraftingRecipeLogic#detectAndSendChanges(boolean)} )}
      **/
-    private final Object2IntMap<ItemStack> requiredItems = new Object2IntOpenCustomHashMap<>(
-            this.strategy);
+    private final Object2IntMap<ItemStack> requiredItems = new Object2IntOpenCustomHashMap<>(this.strategy);
 
     private final Int2IntMap compactedIndexes = new Int2IntArrayMap(9);
     private final Int2IntMap slotMap = new Int2IntArrayMap();
@@ -158,7 +154,10 @@ public class CraftingRecipeLogic extends SyncHandler {
             var slotList = stackLookupMap.get(stack);
 
             for (int slot : slotList) {
+                // stop once the request is met, so other slots holding the item are left alone
+                if (requestedAmount <= 0) break;
                 var extracted = availableHandlers.extractItem(slot, requestedAmount, true);
+                if (extracted.isEmpty()) continue;
                 gatheredItems.put(slot, extracted.getCount());
                 requestedAmount -= extracted.getCount();
             }
@@ -174,14 +173,20 @@ public class CraftingRecipeLogic extends SyncHandler {
             if (!hasContainer) {
                 // not a transmutable item (damagable tool, etc), extract normally
                 availableHandlers.extractItem(slot, amount, false);
-            } else if (stack.getCount() > 1) {
-                // only some stacks are transmuted, try insert non-empty stacks
-                ItemStack newStack = ForgeHooks.getContainerItem(stack.splitStack(1));
-                if (!newStack.isEmpty())
-                    GTTransferUtils.insertItem(this.availableHandlers, newStack, false);
-            } else {
-                // all stacks are transmuted, just replace
-                availableHandlers.setStackInSlot(slot, ForgeHooks.getContainerItem(stack));
+                continue;
+            }
+            // transmute exactly the items this recipe uses, one at a time
+            for (int i = 0; i < amount; i++) {
+                stack = availableHandlers.getStackInSlot(slot);
+                if (stack.getCount() > 1) {
+                    // part of the stack is transmuted, try insert non-empty containers
+                    ItemStack newStack = ForgeHooks.getContainerItem(stack.splitStack(1));
+                    if (!newStack.isEmpty()) GTTransferUtils.insertItem(this.availableHandlers, newStack, false);
+                } else {
+                    // the last item in the slot is transmuted, just replace
+                    availableHandlers.setStackInSlot(slot, ForgeHooks.getContainerItem(stack));
+                    break;
+                }
             }
         }
         // we've checked everything, return true
@@ -198,7 +203,8 @@ public class CraftingRecipeLogic extends SyncHandler {
      * @return a valid replacement stack, or {@link ItemStack#EMPTY} if no valid replacements exist
      */
     public ItemStack findSubstitute(int craftingIndex, ItemStack stack) {
-        Object2BooleanMap<ItemStack> map = replaceAttemptMap.computeIfAbsent(craftingIndex,
+        Object2BooleanMap<ItemStack> map = replaceAttemptMap.computeIfAbsent(
+                craftingIndex,
                 (m) -> new Object2BooleanOpenCustomHashMap<>(ItemStackHashStrategy.comparingAllButCount()));
 
         ItemStack substitute = ItemStack.EMPTY;
@@ -225,7 +231,8 @@ public class CraftingRecipeLogic extends SyncHandler {
             // this is also every tick
             if (itemStack.getItem() instanceof ItemGTToolbelt) {
                 // we need to do this here because of ingredient apply
-                ItemGTToolbelt.setCraftingSlot(slotMap.get(i), (EntityPlayerMP) getSyncManager().getPlayer());
+                ItemGTToolbelt.setCraftingSlot(
+                        slotMap.get(i), (EntityPlayerMP) getSyncManager().getPlayer());
             }
 
             if (!matchedPreviously) {
@@ -257,9 +264,9 @@ public class CraftingRecipeLogic extends SyncHandler {
             craftingMatrix.setInventorySlotContents(craftingIndex, itemStack);
             var newResult = recipe.getCraftingResult(craftingMatrix);
             // this will send packets every tick for the toolbelt, not sure what can be done
-            if ((cachedRecipeData.matches(craftingMatrix, world) &&
-                    ItemStack.areItemStacksEqual(newResult, previousResult)) ||
-                    recipe instanceof ShapedOreEnergyTransferRecipe) {
+            if ((cachedRecipeData.matches(craftingMatrix, world)
+                            && ItemStack.areItemStacksEqual(newResult, previousResult))
+                    || recipe instanceof ShapedOreEnergyTransferRecipe) {
                 // ingredient matched, return the substitute
                 craftingMatrix.setInventorySlotContents(craftingIndex, stack);
                 map.put(GTUtility.copy(1, itemStack), true);
@@ -289,7 +296,8 @@ public class CraftingRecipeLogic extends SyncHandler {
             var slotStack = availableHandlers.extractItem(slot, count, true);
             // we are certain the stack map is correct
             if (slotStack.getItem() instanceof ItemGTToolbelt) {
-                ItemGTToolbelt.setCraftingSlot(slotMap.get(slot), (EntityPlayerMP) getSyncManager().getPlayer());
+                ItemGTToolbelt.setCraftingSlot(
+                        slotMap.get(slot), (EntityPlayerMP) getSyncManager().getPlayer());
             }
             if (cachedRecipeData.canIngredientApply(compactedIndexes.get(craftingIndex), slotStack)) {
                 extracted += slotStack.getCount();
@@ -385,8 +393,7 @@ public class CraftingRecipeLogic extends SyncHandler {
                 }
             }
 
-            if (hadIngredients != slot.hasIngredients)
-                map.put(slot.getIndex(), slot.hasIngredients);
+            if (hadIngredients != slot.hasIngredients) map.put(slot.getIndex(), slot.hasIngredients);
         }
         return map;
     }
@@ -448,8 +455,7 @@ public class CraftingRecipeLogic extends SyncHandler {
     }
 
     public void syncMatrix() {
-        if (getSyncManager().isClient())
-            syncToServer(UPDATE_MATRIX, this::writeMatrix);
+        if (getSyncManager().isClient()) syncToServer(UPDATE_MATRIX, this::writeMatrix);
     }
 
     public static InventoryCrafting wrapHandler(IItemHandlerModifiable handler) {

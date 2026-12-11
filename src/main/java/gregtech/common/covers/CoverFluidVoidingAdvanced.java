@@ -1,23 +1,5 @@
 package gregtech.common.covers;
 
-import gregtech.api.cover.CoverDefinition;
-import gregtech.api.cover.CoverableView;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.util.GTTransferUtils;
-import gregtech.client.renderer.texture.Textures;
-import gregtech.common.covers.filter.CompositeFilter;
-import gregtech.common.covers.filter.CompositeFilterOverflow;
-import gregtech.common.mui.widget.GTTextFieldWidget;
-
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumFacing;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Cuboid6;
@@ -33,32 +15,50 @@ import com.cleanroommc.modularui.value.sync.EnumSyncValue;
 import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.layout.Flow;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverableView;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.util.GTTransferUtils;
+import gregtech.api.util.GTUtility;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.covers.filter.CompositeFilter;
+import gregtech.common.covers.filter.CompositeFilterOverflow;
+import gregtech.common.mui.widget.GTTextFieldWidget;
 import java.util.function.Predicate;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumFacing;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidTankProperties;
+import org.jetbrains.annotations.NotNull;
 
 public class CoverFluidVoidingAdvanced extends CoverFluidVoiding {
 
     protected VoidingMode voidingMode = VoidingMode.VOID_ANY;
     protected int transferAmount = 0;
 
-    public CoverFluidVoidingAdvanced(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                                     @NotNull EnumFacing attachedSide) {
+    public CoverFluidVoidingAdvanced(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
     }
 
     @Override
     protected void doTransferFluids() {
-        IFluidHandler myFluidHandler = getCoverableView().getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY,
-                getAttachedSide());
+        IFluidHandler myFluidHandler =
+                getCoverableView().getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, getAttachedSide());
         if (myFluidHandler == null) {
             return;
         }
         switch (voidingMode) {
-            case VOID_ANY -> GTTransferUtils.transferFluids(myFluidHandler, nullFluidTank, Integer.MAX_VALUE,
-                    fluidFilterContainer::test);
-            case VOID_OVERFLOW -> voidOverflow(myFluidHandler, fluidFilterContainer::test,
-                    this.transferAmount);
+            case VOID_ANY ->
+                GTTransferUtils.transferFluids(
+                        myFluidHandler, nullFluidTank, Integer.MAX_VALUE, fluidFilterContainer::test);
+            case VOID_OVERFLOW -> voidOverflow(myFluidHandler, fluidFilterContainer::test, this.transferAmount);
         }
     }
 
@@ -69,11 +69,9 @@ public class CoverFluidVoidingAdvanced extends CoverFluidVoiding {
      * @param fluidFilter   a predicate which determines what fluids may be moved
      * @param keepAmount    the desired amount in milliBuckets of a particular fluid in the destination
      */
-    protected void voidOverflow(final IFluidHandler sourceHandler,
-                                final Predicate<FluidStack> fluidFilter,
-                                int keepAmount) {
-        if (sourceHandler == null || fluidFilter == null)
-            return;
+    protected void voidOverflow(
+            final IFluidHandler sourceHandler, final Predicate<FluidStack> fluidFilter, int keepAmount) {
+        if (sourceHandler == null || fluidFilter == null) return;
 
         if (fluidFilterContainer.getFilter() instanceof CompositeFilter filter) {
             CompositeFilterOverflow.voidFluids(sourceHandler, filter, fluidFilterContainer.getTransferSize());
@@ -82,16 +80,19 @@ public class CoverFluidVoidingAdvanced extends CoverFluidVoiding {
 
         for (IFluidTankProperties tankProperties : sourceHandler.getTankProperties()) {
             FluidStack sourceFluid = tankProperties.getContents();
-            if (this.fluidFilterContainer.hasFilter() &&
-                    voidingMode == VoidingMode.VOID_OVERFLOW) {
-                keepAmount = this.fluidFilterContainer.getFilter()
-                        .getTransferLimit(sourceFluid, getMaxTransferRate());
+            if (sourceFluid == null
+                    || sourceFluid.amount == 0
+                    || !getFluidFilterContainer().test(sourceFluid)) continue;
+            if (this.fluidFilterContainer.hasFilter() && voidingMode == VoidingMode.VOID_OVERFLOW) {
+                keepAmount = this.fluidFilterContainer.getFilter().getTransferLimit(sourceFluid, getMaxTransferRate());
             }
-            if (sourceFluid == null || sourceFluid.amount == 0 ||
-                    !getFluidFilterContainer().test(sourceFluid))
-                continue;
-            sourceFluid.amount = sourceFluid.amount - keepAmount;
-            sourceHandler.drain(sourceFluid, true);
+            // a tank holding less than the keep amount has nothing to void
+            int voidAmount = sourceFluid.amount - keepAmount;
+            if (voidAmount <= 0) continue;
+            // getContents may be the tank's live stack, so never write into it
+            FluidStack toVoid = sourceFluid.copy();
+            toVoid.amount = voidAmount;
+            sourceHandler.drain(toVoid, true);
         }
     }
 
@@ -123,13 +124,13 @@ public class CoverFluidVoidingAdvanced extends CoverFluidVoiding {
         bucketMode.updateCacheFromSource(true);
         syncManager.syncValue("bucket_mode", bucketMode);
 
-        var filterTransferSize = new IntSyncValue(
-                fluidFilterContainer::getTransferSize, fluidFilterContainer::setTransferSize);
+        var filterTransferSize =
+                new IntSyncValue(fluidFilterContainer::getTransferSize, fluidFilterContainer::setTransferSize);
         filterTransferSize.updateCacheFromSource(true);
         syncManager.syncValue("filter_transfer_millibuckets", filterTransferSize);
         var transferTextField = new GTTextFieldWidget().widthRel(0.5f).right(0);
-        transferTextField.setEnabled(this.fluidFilterContainer.showGlobalTransferLimitSlider() &&
-                this.voidingMode == VoidingMode.VOID_OVERFLOW);
+        transferTextField.setEnabled(this.fluidFilterContainer.showGlobalTransferLimitSlider()
+                && this.voidingMode == VoidingMode.VOID_OVERFLOW);
 
         return super.createUI(data, syncManager)
                 .child(new EnumRowBuilder<>(VoidingMode.class)
@@ -142,14 +143,20 @@ public class CoverFluidVoidingAdvanced extends CoverFluidVoiding {
                         .overlay(IKey.str("kL"), IKey.str("L"))
                         .build()
                         .child(transferTextField
-                                .setEnabledIf(w -> this.fluidFilterContainer.showGlobalTransferLimitSlider() &&
-                                        this.voidingMode == VoidingMode.VOID_OVERFLOW)
-                                .setNumbersDouble(value -> Math.clamp(value, bucketMode.getValue().displayAmount(1),
+                                .setEnabledIf(w -> this.fluidFilterContainer.showGlobalTransferLimitSlider()
+                                        && this.voidingMode == VoidingMode.VOID_OVERFLOW)
+                                .setNumbersDouble(value -> Math.clamp(
+                                        value,
+                                        bucketMode.getValue().displayAmount(1),
                                         bucketMode.getValue().displayAmount(fluidFilterContainer.getMaxTransferSize())))
                                 .value(new StringValue.Dynamic(
                                         () -> bucketMode.getValue().formatRate(filterTransferSize.getValue()),
-                                        value -> filterTransferSize.setValue(bucketMode.getValue().parseRate(value,
-                                                fluidFilterContainer.getMaxTransferSize()), true, true)))
+                                        value -> filterTransferSize.setValue(
+                                                bucketMode
+                                                        .getValue()
+                                                        .parseRate(value, fluidFilterContainer.getMaxTransferSize()),
+                                                true,
+                                                true)))
                                 .setTextColor(Color.WHITE.darker(1))));
     }
 
@@ -159,8 +166,12 @@ public class CoverFluidVoidingAdvanced extends CoverFluidVoiding {
     }
 
     @Override
-    public void renderCover(@NotNull CCRenderState renderState, @NotNull Matrix4 translation,
-                            IVertexOperation[] pipeline, @NotNull Cuboid6 plateBox, @NotNull BlockRenderLayer layer) {
+    public void renderCover(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            IVertexOperation[] pipeline,
+            @NotNull Cuboid6 plateBox,
+            @NotNull BlockRenderLayer layer) {
         Textures.FLUID_VOIDING_ADVANCED.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
     }
 
@@ -185,7 +196,8 @@ public class CoverFluidVoidingAdvanced extends CoverFluidVoiding {
 
     @Override
     public void readFromNBT(@NotNull NBTTagCompound tagCompound) {
-        this.voidingMode = VoidingMode.VALUES[tagCompound.getInteger("VoidingMode")];
+        this.voidingMode = GTUtility.enumByOrdinal(
+                VoidingMode.VALUES, tagCompound.getInteger("VoidingMode"), VoidingMode.VOID_ANY);
         this.fluidFilterContainer.setMaxTransferSize(this.voidingMode.maxStackSize);
         this.transferAmount = tagCompound.getInteger("TransferAmount");
         super.readFromNBT(tagCompound);

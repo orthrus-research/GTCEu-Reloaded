@@ -2,14 +2,12 @@ package gregtech.api.recipes.properties.impl;
 
 import gregtech.api.GregTechAPI;
 import gregtech.api.recipes.properties.RecipeProperty;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagInt;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 
 public final class TotalComputationProperty extends RecipeProperty<Integer> {
@@ -43,8 +41,8 @@ public final class TotalComputationProperty extends RecipeProperty<Integer> {
     @Override
     @SideOnly(Side.CLIENT)
     public void drawInfo(Minecraft minecraft, int x, int y, int color, Object value) {
-        minecraft.fontRenderer.drawString(I18n.format("gregtech.recipe.total_computation", castValue(value)), x, y,
-                color);
+        minecraft.fontRenderer.drawString(
+                I18n.format("gregtech.recipe.total_computation", castValue(value)), x, y, color);
     }
 
     @Override

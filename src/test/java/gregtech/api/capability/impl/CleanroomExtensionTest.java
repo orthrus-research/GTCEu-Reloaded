@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.metatileentity.multiblock.CleanroomDimensions;
@@ -9,17 +11,12 @@ import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.pattern.BlockPattern;
 import gregtech.api.util.GTUtility;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityCleanroom;
-
+import io.netty.buffer.Unpooled;
+import java.util.List;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
-
-import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class CleanroomExtensionTest {
 
@@ -84,6 +81,16 @@ class CleanroomExtensionTest {
         public void unsetCleanroom() {
             this.provider = null;
         }
+    }
+
+    @Test
+    void savedDimensionsLoadBackUnchanged() {
+        var server = new Room();
+        var dimensions = new CleanroomDimensions(3, 5, 4, 2, 6);
+        server.dimensions(dimensions);
+        var loaded = new Room();
+        loaded.readFromNBT(server.writeToNBT(new NBTTagCompound()));
+        assertEquals(dimensions, loaded.dimensions());
     }
 
     @Test

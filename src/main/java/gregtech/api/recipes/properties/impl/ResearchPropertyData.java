@@ -1,13 +1,11 @@
 package gregtech.api.recipes.properties.impl;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import org.jetbrains.annotations.NotNull;
 
 public final class ResearchPropertyData implements Iterable<ResearchPropertyData.ResearchEntry> {
 

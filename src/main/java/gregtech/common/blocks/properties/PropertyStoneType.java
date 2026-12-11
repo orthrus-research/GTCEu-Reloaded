@@ -1,15 +1,12 @@
 package gregtech.common.blocks.properties;
 
-import gregtech.api.unification.ore.StoneType;
-
-import net.minecraft.block.properties.PropertyHelper;
-
 import com.google.common.base.Optional;
 import com.google.common.collect.ImmutableList;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.unification.ore.StoneType;
 import java.util.Arrays;
 import java.util.Collection;
+import net.minecraft.block.properties.PropertyHelper;
+import org.jetbrains.annotations.NotNull;
 
 public class PropertyStoneType extends PropertyHelper<StoneType> {
 

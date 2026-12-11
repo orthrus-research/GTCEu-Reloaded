@@ -1,7 +1,6 @@
 package gregtech.api.items.toolitem;
 
 import gregtech.api.util.GTUtility;
-
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.Vec3d;
 

@@ -1,21 +1,18 @@
 package gregtech.api.capability.impl;
 
 import gregtech.api.capability.IFilter;
+import gregtech.api.config.GTConfig;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.Materials;
-import gregtech.common.ConfigHolder;
-
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Common fluid filter implementations.
  */
 public enum CommonFluidFilters implements IFilter<FluidStack> {
-
     ALLOW_ALL {
 
         @Override
@@ -58,7 +55,7 @@ public enum CommonFluidFilters implements IFilter<FluidStack> {
                 return true;
             }
 
-            for (String fluidName : ConfigHolder.machines.boilerFluids) {
+            for (String fluidName : GTConfig.get().boilerFluids()) {
                 Fluid boilerFluid = FluidRegistry.getFluid(fluidName);
                 if (boilerFluid != null && matchesFluid(fluid, boilerFluid)) {
                     return true;

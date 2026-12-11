@@ -1,15 +1,14 @@
 package gregtech.api.recipes.conditions;
 
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.util.math.BlockPos;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.math.BlockPos;
 
 /** Distinct neighboring blocks must satisfy each group. Alternatives inside one group are interchangeable. */
 public final class AdjacentBlockRequirement {
@@ -112,8 +111,9 @@ public final class AdjacentBlockRequirement {
         List<List<BlockRequirement>> groups = new ArrayList<>(required.tagCount());
         for (int i = 0; i < required.tagCount(); i++) {
             NBTTagList alternatives = (NBTTagList) required.get(i);
-            if (alternatives.getTagType() != 10 || alternatives.tagCount() < 1 ||
-                    alternatives.tagCount() > MAX_ALTERNATIVES) {
+            if (alternatives.getTagType() != 10
+                    || alternatives.tagCount() < 1
+                    || alternatives.tagCount() > MAX_ALTERNATIVES) {
                 throw new IllegalArgumentException("Invalid adjacent block alternatives");
             }
             List<BlockRequirement> group = new ArrayList<>(alternatives.tagCount());

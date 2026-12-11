@@ -1,8 +1,7 @@
 package gregtech.api.worldgen.populator;
 
-import gregtech.api.worldgen.config.OreDepositDefinition;
-
 import com.google.gson.JsonObject;
+import gregtech.api.worldgen.config.OreDepositDefinition;
 
 public interface IVeinPopulator {
 

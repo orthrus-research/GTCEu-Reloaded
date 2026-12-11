@@ -4,21 +4,18 @@ import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverableView;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-
+import java.util.Objects;
+import li.cil.oc.api.machine.Arguments;
+import li.cil.oc.api.machine.Callback;
+import li.cil.oc.api.machine.Context;
+import li.cil.oc.api.prefab.AbstractValue;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTUtil;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.FMLCommonHandler;
-
-import li.cil.oc.api.machine.Arguments;
-import li.cil.oc.api.machine.Callback;
-import li.cil.oc.api.machine.Context;
-import li.cil.oc.api.prefab.AbstractValue;
-
-import java.util.Objects;
+import net.minecraftforge.common.DimensionManager;
 
 public class ValueCoverBehavior extends AbstractValue {
 
@@ -27,7 +24,7 @@ public class ValueCoverBehavior extends AbstractValue {
     private int dim;
     private String coverName;
 
-    public final Object[] NULL_COVER = new Object[] { null, "Found no cover, this is an invalid object." };
+    public final Object[] NULL_COVER = new Object[] {null, "Found no cover, this is an invalid object."};
 
     protected ValueCoverBehavior(Cover cover, EnumFacing side, String coverName) {
         this.pos = cover.getPos();
@@ -41,7 +38,9 @@ public class ValueCoverBehavior extends AbstractValue {
     }
 
     protected Cover getCover() {
-        World world = FMLCommonHandler.instance().getMinecraftServerInstance().getWorld(dim);
+        // a script can keep this value after the machine's dimension or chunk unloads: never load either for it
+        World world = DimensionManager.getWorld(dim);
+        if (world == null || !world.isBlockLoaded(pos)) return null;
         TileEntity te = world.getTileEntity(pos);
         if (te instanceof IGregTechTileEntity) {
             CoverableView coverable = te.getCapability(GregtechTileCapabilities.CAPABILITY_COVER_HOLDER, null);
@@ -54,12 +53,12 @@ public class ValueCoverBehavior extends AbstractValue {
 
     @Callback(doc = "function():number --  Returns the side of the cover.")
     public Object[] getSide(final Context context, final Arguments args) {
-        return new Object[] { side.ordinal() };
+        return new Object[] {side.ordinal()};
     }
 
     @Callback(doc = "function():string --  Returns the type name of the cover.")
     public Object[] getTypeName(final Context context, final Arguments args) {
-        return new Object[] { coverName };
+        return new Object[] {coverName};
     }
 
     @Callback(doc = "function():number --  Gets redstone signal output.")
@@ -69,7 +68,7 @@ public class ValueCoverBehavior extends AbstractValue {
             return NULL_COVER;
         }
 
-        return new Object[] { cover.getRedstoneSignalOutput() };
+        return new Object[] {cover.getRedstoneSignalOutput()};
     }
 
     @Callback(doc = "function():number --  Gets redstone signal input.")
@@ -79,7 +78,7 @@ public class ValueCoverBehavior extends AbstractValue {
             return NULL_COVER;
         }
 
-        return new Object[] { cover.getCoverableView().getInputRedstoneSignal(cover.getAttachedSide(), true) };
+        return new Object[] {cover.getCoverableView().getInputRedstoneSignal(cover.getAttachedSide(), true)};
     }
 
     @Override

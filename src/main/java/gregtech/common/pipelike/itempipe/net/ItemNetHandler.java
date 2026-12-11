@@ -3,6 +3,7 @@ package gregtech.common.pipelike.itempipe.net;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverHolder;
+import gregtech.api.pipenet.engine.PipeNode;
 import gregtech.api.util.FacingPos;
 import gregtech.api.util.GTTransferUtils;
 import gregtech.api.util.ItemStackHashStrategy;
@@ -13,51 +14,44 @@ import gregtech.common.covers.DistributionMode;
 import gregtech.common.covers.ItemFilterMode;
 import gregtech.common.covers.TransferMode;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipe;
-
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntList;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Iterator;
-import java.util.List;
 
 public class ItemNetHandler implements IItemHandler {
 
-    private ItemPipeNet net;
+    /** This handler's pipe in its graph, as looked up for the insert in hand. */
+    private PipeNode source;
+
     private TileEntityItemPipe pipe;
     private final EnumFacing facing;
     private final Object2IntMap<FacingPos> simulatedTransfersGlobalRoundRobin = new Object2IntOpenHashMap<>();
     private int simulatedTransfers = 0;
     private int copiedTransfers;
     private final ItemStackHandler testHandler = new ItemPipeCoverTestHandler();
+    /** How often one insert reads its routes anew because an inventory changed the network while taking items. */
+    private static final int MAX_ROUTE_RENEWALS = 8;
 
-    public ItemNetHandler(ItemPipeNet net, TileEntityItemPipe pipe, EnumFacing facing) {
-        this.net = net;
+    public ItemNetHandler(TileEntityItemPipe pipe, EnumFacing facing) {
         this.pipe = pipe;
         this.facing = facing;
     }
 
-    public void updateNetwork(ItemPipeNet net) {
-        this.net = net;
-    }
-
     public void updatePipe(TileEntityItemPipe pipe) {
         this.pipe = pipe;
-    }
-
-    public ItemPipeNet getNet() {
-        return net;
     }
 
     public EnumFacing getFacing() {
@@ -89,15 +83,13 @@ public class ItemNetHandler implements IItemHandler {
             // abort if there are two conveyors
             if (pipeConveyor && tileConveyor) return stack;
 
-            if (tileCover != null && !checkImportCover(tileCover, false, stack))
-                return stack;
+            if (tileCover != null && !checkImportCover(tileCover, false, stack)) return stack;
 
-            if (!pipeConveyor && !tileConveyor)
-                return insertFirst(stack, simulate);
+            if (!pipeConveyor && !tileConveyor) return insertFirst(stack, simulate);
 
             CoverConveyor conveyor = (CoverConveyor) (pipeConveyor ? pipeCover : tileCover);
-            if (conveyor.getConveyorMode() ==
-                    (pipeConveyor ? CoverConveyor.ConveyorMode.IMPORT : CoverConveyor.ConveyorMode.EXPORT)) {
+            if (conveyor.getConveyorMode()
+                    == (pipeConveyor ? CoverConveyor.ConveyorMode.IMPORT : CoverConveyor.ConveyorMode.EXPORT)) {
                 boolean roundRobinGlobal = conveyor.getDistributionMode() == DistributionMode.ROUND_ROBIN_GLOBAL;
                 if (roundRobinGlobal || conveyor.getDistributionMode() == DistributionMode.ROUND_ROBIN_PRIO)
                     return insertRoundRobin(stack, simulate, roundRobinGlobal);
@@ -116,38 +108,72 @@ public class ItemNetHandler implements IItemHandler {
             this.pipe = replacement;
         }
         if (pipe.isInvalid()) return false;
-        if (facing != null && !pipe.isConnected(facing) &&
-                pipe.getCoverableImplementation().getCoverAtSide(facing) == null)
-            return false;
-        this.net = pipe.getItemPipeNet();
-        return net != null && net.isValid();
+        if (facing != null
+                && !pipe.isConnected(facing)
+                && pipe.getCoverableImplementation().getCoverAtSide(facing) == null) return false;
+        // a pipe in a world that keeps no data is in no graph and carries nothing
+        this.source = pipe.graphNode();
+        return source != null;
     }
 
     public static boolean checkImportCover(Cover cover, boolean onPipe, ItemStack stack) {
         if (cover == null) return true;
         if (cover instanceof CoverItemFilter filter) {
-            return (filter.getFilterMode() != ItemFilterMode.FILTER_BOTH &&
-                    (filter.getFilterMode() != ItemFilterMode.FILTER_INSERT || !onPipe) &&
-                    (filter.getFilterMode() != ItemFilterMode.FILTER_EXTRACT || onPipe)) || filter.testItemStack(stack);
+            return (filter.getFilterMode() != ItemFilterMode.FILTER_BOTH
+                            && (filter.getFilterMode() != ItemFilterMode.FILTER_INSERT || !onPipe)
+                            && (filter.getFilterMode() != ItemFilterMode.FILTER_EXTRACT || onPipe))
+                    || filter.testItemStack(stack);
         }
         return true;
     }
 
+    /** Every inventory this face reaches, the least reluctant route first. */
+    private List<ItemRoutePath> routePaths() {
+        return source == null
+                ? Collections.emptyList()
+                : ItemGraphRoutes.of(pipe, source, facing).all();
+    }
+
+    /**
+     * Offers a stack to the inventories of this face's routes in their order, looking for routes only as far as there
+     * are items left to place. An inventory may change the network while it takes its share; the routes are then read
+     * anew, and the stack goes on to the inventories they lead to that were not offered it yet.
+     */
     public ItemStack insertFirst(ItemStack stack, boolean simulate) {
-        for (ItemRoutePath inv : net.getNetData(pipe.getPipePos(), facing)) {
+        ItemGraphRoutes routes = source == null ? null : ItemGraphRoutes.of(pipe, source, facing);
+        List<ItemRoutePath> offered = null;
+        int renewals = 0;
+        for (int index = 0; routes != null; index++) {
+            ItemRoutePath inv = routes.get(index);
+            if (inv == null) {
+                if (!routes.stale() || ++renewals > MAX_ROUTE_RENEWALS) break;
+                if (offered == null) offered = new ArrayList<>();
+                for (int seen = 0; seen < index; seen++) offered.add(routes.get(seen));
+                // the pipe itself may be what was taken away
+                source = pipe.graphNode();
+                routes = source == null ? null : ItemGraphRoutes.of(pipe, source, facing);
+                index = -1;
+                continue;
+            }
+            if (offered != null && wasOffered(offered, inv)) continue;
             stack = insert(inv, stack, simulate);
-            if (stack.isEmpty())
-                return ItemStack.EMPTY;
+            if (stack.isEmpty()) return ItemStack.EMPTY;
         }
         return stack;
     }
 
+    private static boolean wasOffered(List<ItemRoutePath> offered, ItemRoutePath route) {
+        for (ItemRoutePath seen : offered) {
+            if (seen.getTargetFacing() == route.getTargetFacing()
+                    && seen.getTargetPipePos().equals(route.getTargetPipePos())) return true;
+        }
+        return false;
+    }
+
     public ItemStack insertRoundRobin(ItemStack stack, boolean simulate, boolean global) {
-        List<ItemRoutePath> routePaths = net.getNetData(pipe.getPipePos(), facing);
-        if (routePaths.isEmpty())
-            return stack;
-        if (routePaths.size() == 1)
-            return insert(routePaths.get(0), stack, simulate);
+        List<ItemRoutePath> routePaths = routePaths();
+        if (routePaths.isEmpty()) return stack;
+        if (routePaths.size() == 1) return insert(routePaths.get(0), stack, simulate);
         List<ItemRoutePath> routePathsCopy = new ArrayList<>(routePaths);
 
         if (global) {
@@ -196,8 +222,7 @@ public class ItemNetHandler implements IItemHandler {
                 m++;
             }
 
-            if (r > 0)
-                routePathIterator.remove();
+            if (r > 0) routePathIterator.remove();
         }
 
         ItemStack remainder = stack.copy();
@@ -215,8 +240,7 @@ public class ItemNetHandler implements IItemHandler {
         for (ItemRoutePath inv : copy) {
             simStack = stack.copy();
             int ins = stack.getCount() - insert(inv, simStack, true, true).getCount();
-            if (ins <= 0)
-                continue;
+            if (ins <= 0) continue;
             int didTransfer = didTransferTo(inv, simulate);
             EnhancedRoundRobinData data = new EnhancedRoundRobinData(inv, ins, didTransfer);
             transferred.add(data);
@@ -228,8 +252,7 @@ public class ItemNetHandler implements IItemHandler {
             }
         }
 
-        if (transferred.isEmpty() || steps.isEmpty())
-            return stack;
+        if (transferred.isEmpty() || steps.isEmpty()) return stack;
 
         if (!simulate && min < Integer.MAX_VALUE) {
             decrementBy(min);
@@ -258,8 +281,7 @@ public class ItemNetHandler implements IItemHandler {
             int i = 0;
             while (iterator.hasNext()) {
                 EnhancedRoundRobinData data = iterator.next();
-                if (nextStep >= 0 && data.transferred >= nextStep)
-                    break;
+                if (nextStep >= 0 && data.transferred >= nextStep) break;
 
                 int toInsert;
                 if (nextStep <= 0) {
@@ -288,8 +310,7 @@ public class ItemNetHandler implements IItemHandler {
             }
 
             for (EnhancedRoundRobinData data : transferredCopy) {
-                if (data.transferred < nextStep)
-                    continue outer;
+                if (data.transferred < nextStep) continue outer;
             }
             if (steps.isEmpty()) {
                 if (nextStep >= 0) {
@@ -308,7 +329,8 @@ public class ItemNetHandler implements IItemHandler {
         for (EnhancedRoundRobinData data : transferred) {
             ItemStack toInsert = stack.copy();
             toInsert.setCount(data.toTransfer);
-            int ins = data.toTransfer - insert(data.routePath, toInsert, simulate).getCount();
+            int ins =
+                    data.toTransfer - insert(data.routePath, toInsert, simulate).getCount();
             inserted += ins;
             transferTo(data.routePath, simulate, ins);
         }
@@ -324,17 +346,16 @@ public class ItemNetHandler implements IItemHandler {
 
     public ItemStack insert(ItemRoutePath routePath, ItemStack stack, boolean simulate, boolean ignoreLimit) {
         if (!routePath.matchesFilters(stack)) return stack;
-        int allowed = ignoreLimit ? stack.getCount() :
-                checkTransferable(routePath.getProperties().getTransferRate(), stack.getCount(), simulate);
-        Cover pipeCover = routePath.getTargetPipe().getCoverableImplementation()
-                .getCoverAtSide(routePath.getTargetFacing());
+        int allowed = ignoreLimit
+                ? stack.getCount()
+                : checkTransferable(routePath.getProperties().getTransferRate(), stack.getCount(), simulate);
+        Cover pipeCover =
+                routePath.getTargetPipe().getCoverableImplementation().getCoverAtSide(routePath.getTargetFacing());
         Cover tileCover = getCoverOnNeighbour(routePath.getTargetPipe(), routePath.getTargetFacing());
         CoverRoboticArm exactArm = null;
-        if (pipeCover instanceof CoverRoboticArm arm &&
-                arm.getConveyorMode() == CoverConveyor.ConveyorMode.EXPORT)
+        if (pipeCover instanceof CoverRoboticArm arm && arm.getConveyorMode() == CoverConveyor.ConveyorMode.EXPORT)
             exactArm = arm;
-        if (tileCover instanceof CoverRoboticArm arm &&
-                arm.getConveyorMode() == CoverConveyor.ConveyorMode.IMPORT)
+        if (tileCover instanceof CoverRoboticArm arm && arm.getConveyorMode() == CoverConveyor.ConveyorMode.IMPORT)
             exactArm = arm;
         if (!ignoreLimit && exactArm != null && exactArm.getTransferMode() == TransferMode.TRANSFER_EXACT) {
             int batch = getArmTransferLimit(exactArm, stack);
@@ -346,10 +367,14 @@ public class ItemNetHandler implements IItemHandler {
 
         if (pipeCover != null) {
             testHandler.setStackInSlot(0, stack.copy());
-            IItemHandler itemHandler = pipeCover.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                    testHandler);
-            if (itemHandler == null || (itemHandler != testHandler &&
-                    (allowed = itemHandler.extractItem(0, allowed, true).getCount()) <= 0)) {
+            IItemHandler itemHandler =
+                    pipeCover.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, testHandler);
+            if (itemHandler == null
+                    || (itemHandler != testHandler
+                            && (allowed = itemHandler
+                                            .extractItem(0, allowed, true)
+                                            .getCount())
+                                    <= 0)) {
                 testHandler.setStackInSlot(0, ItemStack.EMPTY);
                 return stack;
             }
@@ -357,33 +382,31 @@ public class ItemNetHandler implements IItemHandler {
         }
         IItemHandler neighbourHandler = routePath.getHandler();
         if (neighbourHandler == null) return stack;
-        if (pipeCover instanceof CoverRoboticArm &&
-                ((CoverRoboticArm) pipeCover).getConveyorMode() == CoverConveyor.ConveyorMode.EXPORT) {
-            return insertOverRobotArm(neighbourHandler, (CoverRoboticArm) pipeCover, stack, simulate, allowed,
-                    ignoreLimit);
+        if (pipeCover instanceof CoverRoboticArm
+                && ((CoverRoboticArm) pipeCover).getConveyorMode() == CoverConveyor.ConveyorMode.EXPORT) {
+            return insertOverRobotArm(
+                    neighbourHandler, (CoverRoboticArm) pipeCover, stack, simulate, allowed, ignoreLimit);
         }
-        if (tileCover instanceof CoverRoboticArm &&
-                ((CoverRoboticArm) tileCover).getConveyorMode() == CoverConveyor.ConveyorMode.IMPORT) {
-            return insertOverRobotArm(neighbourHandler, (CoverRoboticArm) tileCover, stack, simulate, allowed,
-                    ignoreLimit);
+        if (tileCover instanceof CoverRoboticArm
+                && ((CoverRoboticArm) tileCover).getConveyorMode() == CoverConveyor.ConveyorMode.IMPORT) {
+            return insertOverRobotArm(
+                    neighbourHandler, (CoverRoboticArm) tileCover, stack, simulate, allowed, ignoreLimit);
         }
 
         return insert(neighbourHandler, stack, simulate, allowed, ignoreLimit);
     }
 
-    private ItemStack insert(IItemHandler handler, ItemStack stack, boolean simulate, int allowed,
-                             boolean ignoreLimit) {
+    private ItemStack insert(
+            IItemHandler handler, ItemStack stack, boolean simulate, int allowed, boolean ignoreLimit) {
         if (stack.getCount() == allowed) {
             ItemStack re = GTTransferUtils.insertItem(handler, stack, simulate);
-            if (!ignoreLimit)
-                transfer(simulate, stack.getCount() - re.getCount());
+            if (!ignoreLimit) transfer(simulate, stack.getCount() - re.getCount());
             return re;
         }
         ItemStack toInsert = stack.copy();
         toInsert.setCount(Math.min(allowed, stack.getCount()));
         int r = GTTransferUtils.insertItem(handler, toInsert, simulate).getCount();
-        if (!ignoreLimit)
-            transfer(simulate, toInsert.getCount() - r);
+        if (!ignoreLimit) transfer(simulate, toInsert.getCount() - r);
         ItemStack remainder = stack.copy();
         remainder.setCount(r + (stack.getCount() - toInsert.getCount()));
         return remainder;
@@ -393,16 +416,21 @@ public class ItemNetHandler implements IItemHandler {
         if (facing == null) return null;
         TileEntity tile = itemPipe.getNeighbor(facing);
         if (tile != null) {
-            CoverHolder coverHolder = tile.getCapability(GregtechTileCapabilities.CAPABILITY_COVER_HOLDER,
-                    facing.getOpposite());
+            CoverHolder coverHolder =
+                    tile.getCapability(GregtechTileCapabilities.CAPABILITY_COVER_HOLDER, facing.getOpposite());
             if (coverHolder == null) return null;
             return coverHolder.getCoverAtSide(facing.getOpposite());
         }
         return null;
     }
 
-    public ItemStack insertOverRobotArm(IItemHandler handler, CoverRoboticArm arm, ItemStack stack, boolean simulate,
-                                        int allowed, boolean ignoreLimit) {
+    public ItemStack insertOverRobotArm(
+            IItemHandler handler,
+            CoverRoboticArm arm,
+            ItemStack stack,
+            boolean simulate,
+            int allowed,
+            boolean ignoreLimit) {
         if (handler == null) return stack;
         var matched = arm.getItemFilterContainer().match(stack);
         boolean isStackSpecific = false;
@@ -437,8 +465,9 @@ public class ItemNetHandler implements IItemHandler {
 
     private static int getArmTransferLimit(CoverRoboticArm arm, ItemStack stack) {
         var match = arm.getItemFilterContainer().match(stack);
-        return match.isMatched() ? arm.getItemFilterContainer().getTransferLimit(match.getFilterIndex()) :
-                arm.getItemFilterContainer().getTransferSize();
+        return match.isMatched()
+                ? arm.getItemFilterContainer().getTransferLimit(match.getFilterIndex())
+                : arm.getItemFilterContainer().getTransferSize();
     }
 
     public static int countStack(IItemHandler handler, ItemStack stack, CoverRoboticArm arm, boolean isStackSpecific) {
@@ -447,8 +476,9 @@ public class ItemNetHandler implements IItemHandler {
         for (int i = 0; i < handler.getSlots(); i++) {
             ItemStack slot = handler.getStackInSlot(i);
             if (slot.isEmpty()) continue;
-            if (isStackSpecific ? ItemStackHashStrategy.comparingAllButCount().equals(stack, slot) :
-                    arm.getItemFilterContainer().test(slot)) {
+            if (isStackSpecific
+                    ? ItemStackHashStrategy.comparingAllButCount().equals(stack, slot)
+                    : arm.getItemFilterContainer().test(slot)) {
                 count += slot.getCount();
             }
         }
@@ -457,10 +487,8 @@ public class ItemNetHandler implements IItemHandler {
 
     private int checkTransferable(float rate, int amount, boolean simulate) {
         int max = transferRate(rate);
-        if (simulate)
-            return Math.max(0, Math.min(max - simulatedTransfers, amount));
-        else
-            return Math.max(0, Math.min(max - pipe.getTransferredItems(), amount));
+        if (simulate) return Math.max(0, Math.min(max - simulatedTransfers, amount));
+        else return Math.max(0, Math.min(max - pipe.getTransferredItems(), amount));
     }
 
     private static int transferRate(float rate) {
@@ -469,10 +497,8 @@ public class ItemNetHandler implements IItemHandler {
     }
 
     private void transfer(boolean simulate, int amount) {
-        if (simulate)
-            simulatedTransfers += amount;
-        else
-            pipe.addTransferredItems(amount);
+        if (simulate) simulatedTransfers += amount;
+        else pipe.addTransferredItems(amount);
     }
 
     @Override
@@ -498,28 +524,24 @@ public class ItemNetHandler implements IItemHandler {
     }
 
     private void transferTo(ItemRoutePath routePath, boolean simulate, int amount) {
-        if (simulate)
-            simulatedTransfersGlobalRoundRobin.merge(routePath.toFacingPos(), amount, Integer::sum);
-        else
-            pipe.getTransferred().merge(routePath.toFacingPos(), amount, Integer::sum);
+        if (simulate) simulatedTransfersGlobalRoundRobin.merge(routePath.toFacingPos(), amount, Integer::sum);
+        else pipe.getTransferred().merge(routePath.toFacingPos(), amount, Integer::sum);
     }
 
     private boolean contains(ItemRoutePath routePath, boolean simulate) {
-        return simulate ? simulatedTransfersGlobalRoundRobin.containsKey(routePath.toFacingPos()) :
-                pipe.getTransferred().containsKey(routePath.toFacingPos());
+        return simulate
+                ? simulatedTransfersGlobalRoundRobin.containsKey(routePath.toFacingPos())
+                : pipe.getTransferred().containsKey(routePath.toFacingPos());
     }
 
     private int didTransferTo(ItemRoutePath routePath, boolean simulate) {
-        if (simulate)
-            return simulatedTransfersGlobalRoundRobin.getInt(routePath.toFacingPos());
+        if (simulate) return simulatedTransfersGlobalRoundRobin.getInt(routePath.toFacingPos());
         return pipe.getTransferred().getInt(routePath.toFacingPos());
     }
 
     private void resetTransferred(boolean simulated) {
-        if (simulated)
-            simulatedTransfersGlobalRoundRobin.clear();
-        else
-            pipe.resetTransferred();
+        if (simulated) simulatedTransfersGlobalRoundRobin.clear();
+        else pipe.resetTransferred();
     }
 
     private void decrementBy(int amount) {

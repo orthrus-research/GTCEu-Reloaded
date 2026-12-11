@@ -1,12 +1,10 @@
 package gregtech.api.unification.material.properties;
 
-import net.minecraft.enchantment.Enchantment;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.enchantment.Enchantment;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class ExtraToolProperty implements IMaterialProperty {
 
@@ -45,22 +43,15 @@ public class ExtraToolProperty implements IMaterialProperty {
             ToolProperty result = new ToolProperty(property);
 
             // Set the floating point number fields
-            if (!Float.isNaN(this.getToolSpeed()))
-                result.setToolSpeed(this.getToolSpeed());
-            if (!Float.isNaN(this.getToolAttackSpeed()))
-                result.setToolAttackSpeed(this.getToolAttackSpeed());
-            if (!Float.isNaN(this.getToolAttackDamage()))
-                result.setToolAttackDamage(this.getToolAttackDamage());
+            if (!Float.isNaN(this.getToolSpeed())) result.setToolSpeed(this.getToolSpeed());
+            if (!Float.isNaN(this.getToolAttackSpeed())) result.setToolAttackSpeed(this.getToolAttackSpeed());
+            if (!Float.isNaN(this.getToolAttackDamage())) result.setToolAttackDamage(this.getToolAttackDamage());
 
             // Set the integer fields
-            if (this.getToolDurability() != -1)
-                result.setToolDurability(this.getToolDurability());
-            if (this.getToolHarvestLevel() != -1)
-                result.setToolHarvestLevel(this.getToolHarvestLevel());
-            if (this.getToolEnchantability() != -1)
-                result.setToolEnchantability(this.getToolEnchantability());
-            if (this.getDurabilityMultiplier() != -1)
-                result.setDurabilityMultiplier(this.getDurabilityMultiplier());
+            if (this.getToolDurability() != -1) result.setToolDurability(this.getToolDurability());
+            if (this.getToolHarvestLevel() != -1) result.setToolHarvestLevel(this.getToolHarvestLevel());
+            if (this.getToolEnchantability() != -1) result.setToolEnchantability(this.getToolEnchantability());
+            if (this.getDurabilityMultiplier() != -1) result.setDurabilityMultiplier(this.getDurabilityMultiplier());
 
             // Merge the enchantment map
             result.getEnchantments().putAll(this.getEnchantments());
@@ -87,8 +78,7 @@ public class ExtraToolProperty implements IMaterialProperty {
 
     public ToolProperty getOverriddenResult(String toolId, @Nullable MaterialToolProperty materialToolProperty) {
         if (materialToolProperty == null) materialToolProperty = new MaterialToolProperty();
-        return overrideMap.getOrDefault(toolId, new OverrideToolProperty())
-                .override(materialToolProperty);
+        return overrideMap.getOrDefault(toolId, new OverrideToolProperty()).override(materialToolProperty);
     }
 
     @Override
@@ -113,7 +103,9 @@ public class ExtraToolProperty implements IMaterialProperty {
 
         public static Builder of(float harvestSpeed, float attackDamage, int durability, int harvestLevel) {
             Builder builder = new Builder();
-            builder.harvestSpeed(harvestSpeed).attackDamage(attackDamage).durability(durability)
+            builder.harvestSpeed(harvestSpeed)
+                    .attackDamage(attackDamage)
+                    .durability(durability)
                     .harvestLevel(harvestLevel);
             return builder;
         }

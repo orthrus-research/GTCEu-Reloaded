@@ -1,11 +1,8 @@
 package gregtech.api.util;
 
-import gregtech.api.worldgen.config.WorldGenRegistry;
-
 import com.google.gson.*;
 import com.google.gson.stream.JsonReader;
-import org.apache.commons.io.IOUtils;
-
+import gregtech.api.worldgen.config.WorldGenRegistry;
 import java.io.*;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -15,10 +12,12 @@ import java.nio.file.*;
 import java.nio.file.FileSystem;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.apache.commons.io.IOUtils;
 
 public class FileUtility {
 
@@ -61,10 +60,9 @@ public class FileUtility {
     public static JsonElement loadJson(File file) {
         try {
             if (!file.isFile()) return null;
-            Reader reader = new InputStreamReader(Files.newInputStream(file.toPath()), StandardCharsets.UTF_8);
-            JsonElement json = jsonParser.parse(new JsonReader(reader));
-            reader.close();
-            return json;
+            try (Reader reader = new InputStreamReader(Files.newInputStream(file.toPath()), StandardCharsets.UTF_8)) {
+                return jsonParser.parse(new JsonReader(reader));
+            }
         } catch (Exception e) {
             GTLog.logger.error("Failed to read file on path {}", file, e);
         }
@@ -78,9 +76,9 @@ public class FileUtility {
                     GTLog.logger.error("Failed to create file dirs on path {}", file);
                 }
             }
-            Writer writer = new OutputStreamWriter(Files.newOutputStream(file.toPath()), StandardCharsets.UTF_8);
-            writer.write(gson.toJson(element));
-            writer.close();
+            try (Writer writer = new OutputStreamWriter(Files.newOutputStream(file.toPath()), StandardCharsets.UTF_8)) {
+                writer.write(gson.toJson(element));
+            }
             return true;
         } catch (Exception e) {
             GTLog.logger.error("Failed to save file on path {}", file, e);
@@ -118,7 +116,9 @@ public class FileUtility {
             }
 
             for (Path jarFile : jarFiles) {
-                Path genPath = targetPath.toPath().resolve(resourcePath.relativize(jarFile).toString());
+                Path genPath = targetPath
+                        .toPath()
+                        .resolve(resourcePath.relativize(jarFile).toString());
                 Files.createDirectories(genPath.getParent());
                 if (replace || !genPath.toFile().isFile()) {
                     Files.copy(jarFile, genPath, StandardCopyOption.REPLACE_EXISTING);
@@ -158,7 +158,8 @@ public class FileUtility {
         // Replace all "_" with a space
         newName = UNDERSCORE_REGEX.matcher(newName).replaceAll(" ");
         // Capitalize the first letter
-        newName = newName.substring(0, 1).toUpperCase() + newName.substring(1);
+        if (newName.isEmpty()) return newName;
+        newName = newName.substring(0, 1).toUpperCase(Locale.ROOT) + newName.substring(1);
 
         return newName;
     }

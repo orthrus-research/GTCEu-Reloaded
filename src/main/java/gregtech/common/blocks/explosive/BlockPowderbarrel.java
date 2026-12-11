@@ -4,7 +4,7 @@ import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.common.blocks.material.GTBlockMaterials;
 import gregtech.common.entities.EntityGTExplosive;
 import gregtech.common.entities.PowderbarrelEntity;
-
+import java.util.List;
 import net.minecraft.block.SoundType;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.util.ITooltipFlag;
@@ -12,11 +12,8 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class BlockPowderbarrel extends BlockGTExplosive {
 
@@ -34,8 +31,11 @@ public class BlockPowderbarrel extends BlockGTExplosive {
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flag) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World world,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flag) {
         tooltip.add(I18n.format("tile.powderbarrel.drops_tooltip"));
         super.addInformation(stack, world, tooltip, flag);
     }

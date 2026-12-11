@@ -4,7 +4,8 @@ import gregtech.api.block.IHeatingCoilBlockStats;
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.function.QuadConsumer;
 import gregtech.client.model.ActiveVariantBlockBakedModel;
-
+import java.util.List;
+import java.util.function.BooleanSupplier;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.item.ItemStack;
@@ -12,15 +13,10 @@ import net.minecraft.util.IStringSerializable;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-import java.util.function.BooleanSupplier;
-
-public final class CustomCoilStats implements IHeatingCoilBlockStats, Comparable<CustomCoilStats>,
-                                   IStringSerializable {
+public final class CustomCoilStats implements IHeatingCoilBlockStats, Comparable<CustomCoilStats>, IStringSerializable {
 
     private final String name;
 
@@ -40,16 +36,17 @@ public final class CustomCoilStats implements IHeatingCoilBlockStats, Comparable
     private final boolean isGeneric;
     private final QuadConsumer<ItemStack, World, List<String>, Boolean> additionalTooltips;
 
-    CustomCoilStats(String name,
-                    int coilTemperature,
-                    int level,
-                    int energyDiscount,
-                    int tier,
-                    Material material,
-                    ModelResourceLocation active,
-                    ModelResourceLocation inactive,
-                    boolean isGeneric,
-                    QuadConsumer<ItemStack, World, List<String>, Boolean> additionalTooltips) {
+    CustomCoilStats(
+            String name,
+            int coilTemperature,
+            int level,
+            int energyDiscount,
+            int tier,
+            Material material,
+            ModelResourceLocation active,
+            ModelResourceLocation inactive,
+            boolean isGeneric,
+            QuadConsumer<ItemStack, World, List<String>, Boolean> additionalTooltips) {
         this.name = name;
         this.coilTemperature = coilTemperature;
         this.level = level;
@@ -104,8 +101,11 @@ public final class CustomCoilStats implements IHeatingCoilBlockStats, Comparable
     }
 
     @SideOnly(Side.CLIENT)
-    public void addInformation(@NotNull ItemStack itemStack, @Nullable World worldIn, @NotNull List<String> lines,
-                               @NotNull ITooltipFlag tooltipFlag) {
+    public void addInformation(
+            @NotNull ItemStack itemStack,
+            @Nullable World worldIn,
+            @NotNull List<String> lines,
+            @NotNull ITooltipFlag tooltipFlag) {
         if (this.additionalTooltips != null) {
             this.additionalTooltips.accept(itemStack, worldIn, lines, tooltipFlag.isAdvanced());
         }

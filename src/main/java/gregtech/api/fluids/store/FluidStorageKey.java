@@ -3,15 +3,12 @@ package gregtech.api.fluids.store;
 import gregtech.api.fluids.FluidState;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.info.MaterialIconType;
-
-import net.minecraft.util.ResourceLocation;
-
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.util.ResourceLocation;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public final class FluidStorageKey {
 
@@ -25,23 +22,30 @@ public final class FluidStorageKey {
     private final FluidState defaultFluidState;
     private final int registrationPriority;
 
-    public FluidStorageKey(@NotNull ResourceLocation resourceLocation, @NotNull MaterialIconType iconType,
-                           @NotNull Function<@NotNull Material, @NotNull String> registryNameFunction,
-                           @NotNull Function<@NotNull Material, @NotNull String> translationKeyFunction) {
+    public FluidStorageKey(
+            @NotNull ResourceLocation resourceLocation,
+            @NotNull MaterialIconType iconType,
+            @NotNull Function<@NotNull Material, @NotNull String> registryNameFunction,
+            @NotNull Function<@NotNull Material, @NotNull String> translationKeyFunction) {
         this(resourceLocation, iconType, registryNameFunction, translationKeyFunction, null);
     }
 
-    public FluidStorageKey(@NotNull ResourceLocation resourceLocation, @NotNull MaterialIconType iconType,
-                           @NotNull Function<@NotNull Material, @NotNull String> registryNameFunction,
-                           @NotNull Function<@NotNull Material, @NotNull String> translationKeyFunction,
-                           @Nullable FluidState defaultFluidState) {
+    public FluidStorageKey(
+            @NotNull ResourceLocation resourceLocation,
+            @NotNull MaterialIconType iconType,
+            @NotNull Function<@NotNull Material, @NotNull String> registryNameFunction,
+            @NotNull Function<@NotNull Material, @NotNull String> translationKeyFunction,
+            @Nullable FluidState defaultFluidState) {
         this(resourceLocation, iconType, registryNameFunction, translationKeyFunction, defaultFluidState, 0);
     }
 
-    public FluidStorageKey(@NotNull ResourceLocation resourceLocation, @NotNull MaterialIconType iconType,
-                           @NotNull Function<@NotNull Material, @NotNull String> registryNameFunction,
-                           @NotNull Function<@NotNull Material, @NotNull String> translationKeyFunction,
-                           @Nullable FluidState defaultFluidState, int registrationPriority) {
+    public FluidStorageKey(
+            @NotNull ResourceLocation resourceLocation,
+            @NotNull MaterialIconType iconType,
+            @NotNull Function<@NotNull Material, @NotNull String> registryNameFunction,
+            @NotNull Function<@NotNull Material, @NotNull String> translationKeyFunction,
+            @Nullable FluidState defaultFluidState,
+            int registrationPriority) {
         this.resourceLocation = resourceLocation;
         this.iconType = iconType;
         this.registryNameFunction = registryNameFunction;

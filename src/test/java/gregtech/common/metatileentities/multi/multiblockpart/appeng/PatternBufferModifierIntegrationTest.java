@@ -1,5 +1,12 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import static gregtech.api.util.GTUtility.gregtechId;
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import appeng.api.networking.crafting.ICraftingPatternDetails;
+import appeng.api.storage.data.IAEItemStack;
+import appeng.util.item.AEItemStack;
 import gregtech.api.GTValues;
 import gregtech.api.capability.impl.EnergyContainerHandler;
 import gregtech.api.capability.impl.MultiblockRecipeLogic;
@@ -23,20 +30,6 @@ import gregtech.client.renderer.ICubeRenderer;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityItemBus;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferLink;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferStorage;
-
-import net.minecraft.init.Items;
-import net.minecraft.inventory.InventoryCrafting;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-
-import appeng.api.networking.crafting.ICraftingPatternDetails;
-import appeng.api.storage.data.IAEItemStack;
-import appeng.util.item.AEItemStack;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -44,10 +37,14 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Items;
+import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 /** Exercises pattern-buffer ledger and proxy inputs through grouped modifier startup with in-memory formation. */
 class PatternBufferModifierIntegrationTest {
@@ -77,10 +74,13 @@ class PatternBufferModifierIntegrationTest {
         buffer.getPatternStorage().read(seed.write());
         PatternBufferStorage storage = buffer.getPatternStorage();
         assertFalse(storage.isQuarantined());
-        assertTrue(storage.getSharedItems().insertItem(0, new ItemStack(Items.STICK), false).isEmpty());
+        assertTrue(storage.getSharedItems()
+                .insertItem(0, new ItemStack(Items.STICK), false)
+                .isEmpty());
         long firstId = storage.getBatches().get(0).getId();
         long selectedId = storage.getBatches().get(1).getId();
-        NBTTagCompound firstBefore = storage.write().getTagList("Batches", 10).getCompoundTagAt(0).copy();
+        NBTTagCompound firstBefore =
+                storage.write().getTagList("Batches", 10).getCompoundTagAt(0).copy();
 
         PatternBufferTestProxy proxy = new PatternBufferTestProxy(buffer.owner);
         world.put(BlockPos.ORIGIN.east(), proxy);
@@ -90,19 +90,26 @@ class PatternBufferModifierIntegrationTest {
         MetaTileEntityItemBus output = new MetaTileEntityItemBus(gregtechId("modifier_seam_output"), GTValues.IV, true);
         world.put(BlockPos.ORIGIN.north(), output);
 
-        RecipeMap<SimpleRecipeBuilder> map = new RecipeMapBuilder<>("pattern_modifier_seam",
-                new SimpleRecipeBuilder()).itemInputs(2).itemOutputs(1).build();
-        Recipe registered = map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .notConsumable(new ItemStack(Items.STICK)).outputs(new ItemStack(Items.GOLD_INGOT))
-                .duration(8).EUt(1).build().getResult();
+        RecipeMap<SimpleRecipeBuilder> map = new RecipeMapBuilder<>("pattern_modifier_seam", new SimpleRecipeBuilder())
+                .itemInputs(2)
+                .itemOutputs(1)
+                .build();
+        Recipe registered = map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .notConsumable(new ItemStack(Items.STICK))
+                .outputs(new ItemStack(Items.GOLD_INGOT))
+                .duration(8)
+                .EUt(1)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(registered));
-        PatternBufferModifierController controller = new PatternBufferModifierController(map, world, buffer,
-                selectedId, proxy, output);
+        PatternBufferModifierController controller =
+                new PatternBufferModifierController(map, world, buffer, selectedId, proxy, output);
         controller.setPaintGroupingEnabled(false);
         controller.setDistinct(false);
         AtomicInteger callbacks = new AtomicInteger();
-        controller.modifiers = RecipeModifierList
-                .of(RecipeModifier.named("test:actual_batch_scaling", (context, view) -> {
+        controller.modifiers = RecipeModifierList.of(
+                RecipeModifier.named("test:actual_batch_scaling", (context, view) -> {
                     callbacks.incrementAndGet();
                     assertEquals(0, controller.logic().getProgress());
                     assertEquals(2, storage.getBatches().size());
@@ -128,8 +135,14 @@ class PatternBufferModifierIntegrationTest {
         assertEquals(1, storage.getPatterns().extractItem(1, 1, true).getCount());
         assertEquals(Items.STICK, storage.getSharedItems().getStackInSlot(0).getItem());
         assertEquals(1, storage.getSharedItems().getStackInSlot(0).getCount());
-        assertEquals(1, registered.getInputs().stream().filter(input -> !input.isNonConsumable())
-                .findFirst().get().getAmount(), "Registered input must remain unchanged");
+        assertEquals(
+                1,
+                registered.getInputs().stream()
+                        .filter(input -> !input.isNonConsumable())
+                        .findFirst()
+                        .get()
+                        .getAmount(),
+                "Registered input must remain unchanged");
 
         controller.logic().finish();
         assertEquals(0, controller.logic().getProgress());
@@ -140,7 +153,7 @@ class PatternBufferModifierIntegrationTest {
     }
 
     private static ICraftingPatternDetails patternDetails(ItemStack pattern, ItemStack input) {
-        IAEItemStack[] inputs = { AEItemStack.fromItemStack(input.copy()) };
+        IAEItemStack[] inputs = {AEItemStack.fromItemStack(input.copy())};
         return new ICraftingPatternDetails() {
 
             @Override
@@ -170,7 +183,7 @@ class PatternBufferModifierIntegrationTest {
 
             @Override
             public IAEItemStack[] getOutputs() {
-                return new IAEItemStack[] { AEItemStack.fromItemStack(new ItemStack(Items.GOLD_INGOT)) };
+                return new IAEItemStack[] {AEItemStack.fromItemStack(new ItemStack(Items.GOLD_INGOT))};
             }
 
             @Override
@@ -208,8 +221,12 @@ final class PatternBufferModifierController extends RecipeMapMultiblockControlle
     final long selectedBatch;
     RecipeModifierList modifiers = RecipeModifierList.EMPTY;
 
-    PatternBufferModifierController(RecipeMap<?> map, PatternBufferTestWorld world, PatternBufferTestPart source,
-                                    long selectedBatch, IMultiblockAbilityPart<?>... attached) {
+    PatternBufferModifierController(
+            RecipeMap<?> map,
+            PatternBufferTestWorld world,
+            PatternBufferTestPart source,
+            long selectedBatch,
+            IMultiblockAbilityPart<?>... attached) {
         super(gregtechId("pattern_modifier_seam_controller"), map);
         this.source = source;
         this.selectedBatch = selectedBatch;
@@ -291,8 +308,9 @@ final class PatternBufferModifierController extends RecipeMapMultiblockControlle
 
     @Override
     public <T> List<T> getAbilities(MultiblockAbility<T> ability) {
-        return abilities == null || !abilities.containsKey(ability) ? Collections.emptyList() :
-                abilities.get(ability).cast();
+        return abilities == null || !abilities.containsKey(ability)
+                ? Collections.emptyList()
+                : abilities.get(ability).cast();
     }
 
     @Override
@@ -329,8 +347,13 @@ final class PatternBufferModifierLogic extends MultiblockRecipeLogic {
         assertTrue(hasRecipeModifierAttempt());
         assertEquals(0, getProgress());
         assertEquals(2, storage.getBatches().size(), "No batch may be pruned halfway through consumption");
-        assertTrue(storage.getBatches().stream().filter(batch -> batch.getId() == controller.selectedBatch)
-                .findFirst().get().isEmpty(), "The selected batch must have been consumed before setup");
+        assertTrue(
+                storage.getBatches().stream()
+                        .filter(batch -> batch.getId() == controller.selectedBatch)
+                        .findFirst()
+                        .get()
+                        .isEmpty(),
+                "The selected batch must have been consumed before setup");
         assertTrue(storage.ownsPattern(1));
         super.setupRecipe(recipe); // Production A7 setup invokes the actual A6 proxy start observer.
         this.setups++;

@@ -1,44 +1,164 @@
-# PipeNet compatibility contract
+# Pipe networks: what holds and what changed
 
-PipeNet owns transport accounting, capability lifetimes, route-cache invalidation, graph mutation
-and persistence. The following contracts describe its behavior and the limits of addon and saved-data
-compatibility.
+Cables, item pipes, laser pipes and optical pipes find where to send what they carry on a
+pipe graph: one graph for each kind of pipe in each dimension, made of the pipes whose tiles
+are loaded. A pipe enters its graph when its tile loads, with the faces it was saved with, and
+leaves when its tile unloads or is removed. A graph is never saved. Fluid pipes join no graph:
+each keeps its own tanks and hands fluid on to its neighbours.
 
-- Preserve registered blocks/tiles, material/type identities, enum ordering, concrete
-  capabilities, cover wrappers, protected extension hooks and legacy NBT codecs.
-- Preserve current physical routing across differently painted components. Correct stale
-  routes caused by an edit in another traversed component; do not silently impose paint
-  isolation as an optimization.
-- Preserve ordinary source-owned 20-tick item allowance and routing/distribution order.
-  Exact destination batches may accrue elapsed-time allowance independently of probe count;
-  simulation must not spend live inventory, fairness or arm credit. All real transfers debit
-  shared ingress accounting. This fixes loss/stalls and is an explicit behavior correction.
-- Preserve source-arm exact acceptance against the whole pipe capability; a batch may span
-  endpoints. Do not impose per-edge budgets on ordinary item routing.
-- Refresh endpoint discovery within 200 ticks even when other destinations already work.
-  Handle backwards world time. Live covers/capability admission remain operation-time checks.
-- Preserve supported runtime-added cover ordinals and saved selections. Addon compatibility
-  requires tests of its injections, synchronization and mixed buffered/tankless connections.
-- Reject malformed graph replacement without damaging current state. Never discard otherwise
-  recoverable stored fluid merely because its saved channel layout is unexpected.
-- Keep built-in fluid storage, distribution cadence, channels and hazards; energy path loss,
-  heat and telemetry; optical/laser topology restrictions and query behavior.
+This replaces the pipe nets (`PipeNet`, `WorldPipeNet` and each family's net and walker), which
+are removed. The sections below say what a machine, a cover or an addon beside a pipe can rely
+on, what behaves differently from the pipe nets, what became of their saved files, and which
+classes an addon has to stop using.
+
+## What a neighbour can rely on
+
+- A pipe offers the same capabilities on its faces as before: energy containers on cables, item
+  handlers on item pipes, fluid handlers on fluid pipes, laser containers on laser pipes, and
+  data access and computation providers on optical pipes. Registered blocks and tiles, material
+  and pipe type identities, enum ordering, cover wrappers and tile NBT are unchanged.
+- What is offered at a face is delivered during the call, and what was not taken comes back.
+  A simulated insert moves nothing.
+- A cable holds no energy. A packet loses the loss of every cable on its route, a route that
+  would lose all of a packet's voltage is not served, a machine takes its amperes once per
+  tick, and energy never returns to the machine it came from. Voltage or amperes above a
+  cable's rating still arrive and heat the cable as before.
+- An item pipe passes its rating each second and returns the rest. Covers on the pipes of a
+  route are asked as before: a filter looks at what leaves its own pipe, a closed shutter stops
+  everything beyond it, and what is stopped on the route to an inventory does not go another
+  way round to it. A blocked face takes nothing in and still lets items out.
+- Laser lines run straight and optical cables join two neighbours. A request at one end is
+  answered by the machine at the other during the call, and an answer lights the line for five
+  seconds, lit anew at most once a second.
+- Paint tells pipes apart to the eye and parts no routes. What is shown or lit for a whole line
+  of pipes, such as a central monitor's readings or a beam line's glow, stops where the colour
+  changes.
+- A machine or inventory placed beside a pipe is found on the next tick when its placing
+  notifies the pipe, and within 200 ticks when it does not, as when a tile starts to offer a
+  capability without a block update.
+- A world loads and unloads in cubes of sixteen blocks a side under Cubature, and in chunks
+  otherwise. A pipe at the edge of one is told when the cube or chunk beside it loads or is
+  about to unload, above and below as well as to the sides: it looks at the tile that loaded,
+  and a route that ended in a machine there ends with the unloading and is found again in the
+  tick of the loading. Nothing is handed to a tile that has unloaded. The pipes of a cube or
+  chunk that unloads are out of every route from that moment, before the game tells them at
+  its next update of tiles. A pipe reads no redstone signal from a side that is not loaded
+  and tells that side of no change, either of which would load it, and does both once it
+  loads.
+- Runtime-added cover ordinals and saved selections are kept (see
+  [runtime cover transfer modes](#runtime-cover-transfer-modes)).
+- Fluid pipes keep their storage, distribution cadence, channels and hazards.
+- Pipes of different families do not open their faces to each other, as before, unless an addon
+  brings a family that asks to join one of these
+  ([a pipe family of an addon](#a-pipe-family-of-an-addon)).
+
+## What behaves differently from the pipe nets
+
+Each of these was decided on as a change. The old figures are given so that a pack or an addon
+that leaned on them can tell.
+
+| Change | Now | Before |
+| --- | --- | --- |
+| Routes across a mesh of cables | The route that loses least. In an 8 by 8 mesh losing one volt a cable, a machine three cables from its generator loses 3 V, and one at the far corner loses 15 V. Along the side of a 32 by 32 mesh at 512 V the far machine gets 480 V | One winding route through the mesh: the same two machines lost 17 V and 47 V, and the machine along the side of the 32 by 32 mesh got nothing |
+| Routes of item pipes in a ring | The least reluctant way round, however many pipes it crosses, and inventories are served in the order of that reluctance | The way with the fewest pipes, counted at its own reluctance: an inventory two pipes away past a restrictive pipe came after one that the long way round put it before |
+| Machines or inventories whose routes cost the same | Served in the order of what their routes cost, then of how many pipes they cross, then of the position of the pipe they stand at (x, then y, then z), then of the face. Of a machine down a west branch and one down a north branch equally far, the west one is served | The order in which the net's walk met them: of the same two, the north one |
+| What a cable reads | Amperes and volts averaged over the last twenty ticks, whenever read | A reading also depended on when the cable was last read or crossed: a cable looked at once ten ticks after a burst of 4 A still showed 0.2 A twenty-five ticks after it. A cable whose chunk had been unloaded and loaded again, or that was put back after being broken, could read no current while current crossed it |
+| A machine or inventory that changes the network while taking its share of one call | The rest of the call follows the routes as they are after the change. A machine beyond a cable broken during the call gets nothing more, and the call answers with the amperes taken this side of the gap | The rest of the call went on down the routes as they were when it began, and so delivered once more across the gap |
+| A central monitor reading the cables behind it | Reads the cables that are loaded | Loaded the chunks of every cable of the net to read them |
+
+A stack that a conveyor shares evenly among inventories still goes to the inventories reached
+when the insert began. Of two ends of a beam line equally far, the one behind the earlier face
+answers, as before.
+
+## Saved files of the pipe nets
+
+The pipe nets saved their layout in the world's `data` folders: `gregtech.e_net` and
+`gregtech.fluid_pipe_net` (with the dimension number appended outside the overworld), and
+`gregtech.item_pipe_net`, `gregtech.laser_pipe_net` and `gregtech.optical_pipe_net` in each
+dimension's own `data` folder. These files are no longer read or written. A world saved by an
+earlier version loads as it is: every pipe's tile carries its faces, paint, covers and, for
+fluid pipes, its tanks, and the graphs are made from the tiles as they load. The old files are
+left where they are and can be deleted.
+
+Before downgrading, keep a full copy of the save. An earlier version reads its old files, which
+no longer describe pipes placed, removed or reconnected since the upgrade.
+
+## Removed and changed classes
+
+An addon that extends or calls these has to be rebuilt against the pipe graphs; a binary that
+links them does not load with this version. That includes addons that bring a pipe family of
+their own on top of `PipeNet` and `WorldPipeNet`, such as Susy-Core's tankless fluid pipes;
+[a pipe family of an addon](#a-pipe-family-of-an-addon) says what each of their classes becomes.
+
+- Removed: `gregtech.api.pipenet.PipeNet`, `WorldPipeNet`, `PipeNetWalker`, `Node`,
+  `tickable.TickableWorldPipeNet` and `TickableWorldPipeNetEventHandler`; the cable family's
+  `EnergyNet`, `WorldENet`, `EnergyNetWalker`, `EnergyNetHandler`, `EnergyRoutePath`,
+  `AveragingPerTickCounter` and `PerTickLongCounter`; the item family's `ItemPipeNet`,
+  `WorldItemPipeNet`, `ItemNetWalker` and `ItemRouteCache`; `FluidPipeNet` and
+  `WorldFluidPipeNet`; and the beam, laser and optical nets and walkers (`BeamPipeNet`,
+  `WorldBeamPipeNet`, `BeamNetWalker` and their laser and optical subclasses).
+- `BlockPipe` and its subclasses have two type parameters, the pipe type and its node data; the
+  net type is gone, and with it `getWorldPipeNet`, `observedNeighborChange`,
+  `updateActiveNodeStatus` and `onActiveModeChange`.
+- `TileEntityBeamPipe` and `BeamNetHandler` lose their net type parameter, and the handlers of
+  item, laser and optical pipes are made from the pipe and the face alone.
+- `TileEntityCable.getEnergyNet`, `TileEntityItemPipe.getItemPipeNet`,
+  `TileEntityFluidPipe.getFluidPipeNet`, `TileEntityLaserPipe.getLaserPipeNet` and
+  `TileEntityOpticalPipe.getOpticalPipeNet` are gone, with every `checkNetwork`.
+
+What takes their place:
+
+- `gregtech.api.pipenet.engine` holds the graph: `PipeGraph`, `PipeNode`, `PipeGroup`, `Route`,
+  `RouteSearch` and `Run`. It names no game types, so it can be read and tested on its own.
+- `WorldPipeGraphs.graph(world, pipeTypeClass)` gives the graph of a kind of pipe in a world;
+  null on the client and in a world that keeps no data, such as the one a preview is drawn from.
+- `TileEntityPipeBase` enters its pipe in the graph and keeps it told. A pipe family overrides
+  `isGraphEndpoint(face)` to say where a route can end, `graphWeight()` for what crossing the
+  pipe costs a route, `graphKind()` for what makes two pipes the same to whatever is kept for a
+  whole stretch of them, `coversShapeRoutes()` if covers decide what its routes let by, and
+  `joinsGraph()` to keep out of the graphs as fluid pipes do. `graphNode()`, `pipeGraph()` and
+  `forEachPaintedAlike` read the pipe's place in its graph.
+
+## A pipe family of an addon
+
+A family is told from every other by the enum of its pipe types, and each family has a graph of
+its own in each dimension. The build compiles such a family the way an addon does, against the
+published artifact and from a package of its own, and the tests run it beside this mod's pipes:
+`src/consumer/java/com/example/gtaddon/pipes` holds fluid pipes that keep no tank and hand what
+they are offered straight to the nearest tank their network reaches. It is a pattern to copy,
+not a shipped block.
+
+What the classes of a family built on the pipe nets become:
+
+| On the pipe nets | Now |
+| --- | --- |
+| A `WorldPipeNet` subclass and its saved data | Nothing to write. `pipeGraph()` on the tile, or `WorldPipeGraphs.graph(world, pipeTypeClass)`, gives the family's graph, which is never saved |
+| A `PipeNet` subclass holding the node data of each pipe | The tile's `getNodeData()`. `graphKind()` hands it to the graph, and pipes whose kinds are equal stand in one run, so the node data needs an `equals` that compares values; data that is equal only to itself makes every pipe a junction |
+| A `PipeNetWalker` subclass that collects routes | `pipeGraph().routes(graphNode())`, asked for anew on every use. `RouteSearch.get(index, bound)` gives the routes in order of cost and looks for them only as far as it is asked; `graphWeight()` on the tile says what crossing a pipe costs |
+| A route class holding the least rating of the pipes on a route, and what covers let by | Read from the search once and kept in `Route.memo`: from `route.end()` back by `RouteSearch.before(place)`, with `pipe(place)` for each junction and `leftBy(place)` and `enteredBy(place)` for the faces between two of them. Only junctions need asking: the pipes of a run are of the kind of the junctions at its ends and bear no cover when `coversShapeRoutes()` answers true. A route and its memo are made anew whenever a pipe or a cover of its network changes |
+| A handler that hands on what is offered at a face | The same, made from the pipe and the face and returned from `getCapabilityInternal`; it skips the route that ends at the face it was filled through |
+| The walker's test for where a route ends | `isGraphEndpoint(face)` on the tile. The graph is told when a face opens or shuts, when the block beside it changes and when the cube or chunk beside it loads or unloads, and looks again every 200 ticks |
+| A block class with three type parameters | Two: the pipe type and its node data |
+| Mixins into `TileEntityPipeBase.setConnection` and into a block's `canPipesConnect` that let pipes of two families open to each other, and an interface added to `IPipeTile` for them to ask | `getCarriedCapability()` or `joinsOtherFamily(side, other)` on the tile, as below. The Mixins are to be deleted: what they matched in `setConnection` is no longer there, and a pipe of another family is no longer put to `canPipesConnect` |
+
+Pipes of two families stay shut to each other unless both would open. A pipe says what it hands
+to pipes of other families by naming a capability in `getCarriedCapability()`; two pipes that
+name the same one can open the faces between them, and each is then to the other what a machine
+with that capability is. Fluid pipes name the fluid handler capability, so a family that names
+it joins fluid pipes with no Mixin into either. Cables, item pipes, laser pipes and optical
+pipes name nothing and join only their own. A family that is choosier overrides
+`joinsOtherFamily(side, other)`; both pipes are asked before either face opens.
+`BlockPipe.canJoinPipe` gives the answer for two pipes side by side, of one family or two.
+
+An addon that subclasses a pipe block needs CTM on its compile classpath, because the blocks
+implement its `IFacade`.
 
 ## Validation scope
 
-Built-in transport, persistence and client/server synchronization are covered by the current
+Built-in transport and client/server synchronization are covered by the current
 [release validation](pre-delivery-qualification.md). Its runtime versions and artifact identity
-define the supported baseline. Optional cover modes, tankless networks and other addon behavior
-require separate tests with those addons installed.
-
-## Component identity and extension equality
-
-World and chunk ownership lists retain their existing public/protected types, but
-membership and removal compare network object identity. Republishing the same
-object is idempotent. Distinct subclass networks that compare equal can still own
-separate positions and must both be published. Removing one removes that exact
-owner. Identity removal also corrects a pre-existing ambiguity where `List.remove`
-could remove another equal owner; property and node equality rules remain unchanged.
+define the supported baseline. Optional cover modes and other addon behavior require separate
+tests with those addons installed.
 
 ## Exact-batch accounting and handler limits
 
@@ -61,92 +181,41 @@ the source where possible; leftovers return to the owning caller or a carrying
 This preserves ownership without promising atomic rollback of arbitrary addon effects.
 
 Built-in fluid distribution withdraws from its source before committing to a destination.
-If the destination rejects fluid or throws during the real fill, unaccepted fluid returns
-to the source tank; a remainder that no longer fits is retained in saved fluid records.
-The tile is marked dirty even when the original exception propagates. No other endpoint
-is retried after that exception. A foreign handler that accepts fluid and then throws
-does not report how much it accepted; its side effects cannot be rolled back atomically.
+When a destination returns normally, the reported unaccepted remainder returns to the
+source tank; a remainder that no longer fits is retained in saved fluid records. The
+per-pass allowance limits the total accepted amount, including minimum rounded shares.
 
-## Item priority aliases and first save
+If a destination throws during its real fill, the caller cannot tell how much the
+destination accepted. The pipe does not return the uncertain withdrawal to circulation.
+It records the maximum uncertain amount, fluid identity, source channel, destination
+face and exception type, marks its chunk dirty and logs the record. Once the record is
+stored the exception goes no further; an `Error` is rethrown. Automatic distribution from
+that pipe pauses until an administrator investigates. This is an uncertainty record, not a claim that the amount is recoverable.
+Other fluid already in the pipe remains accessible through the ordinary capabilities.
+Exceptions before a successful source drain returns and arbitrary simulation side effects
+are outside this transaction boundary.
 
-Item graph writers emit both integer `Resistance` and integer `Range` with the same
-priority. Readers retain the existing policy: a typed integer `Resistance` wins;
-otherwise a typed integer `Range` is used, including negative priorities. Invalid
-types with no valid integer alias still fail validation.
-
-After a complete item-world record passes validation, the world data is marked dirty
-if any decoded properties lacked either integer alias or contained different alias
-values. Forge's existing `MapStorage` then rewrites an otherwise untouched graph on
-its next normal save. This matters because the original reader consumes `Range`;
-merely dual-writing when some unrelated edit dirties a graph leaves untouched old
-`Resistance`-only files incompatible with that downgrade reader.
-
-A matching pair of integer aliases loads without requesting a rewrite, including
-after the normalized file is reloaded. This applies only to item graph properties.
-A rejected initial record retains its raw quarantine, and a failed manual reload
-keeps the accepted graph, writer and prior dirty state. Normalization does not repair
-malformed records or remove the separate dimension/downgrade limits below.
-
-## Pinned tankless addon limits
-
-The selected Susy-Core 0.2.5 binary owns its tankless graph, caches and handlers.
-Its literal `susy.tankless_fluid_pipe_net` record still uses shared world storage;
-its route cache is position-only without periodic discovery, and a retained fluid
-handler does not revalidate current tile/net ownership on each fill. These pre-existing
-addon limits are not repaired by the built-in item/optical/laser storage or handler changes.
-Extension hooks remain eager and the existing physical hybrid-connection APIs are retained.
-
-PipeNet rejects duplicate positions in a saved graph and preserves the raw
-rejected record through quarantine. A historical shared addon record may already be
-ambiguous; neither graph validation nor loaded-tile recovery can infer its original
-dimension. Native hybrid transfer qualification does not imply tankless dimension or
-retained-handler qualification. Any addon repair must preserve its existing saved data and be tested separately.
-
-## Item, optical and laser dimension storage
-
-Item, optical and laser topology uses Forge's existing `World.getPerWorldStorage()`.
-The identifiers remain `gregtech.item_pipe_net`, `gregtech.optical_pipe_net` and
-`gregtech.laser_pipe_net`.
-Forge's `WorldSpecificSaveHandler` places these records in each dimension's own
-`data` directory. The overworld therefore keeps the existing literal filenames in
-the save's root `data` directory. Other dimensions receive independent records;
-the old shared root records are retained.
-
-Old shared records do not identify the dimension of each saved position. They may
-already contain collisions or topology from more than one dimension. Loading an
-old save cannot resolve that ambiguity from coordinates alone. No root record is
-cloned into another dimension, assigned a guessed dimension, or deleted. A warning
-reports an existing shared record when a non-overworld local record is first created.
-
-Item ownership must also be dimension-local when two loaded worlds contain the
-same XYZ, properties, paint and connections. Graph insertion is idempotent within
-one world; an identical pipe in another dimension must retain a separate owner so
-removing one pipe cannot remove the other world's membership or redirect its
-retained handler. This corrects the interaction between node deduplication and
-the item's previous literal global storage key.
-
-Creating a non-overworld item record checks only the legacy file's existence
-through the save-handler API. It does not load the global item graph merely to
-report a warning: that reader may mark a Resistance-only record dirty for priority
-alias normalization. The actual overworld reader keeps its existing normalization
-policy and literal filename. An unqueried ambiguous root record is not rewritten
-as a side effect of creating or saving another dimension's item graph.
-
-On a real server world, each loaded pipe schedules one task through the existing
-`TaskScheduler`. It checks that the same valid tile is still loaded at the same
-position in the same world, then restores only missing membership from the tile's
-current properties, paint, open connections and activity. Detached previews do not
-schedule recovery. Existing graph membership is retained. Unloaded chunks recover
-as their actual tiles load; topology that has no surviving tile cannot be assigned
-automatically. Reconstruction is not a general repair of ambiguous historical data.
-
-Before downgrading, retain a full copy of the upgraded save. Older versions read the
-shared root record and do not read the new non-overworld records, so changes made in
-those dimensions after upgrade will not be represented by the older reader for
-items, optical pipes or lasers. There is no automatic reverse migration. Restoring
-a pre-upgrade backup restores its earlier state, not later changes made to the
-upgraded save. Any manual migration needs independent evidence of dimension
-ownership and must preserve the original records.
+Use a tricorder to identify the paused pipe. A permission-level 4 server operator can run
+`/gt fluid-reconcile <x> <y> <z> [dim] inspect`, compare the record with the
+destination and server log, then run `/gt fluid-reconcile <x> <y> <z> [dim] clear acknowledge`
+at the same coordinates after deciding how to reconcile the discrepancy. `dim` is the
+integer dimension id; without it the command targets the sender's own dimension. The
+command never loads a dimension: naming one that is not loaded is an error. It looks worlds
+up with `DimensionManager.getWorld` deliberately, because `MinecraftServer.getWorld`
+initializes an unloaded dimension as a side effect. Relative `~` coordinates resolve from
+the sender's position in the sender's own dimension, so they are rejected when an explicit
+`dim` is given; use absolute coordinates there.
+Acknowledgement logs the old record
+and lifts this pipe's distribution pause; it never creates or restores fluid. A
+destination can remain unavailable after an exception, including when a P2P handler
+retains a recursion guard. Repair or reset the affected destination before expecting
+flow to resume. Acknowledgement does not reset third-party handler state or verify
+how much fluid the destination accepted.
+The chunk must already be loaded. Removing the pipe destroys its tile-local record;
+the server log records the removal. Normal saves and reloads retain the record, but a
+crash can occur before the dirty chunk reaches disk. Older versions do not preserve the
+new record on rewrite; resolve it before downgrading. These measures cannot make an
+arbitrary third-party fill atomic or establish crash-atomic cross-chunk transactions.
 
 ## Runtime cover transfer modes
 
@@ -173,17 +242,3 @@ that arbitrary additions after javac switch maps initialize have operational cov
 behavior, or change the existing byte-sized packet ordinal format. This correction
 adds no fourth-mode implementation, dependency or Mixin. Native qualification still
 requires NBT and packet roundtrips with the installed enum-extension addon.
-
-## Rejected initial graph records
-
-Forge's `MapStorage` catches a saved-data reader exception and can retain the newly
-created object. If an initial graph record fails validation, PipeNet retains a deep
-copy of that complete raw NBT and reports quarantine in the log and through
-`WorldPipeNet.hasQuarantinedData()`. Saving returns the quarantined record, including
-unknown tags. Loaded-tile reconstruction may restore runtime membership but cannot
-replace that saved record with an empty or partially reconstructed graph.
-
-A failed manual reload into an existing valid graph keeps the existing graph and
-writer. Quarantine is cleared only by an explicitly supplied replacement that
-passes graph validation. Repair requires manual inspection and a backup; validation
-does not establish which dimension historically owned ambiguous shared coordinates.

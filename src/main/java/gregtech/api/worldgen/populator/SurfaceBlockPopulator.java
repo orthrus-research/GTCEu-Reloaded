@@ -1,10 +1,11 @@
 package gregtech.api.worldgen.populator;
 
+import com.google.gson.JsonObject;
 import gregtech.api.util.GTLog;
 import gregtech.api.worldgen.config.OreDepositDefinition;
 import gregtech.api.worldgen.config.PredicateConfigUtils;
 import gregtech.api.worldgen.generator.GridEntryInfo;
-
+import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.JsonUtils;
@@ -12,16 +13,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldType;
 
-import com.google.gson.JsonObject;
-
-import java.util.Random;
-
 public class SurfaceBlockPopulator implements VeinChunkPopulator {
 
     private IBlockState blockState;
     private int minIndicatorAmount;
     private int maxIndicatorAmount;
-    private int failedGenerationCounter = 0;
 
     public SurfaceBlockPopulator() {}
 
@@ -53,14 +49,25 @@ public class SurfaceBlockPopulator implements VeinChunkPopulator {
      * @param gridEntryInfo - Information about the ore generation grid for the current generation section
      */
     @Override
-    public void populateChunk(World world, int chunkX, int chunkZ, Random random, OreDepositDefinition definition,
-                              GridEntryInfo gridEntryInfo) {
-        int stonesCount = minIndicatorAmount + (minIndicatorAmount >= maxIndicatorAmount ? 0 :
-                random.nextInt(maxIndicatorAmount - minIndicatorAmount));
+    public void populateChunk(
+            World world,
+            int chunkX,
+            int chunkZ,
+            Random random,
+            OreDepositDefinition definition,
+            GridEntryInfo gridEntryInfo) {
+        int stonesCount = minIndicatorAmount
+                + (minIndicatorAmount >= maxIndicatorAmount
+                        ? 0
+                        : random.nextInt(maxIndicatorAmount - minIndicatorAmount));
+        // a local: the populator lives as long as its vein, so a field would count every chunk's failures
+        int failedGenerationCounter = 0;
         if (stonesCount > 0 && world.getWorldType() != WorldType.FLAT) {
             for (int i = 0; i < stonesCount; i++) {
-                int randomX = chunkX * 16 + random.nextInt(8);
-                int randomZ = chunkZ * 16 + random.nextInt(8);
+                // the +8 population offset, as the surface rock populator uses, keeps indicators in the
+                // chunks being populated instead of the corner of the one whose population triggered this
+                int randomX = chunkX * 16 + 8 + random.nextInt(8);
+                int randomZ = chunkZ * 16 + 8 + random.nextInt(8);
 
                 boolean successful = generateSurfaceBlock(world, new BlockPos(randomX, 0, randomZ));
 
@@ -69,17 +76,22 @@ public class SurfaceBlockPopulator implements VeinChunkPopulator {
                 }
             }
 
-            // The Guaranteed generation
-            generateSurfaceBlock(world, new BlockPos(gridEntryInfo.getCenterPos(definition)));
-
+            // the guaranteed indicator, from the vein center's own chunk only, so population never loads another
+            BlockPos center = gridEntryInfo.getCenterPos(definition);
+            if (SurfaceRockPopulator.isInChunk(center, chunkX, chunkZ)) {
+                generateSurfaceBlock(world, new BlockPos(center));
+            }
         }
 
         // Log if all Surface Block generation attempts were failed
-        if (failedGenerationCounter == stonesCount && maxIndicatorAmount > 0 &&
-                world.getWorldType() != WorldType.FLAT) {
+        if (failedGenerationCounter == stonesCount
+                && maxIndicatorAmount > 0
+                && world.getWorldType() != WorldType.FLAT) {
             GTLog.logger.debug(
                     "Failed all Surface Block generation attempts for vein {} at chunk with position: x: {}, z: {}",
-                    definition.getDepositName(), chunkX, chunkZ);
+                    definition.getDepositName(),
+                    chunkX,
+                    chunkZ);
         }
     }
 
@@ -99,7 +111,8 @@ public class SurfaceBlockPopulator implements VeinChunkPopulator {
 
         // Checks if the block is a replaceable feature like grass or snow layers. Liquids are replaceable, so
         // exclude one deep liquid blocks, for looks
-        if (!blockAtPos.isReplaceable(world, topBlockPos) || blockState.getMaterial().isLiquid()) {
+        if (!blockAtPos.isReplaceable(world, topBlockPos)
+                || blockState.getMaterial().isLiquid()) {
             return false;
         }
 

@@ -2,7 +2,8 @@ package gregtech.common.entities;
 
 import gregtech.api.util.BlockUtility;
 import gregtech.api.util.GregFakePlayer;
-
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -16,11 +17,9 @@ import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.world.BlockEvent;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Collections;
-import java.util.List;
 
 public abstract class EntityGTExplosive extends EntityTNTPrimed {
 
@@ -82,14 +81,19 @@ public abstract class EntityGTExplosive extends EntityTNTPrimed {
             }
         } else {
             this.handleWaterMovement();
-            this.world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, this.posX, this.posY + 0.5D, this.posZ, 0.0D, 0.0D,
-                    0.0D);
+            this.world.spawnParticle(
+                    EnumParticleTypes.SMOKE_NORMAL, this.posX, this.posY + 0.5D, this.posZ, 0.0D, 0.0D, 0.0D);
         }
     }
 
     protected void explodeTNT() {
-        this.world.createExplosion(this, this.posX, this.posY + (double) (this.height / 16.0F), this.posZ,
-                getStrength(), !dropsAllBlocks());
+        this.world.createExplosion(
+                this,
+                this.posX,
+                this.posY + (double) (this.height / 16.0F),
+                this.posZ,
+                getStrength(),
+                !dropsAllBlocks());
 
         // If we don't drop all blocks, then skip the drop capture logic
         if (!dropsAllBlocks()) return;
@@ -98,9 +102,13 @@ public abstract class EntityGTExplosive extends EntityTNTPrimed {
         if (this.inWater) return;
 
         EntityPlayer player = GregFakePlayer.get((WorldServer) world);
+        // the blocks are broken by hand below, after ExplosionEvent.Detonate; protection mods see them through a
+        // BreakEvent, posted for the player who lit the explosive when known
+        EntityPlayer breaker = getTntPlacedBy() instanceof EntityPlayer igniter ? igniter : player;
 
         int range = getRange();
-        for (BlockPos pos : BlockPos.getAllInBox(this.getPosition().add(-range, -range, -range),
+        for (BlockPos pos : BlockPos.getAllInBox(
+                this.getPosition().add(-range, -range, -range),
                 this.getPosition().add(range, range, range))) {
             IBlockState state = world.getBlockState(pos);
 
@@ -110,7 +118,10 @@ public abstract class EntityGTExplosive extends EntityTNTPrimed {
             float hardness = state.getBlockHardness(world, pos);
             float resistance = state.getBlock().getExplosionResistance(player);
 
-            if (hardness >= 0.0f && resistance < 100 && world.isBlockModifiable(player, pos)) {
+            if (hardness >= 0.0f
+                    && resistance < 100
+                    && world.isBlockModifiable(player, pos)
+                    && !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(world, pos, state, breaker))) {
                 List<ItemStack> drops = attemptBreakBlockAndObtainDrops(pos, state, player);
 
                 for (ItemStack stack : drops) {

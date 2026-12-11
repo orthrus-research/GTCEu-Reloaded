@@ -1,7 +1,6 @@
 package gregtech.api.recipes.definition;
 
 import gregtech.api.unification.material.Material;
-
 import java.util.Objects;
 
 /** An immutable material quantity in native material units. */

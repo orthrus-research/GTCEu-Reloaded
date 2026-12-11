@@ -2,7 +2,6 @@ package gregtech.api.capability.impl;
 
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
-
 import org.jetbrains.annotations.NotNull;
 
 public class ItemHandlerDelegate implements IItemHandler {

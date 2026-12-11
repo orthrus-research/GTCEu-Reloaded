@@ -1,11 +1,15 @@
 package gregtech.common.metatileentities.storage;
 
+import codechicken.lib.raytracer.CuboidRayTraceResult;
 import gregtech.api.metatileentity.IDataInfoProvider;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.pipenet.longdist.ILDEndpoint;
 import gregtech.api.pipenet.longdist.LongDistanceNetwork;
 import gregtech.api.pipenet.longdist.LongDistancePipeType;
-
+import gregtech.api.util.GTUtility;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -17,17 +21,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-
 public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
-                                                         implements ILDEndpoint, IDataInfoProvider {
+        implements ILDEndpoint, IDataInfoProvider {
 
     private final LongDistancePipeType pipeType;
     private IOType ioType = IOType.NONE;
@@ -62,8 +60,8 @@ public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
         }
     }
 
-    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide,
-                                 CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, CuboidRayTraceResult hitResult) {
         return super.onWrenchClick(playerIn, hand, wrenchSide.getOpposite(), hitResult);
     }
 
@@ -150,7 +148,9 @@ public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
     @Override
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
-        this.ioType = IOType.values()[data.getByte("Type")];
+        this.ioType = GTUtility.enumByOrdinal(IOType.values(), data.getByte("Type"), IOType.NONE);
+        // an endpoint read from the world was placed before it was saved
+        this.placed = true;
     }
 
     @Override
@@ -171,17 +171,22 @@ public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
                 this.link = network.getOtherEndpoint(this);
             }
         } else if (!this.link.isValid()) {
+            // the other end was taken away or its part of the world unloaded. The network keeps the two paired
+            // while it is only unloaded, and hands out the endpoint that loads in its place once it has.
             this.link.invalidateLink();
             this.link = null;
             LongDistanceNetwork network = LongDistanceNetwork.get(getWorld(), getPos());
-            if (network != null) {
-                network.invalidateEndpoints();
-                if (network.isValid()) {
-                    this.link = network.getOtherEndpoint(this);
-                }
+            if (network != null && network.isValid()) {
+                this.link = network.getOtherEndpoint(this);
             }
         }
         return this.link;
+    }
+
+    /** An endpoint whose part of the world has unloaded is no longer the one the world saves, and links to nothing. */
+    @Override
+    public boolean isValid() {
+        return super.isValid() && !isUnloaded();
     }
 
     @Override
@@ -210,8 +215,8 @@ public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.machine.endpoint.tooltip.1"));
         tooltip.add(I18n.format("gregtech.machine.endpoint.tooltip.2"));
@@ -238,9 +243,9 @@ public abstract class MetaTileEntityLongDistanceEndpoint extends MetaTileEntity
         } else {
             textComponents.add(new TextComponentString("Network:"));
             textComponents.add(new TextComponentString(" - " + network.getTotalSize() + " pipes"));
-            ILDEndpoint in = network.getActiveInputIndex(), out = network.getActiveOutputIndex();
-            textComponents.add(new TextComponentString(" - input: " + (in == null ? "none" : in.pos())));
-            textComponents.add(new TextComponentString(" - output: " + (out == null ? "none" : out.pos())));
+            BlockPos in = network.getActiveInput(), out = network.getActiveOutput();
+            textComponents.add(new TextComponentString(" - input: " + (in == null ? "none" : in)));
+            textComponents.add(new TextComponentString(" - output: " + (out == null ? "none" : out)));
         }
         if (isInput()) {
             textComponents.add(new TextComponentString("Input endpoint"));

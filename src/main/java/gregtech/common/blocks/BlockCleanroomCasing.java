@@ -5,7 +5,7 @@ import gregtech.api.block.IStateHarvestLevel;
 import gregtech.api.block.VariantBlock;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.metatileentity.multiblock.CleanroomType;
-
+import java.util.List;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -17,11 +17,8 @@ import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class BlockCleanroomCasing extends VariantBlock<BlockCleanroomCasing.CasingType> implements IStateHarvestLevel {
 
@@ -35,13 +32,15 @@ public class BlockCleanroomCasing extends VariantBlock<BlockCleanroomCasing.Casi
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull EntityLiving.SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityLiving.SpawnPlacementType type) {
         return false;
     }
 
     public enum CasingType implements IStringSerializable, ICleanroomFilter {
-
         PLASCRETE("plascrete", null),
         FILTER_CASING("filter_casing", CleanroomType.CLEANROOM),
         FILTER_CASING_STERILE("filter_casing_sterile", CleanroomType.STERILE_CLEANROOM);
@@ -90,8 +89,11 @@ public class BlockCleanroomCasing extends VariantBlock<BlockCleanroomCasing.Casi
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag advanced) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World player,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag advanced) {
         super.addInformation(stack, player, tooltip, advanced);
         if (stack.isItemEqual(getItemVariant(CasingType.FILTER_CASING)))
             tooltip.add(I18n.format("tile.cleanroom_casing.filter.tooltip"));

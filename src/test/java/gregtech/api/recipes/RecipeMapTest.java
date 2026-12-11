@@ -1,32 +1,38 @@
 package gregtech.api.recipes;
 
+import static gregtech.api.unification.material.Materials.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
+import gregtech.api.recipes.ingredients.GTRecipeInput;
+import gregtech.api.recipes.ingredients.GTRecipeItemInput;
+import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition;
+import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher;
+import gregtech.api.recipes.ingredients.nbtmatch.NBTTagType;
 import gregtech.api.recipes.map.AbstractMapIngredient;
 import gregtech.api.recipes.map.MapFluidIngredient;
 import gregtech.api.recipes.map.MapItemStackIngredient;
+import gregtech.api.recipes.map.MapItemStackNBTIngredient;
 import gregtech.api.recipes.map.MapOreDictIngredient;
-
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidRegistry;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.oredict.OreDictionary;
-
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.hamcrest.MatcherAssert;
-import org.hamcrest.core.IsNot;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Collections;
-
-import static gregtech.api.unification.material.Materials.*;
-import static org.hamcrest.CoreMatchers.*;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.oredict.OreDictionary;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class RecipeMapTest {
 
@@ -50,26 +56,30 @@ public class RecipeMapTest {
         map.recipeBuilder()
                 .notConsumable(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1)
+                .EUt(1)
+                .duration(1)
                 .buildAndRegister();
 
         map.recipeBuilder()
                 .notConsumable(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1)
+                .EUt(1)
+                .duration(1)
                 .buildAndRegister();
 
         map.recipeBuilder()
                 .notConsumable(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(2).duration(1)
+                .EUt(2)
+                .duration(1)
                 .buildAndRegister();
 
         map.recipeBuilder()
                 .inputs(new ItemStack(Blocks.STONE))
                 .notConsumable(FluidRegistry.WATER)
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1)
+                .EUt(1)
+                .duration(1)
                 .buildAndRegister();
 
         map.recipeBuilder()
@@ -77,65 +87,62 @@ public class RecipeMapTest {
                 .fluidInputs(Naphtha.getFluid(3000))
                 .fluidInputs(NitrogenDioxide.getFluid(1000))
                 .fluidOutputs(Epoxy.getFluid(288))
-                .duration(240).EUt(30).buildAndRegister();
+                .duration(240)
+                .EUt(30)
+                .buildAndRegister();
     }
 
     @Test
     public void findRecipe() {
-        MatcherAssert.assertThat(map.getRecipeList().size(), is(3));
+        assertEquals(3, map.getRecipeList().size());
 
-        Recipe r = map.findRecipe(1, Collections.singletonList(new ItemStack(Blocks.COBBLESTONE)),
-                Collections.singletonList(null));
-        MatcherAssert.assertThat(r, notNullValue());
+        Recipe r = map.findRecipe(
+                1, Collections.singletonList(new ItemStack(Blocks.COBBLESTONE)), Collections.singletonList(null));
+        assertNotNull(r);
 
         // This test is failing for me locally -dan
-        Recipe r2 = map.findRecipe(1, Collections.singletonList(new ItemStack(Blocks.STONE)),
+        Recipe r2 = map.findRecipe(
+                1,
+                Collections.singletonList(new ItemStack(Blocks.STONE)),
                 Collections.singletonList(new FluidStack(FluidRegistry.WATER, 1)));
-        MatcherAssert.assertThat(r2, notNullValue());
+        assertNotNull(r2);
     }
 
     // This test fails
     @Test
     public void findRecipeFluidOnly() {
-        Recipe r = map.findRecipe(30,
+        Recipe r = map.findRecipe(
+                30,
                 Collections.singletonList(ItemStack.EMPTY),
-                Arrays.asList(
-                        Epichlorohydrin.getFluid(144),
-                        Naphtha.getFluid(3000),
-                        NitrogenDioxide.getFluid(1000)));
-        MatcherAssert.assertThat(r, notNullValue());
+                Arrays.asList(Epichlorohydrin.getFluid(144), Naphtha.getFluid(3000), NitrogenDioxide.getFluid(1000)));
+        assertNotNull(r);
     }
 
     @Test
     public void removeRecipe() {
-        Recipe r = map.findRecipe(30,
+        Recipe r = map.findRecipe(
+                30,
                 Collections.singletonList(ItemStack.EMPTY),
-                Arrays.asList(
-                        Epichlorohydrin.getFluid(144),
-                        Naphtha.getFluid(3000),
-                        NitrogenDioxide.getFluid(1000)));
-        MatcherAssert.assertThat(r, notNullValue());
+                Arrays.asList(Epichlorohydrin.getFluid(144), Naphtha.getFluid(3000), NitrogenDioxide.getFluid(1000)));
+        assertNotNull(r);
         assert map.removeRecipe(r);
-        MatcherAssert.assertThat(map.findRecipe(30,
+        assertNull(map.findRecipe(
+                30,
                 Collections.singletonList(ItemStack.EMPTY),
-                Arrays.asList(
-                        Epichlorohydrin.getFluid(144),
-                        Naphtha.getFluid(3000),
-                        NitrogenDioxide.getFluid(1000))),
-                nullValue());
-        MatcherAssert.assertThat(map.getRecipeList().size(), is(2));
+                Arrays.asList(Epichlorohydrin.getFluid(144), Naphtha.getFluid(3000), NitrogenDioxide.getFluid(1000))));
+        assertEquals(2, map.getRecipeList().size());
     }
 
     @Test
     public void recipeLookupIgnoresStackAmount() {
-        MapItemStackIngredient ingFromStack = new MapItemStackIngredient(
-                new ItemStack(Blocks.COBBLESTONE), 0, null);
+        MapItemStackIngredient ingFromStack = new MapItemStackIngredient(new ItemStack(Blocks.COBBLESTONE), 0, null);
 
         RecipeBuilder r = new RecipeBuilder<>()
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .inputs(new ItemStack(Blocks.COBBLESTONE, 2))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1);
+                .EUt(1)
+                .duration(1);
         Recipe rec = (Recipe) r.build().getResult();
 
         MapItemStackIngredient ing0FromGTRecipeInput = new MapItemStackIngredient(
@@ -143,31 +150,98 @@ public class RecipeMapTest {
         MapItemStackIngredient ing1FromGTRecipeInput = new MapItemStackIngredient(
                 rec.getInputs().get(1).getInputStacks()[0], rec.getInputs().get(1));
 
-        MatcherAssert.assertThat(ingFromStack, equalTo(ing0FromGTRecipeInput));
-        MatcherAssert.assertThat(ingFromStack, equalTo(ing1FromGTRecipeInput));
+        assertEqualBothWays(ingFromStack, ing0FromGTRecipeInput);
+        assertEqualBothWays(ingFromStack, ing1FromGTRecipeInput);
 
-        MatcherAssert.assertThat(ing0FromGTRecipeInput, equalTo(ing1FromGTRecipeInput));
+        assertEqualBothWays(ing0FromGTRecipeInput, ing1FromGTRecipeInput);
+    }
+
+    @Test
+    public void mapItemStackIngredientEqualsIsSymmetric() {
+        Recipe rec = (Recipe) new RecipeBuilder<>()
+                .inputs(new ItemStack(Blocks.COBBLESTONE))
+                .inputs(new ItemStack(Blocks.STONE))
+                .outputs(new ItemStack(Blocks.STONE))
+                .EUt(1)
+                .duration(1)
+                .build()
+                .getResult();
+        GTRecipeInput cobbleInput = rec.getInputs().get(0);
+        GTRecipeInput stoneInput = rec.getInputs().get(1);
+        MapItemStackIngredient cobble = new MapItemStackIngredient(cobbleInput.getInputStacks()[0], cobbleInput);
+        MapItemStackIngredient stone = new MapItemStackIngredient(stoneInput.getInputStacks()[0], stoneInput);
+        MapItemStackIngredient lookedUp = new MapItemStackIngredient(new ItemStack(Blocks.COBBLESTONE), 0, null);
+
+        // a recipe's ingredient and a looked-up stack are equal whichever side is asked
+        assertEqualBothWays(cobble, lookedUp);
+        assertNotEqualBothWays(stone, lookedUp);
+        assertNotEqualBothWays(cobble, stone);
+
+        // two looked-up stacks of one item, meta and tag are equal, as their hashes already say
+        assertEqualBothWays(lookedUp, new MapItemStackIngredient(new ItemStack(Blocks.COBBLESTONE), 0, null));
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("charge", 5);
+        assertNotEqualBothWays(lookedUp, new MapItemStackIngredient(new ItemStack(Blocks.COBBLESTONE), 0, tag));
+    }
+
+    @Test
+    public void mapItemStackNBTIngredientEqualsIsSymmetric() {
+        GTRecipeInput charged = new GTRecipeItemInput(new ItemStack(Blocks.COBBLESTONE))
+                .setNBTMatchingCondition(NBTMatcher.EQUAL_TO, NBTCondition.create(NBTTagType.INT, "charge", 5));
+        MapItemStackNBTIngredient recipeSide = new MapItemStackNBTIngredient(charged.getInputStacks()[0], charged);
+        MapItemStackNBTIngredient matching = nbtLookup(5);
+        MapItemStackNBTIngredient other = nbtLookup(6);
+
+        // the side with the recipe input judges the other's tag, whichever side is asked
+        assertEqualBothWays(recipeSide, matching);
+        assertNotEqualBothWays(recipeSide, other);
+
+        // two looked-up stacks are equal when their tags are
+        assertEqualBothWays(matching, nbtLookup(5));
+        assertNotEqualBothWays(matching, other);
+    }
+
+    private static MapItemStackNBTIngredient nbtLookup(int charge) {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("charge", charge);
+        ItemStack stack = new ItemStack(Blocks.COBBLESTONE);
+        stack.setTagCompound(tag);
+        return new MapItemStackNBTIngredient(stack, stack.getMetadata(), stack.getTagCompound());
+    }
+
+    /** Equal in both directions, with equal hashes: what a hash map needs whichever key it holds. */
+    private static void assertEqualBothWays(AbstractMapIngredient a, AbstractMapIngredient b) {
+        assertEquals(a, b);
+        assertEquals(b, a);
+        assertEquals(a.hashCode(), b.hashCode());
+    }
+
+    private static void assertNotEqualBothWays(AbstractMapIngredient a, AbstractMapIngredient b) {
+        assertNotEquals(a, b);
+        assertNotEquals(b, a);
     }
 
     @Test
     public void recipeLookupIgnoresFluidStackAmount() {
-        MapFluidIngredient ingFromStack = new MapFluidIngredient(
-                new FluidStack(FluidRegistry.getFluid("water"), 1000));
+        MapFluidIngredient ingFromStack = new MapFluidIngredient(new FluidStack(FluidRegistry.getFluid("water"), 1000));
 
         RecipeBuilder r = new RecipeBuilder<>()
                 .fluidInputs(new FluidStack(FluidRegistry.getFluid("water"), 1000))
                 .fluidInputs(new FluidStack(FluidRegistry.getFluid("water"), 1001))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1);
+                .EUt(1)
+                .duration(1);
         Recipe rec = (Recipe) r.build().getResult();
 
-        MapFluidIngredient ing0FromGTRecipeInput = new MapFluidIngredient(rec.getFluidInputs().get(0));
-        MapFluidIngredient ing1FromGTRecipeInput = new MapFluidIngredient(rec.getFluidInputs().get(1));
+        MapFluidIngredient ing0FromGTRecipeInput =
+                new MapFluidIngredient(rec.getFluidInputs().get(0));
+        MapFluidIngredient ing1FromGTRecipeInput =
+                new MapFluidIngredient(rec.getFluidInputs().get(1));
 
-        MatcherAssert.assertThat(ingFromStack, equalTo(ing0FromGTRecipeInput));
-        MatcherAssert.assertThat(ingFromStack, equalTo(ing1FromGTRecipeInput));
+        assertEquals(ing0FromGTRecipeInput, ingFromStack);
+        assertEquals(ing1FromGTRecipeInput, ingFromStack);
 
-        MatcherAssert.assertThat(ing0FromGTRecipeInput, equalTo(ing1FromGTRecipeInput));
+        assertEquals(ing1FromGTRecipeInput, ing0FromGTRecipeInput);
     }
 
     @Test
@@ -177,10 +251,11 @@ public class RecipeMapTest {
                 .inputs(new ItemStack(Blocks.COBBLESTONE, 2))
                 .input("cobblestone", 2)
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1);
+                .EUt(1)
+                .duration(1);
 
-        MatcherAssert.assertThat(r.inputs.get(0), new IsNot<>(equalTo(r.inputs.get(1))));
-        MatcherAssert.assertThat(r.inputs.get(1), new IsNot<>(equalTo(r.inputs.get(2))));
+        assertNotEquals(r.inputs.get(1), r.inputs.get(0));
+        assertNotEquals(r.inputs.get(2), r.inputs.get(1));
     }
 
     @Test
@@ -190,18 +265,19 @@ public class RecipeMapTest {
                 .inputs(new ItemStack(Blocks.COBBLESTONE, 2))
                 .input("cobblestone", 2)
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1);
+                .EUt(1)
+                .duration(1);
         Recipe rec = (Recipe) r.build().getResult();
 
         MapItemStackIngredient ing0FromGTRecipeInput = new MapItemStackIngredient(
                 rec.getInputs().get(0).getInputStacks()[0], rec.getInputs().get(0));
         MapOreDictIngredient ing1FromGTRecipeInput = new MapOreDictIngredient(OreDictionary.getOreID("cobblestone"));
 
-        MatcherAssert.assertThat(ing0FromGTRecipeInput, new IsNot<>(equalTo(ing1FromGTRecipeInput)));
-        MatcherAssert.assertThat(ing1FromGTRecipeInput, new IsNot<>(equalTo(ing0FromGTRecipeInput)));
+        assertNotEquals(ing1FromGTRecipeInput, ing0FromGTRecipeInput);
+        assertNotEquals(ing0FromGTRecipeInput, ing1FromGTRecipeInput);
 
-        MatcherAssert.assertThat(rec.getInputs().get(0).acceptsStack(new ItemStack(Blocks.COBBLESTONE)), is(true));
-        MatcherAssert.assertThat(rec.getInputs().get(1).acceptsStack(new ItemStack(Blocks.COBBLESTONE)), is(true));
+        assertTrue(rec.getInputs().get(0).acceptsStack(new ItemStack(Blocks.COBBLESTONE)));
+        assertTrue(rec.getInputs().get(1).acceptsStack(new ItemStack(Blocks.COBBLESTONE)));
     }
 
     @Test
@@ -212,7 +288,8 @@ public class RecipeMapTest {
                 .inputs(new ItemStack(Blocks.STONE, 2))
                 .input("cobblestone", 2)
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1);
+                .EUt(1)
+                .duration(1);
 
         Recipe rec = (Recipe) r.build().getResult();
 
@@ -245,12 +322,12 @@ public class RecipeMapTest {
         map.put(ing0FromGTRecipeInput, ing0FromGTRecipeInput);
         map.put(ing1FromGTRecipeInput, ing1FromGTRecipeInput);
 
-        MatcherAssert.assertThat(map.keySet().size(), is(1));
+        assertEquals(1, map.keySet().size());
 
         // Add the stone, which is not equal and is a new key
         map.put(ing2FromGTRecipeInput, ing2FromGTRecipeInput);
 
-        MatcherAssert.assertThat(map.keySet().size(), is(2));
+        assertEquals(2, map.keySet().size());
     }
 
     @Test
@@ -260,18 +337,21 @@ public class RecipeMapTest {
                 .itemInputs(1)
                 .itemOutputs(4)
                 .build();
-        recipeMap.recipeBuilder()
+        recipeMap
+                .recipeBuilder()
                 .inputs(new ItemStack(Blocks.STAINED_HARDENED_CLAY, 1, GTValues.W))
                 .outputs(new ItemStack(Blocks.COBBLESTONE, 1))
-                .EUt(1).duration(1)
+                .EUt(1)
+                .duration(1)
                 .buildAndRegister();
 
         for (int i = 0; i < 16; i++) { // Blocks.STAINED_HARDENED_CLAY has 16 variants
-            Recipe recipe = recipeMap.findRecipe(Integer.MAX_VALUE,
+            Recipe recipe = recipeMap.findRecipe(
+                    Integer.MAX_VALUE,
                     Collections.singletonList(new ItemStack(Blocks.STAINED_HARDENED_CLAY, 1, i)),
                     Collections.emptyList());
 
-            MatcherAssert.assertThat(recipe, notNullValue());
+            assertNotNull(recipe);
         }
     }
 }

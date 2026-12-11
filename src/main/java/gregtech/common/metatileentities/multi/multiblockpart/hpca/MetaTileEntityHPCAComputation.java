@@ -1,5 +1,6 @@
 package gregtech.common.metatileentities.multi.multiblockpart.hpca;
 
+import com.cleanroommc.modularui.drawable.UITexture;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IHPCAComputationProvider;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -7,10 +8,7 @@ import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
-
 import net.minecraft.util.ResourceLocation;
-
-import com.cleanroommc.modularui.drawable.UITexture;
 
 public class MetaTileEntityHPCAComputation extends MetaTileEntityHPCAComponent implements IHPCAComputationProvider {
 
@@ -40,11 +38,13 @@ public class MetaTileEntityHPCAComputation extends MetaTileEntityHPCAComponent i
     @Override
     public UITexture getComponentIcon() {
         if (isDamaged()) {
-            return advanced ? GTGuiTextures.HPCA_ICON_DAMAGED_ADVANCED_COMPUTATION_COMPONENT :
-                    GTGuiTextures.HPCA_ICON_DAMAGED_COMPUTATION_COMPONENT;
+            return advanced
+                    ? GTGuiTextures.HPCA_ICON_DAMAGED_ADVANCED_COMPUTATION_COMPONENT
+                    : GTGuiTextures.HPCA_ICON_DAMAGED_COMPUTATION_COMPONENT;
         }
-        return advanced ? GTGuiTextures.HPCA_ICON_ADVANCED_COMPUTATION_COMPONENT :
-                GTGuiTextures.HPCA_ICON_COMPUTATION_COMPONENT;
+        return advanced
+                ? GTGuiTextures.HPCA_ICON_ADVANCED_COMPUTATION_COMPONENT
+                : GTGuiTextures.HPCA_ICON_COMPUTATION_COMPONENT;
     }
 
     @Override

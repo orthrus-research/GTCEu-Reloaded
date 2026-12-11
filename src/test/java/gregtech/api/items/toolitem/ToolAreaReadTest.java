@@ -1,16 +1,7 @@
 package gregtech.api.items.toolitem;
 
-import gregtech.Bootstrap;
-import gregtech.api.items.toolitem.aoe.AoESymmetrical;
-import gregtech.api.unification.material.Materials;
-import gregtech.api.util.world.DummyWorld;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.EnumHand;
+import static gregtech.api.items.toolitem.ToolHelper.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import com.cleanroommc.modularui.factory.HandGuiData;
 import com.cleanroommc.modularui.screen.UISettings;
@@ -18,19 +9,25 @@ import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import com.cleanroommc.modularui.value.sync.ModularSyncManager;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.mojang.authlib.GameProfile;
+import gregtech.Bootstrap;
+import gregtech.api.items.toolitem.aoe.AoESymmetrical;
+import gregtech.api.unification.material.Materials;
+import gregtech.api.util.world.DummyWorld;
 import io.netty.buffer.Unpooled;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static gregtech.api.items.toolitem.ToolHelper.*;
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumHand;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ToolAreaReadTest {
 
@@ -53,7 +50,7 @@ class ToolAreaReadTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "absent", "empty", "wrong_type" })
+    @ValueSource(strings = {"absent", "empty", "wrong_type"})
     void rawToolAndConfigurationReadsDoNotAttachBehaviorData(String state) {
         var tool = tool();
         var stack = new ItemStack(tool);
@@ -70,7 +67,7 @@ class ToolAreaReadTest {
         assertSame(AoESymmetrical.none(), tool.getAoEDefinition(stack));
         assertSame(AoESymmetrical.none(), ToolHelper.getAoEDefinition(stack));
         var manager = panel(tool, stack);
-        for (var key : new String[] { "column_value", "row_value", "layer_value" }) {
+        for (var key : new String[] {"column_value", "row_value", "layer_value"}) {
             var value = (IntSyncValue) manager.findSyncHandler(key);
             value.updateCacheFromSource(true);
             assertEquals(0, value.getIntValue());
@@ -122,7 +119,7 @@ class ToolAreaReadTest {
         var tool = tool();
         var stack = tool.get(Materials.Iron);
         var behaviors = getBehaviorsTag(stack);
-        for (var key : new String[] { AOE_COLUMN_KEY, AOE_ROW_KEY, AOE_LAYER_KEY }) behaviors.removeTag(key);
+        for (var key : new String[] {AOE_COLUMN_KEY, AOE_ROW_KEY, AOE_LAYER_KEY}) behaviors.removeTag(key);
         var before = stack.serializeNBT().copy();
         var manager = panel(tool, stack);
         var column = (IntSyncValue) manager.findSyncHandler("column_value");
@@ -172,7 +169,8 @@ class ToolAreaReadTest {
 
     private static ItemGTTool tool() {
         return ItemGTTool.Builder.of("area_test", "tool_" + IDS.incrementAndGet())
-                .toolStats(builder -> builder.aoe(2, 3, 4)).build();
+                .toolStats(builder -> builder.aoe(2, 3, 4))
+                .build();
     }
 
     private static void assertArea(AoESymmetrical area, int column, int row, int layer) {

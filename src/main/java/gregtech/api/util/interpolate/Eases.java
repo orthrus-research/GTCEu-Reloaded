@@ -1,7 +1,6 @@
 package gregtech.api.util.interpolate;
 
 public enum Eases implements IEase {
-
     LINEAR {
 
         @Override

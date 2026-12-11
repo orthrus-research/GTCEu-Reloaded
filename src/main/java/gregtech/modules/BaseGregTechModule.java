@@ -2,13 +2,10 @@ package gregtech.modules;
 
 import gregtech.api.modules.IGregTechModule;
 import gregtech.api.util.GTUtility;
-
-import net.minecraft.util.ResourceLocation;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Collections;
 import java.util.Set;
+import net.minecraft.util.ResourceLocation;
+import org.jetbrains.annotations.NotNull;
 
 public abstract class BaseGregTechModule implements IGregTechModule {
 

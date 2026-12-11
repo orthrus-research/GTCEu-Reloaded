@@ -2,17 +2,14 @@ package gregtech.api.recipes.properties;
 
 import gregtech.api.GregTechAPI;
 import gregtech.api.util.GTLog;
-
-import net.minecraft.nbt.NBTTagCompound;
-
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.nbt.NBTTagCompound;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
-
-import java.util.Map;
-import java.util.Set;
 
 public final class RecipePropertyStorageImpl implements RecipePropertyStorage {
 

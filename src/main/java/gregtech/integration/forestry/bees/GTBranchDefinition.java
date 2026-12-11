@@ -1,5 +1,7 @@
 package gregtech.integration.forestry.bees;
 
+import static forestry.api.apiculture.EnumBeeChromosome.*;
+
 import forestry.api.apiculture.BeeManager;
 import forestry.api.apiculture.EnumBeeChromosome;
 import forestry.api.genetics.AlleleManager;
@@ -8,14 +10,11 @@ import forestry.api.genetics.IClassification;
 import forestry.apiculture.genetics.alleles.AlleleEffects;
 import forestry.core.genetics.alleles.AlleleHelper;
 import forestry.core.genetics.alleles.EnumAllele;
-
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.function.Consumer;
 
-import static forestry.api.apiculture.EnumBeeChromosome.*;
-
 public enum GTBranchDefinition {
-
     GT_ORGANIC("Fuelis", alleles -> {
         AlleleHelper.getInstance().set(alleles, TEMPERATURE_TOLERANCE, EnumAllele.Tolerance.NONE);
         AlleleHelper.getInstance().set(alleles, HUMIDITY_TOLERANCE, EnumAllele.Tolerance.BOTH_2);
@@ -92,7 +91,7 @@ public enum GTBranchDefinition {
 
     GTBranchDefinition(String scientific, Consumer<IAllele[]> branchProperties) {
         // noinspection ConstantConditions
-        this.branch = BeeManager.beeFactory.createBranch(this.name().toLowerCase(), scientific);
+        this.branch = BeeManager.beeFactory.createBranch(this.name().toLowerCase(Locale.ROOT), scientific);
         AlleleManager.alleleRegistry.getClassification("family.apidae").addMemberGroup(this.branch);
         this.branchProperties = branchProperties;
     }

@@ -3,14 +3,11 @@ package gregtech.api.block;
 import gregtech.api.recipes.properties.impl.TemperatureProperty;
 import gregtech.api.unification.material.Material;
 import gregtech.client.model.ActiveVariantBlockBakedModel;
-
+import java.util.function.BooleanSupplier;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.function.BooleanSupplier;
 
 /**
  * Implement this interface on the Block Enum for your Heating Coil block

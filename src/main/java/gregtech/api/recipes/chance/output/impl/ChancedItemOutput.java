@@ -1,12 +1,10 @@
 package gregtech.api.recipes.chance.output.impl;
 
+import com.cleanroommc.modularui.network.NetworkUtils;
 import gregtech.api.recipes.chance.output.BoostableChanceOutput;
 import gregtech.api.util.GTStringUtils;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketBuffer;
-
-import com.cleanroommc.modularui.network.NetworkUtils;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -25,11 +23,10 @@ public class ChancedItemOutput extends BoostableChanceOutput<ItemStack> {
 
     @Override
     public String toString() {
-        return "ChancedItemOutput{" +
-                "ingredient=" + GTStringUtils.prettyPrintItemStack(getIngredient()) +
-                ", chance=" + getChance() +
-                ", chanceBoost=" + getChanceBoost() +
-                '}';
+        return "ChancedItemOutput{" + "ingredient="
+                + GTStringUtils.prettyPrintItemStack(getIngredient()) + ", chance="
+                + getChance() + ", chanceBoost="
+                + getChanceBoost() + '}';
     }
 
     public static ChancedItemOutput fromBuffer(PacketBuffer buffer) {

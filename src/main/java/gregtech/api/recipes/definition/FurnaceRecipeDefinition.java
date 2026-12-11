@@ -1,10 +1,8 @@
 package gregtech.api.recipes.definition;
 
 import gregtech.api.GTValues;
-
-import net.minecraft.item.ItemStack;
-
 import java.util.Objects;
+import net.minecraft.item.ItemStack;
 
 /** Immutable vanilla-furnace effect. Input matching uses item and metadata, never count, NBT or capabilities. */
 public record FurnaceRecipeDefinition(ItemValue input, ItemValue output, float experience) {
@@ -13,8 +11,10 @@ public record FurnaceRecipeDefinition(ItemValue input, ItemValue output, float e
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(output, "output");
         ItemStack stack = input.stack();
-        if (stack.isEmpty() || stack.getCount() != 1 || stack.hasTagCompound() ||
-                stack.serializeNBT().hasKey("ForgeCaps")) {
+        if (stack.isEmpty()
+                || stack.getCount() != 1
+                || stack.hasTagCompound()
+                || stack.serializeNBT().hasKey("ForgeCaps")) {
             throw new IllegalArgumentException("Furnace input needs one item without NBT or capability constraints");
         }
         ItemStack result = output.stack();

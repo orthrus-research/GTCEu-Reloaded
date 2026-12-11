@@ -1,23 +1,21 @@
 package gregtech.common.metatileentities.converter;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.util.GTUtility;
 import gregtech.common.ConfigHolder;
-
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.energy.IEnergyStorage;
-
-import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.CoreMatchers.notNullValue;
 
 public class ConverterTraitTest {
 
@@ -37,10 +35,10 @@ public class ConverterTraitTest {
 
     @Test
     public void Test_Converters_Valid() {
-        MatcherAssert.assertThat(converter_1A, notNullValue());
-        MatcherAssert.assertThat(converter_4A, notNullValue());
-        MatcherAssert.assertThat(converter_8A, notNullValue());
-        MatcherAssert.assertThat(converter_16A, notNullValue());
+        assertNotNull(converter_1A);
+        assertNotNull(converter_4A);
+        assertNotNull(converter_8A);
+        assertNotNull(converter_16A);
     }
 
     @Test
@@ -49,23 +47,23 @@ public class ConverterTraitTest {
         converter_1A.setFeToEu(true);
 
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.SOUTH);
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.NORTH);
-        MatcherAssert.assertThat(storage, notNullValue());
-        MatcherAssert.assertThat(container, notNullValue());
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.NORTH);
+        assertNotNull(storage);
+        assertNotNull(container);
 
         // Add FE
         storage.receiveEnergy(128, false); // 1A LV, in FE
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(128));
-        MatcherAssert.assertThat(container.getEnergyStored(), is(32L));
+        assertEquals(128, storage.getEnergyStored());
+        assertEquals(32L, container.getEnergyStored());
 
         // Push to EU
         ConverterTrait trait = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_CONVERTER, null);
-        MatcherAssert.assertThat(trait, notNullValue());
+        assertNotNull(trait);
         trait.pushEnergy();
-        MatcherAssert.assertThat(EUStorage.getEnergyStored(), is(32L));
-        MatcherAssert.assertThat(container.getEnergyStored(), is(0L));
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(0));
+        assertEquals(32L, EUStorage.getEnergyStored());
+        assertEquals(0L, container.getEnergyStored());
+        assertEquals(0, storage.getEnergyStored());
     }
 
     @Test
@@ -74,16 +72,16 @@ public class ConverterTraitTest {
         converter_1A.setFeToEu(true);
 
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.SOUTH);
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.NORTH);
-        MatcherAssert.assertThat(storage, notNullValue());
-        MatcherAssert.assertThat(container, notNullValue());
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.NORTH);
+        assertNotNull(storage);
+        assertNotNull(container);
 
         // Add weird amount of FE
         int accepted = storage.receiveEnergy(130, false); // 1A LV + a little extra, in FE
-        MatcherAssert.assertThat(accepted, is(128));
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(128));
-        MatcherAssert.assertThat(container.getEnergyStored(), is(32L));
+        assertEquals(128, accepted);
+        assertEquals(128, storage.getEnergyStored());
+        assertEquals(32L, container.getEnergyStored());
     }
 
     /**
@@ -99,16 +97,16 @@ public class ConverterTraitTest {
         converter_1A.setFeToEu(true);
 
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.SOUTH);
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.NORTH);
-        MatcherAssert.assertThat(storage, notNullValue());
-        MatcherAssert.assertThat(container, notNullValue());
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.NORTH);
+        assertNotNull(storage);
+        assertNotNull(container);
 
         // Demonstrate that less than 4 FE cannot be accepted
         int accepted = storage.receiveEnergy(3, false);
-        MatcherAssert.assertThat(accepted, is(0));
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(0));
-        MatcherAssert.assertThat(container.getEnergyStored(), is(0L));
+        assertEquals(0, accepted);
+        assertEquals(0, storage.getEnergyStored());
+        assertEquals(0L, container.getEnergyStored());
     }
 
     @Test
@@ -116,24 +114,24 @@ public class ConverterTraitTest {
         resetEnergyStorage();
         converter_1A.setFeToEu(false);
 
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.SOUTH);
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.SOUTH);
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.NORTH);
-        MatcherAssert.assertThat(container, notNullValue());
-        MatcherAssert.assertThat(storage, notNullValue());
+        assertNotNull(container);
+        assertNotNull(storage);
 
         // Add EU
         container.addEnergy(32); // 1A LV
-        MatcherAssert.assertThat(container.getEnergyStored(), is(32L));
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(128));
+        assertEquals(32L, container.getEnergyStored());
+        assertEquals(128, storage.getEnergyStored());
 
         // Push to FE
         ConverterTrait trait = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_CONVERTER, null);
-        MatcherAssert.assertThat(trait, notNullValue());
+        assertNotNull(trait);
         trait.pushEnergy();
-        MatcherAssert.assertThat(FEStorage.getEnergyStored(), is(128));
-        MatcherAssert.assertThat(container.getEnergyStored(), is(0L));
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(0));
+        assertEquals(128, FEStorage.getEnergyStored());
+        assertEquals(0L, container.getEnergyStored());
+        assertEquals(0, storage.getEnergyStored());
     }
 
     @Test
@@ -141,45 +139,45 @@ public class ConverterTraitTest {
         resetEnergyStorage();
         converter_1A.setFeToEu(false);
 
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.SOUTH);
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.SOUTH);
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.NORTH);
-        MatcherAssert.assertThat(container, notNullValue());
-        MatcherAssert.assertThat(storage, notNullValue());
+        assertNotNull(container);
+        assertNotNull(storage);
 
         // Add EU
         container.addEnergy(32); // 1A LV
-        MatcherAssert.assertThat(container.getEnergyStored(), is(32L));
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(128));
+        assertEquals(32L, container.getEnergyStored());
+        assertEquals(128, storage.getEnergyStored());
 
         // Mostly fill dummy FE Storage
         FEStorage.receiveEnergy(995, false);
-        MatcherAssert.assertThat(FEStorage.getEnergyStored(), is(995));
+        assertEquals(995, FEStorage.getEnergyStored());
 
         // Drain a little bit of energy
         // Storage can hold 5 FE, but converter can only output 4 due to not voiding EU
         ConverterTrait trait = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_CONVERTER, null);
-        MatcherAssert.assertThat(trait, notNullValue());
+        assertNotNull(trait);
         trait.pushEnergy();
-        MatcherAssert.assertThat(FEStorage.getEnergyStored(), is(999));
-        MatcherAssert.assertThat(container.getEnergyStored(), is(31L));
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(124));
+        assertEquals(999, FEStorage.getEnergyStored());
+        assertEquals(31L, container.getEnergyStored());
+        assertEquals(124, storage.getEnergyStored());
 
         // Another push should not send anything
         trait.pushEnergy();
-        MatcherAssert.assertThat(FEStorage.getEnergyStored(), is(999));
-        MatcherAssert.assertThat(container.getEnergyStored(), is(31L));
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(124));
+        assertEquals(999, FEStorage.getEnergyStored());
+        assertEquals(31L, container.getEnergyStored());
+        assertEquals(124, storage.getEnergyStored());
 
         // Remove a little bit of energy
         FEStorage.extractEnergy(3, false);
-        MatcherAssert.assertThat(FEStorage.getEnergyStored(), is(996));
+        assertEquals(996, FEStorage.getEnergyStored());
 
         // Push again
         trait.pushEnergy();
-        MatcherAssert.assertThat(FEStorage.getEnergyStored(), is(1000));
-        MatcherAssert.assertThat(container.getEnergyStored(), is(30L));
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(120));
+        assertEquals(1000, FEStorage.getEnergyStored());
+        assertEquals(30L, container.getEnergyStored());
+        assertEquals(120, storage.getEnergyStored());
     }
 
     @Test
@@ -187,31 +185,38 @@ public class ConverterTraitTest {
         resetEnergyStorage();
         converter_1A.setFeToEu(true);
 
-        // Change two ratios to different value
+        // Change two ratios to different value, restoring them however the test ends
+        int feToEuRatio = ConfigHolder.compat.energy.feToEuRatio;
+        int euToFeRatio = ConfigHolder.compat.energy.euToFeRatio;
         ConfigHolder.compat.energy.feToEuRatio = 4;
         ConfigHolder.compat.energy.euToFeRatio = 1;
+        try {
+            assertNonIdenticalRatioConversion();
+        } finally {
+            ConfigHolder.compat.energy.feToEuRatio = feToEuRatio;
+            ConfigHolder.compat.energy.euToFeRatio = euToFeRatio;
+        }
+    }
 
+    private static void assertNonIdenticalRatioConversion() {
         IEnergyStorage storage = converter_1A.getCapability(CapabilityEnergy.ENERGY, EnumFacing.SOUTH);
-        IEnergyContainer container = converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                EnumFacing.NORTH);
-        MatcherAssert.assertThat(storage, notNullValue());
-        MatcherAssert.assertThat(container, notNullValue());
+        IEnergyContainer container =
+                converter_1A.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, EnumFacing.NORTH);
+        assertNotNull(storage);
+        assertNotNull(container);
 
         // No changes should be observed
         int accepted = storage.receiveEnergy(128, false);
-        MatcherAssert.assertThat(accepted, is(128));
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(128));
-        MatcherAssert.assertThat(container.getEnergyStored(), is(32L));
+        assertEquals(128, accepted);
+        assertEquals(128, storage.getEnergyStored());
+        assertEquals(32L, container.getEnergyStored());
 
         converter_1A.setFeToEu(false);
 
         // When flipped to EU -> FE, stored EU is expected to be same, while FE is expected to become eq to stored EU
         // according to config value.
-        MatcherAssert.assertThat(storage.getEnergyStored(), is(32));
-        MatcherAssert.assertThat(container.getEnergyStored(), is(32L));
-
-        ConfigHolder.compat.energy.feToEuRatio = 4;
-        ConfigHolder.compat.energy.euToFeRatio = 4;
+        assertEquals(32, storage.getEnergyStored());
+        assertEquals(32L, container.getEnergyStored());
     }
 
     private static void resetEnergyStorage() {
@@ -239,11 +244,15 @@ public class ConverterTraitTest {
         public <T> T getCapability(Capability<T> capability, EnumFacing side) {
             if (side == null) return (T) converterTrait;
             if (isFeToEu()) {
-                return (T) (side == getFrontFacing() ? converterTrait.getEnergyEUContainer() :
-                        converterTrait.getEnergyFEContainer());
+                return (T)
+                        (side == getFrontFacing()
+                                ? converterTrait.getEnergyEUContainer()
+                                : converterTrait.getEnergyFEContainer());
             }
-            return (T) (side == getFrontFacing() ? converterTrait.getEnergyFEContainer() :
-                    converterTrait.getEnergyEUContainer());
+            return (T)
+                    (side == getFrontFacing()
+                            ? converterTrait.getEnergyFEContainer()
+                            : converterTrait.getEnergyEUContainer());
         }
 
         @Override
@@ -309,7 +318,7 @@ public class ConverterTraitTest {
 
         @Override
         public long changeEnergy(long differenceAmount) {
-            MatcherAssert.assertThat(differenceAmount >= 0, is(true));
+            assertTrue(differenceAmount >= 0);
             return addEnergy(differenceAmount);
         }
 

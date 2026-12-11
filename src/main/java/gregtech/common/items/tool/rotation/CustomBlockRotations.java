@@ -1,7 +1,8 @@
 package gregtech.common.items.tool.rotation;
 
 import gregtech.api.cover.CoverRayTracer;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.Map;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.BlockHopper;
@@ -12,11 +13,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
-
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.ApiStatus;
-
-import java.util.Map;
 
 public class CustomBlockRotations {
 
@@ -120,7 +117,6 @@ public class CustomBlockRotations {
                 return state.getValue(BlockHopper.FACING) == facing;
             }
         }),
-
         ;
 
         CustomRotations(Block block, ICustomRotationBehavior behavior) {

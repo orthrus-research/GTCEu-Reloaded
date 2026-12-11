@@ -1,5 +1,9 @@
 package gregtech.common.pipelike.itempipe.longdistance;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.api.capability.impl.ItemHandlerDelegate;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -8,7 +12,6 @@ import gregtech.api.pipenet.longdist.ILDEndpoint;
 import gregtech.api.util.GTUtility;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.metatileentities.storage.MetaTileEntityLongDistanceEndpoint;
-
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -20,11 +23,6 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.ColourMultiplier;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
@@ -68,8 +66,8 @@ public class MetaTileEntityLDItemEndpoint extends MetaTileEntityLongDistanceEndp
                 if (te != null) {
                     T t = te.getCapability(capability, outputFacing.getOpposite());
                     if (t != null) {
-                        return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
-                                .cast(new ItemHandlerWrapper((IItemHandler) t));
+                        return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(
+                                new ItemHandlerWrapper((IItemHandler) t));
                     }
                 }
             }
@@ -80,15 +78,15 @@ public class MetaTileEntityLDItemEndpoint extends MetaTileEntityLongDistanceEndp
 
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        IVertexOperation[] colouredPipeline = ArrayUtils.add(pipeline,
-                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
+        IVertexOperation[] colouredPipeline = ArrayUtils.add(
+                pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
         Textures.VOLTAGE_CASINGS[GTValues.LV].render(renderState, translation, colouredPipeline);
         Textures.LD_ITEM_PIPE.renderOrientedState(renderState, translation, pipeline, frontFacing, false, false);
         Textures.PIPE_IN_OVERLAY.renderSided(getFrontFacing(), renderState, translation, pipeline);
         Textures.ITEM_HATCH_INPUT_OVERLAY.renderSided(getFrontFacing(), renderState, translation, pipeline);
         Textures.PIPE_OUT_OVERLAY.renderSided(getFrontFacing().getOpposite(), renderState, translation, pipeline);
-        Textures.ITEM_HATCH_OUTPUT_OVERLAY.renderSided(getFrontFacing().getOpposite(), renderState, translation,
-                pipeline);
+        Textures.ITEM_HATCH_OUTPUT_OVERLAY.renderSided(
+                getFrontFacing().getOpposite(), renderState, translation, pipeline);
     }
 
     @Override

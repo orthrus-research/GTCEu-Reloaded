@@ -1,13 +1,12 @@
 package gregtech.api.capability.impl;
 
+import static net.minecraftforge.fluids.capability.templates.EmptyFluidHandler.EMPTY_TANK_PROPERTIES_ARRAY;
+
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
 import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
-
 import org.jetbrains.annotations.NotNull;
-
-import static net.minecraftforge.fluids.capability.templates.EmptyFluidHandler.EMPTY_TANK_PROPERTIES_ARRAY;
 
 /**
  * Implements an item that voids fluids
@@ -50,8 +49,7 @@ public class VoidFluidHandlerItemStack extends FluidHandlerItemStack {
 
     @Override
     public int fill(FluidStack resource, boolean doFill) {
-        if (resource == null || resource.amount <= 0)
-            return 0;
+        if (resource == null || resource.amount <= 0) return 0;
         return Math.min(this.capacity, resource.amount);
     }
 

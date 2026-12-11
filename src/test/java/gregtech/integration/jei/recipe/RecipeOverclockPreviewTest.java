@@ -1,5 +1,7 @@
 package gregtech.integration.jei.recipe;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.recipes.Recipe;
@@ -17,18 +19,13 @@ import gregtech.api.recipes.properties.impl.TemperatureProperty;
 import gregtech.api.recipes.properties.impl.TotalComputationProperty;
 import gregtech.api.util.LocalizationUtils;
 import gregtech.integration.jei.utils.JeiButton;
-
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemStack;
-
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class RecipeOverclockPreviewTest {
 
@@ -38,7 +35,9 @@ class RecipeOverclockPreviewTest {
     static void bootstrap() {
         Bootstrap.perform();
         recipeMap = new RecipeMapBuilder<>("q1_overclock_preview", new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(1).build();
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
     }
 
     @Test
@@ -157,7 +156,9 @@ class RecipeOverclockPreviewTest {
         assertUnavailable(recipe(30, 200, primitive), false, "gregtech.jei.overclock.custom");
         assertUnavailable(recipe(0, 200, RecipePropertyStorage.EMPTY), false, "gregtech.jei.overclock.invalid");
         assertUnavailable(recipe(30, 0, RecipePropertyStorage.EMPTY), false, "gregtech.jei.overclock.invalid");
-        assertUnavailable(recipe(GTValues.V[GTValues.MAX] + 1, 200, RecipePropertyStorage.EMPTY), false,
+        assertUnavailable(
+                recipe(GTValues.V[GTValues.MAX] + 1, 200, RecipePropertyStorage.EMPTY),
+                false,
                 "gregtech.jei.overclock.invalid");
     }
 
@@ -185,7 +186,8 @@ class RecipeOverclockPreviewTest {
         assertSame(outputs, recipe.getOutputs());
         assertTrue(ItemStack.areItemStacksEqual(output, outputs.get(0)));
         assertSame(properties, recipe.propertyStorage());
-        assertEquals(1500, recipe.getProperty(TemperatureProperty.getInstance(), 0).intValue());
+        assertEquals(
+                1500, recipe.getProperty(TemperatureProperty.getInstance(), 0).intValue());
         assertEquals(originalHash, recipe.hashCode());
     }
 
@@ -210,11 +212,19 @@ class RecipeOverclockPreviewTest {
     }
 
     private static Recipe recipe(long eut, int duration, RecipePropertyStorage properties) {
-        return new Recipe(Collections.singletonList(new GTRecipeItemInput(new ItemStack(Blocks.STONE, 2))),
-                Collections.singletonList(new ItemStack(Blocks.COBBLESTONE)), ChancedOutputList.empty(),
-                Collections.emptyList(), Collections.emptyList(), ChancedOutputList.empty(), duration, eut, false,
+        return new Recipe(
+                Collections.singletonList(new GTRecipeItemInput(new ItemStack(Blocks.STONE, 2))),
+                Collections.singletonList(new ItemStack(Blocks.COBBLESTONE)),
+                ChancedOutputList.empty(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                ChancedOutputList.empty(),
+                duration,
+                eut,
                 false,
-                properties, recipeMap.getPrimaryRecipeCategory());
+                false,
+                properties,
+                recipeMap.getPrimaryRecipeCategory());
     }
 
     private static void assertResult(RecipeOverclockPreview preview, long eut, int duration) {

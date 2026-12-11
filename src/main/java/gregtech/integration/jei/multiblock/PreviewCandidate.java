@@ -1,7 +1,6 @@
 package gregtech.integration.jei.multiblock;
 
 import gregtech.api.pattern.TraceabilityPredicate;
-
 import net.minecraft.item.ItemStack;
 
 final class PreviewCandidate {

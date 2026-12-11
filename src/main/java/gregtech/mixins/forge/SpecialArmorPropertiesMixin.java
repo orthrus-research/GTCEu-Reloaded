@@ -1,28 +1,32 @@
 package gregtech.mixins.forge;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import gregtech.api.items.armor.IArmorItem;
-
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.NonNullList;
 import net.minecraftforge.common.ISpecialArmor;
-
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ISpecialArmor.ArmorProperties.class)
 public class SpecialArmorPropertiesMixin {
 
-    @ModifyExpressionValue(method = "applyArmor",
-                           at = @At(value = "INVOKE",
-                                    target = "Lnet/minecraft/util/CombatRules;getDamageAfterAbsorb(FFF)F",
-                                    remap = true),
-                           remap = false)
-    private static float adjustArmorAbsorption(float originalDamage, EntityLivingBase entity,
-                                               NonNullList<ItemStack> inventory,
-                                               DamageSource damageSource, double damage) {
+    @ModifyExpressionValue(
+            method = "applyArmor",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/util/CombatRules;getDamageAfterAbsorb(FFF)F",
+                            remap = true),
+            remap = false)
+    private static float adjustArmorAbsorption(
+            float originalDamage,
+            EntityLivingBase entity,
+            NonNullList<ItemStack> inventory,
+            DamageSource damageSource,
+            double damage) {
         double armorDamage = Math.max(1.0F, damage / 4.0F);
         for (int i = 0; i < inventory.size(); i++) {
             ItemStack itemStack = inventory.get(i);

@@ -1,10 +1,9 @@
 package gregtech.api.util;
 
-import org.junit.jupiter.api.Test;
-
 import static gregtech.api.GTValues.*;
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
 
 public class TierByVoltageTest {
 
@@ -132,9 +131,13 @@ public class TierByVoltageTest {
     }
 
     private static void expectTier(long voltage, int expectedTier, int expectedFloorTier) {
-        assertThat("Result of GTUtility#getTierByVoltage(" + voltage + ") differs from expected value",
-                GTUtility.getTierByVoltage(voltage), is((byte) expectedTier));
-        assertThat("Result of GTUtility#getFloorTierByVoltage(" + voltage + ") differs from expected value",
-                GTUtility.getFloorTierByVoltage(voltage), is((byte) expectedFloorTier));
+        assertEquals(
+                (byte) expectedTier,
+                GTUtility.getTierByVoltage(voltage),
+                "Result of GTUtility#getTierByVoltage(" + voltage + ") differs from expected value");
+        assertEquals(
+                (byte) expectedFloorTier,
+                GTUtility.getFloorTierByVoltage(voltage),
+                "Result of GTUtility#getFloorTierByVoltage(" + voltage + ") differs from expected value");
     }
 }

@@ -1,7 +1,11 @@
 package gregtech.api.util;
 
 import gregtech.api.capability.IMultipleTankHandler;
-
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidActionResult;
 import net.minecraftforge.fluids.FluidStack;
@@ -11,14 +15,7 @@ import net.minecraftforge.fluids.capability.IFluidTankProperties;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemHandlerHelper;
-
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntList;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Predicate;
 
 public class GTTransferUtils {
 
@@ -26,13 +23,16 @@ public class GTTransferUtils {
         return transferFluids(sourceHandler, destHandler, Integer.MAX_VALUE, fluidStack -> true);
     }
 
-    public static int transferFluids(@NotNull IFluidHandler sourceHandler, @NotNull IFluidHandler destHandler,
-                                     int transferLimit) {
+    public static int transferFluids(
+            @NotNull IFluidHandler sourceHandler, @NotNull IFluidHandler destHandler, int transferLimit) {
         return transferFluids(sourceHandler, destHandler, transferLimit, fluidStack -> true);
     }
 
-    public static int transferFluids(@NotNull IFluidHandler sourceHandler, @NotNull IFluidHandler destHandler,
-                                     int transferLimit, @NotNull Predicate<FluidStack> fluidFilter) {
+    public static int transferFluids(
+            @NotNull IFluidHandler sourceHandler,
+            @NotNull IFluidHandler destHandler,
+            int transferLimit,
+            @NotNull Predicate<FluidStack> fluidFilter) {
         int fluidLeftToTransfer = transferLimit;
 
         for (IFluidTankProperties tankProperties : sourceHandler.getTankProperties()) {
@@ -41,8 +41,10 @@ public class GTTransferUtils {
                 continue;
             }
 
-            currentFluid.amount = fluidLeftToTransfer;
-            FluidStack fluidStack = sourceHandler.drain(currentFluid, false);
+            // getContents may be the tank's live stack: ask for the amount on a copy
+            FluidStack request = currentFluid.copy();
+            request.amount = fluidLeftToTransfer;
+            FluidStack fluidStack = sourceHandler.drain(request, false);
             if (GTUtility.isEmpty(fluidStack)) {
                 continue;
             }
@@ -64,8 +66,8 @@ public class GTTransferUtils {
         return transferLimit - fluidLeftToTransfer;
     }
 
-    public static boolean transferExactFluidStack(@NotNull IFluidHandler sourceHandler,
-                                                  @NotNull IFluidHandler destHandler, FluidStack fluidStack) {
+    public static boolean transferExactFluidStack(
+            @NotNull IFluidHandler sourceHandler, @NotNull IFluidHandler destHandler, FluidStack fluidStack) {
         int amount = fluidStack.amount;
         FluidStack sourceFluid = sourceHandler.drain(fluidStack, false);
         if (GTUtility.isEmpty(sourceFluid) || sourceFluid.amount != amount) {
@@ -88,8 +90,8 @@ public class GTTransferUtils {
     }
 
     /** Returns items which an inconsistent source refused to receive back after real destination rejection. */
-    public static List<ItemStack> moveInventoryItemsWithRemainders(IItemHandler sourceInventory,
-                                                                   IItemHandler targetInventory) {
+    public static List<ItemStack> moveInventoryItemsWithRemainders(
+            IItemHandler sourceInventory, IItemHandler targetInventory) {
         List<ItemStack> unrestored = new ArrayList<>();
         for (int srcIndex = 0; srcIndex < sourceInventory.getSlots(); srcIndex++) {
             ItemStack sourceStack = sourceInventory.extractItem(srcIndex, Integer.MAX_VALUE, true);
@@ -102,8 +104,8 @@ public class GTTransferUtils {
                 ItemStack extracted = sourceInventory.extractItem(srcIndex, amountToInsert, false);
                 if (extracted.isEmpty()) continue;
                 ItemStack rejected;
-                if (!ItemStack.areItemsEqual(sourceStack, extracted) ||
-                        !ItemStack.areItemStackTagsEqual(sourceStack, extracted)) {
+                if (!ItemStack.areItemsEqual(sourceStack, extracted)
+                        || !ItemStack.areItemStackTagsEqual(sourceStack, extracted)) {
                     rejected = extracted;
                 } else {
                     rejected = insertItem(targetInventory, extracted, false);
@@ -128,9 +130,9 @@ public class GTTransferUtils {
         if (pending.isEmpty() || !(source instanceof IItemHandlerModifiable modifiable)) return pending;
         for (int slot = 0; slot < source.getSlots() && !pending.isEmpty(); slot++) {
             ItemStack present = source.getStackInSlot(slot);
-            if (!present.isEmpty() && (!ItemStack.areItemsEqual(present, pending) ||
-                    !ItemStack.areItemStackTagsEqual(present, pending)))
-                continue;
+            if (!present.isEmpty()
+                    && (!ItemStack.areItemsEqual(present, pending)
+                            || !ItemStack.areItemStackTagsEqual(present, pending))) continue;
             int room = Math.min(source.getSlotLimit(slot), pending.getMaxStackSize()) - present.getCount();
             int restored = Math.min(Math.max(0, room), pending.getCount());
             if (restored == 0) continue;
@@ -156,9 +158,8 @@ public class GTTransferUtils {
      * @param items    the items to insert into {@code handler}.
      * @return {@code true} if the insertion succeeded, {@code false} otherwise.
      */
-    public static boolean addItemsToItemHandler(final IItemHandler handler,
-                                                final boolean simulate,
-                                                final List<ItemStack> items) {
+    public static boolean addItemsToItemHandler(
+            final IItemHandler handler, final boolean simulate, final List<ItemStack> items) {
         // determine if there is sufficient room to insert all items into the target inventory
         if (simulate) {
             OverlayedItemHandler overlayedItemHandler = new OverlayedItemHandler(handler);
@@ -191,9 +192,8 @@ public class GTTransferUtils {
      * @param fluidStacks  the items to insert into {@code fluidHandler}.
      * @return {@code true} if the insertion succeeded, {@code false} otherwise.
      */
-    public static boolean addFluidsToFluidHandler(IMultipleTankHandler fluidHandler,
-                                                  boolean simulate,
-                                                  List<FluidStack> fluidStacks) {
+    public static boolean addFluidsToFluidHandler(
+            IMultipleTankHandler fluidHandler, boolean simulate, List<FluidStack> fluidStacks) {
         if (simulate) {
             OverlayedFluidHandler overlayedFluidHandler = new OverlayedFluidHandler(fluidHandler);
             for (FluidStack fluidStack : fluidStacks) {
@@ -264,17 +264,17 @@ public class GTTransferUtils {
     }
 
     // TODO try to remove this one day
-    public static void fillInternalTankFromFluidContainer(IFluidHandler fluidHandler,
-                                                          IItemHandlerModifiable itemHandler, int inputSlot,
-                                                          int outputSlot) {
+    public static void fillInternalTankFromFluidContainer(
+            IFluidHandler fluidHandler, IItemHandlerModifiable itemHandler, int inputSlot, int outputSlot) {
         ItemStack inputContainerStack = itemHandler.extractItem(inputSlot, 1, true);
-        FluidActionResult result = FluidUtil.tryEmptyContainer(inputContainerStack, fluidHandler, Integer.MAX_VALUE,
-                null, false);
+        FluidActionResult result =
+                FluidUtil.tryEmptyContainer(inputContainerStack, fluidHandler, Integer.MAX_VALUE, null, false);
         if (result.isSuccess()) {
             ItemStack remainingItem = result.getResult();
             if (ItemStack.areItemStacksEqual(inputContainerStack, remainingItem))
                 return; // do not fill if item stacks match
-            if (!remainingItem.isEmpty() && !itemHandler.insertItem(outputSlot, remainingItem, true).isEmpty())
+            if (!remainingItem.isEmpty()
+                    && !itemHandler.insertItem(outputSlot, remainingItem, true).isEmpty())
                 return; // do not fill if can't put remaining item
             FluidUtil.tryEmptyContainer(inputContainerStack, fluidHandler, Integer.MAX_VALUE, null, true);
             itemHandler.extractItem(inputSlot, 1, false);

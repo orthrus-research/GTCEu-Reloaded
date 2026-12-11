@@ -4,9 +4,17 @@ import gregtech.api.GTValues;
 import gregtech.api.block.VariantActiveBlock;
 import gregtech.api.block.VariantItemBlock;
 import gregtech.api.items.toolitem.ToolClasses;
-import gregtech.client.utils.TooltipHelper;
+import gregtech.api.util.input.ModifierKeys;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityMultiSmelter;
-
+import it.unimi.dsi.fastutil.ints.Int2IntArrayMap;
+import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -24,19 +32,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import it.unimi.dsi.fastutil.ints.Int2IntArrayMap;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 
 public final class CustomCoilBlock extends VariantActiveBlock<CustomCoilStats> {
 
@@ -76,15 +73,21 @@ public final class CustomCoilBlock extends VariantActiveBlock<CustomCoilStats> {
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull EntityLiving.SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityLiving.SpawnPlacementType type) {
         return false;
     }
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void addInformation(@NotNull ItemStack itemStack, @Nullable World worldIn, @NotNull List<String> lines,
-                               @NotNull ITooltipFlag tooltipFlag) {
+    public void addInformation(
+            @NotNull ItemStack itemStack,
+            @Nullable World worldIn,
+            @NotNull List<String> lines,
+            @NotNull ITooltipFlag tooltipFlag) {
         super.addInformation(itemStack, worldIn, lines, tooltipFlag);
 
         // noinspection unchecked
@@ -94,7 +97,7 @@ public final class CustomCoilBlock extends VariantActiveBlock<CustomCoilStats> {
 
         lines.add(I18n.format("tile.wire_coil.tooltip_heat", coilType.getCoilTemperature()));
 
-        if (TooltipHelper.isShiftDown()) {
+        if (ModifierKeys.isShiftDown()) {
             int coilTier = coilType.getTier();
             lines.add(I18n.format("tile.wire_coil.tooltip_smelter"));
             lines.add(I18n.format("tile.wire_coil.tooltip_parallel_smelter", coilType.getLevel() * 32));
@@ -102,8 +105,7 @@ public final class CustomCoilBlock extends VariantActiveBlock<CustomCoilStats> {
                     MetaTileEntityMultiSmelter.getMaxParallel(coilType.getLevel()), coilType.getEnergyDiscount());
             lines.add(I18n.format("tile.wire_coil.tooltip_energy_smelter", EUt));
             lines.add(I18n.format("tile.wire_coil.tooltip_pyro"));
-            lines.add(
-                    I18n.format("tile.wire_coil.tooltip_speed_pyro", coilTier == GTValues.LV ? 75 : 50 * coilTier));
+            lines.add(I18n.format("tile.wire_coil.tooltip_speed_pyro", coilTier == GTValues.LV ? 75 : 50 * coilTier));
             lines.add(I18n.format("tile.wire_coil.tooltip_cracking"));
             lines.add(I18n.format("tile.wire_coil.tooltip_energy_cracking", 100 - 10 * (coilTier - 1)));
         } else {
@@ -123,8 +125,8 @@ public final class CustomCoilBlock extends VariantActiveBlock<CustomCoilStats> {
             modelMap.put(VARIANT.getIndexOf(value), model.getModelLocation());
 
             // inactive
-            ModelLoader.setCustomModelResourceLocation(item, VARIANT.getIndexOf(value),
-                    model.getInactiveModelLocation());
+            ModelLoader.setCustomModelResourceLocation(
+                    item, VARIANT.getIndexOf(value), model.getInactiveModelLocation());
 
             // active
             ModelLoader.registerItemVariants(item, model.getActiveModelLocation());
@@ -147,8 +149,8 @@ public final class CustomCoilBlock extends VariantActiveBlock<CustomCoilStats> {
             colorMap.put(VARIANT.getIndexOf(value), value.getColor());
         }
 
-        blockColors.registerBlockColorHandler((state, worldIn, pos, tintIndex) -> colorMap.get(state.getValue(VARIANT)),
-                this);
+        blockColors.registerBlockColorHandler(
+                (state, worldIn, pos, tintIndex) -> colorMap.get(state.getValue(VARIANT)), this);
 
         itemColors.registerItemColorHandler((stack, tintIndex) -> colorMap.get(item.getMetadata(stack)), item);
     }

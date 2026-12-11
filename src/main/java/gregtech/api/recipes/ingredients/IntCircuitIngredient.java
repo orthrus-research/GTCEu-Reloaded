@@ -1,17 +1,13 @@
 package gregtech.api.recipes.ingredients;
 
-import gregtech.api.items.gui.PlayerInventoryHolder;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTCondition;
 import gregtech.api.recipes.ingredients.nbtmatch.NBTMatcher;
 import gregtech.common.items.MetaItems;
-
+import java.util.Objects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Objects;
 
 public class IntCircuitIngredient extends GTRecipeInput {
 
@@ -31,14 +27,6 @@ public class IntCircuitIngredient extends GTRecipeInput {
             ingredient.setCached();
         }
         return ingredient;
-    }
-
-    /**
-     * @deprecated Calling this function is unnecessary. Use the ingredient directly.
-     */
-    @Deprecated
-    public static IntCircuitIngredient getOrCreate(IntCircuitIngredient ri) {
-        return ri;
     }
 
     private final int matchingConfigurations;
@@ -74,15 +62,16 @@ public class IntCircuitIngredient extends GTRecipeInput {
     @Override
     public ItemStack[] getInputStacks() {
         if (this.inputStacks == null) {
-            this.inputStacks = new ItemStack[] { getIntegratedCircuit(this.matchingConfigurations) };
+            this.inputStacks = new ItemStack[] {getIntegratedCircuit(this.matchingConfigurations)};
         }
         return this.inputStacks;
     }
 
     @Override
     public boolean acceptsStack(@Nullable ItemStack itemStack) {
-        return itemStack != null && MetaItems.INTEGRATED_CIRCUIT.isItemEqual(itemStack) &&
-                matchingConfigurations == getCircuitConfiguration(itemStack);
+        return itemStack != null
+                && MetaItems.INTEGRATED_CIRCUIT.isItemEqual(itemStack)
+                && matchingConfigurations == getCircuitConfiguration(itemStack);
     }
 
     @Override
@@ -144,19 +133,12 @@ public class IntCircuitIngredient extends GTRecipeInput {
         return 0;
     }
 
+    /**
+     * A query only: an untagged circuit reads as configuration 0 and keeps its missing tag, so that a lookup (JEI,
+     * filters, the ghost slot) does not stop it from stacking with circuits it stacked with before.
+     */
     public static boolean isIntegratedCircuit(ItemStack itemStack) {
-        boolean isCircuit = MetaItems.INTEGRATED_CIRCUIT.isItemEqual(itemStack);
-        if (isCircuit && !itemStack.hasTagCompound()) {
-            NBTTagCompound compound = new NBTTagCompound();
-            compound.setInteger("Configuration", 0);
-            itemStack.setTagCompound(compound);
-        }
-        return isCircuit;
-    }
-
-    public static void adjustConfiguration(PlayerInventoryHolder holder, int amount) {
-        adjustConfiguration(holder.getCurrentItem(), amount);
-        holder.markAsDirty();
+        return MetaItems.INTEGRATED_CIRCUIT.isItemEqual(itemStack);
     }
 
     public static void adjustConfiguration(ItemStack stack, int amount) {

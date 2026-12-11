@@ -1,5 +1,6 @@
 package gregtech.common.blocks;
 
+import gregtech.api.block.IEmissiveLayerBlock;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.info.MaterialFlags;
@@ -10,10 +11,12 @@ import gregtech.api.util.GTUtility;
 import gregtech.api.util.IBlockOre;
 import gregtech.api.worldgen.config.OreConfigUtils;
 import gregtech.client.model.OreBakedModel;
-import gregtech.client.utils.BloomEffectUtil;
+import gregtech.client.renderer.EmissiveLayer;
 import gregtech.common.blocks.properties.PropertyStoneType;
 import gregtech.common.creativetab.GTCreativeTabs;
-
+import java.util.Objects;
+import java.util.Random;
+import java.util.stream.Collectors;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.BlockStateContainer;
@@ -32,15 +35,10 @@ import net.minecraft.world.World;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Objects;
-import java.util.Random;
-import java.util.stream.Collectors;
-
-public class BlockOre extends Block implements IBlockOre {
+public class BlockOre extends Block implements IBlockOre, IEmissiveLayerBlock {
 
     public final PropertyStoneType STONE_TYPE;
     public final Material material;
@@ -93,8 +91,19 @@ public class BlockOre extends Block implements IBlockOre {
         // always drop StoneTypes.STONE as the default
         // this prevents stone types of id>15 from dropping the meta=0 variant of the block,
         // which might not be the block with the vanilla stone type
-        IBlockState stoneOre = OreConfigUtils.getOreForMaterial(this.material).get(StoneTypes.STONE);
-        return Item.getItemFromBlock(stoneOre.getBlock());
+        return getStoneOreItem();
+    }
+
+    // resolved once: the lookup streams over every ore block and builds a map, and this runs per drop
+    private Item stoneOreItem;
+
+    private Item getStoneOreItem() {
+        if (stoneOreItem == null) {
+            IBlockState stoneOre =
+                    OreConfigUtils.getOreForMaterial(this.material).get(StoneTypes.STONE);
+            stoneOreItem = Item.getItemFromBlock(stoneOre.getBlock());
+        }
+        return stoneOreItem;
     }
 
     @Override
@@ -109,8 +118,8 @@ public class BlockOre extends Block implements IBlockOre {
 
     @NotNull
     @Override
-    public SoundType getSoundType(IBlockState state, @NotNull World world, @NotNull BlockPos pos,
-                                  @Nullable Entity entity) {
+    public SoundType getSoundType(
+            IBlockState state, @NotNull World world, @NotNull BlockPos pos, @Nullable Entity entity) {
         StoneType stoneType = state.getValue(STONE_TYPE);
         return stoneType.soundType;
     }
@@ -125,8 +134,8 @@ public class BlockOre extends Block implements IBlockOre {
     @Override
     public int getHarvestLevel(IBlockState state) {
         // this is save because ore blocks and stone types only generate for materials with dust property
-        return Math.max(state.getValue(STONE_TYPE).stoneMaterial.getBlockHarvestLevel(),
-                material.getBlockHarvestLevel());
+        return Math.max(
+                state.getValue(STONE_TYPE).stoneMaterial.getBlockHarvestLevel(), material.getBlockHarvestLevel());
     }
 
     @NotNull
@@ -146,7 +155,8 @@ public class BlockOre extends Block implements IBlockOre {
         if (meta >= STONE_TYPE.getAllowedValues().size()) {
             meta = 0;
         }
-        return getDefaultState().withProperty(STONE_TYPE, STONE_TYPE.getAllowedValues().get(meta));
+        return getDefaultState()
+                .withProperty(STONE_TYPE, STONE_TYPE.getAllowedValues().get(meta));
     }
 
     @Override
@@ -156,8 +166,12 @@ public class BlockOre extends Block implements IBlockOre {
 
     @NotNull
     @Override
-    public ItemStack getPickBlock(@NotNull IBlockState state, @NotNull RayTraceResult target, @NotNull World world,
-                                  @NotNull BlockPos pos, @NotNull EntityPlayer player) {
+    public ItemStack getPickBlock(
+            @NotNull IBlockState state,
+            @NotNull RayTraceResult target,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EntityPlayer player) {
         // Still get correct block even if shouldBeDroppedAsItem is false
         return GTUtility.toItem(state);
     }
@@ -182,8 +196,16 @@ public class BlockOre extends Block implements IBlockOre {
 
     @Override
     public boolean canRenderInLayer(@NotNull IBlockState state, @NotNull BlockRenderLayer layer) {
-        return layer == BlockRenderLayer.CUTOUT_MIPPED ||
-                material.getProperty(PropertyKey.ORE).isEmissive() && layer == BloomEffectUtil.getEffectiveBloomLayer();
+        return layer == BlockRenderLayer.CUTOUT_MIPPED
+                || isInEmissiveLayer(state) && layer == EmissiveLayer.gameLayer();
+    }
+
+    /**
+     * The ore overlay of an emissive ore material is drawn in the emissive layer.
+     */
+    @Override
+    public boolean isInEmissiveLayer(@NotNull IBlockState state) {
+        return material.getProperty(PropertyKey.ORE).isEmissive();
     }
 
     private BlockStateContainer createStateContainer() {
@@ -197,12 +219,15 @@ public class BlockOre extends Block implements IBlockOre {
 
     @SideOnly(Side.CLIENT)
     public void onModelRegister() {
-        ModelLoader.setCustomStateMapper(this, b -> b.getBlockState().getValidStates().stream()
-                .collect(Collectors.toMap(
-                        s -> s,
-                        s -> OreBakedModel.registerOreEntry(s.getValue(STONE_TYPE), this.material))));
+        ModelLoader.setCustomStateMapper(
+                this,
+                b -> b.getBlockState().getValidStates().stream()
+                        .collect(Collectors.toMap(
+                                s -> s, s -> OreBakedModel.registerOreEntry(s.getValue(STONE_TYPE), this.material))));
         for (IBlockState state : this.getBlockState().getValidStates()) {
-            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(this), this.getMetaFromState(state),
+            ModelLoader.setCustomModelResourceLocation(
+                    Item.getItemFromBlock(this),
+                    this.getMetaFromState(state),
                     OreBakedModel.registerOreEntry(state.getValue(STONE_TYPE), this.material));
         }
     }

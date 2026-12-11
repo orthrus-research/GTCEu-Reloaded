@@ -3,7 +3,6 @@ package gregtech.api.util;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
-
 import org.jetbrains.annotations.NotNull;
 
 public class OverlayedItemHandler {
@@ -39,7 +38,6 @@ public class OverlayedItemHandler {
      *
      * @param slot the slot to populate
      */
-
     private void initSlot(int slot) {
         if (this.originalSlots[slot] == null) {
             ItemStack stackToMirror = overlayedHandler.getStackInSlot(slot);
@@ -55,9 +53,9 @@ public class OverlayedItemHandler {
         for (int i = 0; i < this.slots.length; i++) {
             initSlot(i);
             OverlayedItemHandlerSlot slot = this.slots[i];
-            if (!slot.getItemStack().isEmpty() &&
-                    ItemHandlerHelper.canItemStacksStack(stack, slot.getItemStack()) &&
-                    overlayedHandler.isItemValid(i, stack)) {
+            if (!slot.getItemStack().isEmpty()
+                    && ItemHandlerHelper.canItemStacksStack(stack, slot.getItemStack())
+                    && overlayedHandler.isItemValid(i, stack)) {
                 int canInsertUpTo = slot.getSlotLimit() - slot.getCount();
                 if (canInsertUpTo > 0) {
                     int insertedAmount = Math.min(canInsertUpTo, amountToInsert);
@@ -115,7 +113,7 @@ public class OverlayedItemHandler {
 
         /**
          * Storage of this ItemStack elsewhere will require copying it
-         * 
+         *
          * @return the stored ItemStack
          */
         @NotNull

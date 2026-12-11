@@ -3,7 +3,6 @@ package gregtech.api.items.metaitem.stats;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -25,7 +24,9 @@ public interface IItemHUDProvider extends IItemComponent {
      * @param stack the ItemStack to retrieve information from
      */
     @SideOnly(Side.CLIENT)
-    default void drawHUD(ItemStack stack) {/**/}
+    default void drawHUD(ItemStack stack) {
+        /**/
+    }
 
     /**
      * Checks and draws the hud for a provider

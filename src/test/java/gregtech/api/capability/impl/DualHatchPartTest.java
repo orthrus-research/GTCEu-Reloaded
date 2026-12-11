@@ -1,5 +1,12 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.common.covers.filter.CompositeFilterTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.value.sync.ModularSyncManager;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widget.WidgetTree;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.metatileentity.multiblock.AbilityInstances;
@@ -7,7 +14,11 @@ import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.recipes.ingredients.IntCircuitIngredient;
 import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.api.util.GTTransferUtils;
-
+import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -15,23 +26,9 @@ import net.minecraft.network.PacketBuffer;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.value.sync.ModularSyncManager;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widget.WidgetTree;
-import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
-import static gregtech.common.covers.filter.CompositeFilterTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class DualHatchPartTest {
 
@@ -50,11 +47,12 @@ class DualHatchPartTest {
     @Test
     void admittedTiersHaveCheckedDimensionsAndExactlyTheTwoDirectionalAbilities() {
         for (int tier = GTValues.LuV; tier <= GTValues.OpV; tier++) {
-            for (boolean output : new boolean[] { false, true }) {
+            for (boolean output : new boolean[] {false, true}) {
                 DualHatchTestPart part = new DualHatchTestPart(tier, output);
                 int rows = tier - 4;
                 assertEquals(rows * rows, part.getItemInventory().getSlots());
-                assertEquals(rows * rows + (output ? 0 : 1), part.getRecipeHandler().getSlots());
+                assertEquals(
+                        rows * rows + (output ? 0 : 1), part.getRecipeHandler().getSlots());
                 assertEquals(rows, part.getRecipeHandler().getTanks());
                 for (var tank : part.getRecipeHandler()) {
                     assertEquals(16_000 * (1 << (tier - GTValues.LuV)), tank.getCapacity());
@@ -72,7 +70,7 @@ class DualHatchPartTest {
                 assertTrue(part.isWorkingEnabled());
             }
         }
-        for (int tier : new int[] { Integer.MIN_VALUE, GTValues.IV, GTValues.MAX, Integer.MAX_VALUE }) {
+        for (int tier : new int[] {Integer.MIN_VALUE, GTValues.IV, GTValues.MAX, Integer.MAX_VALUE}) {
             assertThrows(IllegalArgumentException.class, () -> new DualHatchTestPart(tier, false));
         }
     }
@@ -83,7 +81,10 @@ class DualHatchPartTest {
         part.setGhostCircuitConfig(7);
         part.getImportItems().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 9));
         assertEquals(4, part.getItemInventory().getSlots());
-        assertEquals(7, IntCircuitIngredient.getCircuitConfiguration(part.getRecipeHandler().getStackInSlot(4)));
+        assertEquals(
+                7,
+                IntCircuitIngredient.getCircuitConfiguration(
+                        part.getRecipeHandler().getStackInSlot(4)));
         List<ItemStack> drops = new ArrayList<>();
         part.clearMachineInventory(drops);
         assertEquals(1, drops.size());
@@ -91,7 +92,8 @@ class DualHatchPartTest {
         assertEquals(9, drops.get(0).getCount());
         part.clearMachineInventory(drops);
         assertEquals(1, drops.size());
-        assertTrue(IntCircuitIngredient.isIntegratedCircuit(part.getRecipeHandler().getStackInSlot(4)));
+        assertTrue(
+                IntCircuitIngredient.isIntegratedCircuit(part.getRecipeHandler().getStackInSlot(4)));
     }
 
     @Test
@@ -130,11 +132,15 @@ class DualHatchPartTest {
         part.getItemFilter().setFilterStack(itemLeaf(new ItemStack(Items.GOLD_INGOT)));
         part.getFluidFilter().setFilterStack(fluidLeaf(new FluidStack(FluidRegistry.LAVA, 1)));
         assertFalse(part.getRecipeHandler().isItemValid(0, new ItemStack(Items.IRON_INGOT)));
-        assertFalse(GTTransferUtils.addItemsToItemHandler(part.getRecipeHandler(), true,
-                Collections.singletonList(new ItemStack(Items.IRON_INGOT))));
-        assertFalse(GTTransferUtils.addFluidsToFluidHandler(part.getExportFluids(), true,
-                Collections.singletonList(water(1))));
-        assertEquals(1, part.getRecipeHandler().insertItem(0, new ItemStack(Items.IRON_INGOT), false).getCount());
+        assertFalse(GTTransferUtils.addItemsToItemHandler(
+                part.getRecipeHandler(), true, Collections.singletonList(new ItemStack(Items.IRON_INGOT))));
+        assertFalse(GTTransferUtils.addFluidsToFluidHandler(
+                part.getExportFluids(), true, Collections.singletonList(water(1))));
+        assertEquals(
+                1,
+                part.getRecipeHandler()
+                        .insertItem(0, new ItemStack(Items.IRON_INGOT), false)
+                        .getCount());
         assertEquals(0, part.getExportFluids().fill(water(1), true));
         assertEquals(5, part.getRecipeHandler().extractItem(0, 5, false).getCount());
         assertEquals(100, part.getExportFluids().drain(water(100), true).amount);
@@ -149,7 +155,7 @@ class DualHatchPartTest {
 
     @Test
     void worldAndInitialPacketRoundtripsRetainPhysicalStateAndIndependentFilters() {
-        for (boolean output : new boolean[] { false, true }) {
+        for (boolean output : new boolean[] {false, true}) {
             DualHatchTestPart source = new DualHatchTestPart(GTValues.UHV, output);
             source.setWorkingEnabled(false);
             source.getRecipeHandler().setStackInSlot(0, new ItemStack(Items.GOLD_INGOT, 33));
@@ -173,12 +179,17 @@ class DualHatchPartTest {
                 assertFalse(client.isWorkingEnabled());
                 assertEquals(321, client.getRecipeHandler().getTankAt(0).getFluidAmount());
                 if (output) {
-                    assertTrue(ItemStack.areItemStacksEqual(source.getItemFilter().getFilterStack(),
+                    assertTrue(ItemStack.areItemStacksEqual(
+                            source.getItemFilter().getFilterStack(),
                             client.getItemFilter().getFilterStack()));
-                    assertTrue(ItemStack.areItemStacksEqual(source.getFluidFilter().getFilterStack(),
+                    assertTrue(ItemStack.areItemStacksEqual(
+                            source.getFluidFilter().getFilterStack(),
                             client.getFluidFilter().getFilterStack()));
-                } else assertEquals(12,
-                        IntCircuitIngredient.getCircuitConfiguration(client.getRecipeHandler().getStackInSlot(25)));
+                } else
+                    assertEquals(
+                            12,
+                            IntCircuitIngredient.getCircuitConfiguration(
+                                    client.getRecipeHandler().getStackInSlot(25)));
             } finally {
                 packet.release();
             }
@@ -191,7 +202,7 @@ class DualHatchPartTest {
 
     @Test
     void bothChannelsShareFiveTickWorkingControl() {
-        for (boolean output : new boolean[] { false, true }) {
+        for (boolean output : new boolean[] {false, true}) {
             DualHatchTestPart part = new DualHatchTestPart(GTValues.LuV, output);
             for (part.tick = 1; part.tick <= 10; part.tick++) part.update();
             assertEquals(2, part.itemTransfers);
@@ -206,8 +217,8 @@ class DualHatchPartTest {
 
     @Test
     void bothOutputFilterRowsCollectRealUiSyncHandlersTogetherAtEveryLayoutBound() throws Exception {
-        for (int tier : new int[] { GTValues.LuV, GTValues.UHV, GTValues.OpV }) {
-            for (boolean output : new boolean[] { false, true }) {
+        for (int tier : new int[] {GTValues.LuV, GTValues.UHV, GTValues.OpV}) {
+            for (boolean output : new boolean[] {false, true}) {
                 DualHatchTestPart part = new DualHatchTestPart(tier, output);
                 if (output) {
                     part.getItemFilter().setFilterStack(itemLeaf(new ItemStack(Items.IRON_INGOT)));
@@ -228,7 +239,8 @@ class DualHatchPartTest {
                         assertNotNull(itemPanel, "Item row action must rebuild its own popup");
                         assertNull(manager.findSyncHandlerNullable(fluidKey, 1));
                         manager.receiveWidgetUpdate("dual_fluid_filter", true, 0, action);
-                        assertNotNull(manager.findSyncHandlerNullable(fluidKey, 1),
+                        assertNotNull(
+                                manager.findSyncHandlerNullable(fluidKey, 1),
                                 "Fluid row action must rebuild its own popup");
                         assertSame(itemPanel, manager.findSyncHandlerNullable(itemKey, 1));
                     } finally {
@@ -244,28 +256,30 @@ class DualHatchPartTest {
         DualHatchTestPart part = new DualHatchTestPart(GTValues.LuV, true);
         part.getItemFilter().setFilterStack(itemLeaf(new ItemStack(Items.DIAMOND)));
         part.getFluidFilter().setFilterStack(fluidLeaf(new FluidStack(FluidRegistry.LAVA, 1)));
-        PendingOutputTestLogic logic = new PendingOutputTestLogic(PendingRecipeOutputTest.machine(),
-                RecipeFailureTest.map()) {
+        PendingOutputTestLogic logic =
+                new PendingOutputTestLogic(PendingRecipeOutputTest.machine(), RecipeFailureTest.map()) {
 
-            @Override
-            protected IItemHandlerModifiable getOutputInventory() {
-                return part.getRecipeHandler();
-            }
+                    @Override
+                    protected IItemHandlerModifiable getOutputInventory() {
+                        return part.getRecipeHandler();
+                    }
 
-            @Override
-            protected IMultipleTankHandler getOutputTank() {
-                return part.getExportFluids();
-            }
-        };
+                    @Override
+                    protected IMultipleTankHandler getOutputTank() {
+                        return part.getExportFluids();
+                    }
+                };
         logic.progressTime = logic.maxProgressTime = 1;
         logic.itemOutputs = Collections.singletonList(new ItemStack(Items.GOLD_INGOT, 3));
         logic.fluidOutputs = Collections.singletonList(water(123));
         logic.tryCompleteRecipe();
         assertTrue(logic.isAwaitingOutputs());
-        assertEquals(RecipeFailureReason.ITEM_OUTPUT_FULL, logic.getRecipeFailure().getReason());
+        assertEquals(
+                RecipeFailureReason.ITEM_OUTPUT_FULL, logic.getRecipeFailure().getReason());
         part.getItemFilter().extractItem(0, 1, false);
         logic.tryCompleteRecipe();
-        assertEquals(RecipeFailureReason.FLUID_OUTPUT_FULL, logic.getRecipeFailure().getReason());
+        assertEquals(
+                RecipeFailureReason.FLUID_OUTPUT_FULL, logic.getRecipeFailure().getReason());
         assertTrue(part.getExportItems().getStackInSlot(0).isEmpty());
         part.getFluidFilter().extractItem(0, 1, false);
         logic.tryCompleteRecipe();

@@ -1,13 +1,10 @@
 package gregtech.api.recipes.map;
 
 import gregtech.api.recipes.ingredients.GTRecipeInput;
-
+import java.util.Objects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Objects;
 
 /** Qualified ore identity; queries evaluate native NBT policy after identity selection. */
 public final class MapMaterialIngredient extends AbstractMapIngredient {

@@ -6,6 +6,7 @@
   "compatibilityLevel": "JAVA_25",
   "required": true,
   "injectors": {
+    "defaultRequire": 1,
     "maxShiftBy": 10
   },
   "mixins": [
@@ -13,15 +14,13 @@
     "ContainerMixin",
     "DamageSourceMixin",
     "EnchantmentCanApplyMixin",
+    "LootEntrySerializerMixin",
     "RecipeRepairItemMixin"
   ],
   "client": [
-    "BlockRenderLayerMixin",
     "BlockMixin",
     "LayerArmorBaseMixin",
     "LayerCustomHeadMixin",
-    "RegionRenderCacheBuilderMixin",
-    "RenderChunkMixin",
     "RenderGlobalMixin",
     "RenderItemMixin",
     "MinecraftMixin"

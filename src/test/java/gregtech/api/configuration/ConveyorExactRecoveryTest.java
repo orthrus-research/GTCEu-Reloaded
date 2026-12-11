@@ -1,5 +1,7 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.capability.impl.ItemHandlerDelegate;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.cover.CoverableView;
@@ -7,18 +9,14 @@ import gregtech.api.util.GTUtility;
 import gregtech.common.covers.CoverConveyor;
 import gregtech.common.covers.CoverRoboticArm;
 import gregtech.common.covers.TransferMode;
-
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class ConveyorExactRecoveryTest {
 
@@ -88,9 +86,11 @@ public class ConveyorExactRecoveryTest {
             }
         };
         SourceArmTestView view = new SourceArmTestView(world, source, target);
-        CoverDefinition definition = new CoverDefinition(GTUtility.gregtechId("rejected_recovery_probe"),
-                (def, holder, side) -> exact ? new CoverRoboticArm(def, holder, side, 1, 32) :
-                        new CoverConveyor(def, holder, side, 1, 32),
+        CoverDefinition definition = new CoverDefinition(
+                GTUtility.gregtechId("rejected_recovery_probe"),
+                (def, holder, side) -> exact
+                        ? new CoverRoboticArm(def, holder, side, 1, 32)
+                        : new CoverConveyor(def, holder, side, 1, 32),
                 ItemStack.EMPTY);
         CoverConveyor conveyor = (CoverConveyor) definition.createCover(view, EnumFacing.EAST);
         if (conveyor instanceof CoverRoboticArm arm) {
@@ -110,7 +110,9 @@ public class ConveyorExactRecoveryTest {
             dropped += stack.getCount();
         }
         assertEquals(8, dropped);
-        assertEquals(8, backing.getStackInSlot(0).getCount() + target.getStackInSlot(0).getCount() + dropped);
+        assertEquals(
+                8,
+                backing.getStackInSlot(0).getCount() + target.getStackInSlot(0).getCount() + dropped);
     }
 
     @Test
@@ -127,7 +129,9 @@ public class ConveyorExactRecoveryTest {
         source.setStackInSlot(1, new ItemStack(Blocks.COBBLESTONE, 4));
         ItemStackHandler target = new ItemStackHandler(1);
         assertFalse(new ExactConveyor(fixture.pipe.getCoverableImplementation()).transfer(source, target, 8));
-        assertEquals(8, source.getStackInSlot(0).getCount() + source.getStackInSlot(1).getCount());
+        assertEquals(
+                8,
+                source.getStackInSlot(0).getCount() + source.getStackInSlot(1).getCount());
         assertTrue(target.getStackInSlot(0).isEmpty());
     }
 
@@ -144,7 +148,9 @@ public class ConveyorExactRecoveryTest {
         assertTrue(new ExactConveyor(fixture.pipe.getCoverableImplementation()).transfer(source, fixture.input, 128));
         assertTrue(source.getStackInSlot(0).isEmpty());
         assertTrue(source.getStackInSlot(1).isEmpty());
-        assertEquals(128, first.getStackInSlot(0).getCount() + second.getStackInSlot(0).getCount());
+        assertEquals(
+                128,
+                first.getStackInSlot(0).getCount() + second.getStackInSlot(0).getCount());
         assertEquals(128, fixture.pipe.getTransferredItems());
     }
 
@@ -160,11 +166,17 @@ public class ConveyorExactRecoveryTest {
         for (int tick = 0; tick < 60; tick++) {
             fixture.time(tick);
             assertFalse(mover.transfer(source, fixture.input, 128));
-            assertEquals(128, source.getStackInSlot(0).getCount() + source.getStackInSlot(1).getCount());
+            assertEquals(
+                    128,
+                    source.getStackInSlot(0).getCount()
+                            + source.getStackInSlot(1).getCount());
         }
         fixture.time(60);
         assertTrue(mover.transfer(source, fixture.input, 128));
-        assertEquals(128, destination.getStackInSlot(0).getCount() + destination.getStackInSlot(1).getCount());
+        assertEquals(
+                128,
+                destination.getStackInSlot(0).getCount()
+                        + destination.getStackInSlot(1).getCount());
         assertEquals(128, fixture.pipe.getTransferredItems());
     }
 
@@ -176,15 +188,17 @@ public class ConveyorExactRecoveryTest {
             @Override
             public ItemStack extractItem(int slot, int amount, boolean simulate) {
                 ItemStack extracted = super.extractItem(slot, amount, simulate);
-                return simulate && !extracted.isEmpty() ? new ItemStack(Blocks.COBBLESTONE, extracted.getCount()) :
-                        extracted;
+                return simulate && !extracted.isEmpty()
+                        ? new ItemStack(Blocks.COBBLESTONE, extracted.getCount())
+                        : extracted;
             }
         };
         source.setStackInSlot(0, new ItemStack(Blocks.DIRT, 8));
         ItemStackHandler target = new ItemStackHandler(1);
         assertEquals(0, new ExactConveyor(fixture.pipe.getCoverableImplementation()).transferAny(source, target, 8));
         assertEquals(8, source.getStackInSlot(0).getCount());
-        assertEquals(new ItemStack(Blocks.DIRT).getItem(), source.getStackInSlot(0).getItem());
+        assertEquals(
+                new ItemStack(Blocks.DIRT).getItem(), source.getStackInSlot(0).getItem());
         assertTrue(target.getStackInSlot(0).isEmpty());
     }
 
@@ -201,16 +215,22 @@ public class ConveyorExactRecoveryTest {
     private static final class ExactConveyor extends CoverConveyor {
 
         private ExactConveyor(CoverableView holder) {
-            super(new CoverDefinition(GTUtility.gregtechId("exact_recovery_probe"),
-                    (def, view, side) -> new CoverConveyor(def, view, side, 1, 64), ItemStack.EMPTY),
-                    holder, EnumFacing.WEST, 1, 64);
+            super(
+                    new CoverDefinition(
+                            GTUtility.gregtechId("exact_recovery_probe"),
+                            (def, view, side) -> new CoverConveyor(def, view, side, 1, 64),
+                            ItemStack.EMPTY),
+                    holder,
+                    EnumFacing.WEST,
+                    1,
+                    64);
         }
 
         private boolean transfer(IItemHandler source, IItemHandler target, int count) {
             IntArrayList slots = new IntArrayList();
             for (int slot = 0; slot < source.getSlots(); slot++) slots.add(slot);
-            return moveInventoryItemsExact(source, target,
-                    new TypeItemInfo(new ItemStack(Blocks.COBBLESTONE), -1, slots, count));
+            return moveInventoryItemsExact(
+                    source, target, new TypeItemInfo(new ItemStack(Blocks.COBBLESTONE), -1, slots, count));
         }
 
         private int transferAny(IItemHandler source, IItemHandler target, int count) {

@@ -2,14 +2,12 @@ package gregtech.api.configuration;
 
 import gregtech.api.cover.Cover;
 import gregtech.api.pipenet.tile.IPipeTile;
-
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /** Plans local and reciprocal edges before using the normal setters without their recursive neighbor updates. */
 public final class PipeConfigurationAdapter implements ConfigurationAdapter {
@@ -62,8 +60,8 @@ public final class PipeConfigurationAdapter implements ConfigurationAdapter {
             ConfigurationData.require(otherAdapter != null && schema.equals(otherAdapter.getSchema()));
             context.requireEditable(neighborPos, side.getOpposite(), transaction);
             // Match setConnection: opening rejects unlike pipe-type enum families.
-            ConfigurationData.require(!bit(connections, side) ||
-                    other.getPipeType().getClass() == pipe.getPipeType().getClass());
+            ConfigurationData.require(!bit(connections, side)
+                    || other.getPipeType().getClass() == pipe.getPipeType().getClass());
             EnumFacing opposite = side.getOpposite();
             ConfigurationData.require(other.getNeighbor(opposite) == pipe);
             transaction.guard(() -> other.getNeighbor(opposite) == pipe);

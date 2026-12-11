@@ -1,20 +1,17 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.logic.RecipeFailure;
 import gregtech.api.recipes.logic.RecipeFailureReason;
-
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class ConditionRecipeRuntimeTest {
 
@@ -98,7 +95,8 @@ class ConditionRecipeRuntimeTest {
         loaded.update();
         assertEquals(saved.getInteger("Progress"), loaded.getProgress());
         assertEquals(0, loaded.actualDraws);
-        assertEquals(saved.getTag("ActiveRecipeConditions"), loaded.serializeNBT().getTag("ActiveRecipeConditions"));
+        assertEquals(
+                saved.getTag("ActiveRecipeConditions"), loaded.serializeNBT().getTag("ActiveRecipeConditions"));
         machine.environment.daytime = true;
         loaded.update();
         assertEquals(saved.getInteger("Progress") + 1, loaded.getProgress());
@@ -115,17 +113,20 @@ class ConditionRecipeRuntimeTest {
         ConditionRuntimeLogic original = new ConditionRuntimeLogic(ConditionRecipeSelectionTest.machine(), map);
         original.trySearchNewRecipe();
         NBTTagCompound unknown = original.serializeNBT();
-        NBTTagCompound leaf = unknown.getCompoundTag("ActiveRecipeConditions").getTagList("Primary", 10)
+        NBTTagCompound leaf = unknown.getCompoundTag("ActiveRecipeConditions")
+                .getTagList("Primary", 10)
                 .getCompoundTagAt(0);
         leaf.setString("Type", "missing:future_condition");
         leaf.setBoolean("Inverted", true);
-        for (boolean malformed : new boolean[] { false, true }) {
+        for (boolean malformed : new boolean[] {false, true}) {
             NBTTagCompound input = unknown.copy();
             if (malformed) input.setString("ActiveRecipeConditions", "wrong-type");
             ConditionRuntimeLogic loaded = new ConditionRuntimeLogic(ConditionRecipeSelectionTest.machine(), map);
             loaded.deserializeNBT(input);
             loaded.update();
-            assertEquals(RecipeFailureReason.CONDITION_UNAVAILABLE, loaded.getRecipeFailure().getReason());
+            assertEquals(
+                    RecipeFailureReason.CONDITION_UNAVAILABLE,
+                    loaded.getRecipeFailure().getReason());
             assertEquals(input.getInteger("Progress"), loaded.getProgress());
             assertEquals(0, loaded.progressCalls);
             assertEquals(0, loaded.actualDraws);
@@ -135,9 +136,12 @@ class ConditionRecipeRuntimeTest {
                 assertEquals(input.getTag("ActiveRecipeConditions"), saved.getTag("ActiveRecipeConditions"));
             loaded.deserializeNBT(saved);
             loaded.update();
-            assertEquals(saved.getTag("ActiveRecipeConditions"),
+            assertEquals(
+                    saved.getTag("ActiveRecipeConditions"),
                     loaded.serializeNBT().getTag("ActiveRecipeConditions"));
-            assertEquals(RecipeFailureReason.CONDITION_UNAVAILABLE, loaded.getRecipeFailure().getReason());
+            assertEquals(
+                    RecipeFailureReason.CONDITION_UNAVAILABLE,
+                    loaded.getRecipeFailure().getReason());
         }
     }
 
@@ -190,7 +194,8 @@ class ConditionRecipeRuntimeTest {
         assertEquals(0, loaded.actualDraws);
         assertEquals(0, loaded.simulatedDraws);
         assertEquals(0, loaded.completions);
-        assertEquals(RecipeFailureReason.ITEM_OUTPUT_FULL, loaded.getRecipeFailure().getReason());
+        assertEquals(
+                RecipeFailureReason.ITEM_OUTPUT_FULL, loaded.getRecipeFailure().getReason());
         assertEquals(saved.getTag("ItemOutputs"), loaded.serializeNBT().getTag("ItemOutputs"));
         machine.acceptItems = true;
         loaded.update();
@@ -226,7 +231,10 @@ class ConditionRecipeRuntimeTest {
 
     private static RecipeMap<SimpleRecipeBuilder> conditionedMap() {
         RecipeMap<SimpleRecipeBuilder> map = ConditionRecipeSelectionTest.map();
-        assertTrue(map.compileRecipe(ConditionRecipeSelectionTest.recipe(map).conditionDaytime().build().getResult()));
+        assertTrue(map.compileRecipe(ConditionRecipeSelectionTest.recipe(map)
+                .conditionDaytime()
+                .build()
+                .getResult()));
         return map;
     }
 }

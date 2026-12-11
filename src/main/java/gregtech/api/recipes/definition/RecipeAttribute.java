@@ -1,12 +1,10 @@
 package gregtech.api.recipes.definition;
 
 import gregtech.api.recipes.conditions.RecipeConditionSet;
-
-import net.minecraft.nbt.NBTBase;
-import net.minecraft.util.ResourceLocation;
-
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.util.ResourceLocation;
 
 /** Typed built-in property values. The compiler resolves them through native builder APIs during registration. */
 public sealed interface RecipeAttribute {

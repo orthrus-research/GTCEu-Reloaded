@@ -9,7 +9,6 @@ import gregtech.api.recipes.properties.impl.ComputationProperty;
 import gregtech.api.recipes.properties.impl.FusionEUToStartProperty;
 import gregtech.api.recipes.properties.impl.TotalComputationProperty;
 import gregtech.api.util.GTUtility;
-
 import org.jetbrains.annotations.Nullable;
 
 /** A single-operation estimate; it never changes the registered recipe or applies machine-specific bonuses. */
@@ -36,8 +35,8 @@ final class RecipeOverclockPreview {
     private static @Nullable String findUnavailableReason(Recipe recipe, boolean generator) {
         if (generator || recipe.getEUt() < 0) return "gregtech.jei.overclock.generator";
         if (recipe.hasProperty(FusionEUToStartProperty.getInstance())) return "gregtech.jei.overclock.fusion";
-        if (recipe.hasProperty(ComputationProperty.getInstance()) ||
-                recipe.hasProperty(TotalComputationProperty.getInstance())) {
+        if (recipe.hasProperty(ComputationProperty.getInstance())
+                || recipe.hasProperty(TotalComputationProperty.getInstance())) {
             return "gregtech.jei.overclock.computation";
         }
         if (recipe.propertyStorage().values().stream()
@@ -82,7 +81,10 @@ final class RecipeOverclockPreview {
             return;
         }
         this.params.initialize(baseEUt, baseDuration, overclocks);
-        OverclockingLogic.standardOC(params, result, GTValues.V[tier],
+        OverclockingLogic.standardOC(
+                params,
+                result,
+                GTValues.V[tier],
                 perfect ? OverclockingLogic.PERFECT_DURATION_FACTOR : OverclockingLogic.STD_DURATION_FACTOR,
                 OverclockingLogic.STD_VOLTAGE_FACTOR);
     }

@@ -1,21 +1,18 @@
 package gregtech.api.util;
 
-import gregtech.api.GTValues;
-import gregtech.api.fluids.GTFluid;
-
-import net.minecraft.util.text.TextFormatting;
-import net.minecraftforge.fluids.Fluid;
-import net.minecraftforge.fluids.FluidStack;
-
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
-import org.apache.commons.lang3.ArrayUtils;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.GTValues;
+import gregtech.api.fluids.GTFluid;
 import java.util.Arrays;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
+import org.apache.commons.lang3.ArrayUtils;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class KeyUtil {
 
@@ -42,9 +39,10 @@ public class KeyUtil {
         return IKey.dynamic(stringSupplier).style(formatting);
     }
 
-    public static IKey string(TextFormatting formatting, Supplier<String> stringSupplier,
-                              Supplier<Object[]> argSupplier) {
-        return IKey.dynamic(() -> String.format(stringSupplier.get(), argSupplier.get())).style(formatting);
+    public static IKey string(
+            TextFormatting formatting, Supplier<String> stringSupplier, Supplier<Object[]> argSupplier) {
+        return IKey.dynamic(() -> String.format(stringSupplier.get(), argSupplier.get()))
+                .style(formatting);
     }
 
     public static IKey string(Supplier<TextFormatting> formatting, String s) {
@@ -52,7 +50,8 @@ public class KeyUtil {
     }
 
     public static IKey string(Supplier<TextFormatting> formatting, Supplier<String> stringSupplier) {
-        return IKey.dynamic(() -> IKey.str(stringSupplier.get()).style(formatting.get()).getFormatted());
+        return IKey.dynamic(
+                () -> IKey.str(stringSupplier.get()).style(formatting.get()).getFormatted());
     }
 
     public static IKey lang(String lang, Object... args) {
@@ -68,7 +67,8 @@ public class KeyUtil {
     }
 
     public static IKey lang(Supplier<TextFormatting> formatting, String lang, Supplier<Object[]> argSupplier) {
-        return IKey.dynamic(() -> lang(lang, argSupplier.get()).style(formatting.get()).getFormatted());
+        return IKey.dynamic(
+                () -> lang(lang, argSupplier.get()).style(formatting.get()).getFormatted());
     }
 
     public static IKey number(long number) {
@@ -110,9 +110,7 @@ public class KeyUtil {
     public static IDrawable setHover(IKey body, IDrawable... hover) {
         if (ArrayUtils.isEmpty(hover)) return body;
         if (!GTValues.isClientSide()) return IDrawable.NONE;
-        return body.asTextIcon()
-                .asHoverable()
-                .addTooltipDrawableLines(Arrays.asList(hover));
+        return body.asTextIcon().asHoverable().addTooltipDrawableLines(Arrays.asList(hover));
     }
 
     @NotNull

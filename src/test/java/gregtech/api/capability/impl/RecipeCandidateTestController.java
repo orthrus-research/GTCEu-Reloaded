@@ -10,10 +10,8 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.DummyWorld;
 import gregtech.client.renderer.ICubeRenderer;
-
-import net.minecraft.world.World;
-
 import java.util.function.Predicate;
+import net.minecraft.world.World;
 
 final class RecipeCandidateTestController extends RecipeMapMultiblockController {
 

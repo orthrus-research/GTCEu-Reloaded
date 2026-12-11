@@ -2,7 +2,6 @@ package gregtech.api.unification.stack;
 
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.SmallDigits;
-
 import org.jetbrains.annotations.NotNull;
 
 public class MaterialStack {
@@ -25,7 +24,6 @@ public class MaterialStack {
     }
 
     @Override
-
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;

@@ -1,5 +1,6 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
 import gregtech.api.block.IHeatingCoilBlockStats;
 import gregtech.api.capability.impl.MultiblockRecipeLogic;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -20,7 +21,7 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -30,12 +31,8 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public class MetaTileEntityCrackingUnit extends RecipeMapMultiblockController {
 
@@ -49,6 +46,12 @@ public class MetaTileEntityCrackingUnit extends RecipeMapMultiblockController {
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
         return new MetaTileEntityCrackingUnit(metaTileEntityId);
+    }
+
+    /** Offers paint groups and private input views; subclasses inherit this unless they override it. */
+    @Override
+    public boolean canUseRecipeInputViews() {
+        return true;
     }
 
     @Override
@@ -88,15 +91,13 @@ public class MetaTileEntityCrackingUnit extends RecipeMapMultiblockController {
                     if (!isStructureFormed()) return;
 
                     // Coil energy discount line
-                    IKey energyDiscount = KeyUtil.number(TextFormatting.AQUA,
-                            syncer.syncLong(100 - 10L * getCoilTier()), "%");
+                    IKey energyDiscount =
+                            KeyUtil.number(TextFormatting.AQUA, syncer.syncLong(100 - 10L * getCoilTier()), "%");
 
-                    IKey base = KeyUtil.lang(TextFormatting.GRAY,
-                            "gregtech.multiblock.cracking_unit.energy",
-                            energyDiscount);
+                    IKey base = KeyUtil.lang(
+                            TextFormatting.GRAY, "gregtech.multiblock.cracking_unit.energy", energyDiscount);
 
-                    IKey hover = KeyUtil.lang(TextFormatting.GRAY,
-                            "gregtech.multiblock.cracking_unit.energy_hover");
+                    IKey hover = KeyUtil.lang(TextFormatting.GRAY, "gregtech.multiblock.cracking_unit.energy_hover");
 
                     textList.add(KeyUtil.setHover(base, hover));
                 })
@@ -152,8 +153,7 @@ public class MetaTileEntityCrackingUnit extends RecipeMapMultiblockController {
             super.modifyOverclockPost(ocResult, storage);
 
             int coilTier = ((MetaTileEntityCrackingUnit) metaTileEntity).getCoilTier();
-            if (coilTier <= 0)
-                return;
+            if (coilTier <= 0) return;
 
             // each coil above cupronickel (coilTier = 0) uses 10% less energy
             ocResult.setEut(Math.max(1, (long) (ocResult.eut() * (1.0 - coilTier * 0.1))));

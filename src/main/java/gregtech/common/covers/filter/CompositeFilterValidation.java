@@ -1,7 +1,6 @@
 package gregtech.common.covers.filter;
 
 import gregtech.common.items.MetaItems;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -19,22 +18,24 @@ final class CompositeFilterValidation {
         try {
             if (!optional(tag, "IsBlacklist", NBT.TAG_ANY_NUMERIC)) return false;
             if (MetaItems.FLUID_FILTER.isItemEqual(stack)) {
-                return optional(tag, "Capacity", NBT.TAG_ANY_NUMERIC) &&
-                        (!tag.hasKey("Capacity") || tag.getInteger("Capacity") >= 0) && slots(tag, 9, true);
+                return optional(tag, "Capacity", NBT.TAG_ANY_NUMERIC)
+                        && (!tag.hasKey("Capacity") || tag.getInteger("Capacity") >= 0)
+                        && slots(tag, 9, true);
             }
-            if (!optional(tag, "IgnoreNBT", NBT.TAG_ANY_NUMERIC) ||
-                    !optional(tag, "IgnoreDamage", NBT.TAG_ANY_NUMERIC))
+            if (!optional(tag, "IgnoreNBT", NBT.TAG_ANY_NUMERIC) || !optional(tag, "IgnoreDamage", NBT.TAG_ANY_NUMERIC))
                 return false;
             if (MetaItems.ITEM_FILTER.isItemEqual(stack)) return slots(tag, 9, false);
             if (!slots(tag, 0, false)) return false;
             if (MetaItems.SMART_FILTER.isItemEqual(stack)) {
-                return optional(tag, "FilterMode", NBT.TAG_ANY_NUMERIC) &&
-                        (!tag.hasKey("FilterMode") || tag.getInteger("FilterMode") >= 0 &&
-                                tag.getInteger("FilterMode") < SmartItemFilter.SmartFilteringMode.VALUES.length);
+                return optional(tag, "FilterMode", NBT.TAG_ANY_NUMERIC)
+                        && (!tag.hasKey("FilterMode")
+                                || tag.getInteger("FilterMode") >= 0
+                                        && tag.getInteger("FilterMode")
+                                                < SmartItemFilter.SmartFilteringMode.VALUES.length);
             }
-            return optional(tag, "OreDictionaryFilter", NBT.TAG_STRING) &&
-                    optional(tag, "caseSensitive", NBT.TAG_ANY_NUMERIC) &&
-                    optional(tag, "matchAll", NBT.TAG_ANY_NUMERIC);
+            return optional(tag, "OreDictionaryFilter", NBT.TAG_STRING)
+                    && optional(tag, "caseSensitive", NBT.TAG_ANY_NUMERIC)
+                    && optional(tag, "matchAll", NBT.TAG_ANY_NUMERIC);
         } catch (RuntimeException invalid) {
             return false;
         }
@@ -46,9 +47,9 @@ final class CompositeFilterValidation {
 
     private static boolean slots(NBTTagCompound tag, int size, boolean fluid) {
         if (!tag.hasKey("FilterSlots")) return true;
-        if (!(tag.getTag("FilterSlots") instanceof NBTTagList list) || list.tagCount() != size ||
-                size > 0 && list.getTagType() != NBT.TAG_COMPOUND)
-            return false;
+        if (!(tag.getTag("FilterSlots") instanceof NBTTagList list)
+                || list.tagCount() != size
+                || size > 0 && list.getTagType() != NBT.TAG_COMPOUND) return false;
         for (int i = 0; i < size; i++) {
             NBTTagCompound entry = list.getCompoundTagAt(i);
             if (entry.isEmpty()) continue;
@@ -58,16 +59,21 @@ final class CompositeFilterValidation {
     }
 
     private static boolean item(NBTTagCompound entry) {
-        return entry.hasKey("id", NBT.TAG_STRING) && entry.hasKey("Count", NBT.TAG_ANY_NUMERIC) &&
-                optional(entry, "Damage", NBT.TAG_ANY_NUMERIC) && optional(entry, "tag", NBT.TAG_COMPOUND) &&
-                optional(entry, "ForgeCaps", NBT.TAG_COMPOUND) && !new ItemStack(entry.copy()).isEmpty();
+        return entry.hasKey("id", NBT.TAG_STRING)
+                && entry.hasKey("Count", NBT.TAG_ANY_NUMERIC)
+                && optional(entry, "Damage", NBT.TAG_ANY_NUMERIC)
+                && optional(entry, "tag", NBT.TAG_COMPOUND)
+                && optional(entry, "ForgeCaps", NBT.TAG_COMPOUND)
+                && !new ItemStack(entry.copy()).isEmpty();
     }
 
     private static boolean fluid(NBTTagCompound entry) {
         if (!entry.hasKey("Fluid", NBT.TAG_COMPOUND)) return false;
         NBTTagCompound fluid = entry.getCompoundTag("Fluid");
-        return fluid.hasKey("FluidName", NBT.TAG_STRING) && fluid.hasKey("Amount", NBT.TAG_ANY_NUMERIC) &&
-                fluid.getInteger("Amount") >= 0 && optional(fluid, "Tag", NBT.TAG_COMPOUND) &&
-                FluidStack.loadFluidStackFromNBT(fluid) != null;
+        return fluid.hasKey("FluidName", NBT.TAG_STRING)
+                && fluid.hasKey("Amount", NBT.TAG_ANY_NUMERIC)
+                && fluid.getInteger("Amount") >= 0
+                && optional(fluid, "Tag", NBT.TAG_COMPOUND)
+                && FluidStack.loadFluidStackFromNBT(fluid) != null;
     }
 }

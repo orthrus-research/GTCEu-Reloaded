@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
@@ -10,24 +12,19 @@ import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.stack.ItemAndMetadata;
 import gregtech.api.unification.stack.MaterialStack;
 import gregtech.api.unification.stack.RecyclingData;
-
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
-
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 class CraftingOwnershipTest {
 
@@ -50,8 +47,15 @@ class CraftingOwnershipTest {
         var registrar = new RecipeDefinitionRegistrar();
         var name = name();
         var added = name();
-        var shaped = new ShapedCraftingDefinition(origin(), name, "", ItemValue.of(new ItemStack(Items.DIAMOND)),
-                2, 1, true, Arrays.asList(ItemIngredient.exact(new ItemStack(Items.PAPER)), null));
+        var shaped = new ShapedCraftingDefinition(
+                origin(),
+                name,
+                "",
+                ItemValue.of(new ItemStack(Items.DIAMOND)),
+                2,
+                1,
+                true,
+                Arrays.asList(ItemIngredient.exact(new ItemStack(Items.PAPER)), null));
         var declarations = new ArrayList<CraftingMutation>(List.of(shaped));
         assertTrue(registrar.craftingGroup("craft").isEmpty());
         try {
@@ -59,28 +63,53 @@ class CraftingOwnershipTest {
             var accepted = registrar.craftingGroup("craft").orElseThrow();
             declarations.clear();
             assertEquals(List.of(shaped), accepted.declarations());
-            assertNull(((ShapedCraftingDefinition) accepted.declarations().getFirst()).inputs().get(1));
-            assertThrows(UnsupportedOperationException.class, () -> accepted.declarations().clear());
-            assertThrows(UnsupportedOperationException.class, () -> accepted.contributions().clear());
-            assertThrows(UnsupportedOperationException.class, () -> accepted.recovery().clear());
-            assertTrue(registrar.replaceCrafting("craft", List.of(shaped, shaped)).value().isEmpty());
+            assertNull(((ShapedCraftingDefinition) accepted.declarations().getFirst())
+                    .inputs()
+                    .get(1));
+            assertThrows(
+                    UnsupportedOperationException.class,
+                    () -> accepted.declarations().clear());
+            assertThrows(
+                    UnsupportedOperationException.class,
+                    () -> accepted.contributions().clear());
+            assertThrows(
+                    UnsupportedOperationException.class,
+                    () -> accepted.recovery().clear());
+            assertTrue(registrar
+                    .replaceCrafting("craft", List.of(shaped, shaped))
+                    .value()
+                    .isEmpty());
             assertSame(accepted, registrar.craftingGroup("craft").orElseThrow());
 
             var revised = new ArrayList<>(accepted.declarations());
             revised.add(recipe(added));
-            assertTrue(registrar.replaceCrafting("craft", revised, accepted.contributions(), accepted.recovery(),
-                    List.of()).value().isPresent());
-            assertEquals(2, registrar.craftingGroup("craft").orElseThrow().declarations().size());
+            assertTrue(registrar
+                    .replaceCrafting("craft", revised, accepted.contributions(), accepted.recovery(), List.of())
+                    .value()
+                    .isPresent());
+            assertEquals(
+                    2,
+                    registrar
+                            .craftingGroup("craft")
+                            .orElseThrow()
+                            .declarations()
+                            .size());
             assertEquals(1, accepted.declarations().size(), "Earlier values remain immutable snapshots");
             assertTrue(registrar.replaceCrafting("craft", List.of()).value().isPresent());
-            assertTrue(registrar.craftingGroup("craft").orElseThrow().declarations().isEmpty());
+            assertTrue(registrar
+                    .craftingGroup("craft")
+                    .orElseThrow()
+                    .declarations()
+                    .isEmpty());
             assertTrue(ForgeRegistries.RECIPES.getValue(name).isDynamic());
             assertTrue(ForgeRegistries.RECIPES.getValue(added).isDynamic());
 
             var read = new java.util.concurrent.FutureTask<>(() -> registrar.craftingGroup("craft"));
             Thread.ofPlatform().start(read).join();
-            assertInstanceOf(IllegalStateException.class,
-                    assertThrows(java.util.concurrent.ExecutionException.class, read::get).getCause());
+            assertInstanceOf(
+                    IllegalStateException.class,
+                    assertThrows(java.util.concurrent.ExecutionException.class, read::get)
+                            .getCause());
             assertTrue(registrar.clear().value().isPresent());
             assertTrue(registrar.craftingGroup("craft").isEmpty());
             assertFalse(ForgeRegistries.RECIPES.containsKey(name));
@@ -103,16 +132,22 @@ class CraftingOwnershipTest {
         var registrar = new RecipeDefinitionRegistrar();
         CraftingRegistryTransaction foreign = null;
         try {
-            assertTrue(
-                    registrar.replaceCrafting("craft", List.of(recipe(existing), recipe(added))).value().isPresent());
+            assertTrue(registrar
+                    .replaceCrafting("craft", List.of(recipe(existing), recipe(added)))
+                    .value()
+                    .isPresent());
             var addedRecipe = ForgeRegistries.RECIPES.getValue(added);
             assertNotSame(original, ForgeRegistries.RECIPES.getValue(existing));
-            assertTrue(registrar.replaceCrafting("craft", List.of(new DisabledCraftingDefinition(origin(), existing)))
-                    .value().isPresent());
+            assertTrue(registrar
+                    .replaceCrafting("craft", List.of(new DisabledCraftingDefinition(origin(), existing)))
+                    .value()
+                    .isPresent());
             assertTrue(ForgeRegistries.RECIPES.getValue(existing).isDynamic());
             assertTrue(ForgeRegistries.RECIPES.getValue(added).isDynamic(), "Omitted prior name stays disabled");
-            assertTrue(
-                    registrar.replaceCrafting("craft", List.of(recipe(existing), recipe(added))).value().isPresent());
+            assertTrue(registrar
+                    .replaceCrafting("craft", List.of(recipe(existing), recipe(added)))
+                    .value()
+                    .isPresent());
             assertFalse(ForgeRegistries.RECIPES.getValue(existing).isDynamic());
             assertNotSame(addedRecipe, ForgeRegistries.RECIPES.getValue(added));
             assertTrue(registrar.replaceCrafting("craft", List.of()).value().isPresent());
@@ -139,20 +174,31 @@ class CraftingOwnershipTest {
         var name = name();
         var absent = name();
         try {
-            assertTrue(first.replaceCrafting("first", List.of(recipe(name))).value().isPresent());
+            assertTrue(first.replaceCrafting("first", List.of(recipe(name)))
+                    .value()
+                    .isPresent());
             var original = ForgeRegistries.RECIPES.getValue(name);
             var conflict = second.replaceCrafting("second", List.of(recipe(name)));
             assertEquals("crafting.owner", conflict.diagnostics().getFirst().code());
             assertSame(original, ForgeRegistries.RECIPES.getValue(name));
-            assertTrue(first.replaceCrafting("another", List.of(recipe(name))).value().isEmpty());
+            assertTrue(first.replaceCrafting("another", List.of(recipe(name)))
+                    .value()
+                    .isEmpty());
             assertTrue(second.replaceCrafting("noop", List.of(new DisabledCraftingDefinition(origin(), absent)))
-                    .value().isPresent());
+                    .value()
+                    .isPresent());
             assertFalse(ForgeRegistries.RECIPES.containsKey(absent));
-            assertTrue(first.replaceCrafting("new", List.of(recipe(absent))).value().isPresent());
+            assertTrue(first.replaceCrafting("new", List.of(recipe(absent)))
+                    .value()
+                    .isPresent());
             assertTrue(first.clear().value().isPresent());
-            assertTrue(second.replaceCrafting("second", List.of(recipe(name))).value().isPresent());
+            assertTrue(second.replaceCrafting("second", List.of(recipe(name)))
+                    .value()
+                    .isPresent());
             assertTrue(second.replace("second", List.of()).value().isEmpty());
-            assertTrue(second.replaceRecovery("second", List.of(), List.of(), List.of()).value().isEmpty());
+            assertTrue(second.replaceRecovery("second", List.of(), List.of(), List.of())
+                    .value()
+                    .isEmpty());
         } finally {
             assertTrue(first.clear().value().isPresent());
             assertTrue(second.clear().value().isPresent());
@@ -165,18 +211,27 @@ class CraftingOwnershipTest {
         var other = new RecipeDefinitionRegistrar();
         var name = name();
         var invalidName = name();
-        var invalid = new ShapelessCraftingDefinition(origin(), invalidName, "", ItemValue.of(ItemStack.EMPTY),
+        var invalid = new ShapelessCraftingDefinition(
+                origin(),
+                invalidName,
+                "",
+                ItemValue.of(ItemStack.EMPTY),
                 List.of(ItemIngredient.exact(new ItemStack(Items.PAPER))));
         try {
             var result = registrar.replaceCrafting("bad", List.of(recipe(name), invalid));
-            assertEquals("crafting.output.empty", result.diagnostics().getFirst().code());
+            assertEquals(
+                    "crafting.output.empty", result.diagnostics().getFirst().code());
             assertFalse(ForgeRegistries.RECIPES.containsKey(name));
             assertFalse(ForgeRegistries.RECIPES.containsKey(invalidName));
-            result = registrar.replaceCrafting("duplicate", List.of(recipe(name),
-                    new DisabledCraftingDefinition(origin(), name)));
-            assertEquals("crafting.declaration.identity", result.diagnostics().getFirst().code());
+            result = registrar.replaceCrafting(
+                    "duplicate", List.of(recipe(name), new DisabledCraftingDefinition(origin(), name)));
+            assertEquals(
+                    "crafting.declaration.identity",
+                    result.diagnostics().getFirst().code());
             assertTrue(registrar.groups().isEmpty());
-            assertTrue(other.replaceCrafting("accepted", List.of(recipe(name))).value().isPresent());
+            assertTrue(other.replaceCrafting("accepted", List.of(recipe(name)))
+                    .value()
+                    .isPresent());
         } finally {
             assertTrue(registrar.clear().value().isPresent());
             assertTrue(other.clear().value().isPresent());
@@ -190,15 +245,27 @@ class CraftingOwnershipTest {
         var output = input();
         var baselineData = new RecyclingData(new MaterialStack(Materials.Copper, GTValues.M));
         manager.registerRecyclingData(output, baselineData);
-        var baseline = RecipeMaps.MACERATOR_RECIPES.recipeBuilder().inputs(output).outputs(new ItemStack(Items.COAL))
-                .duration(20).EUt(8).buildAndRegisterWithReceipt().orElseThrow();
+        var baseline = RecipeMaps.MACERATOR_RECIPES
+                .recipeBuilder()
+                .inputs(output)
+                .outputs(new ItemStack(Items.COAL))
+                .duration(20)
+                .EUt(8)
+                .buildAndRegisterWithReceipt()
+                .orElseThrow();
         var name = name();
         var seed = publish(name);
         var original = ForgeRegistries.RECIPES.getValue(name);
         var registrar = new RecipeDefinitionRegistrar();
         try {
-            assertTrue(registrar.replaceCrafting("combined", List.of(recipe(name)),
-                    List.of(fixed(output, 2 * GTValues.M)), List.of(policy(output)), List.of(baseline)).value()
+            assertTrue(registrar
+                    .replaceCrafting(
+                            "combined",
+                            List.of(recipe(name)),
+                            List.of(fixed(output, 2 * GTValues.M)),
+                            List.of(policy(output)),
+                            List.of(baseline))
+                    .value()
                     .isPresent());
             assertEquals(2, find(output).getOutputs().getFirst().getCount());
             var accepted = registrar.craftingGroup("combined").orElseThrow();
@@ -207,8 +274,12 @@ class CraftingOwnershipTest {
             var previousCrafting = ForgeRegistries.RECIPES.getValue(name);
             var previousRecovery = find(output);
             var previousData = manager.getRecyclingData(output);
-            var invalid = registrar.replaceCrafting("combined", List.of(new DisabledCraftingDefinition(origin(), name)),
-                    List.of(fixed(output, Long.MAX_VALUE)), List.of(policy(output)), List.of());
+            var invalid = registrar.replaceCrafting(
+                    "combined",
+                    List.of(new DisabledCraftingDefinition(origin(), name)),
+                    List.of(fixed(output, Long.MAX_VALUE)),
+                    List.of(policy(output)),
+                    List.of());
             assertTrue(invalid.value().isEmpty());
             assertSame(accepted, registrar.craftingGroup("combined").orElseThrow());
             assertSame(previousCrafting, ForgeRegistries.RECIPES.getValue(name));
@@ -218,8 +289,15 @@ class CraftingOwnershipTest {
             assertTrue(ForgeRegistries.RECIPES.getValue(name).isDynamic());
             assertNull(find(output));
             assertSame(baselineData, manager.getRecyclingData(output));
-            assertTrue(registrar.replaceCrafting("combined", List.of(recipe(name)),
-                    List.of(fixed(output, GTValues.M)), List.of(policy(output)), List.of()).value().isPresent());
+            assertTrue(registrar
+                    .replaceCrafting(
+                            "combined",
+                            List.of(recipe(name)),
+                            List.of(fixed(output, GTValues.M)),
+                            List.of(policy(output)),
+                            List.of())
+                    .value()
+                    .isPresent());
             assertEquals(1, find(output).getOutputs().getFirst().getCount());
             assertTrue(registrar.clear().value().isPresent());
             assertSame(original, ForgeRegistries.RECIPES.getValue(name));
@@ -243,11 +321,28 @@ class CraftingOwnershipTest {
         var registrar = new RecipeDefinitionRegistrar();
         CraftingRegistryTransaction conflict = null;
         try {
-            assertTrue(registrar.replaceCrafting("craft", List.of(recipe(name)), List.of(fixed(output, GTValues.M)),
-                    List.of(policy(output)), List.of()).value().isPresent());
-            assertTrue(registrar.replace("direct", List.of(new RecipeDefinition(origin(),
-                    RecipeMaps.MACERATOR_RECIPES.unlocalizedName, List.of(ItemIngredient.exact(directInput)),
-                    List.of(ItemValue.of(new ItemStack(Items.COAL))), 20, 8, false))).value().isPresent());
+            assertTrue(registrar
+                    .replaceCrafting(
+                            "craft",
+                            List.of(recipe(name)),
+                            List.of(fixed(output, GTValues.M)),
+                            List.of(policy(output)),
+                            List.of())
+                    .value()
+                    .isPresent());
+            assertTrue(registrar
+                    .replace(
+                            "direct",
+                            List.of(new RecipeDefinition(
+                                    origin(),
+                                    RecipeMaps.MACERATOR_RECIPES.unlocalizedName,
+                                    List.of(ItemIngredient.exact(directInput)),
+                                    List.of(ItemValue.of(new ItemStack(Items.COAL))),
+                                    20,
+                                    8,
+                                    false)))
+                    .value()
+                    .isPresent());
             var direct = find(directInput);
             var recovery = find(output);
             var data = manager.getRecyclingData(output);
@@ -280,10 +375,22 @@ class CraftingOwnershipTest {
         var second = new RecipeCraftingOwnership();
         var firstName = name();
         var secondName = name();
-        var pending = first.prepare("first", Map.of(firstName,
-                CraftingDefinitionCompiler.compile(recipe(firstName)).value().orElseThrow()), origin());
-        var accepted = second.prepare("second", Map.of(secondName,
-                CraftingDefinitionCompiler.compile(recipe(secondName)).value().orElseThrow()), origin());
+        var pending = first.prepare(
+                "first",
+                Map.of(
+                        firstName,
+                        CraftingDefinitionCompiler.compile(recipe(firstName))
+                                .value()
+                                .orElseThrow()),
+                origin());
+        var accepted = second.prepare(
+                "second",
+                Map.of(
+                        secondName,
+                        CraftingDefinitionCompiler.compile(recipe(secondName))
+                                .value()
+                                .orElseThrow()),
+                origin());
         accepted.publish();
         accepted.commitOwnership();
         try {
@@ -307,28 +414,53 @@ class CraftingOwnershipTest {
         var name = name();
         var upstream = new RecipeDefinitionRegistrar();
         var downstream = new RecipeDefinitionRegistrar();
-        var dependency = new RecyclingContribution(origin(), new ItemAndMetadata(output), 1,
-                Map.of(new ItemAndMetadata(intermediate), 2L), Map.of(), RecyclingRoutePolicy.MINIMUM_INPUTS);
+        var dependency = new RecyclingContribution(
+                origin(),
+                new ItemAndMetadata(output),
+                1,
+                Map.of(new ItemAndMetadata(intermediate), 2L),
+                Map.of(),
+                RecyclingRoutePolicy.MINIMUM_INPUTS);
         try {
-            assertTrue(upstream.replaceCrafting("craft", List.of(recipe(name)),
-                    List.of(fixed(intermediate, GTValues.M)), List.of(), List.of()).value().isPresent());
-            assertTrue(downstream.replaceRecovery("dependent", List.of(dependency), List.of(policy(output)), List.of())
-                    .value().isPresent());
+            assertTrue(upstream.replaceCrafting(
+                            "craft",
+                            List.of(recipe(name)),
+                            List.of(fixed(intermediate, GTValues.M)),
+                            List.of(),
+                            List.of())
+                    .value()
+                    .isPresent());
+            assertTrue(downstream
+                    .replaceRecovery("dependent", List.of(dependency), List.of(policy(output)), List.of())
+                    .value()
+                    .isPresent());
             assertEquals(2, find(output).getOutputs().getFirst().getCount());
-            assertTrue(upstream.replaceCrafting("craft", List.of(recipe(name)),
-                    List.of(fixed(intermediate, 2 * GTValues.M)), List.of(), List.of()).value().isPresent());
+            assertTrue(upstream.replaceCrafting(
+                            "craft",
+                            List.of(recipe(name)),
+                            List.of(fixed(intermediate, 2 * GTValues.M)),
+                            List.of(),
+                            List.of())
+                    .value()
+                    .isPresent());
             assertEquals(4, find(output).getOutputs().getFirst().getCount());
             var previous = find(output);
-            var forbidden = downstream.replaceCrafting("steal", List.of(recipe(name)),
-                    List.of(fixed(input(), GTValues.M)), List.of(), List.of());
+            var forbidden = downstream.replaceCrafting(
+                    "steal", List.of(recipe(name)), List.of(fixed(input(), GTValues.M)), List.of(), List.of());
             assertEquals("crafting.owner", forbidden.diagnostics().getFirst().code());
             assertSame(previous, find(output), "Failed crafting ownership must not republish downstream recipes");
             assertEquals(List.of("dependent"), downstream.groups());
             assertTrue(upstream.replaceCrafting("craft", List.of()).value().isPresent());
             assertNull(find(output));
             assertTrue(ForgeRegistries.RECIPES.getValue(name).isDynamic());
-            assertTrue(upstream.replaceCrafting("craft", List.of(recipe(name)),
-                    List.of(fixed(intermediate, GTValues.M)), List.of(), List.of()).value().isPresent());
+            assertTrue(upstream.replaceCrafting(
+                            "craft",
+                            List.of(recipe(name)),
+                            List.of(fixed(intermediate, GTValues.M)),
+                            List.of(),
+                            List.of())
+                    .value()
+                    .isPresent());
             assertEquals(2, find(output).getOutputs().getFirst().getCount());
         } finally {
             assertTrue(upstream.clear().value().isPresent());
@@ -338,13 +470,17 @@ class CraftingOwnershipTest {
     }
 
     private static ShapelessCraftingDefinition recipe(ResourceLocation name) {
-        return new ShapelessCraftingDefinition(origin(), name, "", ItemValue.of(new ItemStack(Items.DIAMOND)),
+        return new ShapelessCraftingDefinition(
+                origin(),
+                name,
+                "",
+                ItemValue.of(new ItemStack(Items.DIAMOND)),
                 List.of(ItemIngredient.exact(new ItemStack(Items.PAPER))));
     }
 
     private static CraftingRegistryTransaction publish(ResourceLocation name) {
-        var transaction = CraftingRegistryTransaction.prepare(Map.of(name,
-                CraftingDefinitionCompiler.compile(recipe(name)).value().orElseThrow()));
+        var transaction = CraftingRegistryTransaction.prepare(Map.of(
+                name, CraftingDefinitionCompiler.compile(recipe(name)).value().orElseThrow()));
         transaction.publish();
         return transaction;
     }
@@ -366,8 +502,13 @@ class CraftingOwnershipTest {
     }
 
     private static RecyclingContribution fixed(ItemStack output, long amount) {
-        return new RecyclingContribution(origin(), new ItemAndMetadata(output), 1, Map.of(),
-                Map.of(Materials.Iron, amount), RecyclingRoutePolicy.MINIMUM_INPUTS);
+        return new RecyclingContribution(
+                origin(),
+                new ItemAndMetadata(output),
+                1,
+                Map.of(),
+                Map.of(Materials.Iron, amount),
+                RecyclingRoutePolicy.MINIMUM_INPUTS);
     }
 
     private static RecyclingRecoveryDefinition policy(ItemStack output) {

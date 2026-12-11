@@ -8,7 +8,6 @@ import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.integration.forestry.ForestryModule;
 import gregtech.loaders.recipe.handlers.ToolRecipeHandler;
-
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 
@@ -19,9 +18,16 @@ public class ForestryToolRecipes {
     }
 
     private static void processScoop(OrePrefix prefix, Material material, MaterialToolProperty property) {
-        ToolRecipeHandler.addToolRecipe(material, ForestryModule.SCOOP, false,
-                "SWS", "SSS", "xSh",
-                'S', new UnificationEntry(OrePrefix.stick, material),
-                'W', new ItemStack(Blocks.WOOL, 1, GTValues.W));
+        ToolRecipeHandler.addToolRecipe(
+                material,
+                ForestryModule.SCOOP,
+                false,
+                "SWS",
+                "SSS",
+                "xSh",
+                'S',
+                new UnificationEntry(OrePrefix.stick, material),
+                'W',
+                new ItemStack(Blocks.WOOL, 1, GTValues.W));
     }
 }

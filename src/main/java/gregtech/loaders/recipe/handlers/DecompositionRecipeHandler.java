@@ -1,5 +1,9 @@
 package gregtech.loaders.recipe.handlers;
 
+import static gregtech.api.GTValues.LV;
+import static gregtech.api.GTValues.VA;
+import static gregtech.api.unification.material.info.MaterialFlags.*;
+
 import gregtech.api.GregTechAPI;
 import gregtech.api.recipes.RecipeBuilder;
 import gregtech.api.recipes.RecipeMaps;
@@ -8,16 +12,10 @@ import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.properties.PropertyKey;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.MaterialStack;
-
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
-
 import java.util.ArrayList;
 import java.util.List;
-
-import static gregtech.api.GTValues.LV;
-import static gregtech.api.GTValues.VA;
-import static gregtech.api.unification.material.info.MaterialFlags.*;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
 
 public class DecompositionRecipeHandler {
 
@@ -29,13 +27,13 @@ public class DecompositionRecipeHandler {
     }
 
     private static void processDecomposition(OrePrefix decomposePrefix, Material material) {
-        if (material.getMaterialComponents().isEmpty() ||
-                (!material.hasFlag(DECOMPOSITION_BY_ELECTROLYZING) &&
-                        !material.hasFlag(DECOMPOSITION_BY_CENTRIFUGING)) ||
+        if (material.getMaterialComponents().isEmpty()
+                || (!material.hasFlag(DECOMPOSITION_BY_ELECTROLYZING)
+                        && !material.hasFlag(DECOMPOSITION_BY_CENTRIFUGING))
+                ||
                 // disable decomposition if explicitly disabled for this material or for one of it's components
-                material.hasFlag(DISABLE_DECOMPOSITION) ||
-                material.getMaterialComponents().size() > 6)
-            return;
+                material.hasFlag(DISABLE_DECOMPOSITION)
+                || material.getMaterialComponents().size() > 6) return;
 
         List<ItemStack> outputs = new ArrayList<>();
         List<FluidStack> fluidOutputs = new ArrayList<>();
@@ -63,8 +61,7 @@ public class DecompositionRecipeHandler {
 
             int smallestMaterialAmount = getSmallestMaterialAmount(materialAmounts);
             for (int i = 2; i <= smallestMaterialAmount; i++) {
-                if (isEveryMaterialReducible(i, materialAmounts))
-                    highestDivisor = i;
+                if (isEveryMaterialReducible(i, materialAmounts)) highestDivisor = i;
             }
 
             // divide components
@@ -94,11 +91,13 @@ public class DecompositionRecipeHandler {
         // generate builder
         RecipeBuilder<?> builder;
         if (material.hasFlag(DECOMPOSITION_BY_ELECTROLYZING)) {
-            builder = RecipeMaps.ELECTROLYZER_RECIPES.recipeBuilder()
+            builder = RecipeMaps.ELECTROLYZER_RECIPES
+                    .recipeBuilder()
                     .duration(((int) material.getProtons() * totalInputAmount * 2))
                     .EUt(material.getMaterialComponents().size() <= 2 ? VA[LV] : 2 * VA[LV]);
         } else {
-            builder = RecipeMaps.CENTRIFUGE_RECIPES.recipeBuilder()
+            builder = RecipeMaps.CENTRIFUGE_RECIPES
+                    .recipeBuilder()
                     .duration((int) Math.ceil(material.getMass() * totalInputAmount * 1.5))
                     .EUt(VA[LV]);
         }
@@ -118,8 +117,7 @@ public class DecompositionRecipeHandler {
 
     private static boolean isEveryMaterialReducible(int divisor, List<Integer> materialAmounts) {
         for (int amount : materialAmounts) {
-            if (amount % divisor != 0)
-                return false;
+            if (amount % divisor != 0) return false;
         }
         return true;
     }

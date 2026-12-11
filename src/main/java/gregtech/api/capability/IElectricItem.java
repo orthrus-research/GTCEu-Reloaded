@@ -1,8 +1,7 @@
 package gregtech.api.capability;
 
-import net.minecraft.item.ItemStack;
-
 import java.util.function.BiConsumer;
+import net.minecraft.item.ItemStack;
 
 public interface IElectricItem {
 

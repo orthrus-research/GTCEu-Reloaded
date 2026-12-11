@@ -1,8 +1,7 @@
 package gregtech.mixins.groovy;
 
-import gregtech.integration.groovy.GroovyScriptModule;
-
 import com.cleanroommc.groovyscript.registry.ReloadableRegistryManager;
+import gregtech.integration.groovy.GroovyScriptModule;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

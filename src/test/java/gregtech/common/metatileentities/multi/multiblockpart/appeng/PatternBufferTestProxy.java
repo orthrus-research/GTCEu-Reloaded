@@ -1,10 +1,9 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
-import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
-
-import java.util.UUID;
-
 import static gregtech.api.util.GTUtility.gregtechId;
+
+import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
+import java.util.UUID;
 
 final class PatternBufferTestProxy extends MetaTileEntityMEPatternBufferProxy {
 

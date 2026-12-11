@@ -5,7 +5,6 @@ import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.translation.I18n;
-
 import org.jetbrains.annotations.NotNull;
 
 public class DamageSourceTool extends EntityDamageSource {

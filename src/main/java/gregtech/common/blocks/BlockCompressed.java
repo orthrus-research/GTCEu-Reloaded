@@ -9,7 +9,7 @@ import gregtech.client.model.modelfactories.MaterialBlockModelLoader;
 import gregtech.common.ConfigHolder;
 import gregtech.common.blocks.properties.PropertyMaterial;
 import gregtech.common.creativetab.GTCreativeTabs;
-
+import java.util.List;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.util.ITooltipFlag;
@@ -21,11 +21,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public abstract class BlockCompressed extends BlockMaterialBase {
 
@@ -66,8 +63,8 @@ public abstract class BlockCompressed extends BlockMaterialBase {
 
     @NotNull
     @Override
-    public SoundType getSoundType(@NotNull IBlockState state, @NotNull World world, @NotNull BlockPos pos,
-                                  @Nullable Entity entity) {
+    public SoundType getSoundType(
+            @NotNull IBlockState state, @NotNull World world, @NotNull BlockPos pos, @Nullable Entity entity) {
         Material material = getGtMaterial(state);
         if (material.hasProperty(PropertyKey.GEM)) {
             return SoundType.STONE;
@@ -100,8 +97,11 @@ public abstract class BlockCompressed extends BlockMaterialBase {
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World worldIn, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flagIn) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World worldIn,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flagIn) {
         if (ConfigHolder.misc.debug) {
             tooltip.add("MetaItem Id: block" + getGtMaterial(stack).toCamelCaseString());
         }
@@ -109,13 +109,16 @@ public abstract class BlockCompressed extends BlockMaterialBase {
 
     @SideOnly(Side.CLIENT)
     public void onModelRegister() {
-        ModelLoader.setCustomStateMapper(this, new MaterialStateMapper(
-                MaterialIconType.block, s -> getGtMaterial(s).getMaterialIconSet()));
+        ModelLoader.setCustomStateMapper(
+                this,
+                new MaterialStateMapper(
+                        MaterialIconType.block, s -> getGtMaterial(s).getMaterialIconSet()));
         for (IBlockState state : this.getBlockState().getValidStates()) {
-            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(this), this.getMetaFromState(state),
+            ModelLoader.setCustomModelResourceLocation(
+                    Item.getItemFromBlock(this),
+                    this.getMetaFromState(state),
                     MaterialBlockModelLoader.registerItemModel(
-                            MaterialIconType.block,
-                            getGtMaterial(state).getMaterialIconSet()));
+                            MaterialIconType.block, getGtMaterial(state).getMaterialIconSet()));
         }
     }
 }

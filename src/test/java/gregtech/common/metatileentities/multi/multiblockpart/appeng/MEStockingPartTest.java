@@ -1,5 +1,12 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import static gregtech.api.util.GTUtility.gregtechId;
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.MEStockingConfigTest.settings;
+import static org.junit.jupiter.api.Assertions.*;
+
+import appeng.api.storage.data.IAEFluidStack;
+import appeng.api.storage.data.IAEItemStack;
+import com.mojang.authlib.GameProfile;
 import gregtech.Bootstrap;
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.util.world.DummyWorld;
@@ -7,7 +14,11 @@ import gregtech.common.ConfigHolder;
 import gregtech.common.items.MetaItems;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedItemStack;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -15,23 +26,9 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
-import appeng.api.storage.data.IAEFluidStack;
-import appeng.api.storage.data.IAEItemStack;
-import com.mojang.authlib.GameProfile;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.MEStockingConfigTest.settings;
-import static org.junit.jupiter.api.Assertions.*;
 
 class MEStockingPartTest {
 
@@ -68,7 +65,7 @@ class MEStockingPartTest {
         hatch.storage.contents.add(fluid);
         bus.slots()[0].setConfig(item.copy().setStackSize(1));
         hatch.slots()[0].setConfig(fluid.copy().setStackSize(1));
-        for (int available : new int[] { 9, 10, 11, 0 }) {
+        for (int available : new int[] {9, 10, 11, 0}) {
             bus.storage.extractionLimit = available;
             hatch.storage.extractionLimit = available;
             bus.syncME();
@@ -94,7 +91,7 @@ class MEStockingPartTest {
         int previousInterval = ConfigHolder.compat.ae2.updateIntervals;
         try {
             ConfigHolder.compat.ae2.updateIntervals = 40;
-            for (int interval : new int[] { 0, 1, 200 }) {
+            for (int interval : new int[] {0, 1, 200}) {
                 StockingTestBus bus = new StockingTestBus();
                 StockingTestHatch hatch = new StockingTestHatch();
                 NBTTagCompound tag = settings(1, interval);
@@ -169,7 +166,8 @@ class MEStockingPartTest {
         hatch.storage.contents.add(fluid(10));
         bus.advance(1);
         hatch.advance(1);
-        assertEquals(Items.IRON_INGOT, bus.slots()[0].getConfig().createItemStack().getItem());
+        assertEquals(
+                Items.IRON_INGOT, bus.slots()[0].getConfig().createItemStack().getItem());
         assertEquals(FluidRegistry.WATER, hatch.slots()[0].getConfig().getFluid());
         assertNull(bus.slots()[1].getConfig());
         assertNull(hatch.slots()[1].getConfig());
@@ -284,11 +282,15 @@ class MEStockingPartTest {
         tag.setBoolean("AutoPull", true);
         second.readConfigFromTag(tag);
         second.advance(1);
-        assertEquals(Items.GOLD_INGOT, second.slots()[0].getConfig().createItemStack().getItem());
+        assertEquals(
+                Items.GOLD_INGOT,
+                second.slots()[0].getConfig().createItemStack().getItem());
         assertNull(second.slots()[1].getConfig());
         controller.distinct = true;
         second.advance(1);
-        assertEquals(Items.IRON_INGOT, second.slots()[0].getConfig().createItemStack().getItem());
+        assertEquals(
+                Items.IRON_INGOT,
+                second.slots()[0].getConfig().createItemStack().getItem());
         controller.distinct = false;
         second.onDistinctChange(false);
         assertNull(second.slots()[0].getConfig());
@@ -299,7 +301,9 @@ class MEStockingPartTest {
         second.controller = controller;
         second.addToMultiBlock(controller);
         second.advance(1);
-        assertEquals(Items.GOLD_INGOT, second.slots()[0].getConfig().createItemStack().getItem());
+        assertEquals(
+                Items.GOLD_INGOT,
+                second.slots()[0].getConfig().createItemStack().getItem());
     }
 
     @Test
@@ -354,8 +358,7 @@ class MEStockingPartTest {
     @Test
     void ordinaryInputHooksRetainOriginalPollingOrderAndLayout() {
         List<String> calls = new ArrayList<>();
-        MetaTileEntityMEInputBus bus = new MetaTileEntityMEInputBus(
-                gregtechId("ordinary_bus"), 5) {
+        MetaTileEntityMEInputBus bus = new MetaTileEntityMEInputBus(gregtechId("ordinary_bus"), 5) {
 
             @Override
             public boolean updateMEStatus() {
@@ -369,8 +372,7 @@ class MEStockingPartTest {
                 return true;
             }
         };
-        MetaTileEntityMEInputHatch hatch = new MetaTileEntityMEInputHatch(
-                gregtechId("ordinary_hatch"), 5) {
+        MetaTileEntityMEInputHatch hatch = new MetaTileEntityMEInputHatch(gregtechId("ordinary_hatch"), 5) {
 
             @Override
             public boolean updateMEStatus() {
@@ -389,8 +391,9 @@ class MEStockingPartTest {
         calls.clear();
         assertTrue(hatch.shouldUpdateME());
         assertEquals(Arrays.asList("sync", "status"), calls);
-        assertEquals(0, bus.getUIExtraHeight());
-        assertEquals(0, hatch.getUIExtraHeight());
+        // the ordinary parts' screens add one row below the slots, for the selected slot's amount
+        assertEquals(18, bus.getUIExtraHeight());
+        assertEquals(18, hatch.getUIExtraHeight());
         bus.setWorkingEnabled(false);
         hatch.setWorkingEnabled(false);
         calls.clear();

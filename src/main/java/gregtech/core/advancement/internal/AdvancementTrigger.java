@@ -1,19 +1,16 @@
 package gregtech.core.advancement.internal;
 
-import gregtech.api.advancement.IAdvancementCriterion;
-import gregtech.api.advancement.IAdvancementTrigger;
-import gregtech.api.util.GTUtility;
-
-import net.minecraft.advancements.PlayerAdvancements;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.util.ResourceLocation;
-
 import com.google.common.collect.Maps;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.advancement.IAdvancementCriterion;
+import gregtech.api.advancement.IAdvancementTrigger;
+import gregtech.api.util.GTUtility;
 import java.util.Map;
+import net.minecraft.advancements.PlayerAdvancements;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.ResourceLocation;
+import org.jetbrains.annotations.NotNull;
 
 public class AdvancementTrigger<T extends IAdvancementCriterion> implements IAdvancementTrigger<T> {
 

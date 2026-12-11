@@ -1,8 +1,12 @@
 package gregtech.common.metatileentities.storage;
 
+import static gregtech.api.capability.GregtechDataCodes.UPDATE_FLUID_AMOUNT;
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.Bootstrap;
 import gregtech.api.GTValues;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
@@ -10,15 +14,8 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.api.capability.GregtechDataCodes.UPDATE_FLUID_AMOUNT;
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.CoreMatchers.notNullValue;
-import static org.hamcrest.MatcherAssert.assertThat;
 
 public class QuantumTankTest {
 
@@ -39,7 +36,7 @@ public class QuantumTankTest {
     @Test
     public void Test_Valid() {
         for (var quantumTank : createInstances()) {
-            assertThat(quantumTank, is(notNullValue()));
+            assertNotNull(quantumTank);
         }
     }
 
@@ -49,13 +46,13 @@ public class QuantumTankTest {
             IFluidHandler handler = quantumTank.getFluidInventory();
 
             int filled = handler.fill(WATER.copy(), false);
-            assertThat("Not all fluid was inserted!", filled == 1000);
+            assertTrue(filled == 1000, "Not all fluid was inserted!");
 
             handler.fill(WATER.copy(), true);
-            assertThat("Quantum tank was not fully filled!", quantumTank.fluidTank.getFluidAmount() == 1000);
+            assertTrue(quantumTank.fluidTank.getFluidAmount() == 1000, "Quantum tank was not fully filled!");
 
             filled = handler.fill(LAVA.copy(), true);
-            assertThat("Quantum tank inserted fluid different from it's internal fluid!", filled == 0);
+            assertTrue(filled == 0, "Quantum tank inserted fluid different from it's internal fluid!");
 
             // todo test here to check inserting via filled fluid containers
         }
@@ -68,15 +65,15 @@ public class QuantumTankTest {
             FluidStack resource = WATER.copy();
             resource.amount = Integer.MAX_VALUE;
             int inserted = handler.fill(resource, true);
-            assertThat("Quantum Tank accepted too much fluid!",
-                    inserted == handler.getTankProperties()[0].getCapacity());
+            assertTrue(
+                    inserted == handler.getTankProperties()[0].getCapacity(), "Quantum Tank accepted too much fluid!");
 
             quantumTank.setVoiding(true);
             inserted = handler.fill(resource, true);
-            assertThat("Fluid was not properly voided!", inserted == resource.amount);
+            assertTrue(inserted == resource.amount, "Fluid was not properly voided!");
 
             inserted = handler.fill(LAVA.copy(), true);
-            assertThat("Quantum tank voided the wrong fluid!", inserted == 0);
+            assertTrue(inserted == 0, "Quantum tank voided the wrong fluid!");
         }
     }
 
@@ -89,12 +86,12 @@ public class QuantumTankTest {
             handler.fill(inTank, true);
 
             FluidStack extracted = handler.drain(2500, true);
-            assertThat("extracted was null!", extracted != null);
-            assertThat("Too much/little fluid was extracted!", extracted.amount == 2500);
+            assertTrue(extracted != null, "extracted was null!");
+            assertTrue(extracted.amount == 2500, "Too much/little fluid was extracted!");
 
             inTank = handler.getTankProperties()[0].getContents();
-            assertThat("tank contents was null!", inTank != null);
-            assertThat("Too much/little fluid in quantum tank!", inTank.amount == 2500);
+            assertTrue(inTank != null, "tank contents was null!");
+            assertTrue(inTank.amount == 2500, "Too much/little fluid in quantum tank!");
 
             // todo tests for extracting with an empty fluid container
         }
@@ -104,8 +101,8 @@ public class QuantumTankTest {
         QuantumTankWrapper[] quantumTanks = new QuantumTankWrapper[10];
         for (int i = 0; i < 5; i++) {
             String voltageName = GTValues.VN[i + 1].toLowerCase();
-            quantumTanks[i] = new QuantumTankWrapper(gregtechId("super_tank." + voltageName), i + 1,
-                    4000000 * (int) Math.pow(2, i));
+            quantumTanks[i] = new QuantumTankWrapper(
+                    gregtechId("super_tank." + voltageName), i + 1, 4000000 * (int) Math.pow(2, i));
         }
 
         for (int i = 5; i < quantumTanks.length; i++) {
@@ -146,16 +143,15 @@ public class QuantumTankTest {
                     if (currentFluid == null) {
                         // tank had fluid, but now is empty
                         updatePreviousFluid(null);
-                    } else if (previousFluid.getFluid().equals(currentFluid.getFluid()) &&
-                            previousFluid.amount != currentFluid.amount) {
-                                // tank has fluid with changed amount
-                                previousFluid.amount = currentFluid.amount;
-                                writeCustomData(UPDATE_FLUID_AMOUNT, buf -> buf.writeInt(currentFluid.amount));
-                            } else
-                        if (!previousFluid.equals(currentFluid)) {
-                            // tank has a different fluid from before
-                            updatePreviousFluid(currentFluid);
-                        }
+                    } else if (previousFluid.getFluid().equals(currentFluid.getFluid())
+                            && previousFluid.amount != currentFluid.amount) {
+                        // tank has fluid with changed amount
+                        previousFluid.amount = currentFluid.amount;
+                        writeCustomData(UPDATE_FLUID_AMOUNT, buf -> buf.writeInt(currentFluid.amount));
+                    } else if (!previousFluid.equals(currentFluid)) {
+                        // tank has a different fluid from before
+                        updatePreviousFluid(currentFluid);
+                    }
                 }
             }
         }

@@ -1,5 +1,8 @@
 package gregtech.api.metatileentity;
 
+import static gregtech.api.metatileentity.AutoOutputSchedulingTest.stocked;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.util.GTTransferUtils;
 import gregtech.api.util.GTUtility;
@@ -11,7 +14,7 @@ import gregtech.common.covers.CoverItemFilter;
 import gregtech.common.covers.CoverPump;
 import gregtech.common.covers.ItemFilterMode;
 import gregtech.common.covers.ender.CoverEnderFluidLink;
-
+import java.util.Collections;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -23,14 +26,8 @@ import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Collections;
-
-import static gregtech.api.metatileentity.AutoOutputSchedulingTest.stocked;
-import static org.junit.jupiter.api.Assertions.*;
 
 class AutoOutputCoverCompatibilityTest {
 
@@ -70,8 +67,10 @@ class AutoOutputCoverCompatibilityTest {
         AutoOutputTestNeighbor neighbor = new AutoOutputTestNeighbor();
         neighbor.fluids = target;
         machine.neighbors.put(EnumFacing.EAST, neighbor);
-        CoverDefinition definition = new CoverDefinition(GTUtility.gregtechId("auto_output_pump"),
-                (def, view, side) -> new CoverPump(def, view, side, 1, 1000), ItemStack.EMPTY);
+        CoverDefinition definition = new CoverDefinition(
+                GTUtility.gregtechId("auto_output_pump"),
+                (def, view, side) -> new CoverPump(def, view, side, 1, 1000),
+                ItemStack.EMPTY);
         CoverPump pump = new CoverPump(definition, machine, EnumFacing.EAST, 1, 1000);
         pump.setWorkingEnabled(false); // Isolate the machine's push from the cover's own transfer callback.
         pump.setPumpMode(CoverPump.PumpMode.IMPORT);
@@ -98,12 +97,12 @@ class AutoOutputCoverCompatibilityTest {
             AutoOutputTestNeighbor neighbor = new AutoOutputTestNeighbor();
             neighbor.fluids = target;
             machine.neighbors.put(EnumFacing.EAST, neighbor);
-            CoverDefinition definition = new CoverDefinition(GTUtility.gregtechId("auto_output_ender"),
-                    CoverEnderFluidLink::new, ItemStack.EMPTY);
+            CoverDefinition definition = new CoverDefinition(
+                    GTUtility.gregtechId("auto_output_ender"), CoverEnderFluidLink::new, ItemStack.EMPTY);
             CoverEnderFluidLink cover = new CoverEnderFluidLink(definition, machine, EnumFacing.EAST);
             cover.setWorkingEnabled(false);
-            VirtualTank virtual = (VirtualTank) cover.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY,
-                    null);
+            VirtualTank virtual =
+                    (VirtualTank) cover.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, null);
             virtual.setFluid(new FluidStack(FluidRegistry.WATER, 600));
             assertEquals(0, machine.getExportFluids().getTankAt(0).getFluidAmount());
             machine.addCover(EnumFacing.EAST, cover);
@@ -145,14 +144,14 @@ class AutoOutputCoverCompatibilityTest {
         AutoOutputTestMachine machine = new AutoOutputTestMachine();
         AutoOutputTestNeighbor neighbor = new AutoOutputTestNeighbor();
         machine.neighbors.put(EnumFacing.SOUTH, neighbor);
-        assertFalse(machine.transferToNearbyAndCheckAvailability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                GTTransferUtils::moveInventoryItems, EnumFacing.SOUTH));
+        assertFalse(machine.transferToNearbyAndCheckAvailability(
+                CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, GTTransferUtils::moveInventoryItems, EnumFacing.SOUTH));
         ItemStackHandler full = new ItemStackHandler(1);
         full.setStackInSlot(0, new ItemStack(Items.COAL, 64));
         neighbor.items = full;
         machine.getExportItems().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 8));
-        assertTrue(machine.transferToNearbyAndCheckAvailability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                GTTransferUtils::moveInventoryItems, EnumFacing.SOUTH));
+        assertTrue(machine.transferToNearbyAndCheckAvailability(
+                CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, GTTransferUtils::moveInventoryItems, EnumFacing.SOUTH));
         assertEquals(8, machine.getExportItems().getStackInSlot(0).getCount());
         assertEquals(64, full.getStackInSlot(0).getCount());
         assertEquals(2, neighbor.itemQueries.size());
@@ -161,17 +160,22 @@ class AutoOutputCoverCompatibilityTest {
 
             @Override
             public <T> T getCapability(Capability<T> capability, EnumFacing side) {
-                return capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY ? null :
-                        super.getCapability(capability, side);
+                return capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY
+                        ? null
+                        : super.getCapability(capability, side);
             }
         };
         noLocal.neighbors.put(EnumFacing.SOUTH, neighbor);
-        assertFalse(noLocal.transferToNearbyAndCheckAvailability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                (source, destination) -> fail("Missing local capability must not transfer"), EnumFacing.SOUTH));
+        assertFalse(noLocal.transferToNearbyAndCheckAvailability(
+                CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
+                (source, destination) -> fail("Missing local capability must not transfer"),
+                EnumFacing.SOUTH));
     }
 
     private static CoverDefinition itemFilterDefinition() {
-        return new CoverDefinition(GTUtility.gregtechId("auto_output_item_filter"),
-                (def, view, side) -> new CoverItemFilter(def, view, side, "test", null), ItemStack.EMPTY);
+        return new CoverDefinition(
+                GTUtility.gregtechId("auto_output_item_filter"),
+                (def, view, side) -> new CoverItemFilter(def, view, side, "test", null),
+                ItemStack.EMPTY);
     }
 }

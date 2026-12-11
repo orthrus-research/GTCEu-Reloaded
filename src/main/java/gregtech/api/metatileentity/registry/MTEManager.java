@@ -1,18 +1,16 @@
 package gregtech.api.metatileentity.registry;
 
 import gregtech.api.GTValues;
-
-import net.minecraftforge.fml.common.eventhandler.Event;
-
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.UnmodifiableView;
-
 import java.util.Collection;
 import java.util.Map;
+import net.minecraftforge.fml.common.eventhandler.Event;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.UnmodifiableView;
 
 public final class MTEManager {
 
@@ -51,6 +49,15 @@ public final class MTEManager {
     }
 
     /**
+     * @param modid the modid of the registry
+     * @return the registry associated with the modid, or {@code null} when that mod made none: saved data can name a
+     *         mod that is no longer installed
+     */
+    public @Nullable MTERegistry findRegistry(@NotNull String modid) {
+        return registryMap.get(modid);
+    }
+
+    /**
      * Create an MTE Registry
      *
      * @param modid the modid for the registry
@@ -68,11 +75,11 @@ public final class MTEManager {
 
     /**
      * @param networkId the network id of the registry
-     * @return the registry associated with the network id, otherwise the default registry
+     * @return the registry associated with the network id, or {@code null} if there is none; an id
+     *         mismatch between client and server must not resolve to another mod's machines
      */
-    public @NotNull MTERegistry getRegistry(int networkId) {
-        MTERegistry registry = networkMap.get(networkId);
-        return registry == null ? internalRegistry : registry;
+    public @Nullable MTERegistry getRegistry(int networkId) {
+        return networkMap.get(networkId);
     }
 
     /**

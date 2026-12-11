@@ -4,7 +4,6 @@ import gregtech.api.GTValues;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.world.DummyWorld;
 import gregtech.common.metatileentities.multi.electric.generator.MetaTileEntityLargeTurbine;
-
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
@@ -18,8 +17,15 @@ class PendingTurbineTestController extends MetaTileEntityLargeTurbine {
     final FluidTank products = new FluidTank(new FluidStack(FluidRegistry.LAVA, 1000), 1000);
 
     PendingTurbineTestController() {
-        super(GTUtility.gregtechId("pending_turbine_test"), RecipeFailureTest.map(), GTValues.HV,
-                null, null, null, false, null);
+        super(
+                GTUtility.gregtechId("pending_turbine_test"),
+                RecipeFailureTest.map(),
+                GTValues.HV,
+                null,
+                null,
+                null,
+                false,
+                null);
         this.energyContainer = new EnergyContainerHandler(this, 10000, 0, 0, GTValues.V[GTValues.HV], 1);
         this.outputFluidInventory = new FluidTankList(true, products);
         IdleRecipeTestMachine.attachHolder(this);

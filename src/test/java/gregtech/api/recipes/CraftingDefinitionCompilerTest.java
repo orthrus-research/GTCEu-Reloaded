@@ -1,5 +1,7 @@
 package gregtech.api.recipes;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.definition.SourceOrigin;
 import gregtech.api.recipes.definition.CapabilityPolicy;
@@ -11,7 +13,9 @@ import gregtech.api.recipes.definition.NbtPolicy;
 import gregtech.api.recipes.definition.OreIngredient;
 import gregtech.api.recipes.definition.ShapedCraftingDefinition;
 import gregtech.api.recipes.definition.ShapelessCraftingDefinition;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.ContainerDispenser;
@@ -25,15 +29,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.crafting.IShapedRecipe;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class CraftingDefinitionCompilerTest {
 
@@ -71,10 +68,14 @@ class CraftingDefinitionCompilerTest {
 
     @Test
     void overlappingShapelessAlternativesPairEveryInputAndRetainTheCorrectSlot() {
-        var broad = new ItemIngredient(List.of(ItemValue.of(new ItemStack(Items.COAL)),
-                ItemValue.of(new ItemStack(Items.DIAMOND))), 1, true, NbtPolicy.any(), CapabilityPolicy.MATCH);
-        var retained = new ItemIngredient(List.of(ItemValue.of(new ItemStack(Items.COAL))), 1, false,
-                NbtPolicy.any(), CapabilityPolicy.MATCH);
+        var broad = new ItemIngredient(
+                List.of(ItemValue.of(new ItemStack(Items.COAL)), ItemValue.of(new ItemStack(Items.DIAMOND))),
+                1,
+                true,
+                NbtPolicy.any(),
+                CapabilityPolicy.MATCH);
+        var retained = new ItemIngredient(
+                List.of(ItemValue.of(new ItemStack(Items.COAL))), 1, false, NbtPolicy.any(), CapabilityPolicy.MATCH);
         var recipe = compile(shapeless(List.of(broad, retained)));
         for (boolean reversed : List.of(false, true)) {
             var inventory = grid(3, 3);
@@ -118,8 +119,12 @@ class CraftingDefinitionCompilerTest {
         assertFalse(recipe.matches(inventory, null));
         var required = new NBTTagCompound();
         required.setString("grade", "pure");
-        var contains = new ItemIngredient(List.of(ItemValue.of(new ItemStack(Items.COAL))), 1, true,
-                NbtPolicy.contains(required), CapabilityPolicy.IGNORE);
+        var contains = new ItemIngredient(
+                List.of(ItemValue.of(new ItemStack(Items.COAL))),
+                1,
+                true,
+                NbtPolicy.contains(required),
+                CapabilityPolicy.IGNORE);
         assertTrue(compile(shapeless(List.of(contains))).matches(inventory, null));
     }
 
@@ -129,7 +134,8 @@ class CraftingDefinitionCompilerTest {
         var inventory = grid(2, 2);
         inventory.setInventorySlotContents(3, new ItemStack(Items.WATER_BUCKET));
         assertTrue(bucketRecipe.matches(inventory, null));
-        assertEquals(Items.BUCKET, bucketRecipe.getRemainingItems(inventory).get(3).getItem());
+        assertEquals(
+                Items.BUCKET, bucketRecipe.getRemainingItems(inventory).get(3).getItem());
         assertEquals(Items.WATER_BUCKET, inventory.getStackInSlot(3).getItem());
         Item tool = new Item() {
 
@@ -156,12 +162,13 @@ class CraftingDefinitionCompilerTest {
     void definitionsAndOutputsAreSnapshotsAndCompilationDoesNotRegister() {
         var output = new ItemStack(Items.EMERALD, 2);
         var inputs = new ArrayList<ItemInput>(Arrays.asList(exact(Items.COAL), null));
-        var definition = new ShapedCraftingDefinition(SOURCE, NAME, "test_group", ItemValue.of(output),
-                2, 1, false, inputs);
+        var definition =
+                new ShapedCraftingDefinition(SOURCE, NAME, "test_group", ItemValue.of(output), 2, 1, false, inputs);
         inputs.clear();
         assertEquals(2, definition.inputs().size());
         output.setCount(20);
-        assertThrows(UnsupportedOperationException.class, () -> definition.inputs().clear());
+        assertThrows(
+                UnsupportedOperationException.class, () -> definition.inputs().clear());
         var keys = List.copyOf(ForgeRegistries.RECIPES.getKeys());
         var recipe = compile(definition);
         assertEquals(keys, List.copyOf(ForgeRegistries.RECIPES.getKeys()));
@@ -184,8 +191,8 @@ class CraftingDefinitionCompilerTest {
                 shapeless(Arrays.asList(exact(Items.COAL), null)),
                 shapeless(List.of(ItemIngredient.exact(new ItemStack(Items.COAL, 2)))),
                 shapeless(List.of(new OreIngredient("missingCraftingDefinitionTestOre", 1, true, NbtPolicy.any()))),
-                new ShapelessCraftingDefinition(SOURCE, NAME, "", ItemValue.of(ItemStack.EMPTY),
-                        List.of(exact(Items.COAL))));
+                new ShapelessCraftingDefinition(
+                        SOURCE, NAME, "", ItemValue.of(ItemStack.EMPTY), List.of(exact(Items.COAL))));
         for (var definition : invalid) {
             var result = CraftingDefinitionCompiler.compile(definition);
             assertTrue(result.value().isEmpty());
@@ -221,8 +228,8 @@ class CraftingDefinitionCompilerTest {
     }
 
     private static ShapedCraftingDefinition shaped(int width, int height, boolean mirrored, List<ItemInput> inputs) {
-        return new ShapedCraftingDefinition(SOURCE, NAME, "", ItemValue.of(new ItemStack(Items.EMERALD)),
-                width, height, mirrored, inputs);
+        return new ShapedCraftingDefinition(
+                SOURCE, NAME, "", ItemValue.of(new ItemStack(Items.EMERALD)), width, height, mirrored, inputs);
     }
 
     private static ShapelessCraftingDefinition shapeless(List<ItemInput> inputs) {
@@ -236,7 +243,9 @@ class CraftingDefinitionCompilerTest {
     }
 
     private static InventoryCrafting grid(int width, int height) {
-        return new InventoryCrafting(new ContainerDispenser(new InventoryPlayer(null),
-                new InventoryBasic("crafting_probe", false, 9)), width, height);
+        return new InventoryCrafting(
+                new ContainerDispenser(new InventoryPlayer(null), new InventoryBasic("crafting_probe", false, 9)),
+                width,
+                height);
     }
 }

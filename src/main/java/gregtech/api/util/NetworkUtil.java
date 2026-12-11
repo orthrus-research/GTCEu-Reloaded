@@ -1,16 +1,14 @@
 package gregtech.api.util;
 
+import java.io.IOException;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.io.IOException;
 
 public class NetworkUtil {
 
@@ -21,14 +19,12 @@ public class NetworkUtil {
      * @param stack the stack to write
      */
     public static void writeFluidStack(@NotNull PacketBuffer to, @Nullable FluidStack stack) {
-        NBTTagCompound tag = new NBTTagCompound();
         if (stack == null) {
             to.writeBoolean(false);
         } else {
             to.writeBoolean(true);
-            stack.writeToNBT(tag);
+            to.writeCompoundTag(stack.writeToNBT(new NBTTagCompound()));
         }
-        to.writeCompoundTag(tag);
     }
 
     /**

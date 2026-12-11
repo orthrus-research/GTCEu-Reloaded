@@ -1,12 +1,14 @@
 package gregtech.api.capability.impl;
 
-import gregtech.Bootstrap;
+import static gregtech.api.capability.impl.IdleRecipeSchedulingTest.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import gregtech.BootstrapExtension;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IElectricItem;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -14,22 +16,13 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import static gregtech.api.capability.impl.IdleRecipeSchedulingTest.*;
-import static org.junit.jupiter.api.Assertions.*;
-
+@ExtendWith(BootstrapExtension.class)
 class IdleRecipeMachineTickTest {
-
-    @BeforeAll
-    static void bootstrap() {
-        Bootstrap.perform();
-        EnergyContainerHandlerTest.bootstrap();
-    }
 
     @Test
     void sleepingRecipeKeepsOtherTraitsCoversBatteryTransfersAndAutoOutput() {
@@ -39,8 +32,8 @@ class IdleRecipeMachineTickTest {
         Item batteryItem = new Item() {
 
             @Override
-            public @Nullable ICapabilityProvider initCapabilities(@NotNull ItemStack stack,
-                                                                  @Nullable NBTTagCompound nbt) {
+            public @Nullable ICapabilityProvider initCapabilities(
+                    @NotNull ItemStack stack, @Nullable NBTTagCompound nbt) {
                 return new ElectricItem(stack, 128, 1, true, true);
             }
         };
@@ -86,7 +79,7 @@ class IdleRecipeMachineTickTest {
         machine.tick = 60;
         machine.update();
         machine.update(); // An allowed external accelerator uses the same holder offset until holder.update advances
-                          // it.
+        // it.
         assertEquals(aligned + 2, machine.logic().conditions);
         assertEquals(43, other.ticks.size());
     }
@@ -108,11 +101,16 @@ class IdleRecipeMachineTickTest {
             sleeping.tick(tick);
             continuous.tick(tick);
             assertEquals(continuous.logic().serializeNBT(), sleeping.logic().serializeNBT(), "tick " + tick);
-            assertEquals(continuous.energy().getEnergyStored(), sleeping.energy().getEnergyStored(), "tick " + tick);
-            assertEquals(continuous.getImportItems().getStackInSlot(0).getCount(),
-                    sleeping.getImportItems().getStackInSlot(0).getCount(), "tick " + tick);
-            assertEquals(continuous.getExportItems().getStackInSlot(0).getCount(),
-                    sleeping.getExportItems().getStackInSlot(0).getCount(), "tick " + tick);
+            assertEquals(
+                    continuous.energy().getEnergyStored(), sleeping.energy().getEnergyStored(), "tick " + tick);
+            assertEquals(
+                    continuous.getImportItems().getStackInSlot(0).getCount(),
+                    sleeping.getImportItems().getStackInSlot(0).getCount(),
+                    "tick " + tick);
+            assertEquals(
+                    continuous.getExportItems().getStackInSlot(0).getCount(),
+                    sleeping.getExportItems().getStackInSlot(0).getCount(),
+                    "tick " + tick);
         }
         assertTrue(sleeping.logic().callbacks < continuous.logic().callbacks);
         assertEquals(continuous.logic().searches, sleeping.logic().searches);

@@ -1,6 +1,14 @@
 package gregtech.api.capability.impl;
 
-import gregtech.Bootstrap;
+import static gregtech.api.util.GTUtility.gregtechId;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.common.collect.ImmutableList;
+import gregtech.GameStateExtension;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
@@ -10,52 +18,41 @@ import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.util.world.DummyWorld;
-import gregtech.common.metatileentities.MetaTileEntities;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityElectricBlastFurnace;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityFluidHatch;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityItemBus;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMaintenanceHatch;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockPart;
-
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import com.google.common.collect.ImmutableList;
-import org.hamcrest.MatcherAssert;
 import org.jetbrains.annotations.NotNull;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.List;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static org.hamcrest.CoreMatchers.*;
-
+@ExtendWith(GameStateExtension.class)
 public class MultiblockRecipeLogicTest {
-
-    @BeforeAll
-    public static void bootstrap() {
-        Bootstrap.perform();
-    }
 
     @Test
     public void trySearchNewRecipe() {
         World world = DummyWorld.INSTANCE;
 
-        RecipeMaps.BLAST_RECIPES.recipeBuilder()
+        RecipeMaps.BLAST_RECIPES
+                .recipeBuilder()
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1)
+                .EUt(1)
+                .duration(1)
                 .blastFurnaceTemp(1)
                 .buildAndRegister();
 
-        RecipeMapMultiblockController mbt = MetaTileEntities.registerMetaTileEntity(509,
+        RecipeMapMultiblockController mbt =
                 new MetaTileEntityElectricBlastFurnace(
                         // super function calls the world, which equal null in test
                         gregtechId("electric_blast_furnace")) {
@@ -74,6 +71,12 @@ public class MultiblockRecipeLogicTest {
                         return true;
                     }
 
+                    // a checkRecipe that accepts every temperature drops the inherited pre-check too
+                    @Override
+                    public boolean isRecipeEligible(@NotNull Recipe recipe) {
+                        return true;
+                    }
+
                     // ignore maintenance problems
                     @Override
                     public boolean hasMaintenanceMechanics() {
@@ -85,7 +88,7 @@ public class MultiblockRecipeLogicTest {
                     public boolean hasMufflerMechanics() {
                         return false;
                     }
-                });
+                };
 
         // isValid() check in the dirtying logic requires both a metatileentity and a holder
         try {
@@ -93,7 +96,7 @@ public class MultiblockRecipeLogicTest {
             field.setAccessible(true);
             field.set(mbt, new MetaTileEntityHolder());
         } catch (NoSuchFieldException | IllegalAccessException e) {
-            e.printStackTrace();
+            throw new AssertionError("Test setup failed", e);
         }
 
         try {
@@ -101,7 +104,7 @@ public class MultiblockRecipeLogicTest {
             field.setAccessible(true);
             field.set(mbt.getHolder(), mbt);
         } catch (NoSuchFieldException | IllegalAccessException e) {
-            e.printStackTrace();
+            throw new AssertionError("Test setup failed", e);
         }
 
         ((MetaTileEntityHolder) mbt.getHolder()).setWorld(world);
@@ -131,32 +134,32 @@ public class MultiblockRecipeLogicTest {
                 return mbt;
             }
         };
-        MetaTileEntityFluidHatch importFluidBus = new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.import.lv"), 1,
-                false) {
+        MetaTileEntityFluidHatch importFluidBus =
+                new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.import.lv"), 1, false) {
 
-            @Override
-            public boolean isAttachedToMultiBlock() {
-                return true;
-            }
+                    @Override
+                    public boolean isAttachedToMultiBlock() {
+                        return true;
+                    }
 
-            @Override
-            public MultiblockControllerBase getController() {
-                return mbt;
-            }
-        };
-        MetaTileEntityFluidHatch exportFluidBus = new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.export.lv"), 1,
-                true) {
+                    @Override
+                    public MultiblockControllerBase getController() {
+                        return mbt;
+                    }
+                };
+        MetaTileEntityFluidHatch exportFluidBus =
+                new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.export.lv"), 1, true) {
 
-            @Override
-            public boolean isAttachedToMultiBlock() {
-                return true;
-            }
+                    @Override
+                    public boolean isAttachedToMultiBlock() {
+                        return true;
+                    }
 
-            @Override
-            public MultiblockControllerBase getController() {
-                return mbt;
-            }
-        };
+                    @Override
+                    public MultiblockControllerBase getController() {
+                        return mbt;
+                    }
+                };
 
         // Controller is a private field but we need that information
         try {
@@ -167,7 +170,7 @@ public class MultiblockRecipeLogicTest {
             field.set(importFluidBus, mbt);
             field.set(exportFluidBus, mbt);
         } catch (NoSuchFieldException | IllegalAccessException e) {
-            e.printStackTrace();
+            throw new AssertionError("Test setup failed", e);
         }
 
         MultiblockRecipeLogic mbl = new MultiblockRecipeLogic(mbt) {
@@ -220,30 +223,30 @@ public class MultiblockRecipeLogicTest {
         mbl.trySearchNewRecipe();
 
         // no recipe found
-        MatcherAssert.assertThat(mbt.isDistinct(), is(false));
-        MatcherAssert.assertThat(mbl.invalidInputsForRecipes, is(true));
-        MatcherAssert.assertThat(mbl.isActive, is(false));
-        MatcherAssert.assertThat(mbl.previousRecipe, nullValue());
+        assertFalse(mbt.isDistinct());
+        assertTrue(mbl.invalidInputsForRecipes);
+        assertFalse(mbl.isActive);
+        assertNull(mbl.previousRecipe);
 
         // put an item in the inventory that will trigger recipe recheck
         mbl.getInputInventory().insertItem(0, new ItemStack(Blocks.COBBLESTONE, 16), false);
         // Inputs change. did we detect it ?
-        MatcherAssert.assertThat(mbl.hasNotifiedInputs(), is(true));
+        assertTrue(mbl.hasNotifiedInputs());
         mbl.trySearchNewRecipe();
-        MatcherAssert.assertThat(mbl.invalidInputsForRecipes, is(false));
-        MatcherAssert.assertThat(mbl.previousRecipe, notNullValue());
-        MatcherAssert.assertThat(mbl.isActive, is(true));
-        MatcherAssert.assertThat(mbl.getInputInventory().getStackInSlot(0).getCount(), is(15));
+        assertFalse(mbl.invalidInputsForRecipes);
+        assertNotNull(mbl.previousRecipe);
+        assertTrue(mbl.isActive);
+        assertEquals(15, mbl.getInputInventory().getStackInSlot(0).getCount());
 
         // Save a reference to the old recipe so we can make sure it's getting reused
         Recipe prev = mbl.previousRecipe;
 
         // Finish the recipe, the output should generate, and the next iteration should begin
         mbl.updateWorkable();
-        MatcherAssert.assertThat(mbl.previousRecipe, is(prev));
-        MatcherAssert.assertThat(AbstractRecipeLogic.areItemStacksEqual(mbl.getOutputInventory().getStackInSlot(0),
-                new ItemStack(Blocks.STONE, 1)), is(true));
-        MatcherAssert.assertThat(mbl.isActive, is(true));
+        assertEquals(prev, mbl.previousRecipe);
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                mbl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
+        assertTrue(mbl.isActive);
 
         // Complete the second iteration, but the machine stops because its output is now full
         mbl.getOutputInventory().setStackInSlot(0, new ItemStack(Blocks.STONE, 63));
@@ -251,37 +254,39 @@ public class MultiblockRecipeLogicTest {
         mbl.getOutputInventory().setStackInSlot(2, new ItemStack(Blocks.STONE, 64));
         mbl.getOutputInventory().setStackInSlot(3, new ItemStack(Blocks.STONE, 64));
         mbl.updateWorkable();
-        MatcherAssert.assertThat(mbl.isActive, is(false));
-        MatcherAssert.assertThat(mbl.isOutputsFull, is(true));
+        assertFalse(mbl.isActive);
+        assertTrue(mbl.isOutputsFull);
 
         // Try to process again and get failed out because of full buffer.
         mbl.updateWorkable();
-        MatcherAssert.assertThat(mbl.isActive, is(false));
-        MatcherAssert.assertThat(mbl.isOutputsFull, is(true));
+        assertFalse(mbl.isActive);
+        assertTrue(mbl.isOutputsFull);
 
         // Some room is freed in the output bus, so we can continue now.
         mbl.getOutputInventory().setStackInSlot(1, ItemStack.EMPTY);
-        MatcherAssert.assertThat(mbl.hasNotifiedOutputs(), is(true));
+        assertTrue(mbl.hasNotifiedOutputs());
         mbl.updateWorkable();
-        MatcherAssert.assertThat(mbl.isActive, is(true));
-        MatcherAssert.assertThat(mbl.isOutputsFull, is(false));
+        assertTrue(mbl.isActive);
+        assertFalse(mbl.isOutputsFull);
         mbl.completeRecipe();
-        MatcherAssert.assertThat(AbstractRecipeLogic.areItemStacksEqual(mbl.getOutputInventory().getStackInSlot(0),
-                new ItemStack(Blocks.STONE, 1)), is(true));
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                mbl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
     }
 
     @Test
     public void trySearchNewRecipeDistinct() {
         World world = DummyWorld.INSTANCE;
 
-        RecipeMaps.BLAST_RECIPES.recipeBuilder()
+        RecipeMaps.BLAST_RECIPES
+                .recipeBuilder()
                 .inputs(new ItemStack(Blocks.COBBLESTONE))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(1).duration(1)
+                .EUt(1)
+                .duration(1)
                 .blastFurnaceTemp(1)
                 .buildAndRegister();
 
-        RecipeMapMultiblockController mbt = MetaTileEntities.registerMetaTileEntity(510,
+        RecipeMapMultiblockController mbt =
                 new MetaTileEntityElectricBlastFurnace(
                         // super function calls the world, which equal null in test
                         gregtechId("electric_blast_furnace")) {
@@ -310,7 +315,13 @@ public class MultiblockRecipeLogicTest {
                     public boolean checkRecipe(@NotNull Recipe recipe, boolean consumeIfSuccess) {
                         return true;
                     }
-                });
+
+                    // a checkRecipe that accepts every temperature drops the inherited pre-check too
+                    @Override
+                    public boolean isRecipeEligible(@NotNull Recipe recipe) {
+                        return true;
+                    }
+                };
 
         // isValid() check in the dirtying logic requires both a metatileentity and a holder
         try {
@@ -318,7 +329,7 @@ public class MultiblockRecipeLogicTest {
             field.setAccessible(true);
             field.set(mbt, new MetaTileEntityHolder());
         } catch (NoSuchFieldException | IllegalAccessException e) {
-            e.printStackTrace();
+            throw new AssertionError("Test setup failed", e);
         }
 
         try {
@@ -326,7 +337,7 @@ public class MultiblockRecipeLogicTest {
             field.setAccessible(true);
             field.set(mbt.getHolder(), mbt);
         } catch (NoSuchFieldException | IllegalAccessException e) {
-            e.printStackTrace();
+            throw new AssertionError("Test setup failed", e);
         }
 
         ((MetaTileEntityHolder) mbt.getHolder()).setWorld(world);
@@ -368,32 +379,32 @@ public class MultiblockRecipeLogicTest {
                 return mbt;
             }
         };
-        MetaTileEntityFluidHatch importFluidBus = new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.import.lv"), 1,
-                false) {
+        MetaTileEntityFluidHatch importFluidBus =
+                new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.import.lv"), 1, false) {
 
-            @Override
-            public boolean isAttachedToMultiBlock() {
-                return true;
-            }
+                    @Override
+                    public boolean isAttachedToMultiBlock() {
+                        return true;
+                    }
 
-            @Override
-            public MultiblockControllerBase getController() {
-                return mbt;
-            }
-        };
-        MetaTileEntityFluidHatch exportFluidBus = new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.export.lv"), 1,
-                true) {
+                    @Override
+                    public MultiblockControllerBase getController() {
+                        return mbt;
+                    }
+                };
+        MetaTileEntityFluidHatch exportFluidBus =
+                new MetaTileEntityFluidHatch(gregtechId("fluid_hatch.export.lv"), 1, true) {
 
-            @Override
-            public boolean isAttachedToMultiBlock() {
-                return true;
-            }
+                    @Override
+                    public boolean isAttachedToMultiBlock() {
+                        return true;
+                    }
 
-            @Override
-            public MultiblockControllerBase getController() {
-                return mbt;
-            }
-        };
+                    @Override
+                    public MultiblockControllerBase getController() {
+                        return mbt;
+                    }
+                };
 
         // Controller is a private field but we need that information
         try {
@@ -405,7 +416,7 @@ public class MultiblockRecipeLogicTest {
             field.set(importFluidBus, mbt);
             field.set(exportFluidBus, mbt);
         } catch (NoSuchFieldException | IllegalAccessException e) {
-            e.printStackTrace();
+            throw new AssertionError("Test setup failed", e);
         }
 
         MultiblockRecipeLogic mbl = new MultiblockRecipeLogic(mbt) {
@@ -461,17 +472,17 @@ public class MultiblockRecipeLogicTest {
             }
         };
 
-        MatcherAssert.assertThat(mbt.isDistinct(), is(true));
+        assertTrue(mbt.isDistinct());
 
         mbl.isOutputsFull = false;
         mbl.invalidInputsForRecipes = false;
         mbl.trySearchNewRecipe();
 
         // no recipe found
-        MatcherAssert.assertThat(mbt.isDistinct(), is(true));
-        MatcherAssert.assertThat(mbl.invalidatedInputList.containsAll(mbl.getInputBuses()), is(true));
-        MatcherAssert.assertThat(mbl.isActive, is(false));
-        MatcherAssert.assertThat(mbl.previousRecipe, nullValue());
+        assertTrue(mbt.isDistinct());
+        assertTrue(mbl.invalidatedInputList.containsAll(mbl.getInputBuses()));
+        assertFalse(mbl.isActive);
+        assertNull(mbl.previousRecipe);
 
         // put an item in the first input bus that will trigger recipe recheck
 
@@ -487,24 +498,24 @@ public class MultiblockRecipeLogicTest {
         }
 
         // Inputs change. did we detect it ?
-        MatcherAssert.assertThat(mbl.hasNotifiedInputs(), is(true));
-        MatcherAssert.assertThat(mbl.getMetaTileEntity().getNotifiedItemInputList(), hasItem(notified));
-        MatcherAssert.assertThat(mbl.canWorkWithInputs(), is(true));
+        assertTrue(mbl.hasNotifiedInputs());
+        assertTrue((mbl.getMetaTileEntity().getNotifiedItemInputList()).contains(notified));
+        assertTrue(mbl.canWorkWithInputs());
         mbl.trySearchNewRecipe();
-        MatcherAssert.assertThat(mbl.invalidatedInputList, not(hasItem(firstBus)));
-        MatcherAssert.assertThat(mbl.previousRecipe, notNullValue());
-        MatcherAssert.assertThat(mbl.isActive, is(true));
-        MatcherAssert.assertThat(firstBus.getStackInSlot(0).getCount(), is(15));
+        assertFalse(mbl.invalidatedInputList.contains(firstBus));
+        assertNotNull(mbl.previousRecipe);
+        assertTrue(mbl.isActive);
+        assertEquals(15, firstBus.getStackInSlot(0).getCount());
 
         // Save a reference to the old recipe so we can make sure it's getting reused
         Recipe prev = mbl.previousRecipe;
 
         // Finish the recipe, the output should generate, and the next iteration should begin
         mbl.updateWorkable();
-        MatcherAssert.assertThat(mbl.previousRecipe, is(prev));
-        MatcherAssert.assertThat(AbstractRecipeLogic.areItemStacksEqual(mbl.getOutputInventory().getStackInSlot(0),
-                new ItemStack(Blocks.STONE, 1)), is(true));
-        MatcherAssert.assertThat(mbl.isActive, is(true));
+        assertEquals(prev, mbl.previousRecipe);
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                mbl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
+        assertTrue(mbl.isActive);
 
         // Complete the second iteration, but the machine stops because its output is now full
         mbl.getOutputInventory().setStackInSlot(0, new ItemStack(Blocks.STONE, 63));
@@ -512,31 +523,31 @@ public class MultiblockRecipeLogicTest {
         mbl.getOutputInventory().setStackInSlot(2, new ItemStack(Blocks.STONE, 64));
         mbl.getOutputInventory().setStackInSlot(3, new ItemStack(Blocks.STONE, 64));
         mbl.updateWorkable();
-        MatcherAssert.assertThat(mbl.isActive, is(false));
-        MatcherAssert.assertThat(mbl.isOutputsFull, is(true));
+        assertFalse(mbl.isActive);
+        assertTrue(mbl.isOutputsFull);
 
         // Try to process again and get failed out because of full buffer.
         mbl.updateWorkable();
-        MatcherAssert.assertThat(mbl.isActive, is(false));
-        MatcherAssert.assertThat(mbl.isOutputsFull, is(true));
+        assertFalse(mbl.isActive);
+        assertTrue(mbl.isOutputsFull);
 
         // Some room is freed in the output bus, so we can continue now.
         mbl.getOutputInventory().setStackInSlot(1, ItemStack.EMPTY);
-        MatcherAssert.assertThat(mbl.hasNotifiedOutputs(), is(true));
+        assertTrue(mbl.hasNotifiedOutputs());
         mbl.updateWorkable();
-        MatcherAssert.assertThat(mbl.isActive, is(true));
-        MatcherAssert.assertThat(mbl.isOutputsFull, is(false));
+        assertTrue(mbl.isActive);
+        assertFalse(mbl.isOutputsFull);
         mbl.completeRecipe();
-        MatcherAssert.assertThat(AbstractRecipeLogic.areItemStacksEqual(mbl.getOutputInventory().getStackInSlot(0),
-                new ItemStack(Blocks.STONE, 1)), is(true));
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                mbl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
     }
 
     @Test
     public void testMaintenancePenalties() {
-        TestableMaintenanceHatch maintenanceHatch = new TestableMaintenanceHatch(gregtechId("maintenance.hatch"),
-                false);
+        TestableMaintenanceHatch maintenanceHatch =
+                new TestableMaintenanceHatch(gregtechId("maintenance.hatch"), false);
 
-        RecipeMapMultiblockController mbt = MetaTileEntities.registerMetaTileEntity(508,
+        RecipeMapMultiblockController mbt =
                 new MetaTileEntityElectricBlastFurnace(
                         // super function calls the world, which equal null in test
                         gregtechId("electric_blast_furnace")) {
@@ -552,6 +563,12 @@ public class MultiblockRecipeLogicTest {
                     // function checks for the temperature of the recipe against the coils
                     @Override
                     public boolean checkRecipe(@NotNull Recipe recipe, boolean consumeIfSuccess) {
+                        return true;
+                    }
+
+                    // a checkRecipe that accepts every temperature drops the inherited pre-check too
+                    @Override
+                    public boolean isRecipeEligible(@NotNull Recipe recipe) {
                         return true;
                     }
 
@@ -575,7 +592,7 @@ public class MultiblockRecipeLogicTest {
                         }
                         return super.getAbilities(ability);
                     }
-                });
+                };
 
         // isValid() check in the dirtying logic requires both a metatileentity and a holder
         try {
@@ -583,7 +600,7 @@ public class MultiblockRecipeLogicTest {
             field.setAccessible(true);
             field.set(mbt, new MetaTileEntityHolder());
         } catch (NoSuchFieldException | IllegalAccessException e) {
-            e.printStackTrace();
+            throw new AssertionError("Test setup failed", e);
         }
 
         try {
@@ -591,7 +608,7 @@ public class MultiblockRecipeLogicTest {
             field.setAccessible(true);
             field.set(mbt.getHolder(), mbt);
         } catch (NoSuchFieldException | IllegalAccessException e) {
-            e.printStackTrace();
+            throw new AssertionError("Test setup failed", e);
         }
 
         ((MetaTileEntityHolder) mbt.getHolder()).setWorld(DummyWorld.INSTANCE);
@@ -632,7 +649,7 @@ public class MultiblockRecipeLogicTest {
             field.set(exportItemBus, mbt);
             field.set(maintenanceHatch, mbt);
         } catch (NoSuchFieldException | IllegalAccessException e) {
-            e.printStackTrace();
+            throw new AssertionError("Test setup failed", e);
         }
 
         MultiblockRecipeLogic mbl = new MultiblockRecipeLogic(mbt) {
@@ -687,10 +704,12 @@ public class MultiblockRecipeLogicTest {
             }
         };
 
-        RecipeMaps.BLAST_RECIPES.recipeBuilder()
+        RecipeMaps.BLAST_RECIPES
+                .recipeBuilder()
                 .inputs(new ItemStack(Blocks.CRAFTING_TABLE))
                 .outputs(new ItemStack(Blocks.STONE))
-                .EUt(10).duration(10)
+                .EUt(10)
+                .duration(10)
                 .blastFurnaceTemp(1)
                 .buildAndRegister();
 
@@ -702,14 +721,14 @@ public class MultiblockRecipeLogicTest {
         // cause one problem
         mbt.causeMaintenanceProblems();
 
-        MatcherAssert.assertThat(mbt.getNumMaintenanceProblems(), is(1));
+        assertEquals(1, mbt.getNumMaintenanceProblems());
 
         IItemHandlerModifiable firstBus = mbl.getInputBuses().get(0);
         firstBus.insertItem(0, new ItemStack(Blocks.CRAFTING_TABLE, 1), false);
         mbl.trySearchNewRecipe();
 
         // 1 problem is 10% slower. 10 * 1.1 = 11
-        MatcherAssert.assertThat(mbl.maxProgressTime, is(11));
+        assertEquals(11, mbl.maxProgressTime);
 
         mbl.completeRecipe();
 
@@ -722,7 +741,7 @@ public class MultiblockRecipeLogicTest {
         mbl.trySearchNewRecipe();
 
         // 0 problems should have the regular duration of 10
-        MatcherAssert.assertThat(mbl.maxProgressTime, is(10));
+        assertEquals(10, mbl.maxProgressTime);
     }
 
     // needed to prevent cyclic references in anonymous class creation

@@ -1,33 +1,23 @@
 package gregtech.core;
 
+import static gregtech.api.GregTechAPI.*;
+
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.GregTechAPIInternal;
 import gregtech.api.block.IHeatingCoilBlockStats;
-import gregtech.api.block.coil.CoilManager;
-import gregtech.api.capability.SimpleCapabilityManager;
 import gregtech.api.cover.CoverDefinition;
-import gregtech.api.fluids.GTFluidRegistration;
-import gregtech.api.gui.UIFactory;
-import gregtech.api.items.gui.PlayerInventoryUIFactory;
-import gregtech.api.metatileentity.MetaTileEntityUIFactory;
-import gregtech.api.metatileentity.registry.MTEManager;
 import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.modules.GregTechModule;
 import gregtech.api.modules.IGregTechModule;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuiTheme;
 import gregtech.api.mui.GTGuis;
+import gregtech.api.network.IPacket;
 import gregtech.api.recipes.ModHandler;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.properties.impl.ConditionProperty;
 import gregtech.api.recipes.properties.impl.TemperatureProperty;
-import gregtech.api.unification.OreDictUnifier;
-import gregtech.api.unification.material.Materials;
-import gregtech.api.unification.material.event.MaterialEvent;
-import gregtech.api.unification.material.event.MaterialRegistryEvent;
-import gregtech.api.unification.material.event.PostMaterialEvent;
-import gregtech.api.unification.material.registry.MarkerMaterialRegistry;
 import gregtech.api.util.CapesRegistry;
 import gregtech.api.util.oreglob.OreGlob;
 import gregtech.api.util.virtualregistry.VirtualEnderRegistry;
@@ -37,10 +27,8 @@ import gregtech.api.worldgen.config.WorldGenRegistry;
 import gregtech.common.CommonProxy;
 import gregtech.common.ConfigHolder;
 import gregtech.common.MetaEntities;
-import gregtech.common.blocks.BlockBatteryPart;
-import gregtech.common.blocks.BlockCleanroomCasing;
-import gregtech.common.blocks.BlockWireCoil;
 import gregtech.common.blocks.MetaBlocks;
+import gregtech.common.command.CommandFluidReconcile;
 import gregtech.common.command.CommandHand;
 import gregtech.common.command.CommandRecipeCheck;
 import gregtech.common.command.CommandShaders;
@@ -48,9 +36,6 @@ import gregtech.common.command.benchmark.CommandBenchmark;
 import gregtech.common.command.worldgen.CommandWorldgen;
 import gregtech.common.covers.CoverBehaviors;
 import gregtech.common.covers.filter.oreglob.impl.OreGlobParser;
-import gregtech.common.items.MetaItems;
-import gregtech.common.items.ToolItems;
-import gregtech.common.metatileentities.MetaTileEntities;
 import gregtech.common.worldgen.LootTableHelper;
 import gregtech.core.advancement.AdvancementTriggers;
 import gregtech.core.advancement.internal.AdvancementManager;
@@ -67,15 +52,13 @@ import gregtech.core.network.packets.PacketPluginSynced;
 import gregtech.core.network.packets.PacketRecoverMTE;
 import gregtech.core.network.packets.PacketReloadShaders;
 import gregtech.core.network.packets.PacketToolbeltSelectionChange;
-import gregtech.core.network.packets.PacketUIClientAction;
-import gregtech.core.network.packets.PacketUIOpen;
-import gregtech.core.network.packets.PacketUIWidgetUpdate;
 import gregtech.core.sound.GTSoundEvents;
 import gregtech.core.sound.internal.SoundManager;
 import gregtech.core.unification.material.internal.MaterialRegistryManager;
 import gregtech.loaders.dungeon.DungeonLootLoader;
 import gregtech.modules.GregTechModules;
-
+import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.world.World;
 import net.minecraftforge.classloading.FMLForgePlugin;
@@ -91,28 +74,25 @@ import net.minecraftforge.fml.common.event.FMLServerStartedEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
 import net.minecraftforge.fml.relauncher.Side;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Map;
-
-import static gregtech.api.GregTechAPI.*;
-
 @GregTechModule(
-                moduleID = GregTechModules.MODULE_CORE,
-                containerID = GTValues.MODID,
-                name = "GregTech Core",
-                description = "Core GregTech content. Disabling this disables the entire mod and all its addons.",
-                coreModule = true)
+        moduleID = GregTechModules.MODULE_CORE,
+        containerID = GTValues.MODID,
+        name = "GregTech Core",
+        description = "Core GregTech content. Disabling this disables the entire mod and all its addons.",
+        coreModule = true)
 public class CoreModule implements IGregTechModule {
 
     public static final Logger logger = LogManager.getLogger("GregTech Core");
 
-    @SidedProxy(modId = GTValues.MODID,
-                clientSide = "gregtech.client.ClientProxy",
-                serverSide = "gregtech.common.CommonProxy")
+    @SidedProxy(
+            modId = GTValues.MODID,
+            clientSide = "gregtech.client.ClientProxy",
+            serverSide = "gregtech.common.CommonProxy")
     public static CommonProxy proxy;
 
     public CoreModule() {
@@ -145,110 +125,45 @@ public class CoreModule implements IGregTechModule {
         GTGuiTextures.init();
         GTGuiTheme.registerThemes();
 
-        /* Start UI Factory Registration */
-        UI_FACTORY_REGISTRY.unfreeze();
-        logger.info("Registering GTCEu UI Factories");
-        MetaTileEntityUIFactory.INSTANCE.init();
-        PlayerInventoryUIFactory.INSTANCE.init();
-        logger.info("Registering addon UI Factories");
-        MinecraftForge.EVENT_BUS.post(new GregTechAPI.RegisterEvent<>(UI_FACTORY_REGISTRY, UIFactory.class));
-        UI_FACTORY_REGISTRY.freeze();
-        /* End UI Factory Registration */
-
-        SimpleCapabilityManager.init();
-
-        /* Start Material Registration */
-
-        GregTechAPI.markerMaterialRegistry = MarkerMaterialRegistry.getInstance();
-
-        // First, register other mods' Registries
-        MaterialRegistryManager managerInternal = (MaterialRegistryManager) GregTechAPI.materialManager;
-
-        logger.info("Registering material registries");
-        MinecraftForge.EVENT_BUS.post(new MaterialRegistryEvent());
-
-        // First, register CEu Materials
-        managerInternal.unfreezeRegistries();
-        MaterialEvent materialEvent = new MaterialEvent();
-        logger.info("Registering GTCEu Materials");
-        Materials.register();
-        MaterialRegistryManager.getInstance()
-                .getRegistry(GTValues.MODID)
-                .setFallbackMaterial(Materials.Aluminium);
-
-        // Then, register addon Materials
-        logger.info("Registering addon Materials");
-        MinecraftForge.EVENT_BUS.post(materialEvent);
-
-        // Fire Post-Material event, intended for when Materials need to be iterated over in-full before freezing
-        // Block entirely new Materials from being added in the Post event
-        managerInternal.closeRegistries();
-        MinecraftForge.EVENT_BUS.post(new PostMaterialEvent());
-
-        // Freeze Material Registry before processing Items, Blocks, and Fluids
-        managerInternal.freezeRegistries();
-        /* End Material Registration */
-
-        // need to do this before MetaBlocks runs, to make sure all addons get their own BlockMachine
-        /* Start MTE Registry Addition */
-        GregTechAPI.mteManager = MTEManager.getInstance();
-        GregTechAPI.coilManager = CoilManager.getInstance();
-        MinecraftForge.EVENT_BUS.post(new MTEManager.MTERegistryEvent());
-        /* End MTE Registry Addition */
-
-        OreDictUnifier.init();
-
-        MetaBlocks.init();
-        logger.info("Registering Coils");
-        MinecraftForge.EVENT_BUS.post(new CoilManager.CoilRegistryEvent());
-
-        MetaItems.init();
-        ToolItems.init();
-        GTFluidRegistration.INSTANCE.register();
-
-        /* Start CEu MetaTileEntity Registration */
-        for (MTERegistry registry : mteManager.getRegistries()) {
-            registry.unfreeze();
-        }
-        logger.info("Registering GTCEu Meta Tile Entities");
-        MetaTileEntities.init();
-        /* End CEu MetaTileEntity Registration */
-        /* Addons not done via an Event due to how much must be initialized for MTEs to register */
+        // capabilities, materials, blocks, items, fluids and machines, shared with the unit-test bootstrap
+        ContentRegistration.register();
 
         MetaEntities.init();
-
-        /* Start API Block Registration */
-        for (BlockWireCoil.CoilType type : BlockWireCoil.getCoilTypes()) {
-            HEATING_COILS.put(MetaBlocks.WIRE_COIL.getState(type), type);
-        }
-        for (BlockBatteryPart.BatteryPartType type : BlockBatteryPart.BatteryPartType.values()) {
-            PSS_BATTERIES.put(MetaBlocks.BATTERY_BLOCK.getState(type), type);
-        }
-        for (BlockCleanroomCasing.CasingType type : BlockCleanroomCasing.CasingType.values()) {
-            CLEANROOM_FILTERS.put(MetaBlocks.CLEANROOM_CASING.getState(type), type);
-        }
-        /* End API Block Registration */
 
         proxy.onPreLoad();
     }
 
     @Override
     public void registerPackets() {
-        GregTechAPI.networkHandler.registerPacket(PacketUIOpen.class);
-        GregTechAPI.networkHandler.registerPacket(PacketUIWidgetUpdate.class);
-        GregTechAPI.networkHandler.registerPacket(PacketUIClientAction.class);
-        GregTechAPI.networkHandler.registerPacket(PacketBlockParticle.class);
-        GregTechAPI.networkHandler.registerPacket(PacketClipboard.class);
-        GregTechAPI.networkHandler.registerPacket(PacketClipboardUIWidgetUpdate.class);
-        GregTechAPI.networkHandler.registerPacket(PacketPluginSynced.class);
-        GregTechAPI.networkHandler.registerPacket(PacketRecoverMTE.class);
-        GregTechAPI.networkHandler.registerPacket(PacketKeysPressed.class);
-        GregTechAPI.networkHandler.registerPacket(PacketFluidVeinList.class);
-        GregTechAPI.networkHandler.registerPacket(PacketNotifyCapeChange.class);
-        GregTechAPI.networkHandler.registerPacket(PacketReloadShaders.class);
-        GregTechAPI.networkHandler.registerPacket(PacketClipboardNBTUpdate.class);
-        GregTechAPI.networkHandler.registerPacket(PacketToolbeltSelectionChange.Server.class);
-        GregTechAPI.networkHandler.registerPacket(PacketToolbeltSelectionChange.Client.class);
+        NetworkHandler network = NetworkHandler.getInstance();
+        registerPackets(network::retirePacket, network::registerPacket);
+    }
+
+    /**
+     * Registers GTCEu's packets in the order that gives each its id, the next free one, and holds the ids of packets
+     * GTCEu no longer has, so that every packet keeps the id clients and servers know it by.
+     *
+     * @param retire   holds the next id for the named packet that had it
+     * @param register registers a packet under the next id
+     */
+    @ApiStatus.Internal
+    public static void registerPackets(Consumer<String> retire, Consumer<Class<? extends IPacket>> register) {
+        // the old GUI's packets, ids 1 to 3
+        retire.accept("PacketUIOpen");
+        retire.accept("PacketUIWidgetUpdate");
+        retire.accept("PacketUIClientAction");
+        register.accept(PacketBlockParticle.class);
+        register.accept(PacketClipboard.class);
+        register.accept(PacketClipboardUIWidgetUpdate.class);
+        register.accept(PacketPluginSynced.class);
+        register.accept(PacketRecoverMTE.class);
+        register.accept(PacketKeysPressed.class);
+        register.accept(PacketFluidVeinList.class);
+        register.accept(PacketNotifyCapeChange.class);
+        register.accept(PacketReloadShaders.class);
+        register.accept(PacketClipboardNBTUpdate.class);
+        register.accept(PacketToolbeltSelectionChange.Server.class);
+        register.accept(PacketToolbeltSelectionChange.Client.class);
     }
 
     @Override
@@ -262,8 +177,8 @@ public class CoreModule implements IGregTechModule {
             logger.fatal("Seems like invalid recipe was found.");
             // crash if config setting is set to false, or we are in deobfuscated environment
             if (!ConfigHolder.misc.ignoreErrorOrInvalidRecipes || !FMLForgePlugin.RUNTIME_DEOBF) {
-                logger.fatal(
-                        "Loading cannot continue. Either fix or report invalid recipes, or enable ignoreErrorOrInvalidRecipes in the config as a temporary solution");
+                logger.fatal("Loading cannot continue. Either fix or report invalid recipes, or enable"
+                        + " ignoreErrorOrInvalidRecipes in the config as a temporary solution");
                 throw new LoaderException(
                         "Found at least one invalid recipe. Please read the log above for more details.");
             } else {
@@ -322,6 +237,7 @@ public class CoreModule implements IGregTechModule {
 
         GregTechAPI.commandManager.addCommand(new CommandWorldgen());
         GregTechAPI.commandManager.addCommand(new CommandHand());
+        GregTechAPI.commandManager.addCommand(new CommandFluidReconcile());
         GregTechAPI.commandManager.addCommand(new CommandRecipeCheck());
         GregTechAPI.commandManager.addCommand(new CommandShaders());
         GregTechAPI.commandManager.addCommand(new CommandBenchmark());
@@ -331,10 +247,13 @@ public class CoreModule implements IGregTechModule {
     @Override
     public void serverStarted(FMLServerStartedEvent event) {
         if (FMLCommonHandler.instance().getEffectiveSide() == Side.SERVER) {
-            World world = FMLCommonHandler.instance().getMinecraftServerInstance().getEntityWorld();
+            World world =
+                    FMLCommonHandler.instance().getMinecraftServerInstance().getEntityWorld();
             if (!world.isRemote) {
-                BedrockFluidVeinSaveData saveData = (BedrockFluidVeinSaveData) world
-                        .loadData(BedrockFluidVeinSaveData.class, BedrockFluidVeinSaveData.dataName);
+                // the cache is static: a new world without a vein file must not inherit the last world's veins
+                BedrockFluidVeinHandler.clearVeinCache();
+                BedrockFluidVeinSaveData saveData = (BedrockFluidVeinSaveData)
+                        world.loadData(BedrockFluidVeinSaveData.class, BedrockFluidVeinSaveData.dataName);
                 if (saveData == null) {
                     saveData = new BedrockFluidVeinSaveData(BedrockFluidVeinSaveData.dataName);
                     world.setData(BedrockFluidVeinSaveData.dataName, saveData);
@@ -348,6 +267,7 @@ public class CoreModule implements IGregTechModule {
 
     @Override
     public void serverStopped(FMLServerStoppedEvent event) {
+        BedrockFluidVeinHandler.clearVeinCache();
         VirtualEnderRegistry.clearMaps();
         CapesRegistry.clearMaps();
     }

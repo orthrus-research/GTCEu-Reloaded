@@ -1,5 +1,11 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import static gregtech.api.capability.GregtechDataCodes.SYNC_CONTROLLER;
+
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.metatileentity.ITieredMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
@@ -9,7 +15,8 @@ import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleOrientedCubeRenderer;
 import gregtech.client.renderer.texture.custom.FireboxActiveRenderer;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
@@ -17,18 +24,11 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.ColourMultiplier;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.tuple.Pair;
 
-import static gregtech.api.capability.GregtechDataCodes.SYNC_CONTROLLER;
-
 public abstract class MetaTileEntityMultiblockPart extends MetaTileEntity
-                                                   implements IMultiblockPart, ITieredMetaTileEntity {
+        implements IMultiblockPart, ITieredMetaTileEntity {
 
     private final int tier;
     private BlockPos controllerPos;
@@ -50,8 +50,8 @@ public abstract class MetaTileEntityMultiblockPart extends MetaTileEntity
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         ICubeRenderer baseTexture = getBaseTexture();
-        pipeline = ArrayUtils.add(pipeline,
-                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
+        pipeline = ArrayUtils.add(
+                pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
 
         if (baseTexture instanceof FireboxActiveRenderer || baseTexture instanceof SimpleOrientedCubeRenderer) {
             baseTexture.renderOriented(renderState, translation, pipeline, getFrontFacing());
@@ -64,15 +64,21 @@ public abstract class MetaTileEntityMultiblockPart extends MetaTileEntity
         return tier;
     }
 
+    /** Every controller whose structure this part is in: one, or several where the part can be shared. */
+    private final List<MultiblockControllerBase> holders = new ArrayList<>(1);
+
     public MultiblockControllerBase getController() {
         if (getWorld() != null && getWorld().isRemote) { // check this only clientside
             if (controllerTile == null && controllerPos != null) {
                 this.controllerTile = (MultiblockControllerBase) GTUtility.getMetaTileEntity(getWorld(), controllerPos);
             }
         }
-        if (controllerTile != null && (controllerTile.getHolder() == null ||
-                !controllerTile.isValid() ||
-                !(getWorld().isRemote || controllerTile.getMultiblockParts().contains(this)))) {
+        if (controllerTile != null
+                && (controllerTile.getHolder() == null
+                        || !controllerTile.isValid()
+                        || controllerTile.isUnloaded()
+                        || !(getWorld().isRemote
+                                || controllerTile.getMultiblockParts().contains(this)))) {
             // tile can become invalid for many reasons, and can also forgot to remove us once we aren't in structure
             // anymore
             // so check it here to prevent bugs with dangling controller reference and wrong texture
@@ -85,12 +91,15 @@ public abstract class MetaTileEntityMultiblockPart extends MetaTileEntity
     public void setPaintingColor(int color) {
         int oldColor = getPaintingColor();
         super.setPaintingColor(color);
-        if (oldColor != color && getWorld() != null && !getWorld().isRemote &&
-                getController() instanceof gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController controller &&
-                controller.canUseRecipeInputViews() && (controller.isPaintGroupingEnabled() ||
-                        controller.getRecipeMapWorkable().hasPaintedOutputRoute() ||
-                        controller.getRecipeInputViews().hasProviders()))
-            controller.onRecipeInputViewsChanged();
+        if (oldColor != color
+                && getWorld() != null
+                && !getWorld().isRemote
+                && getController()
+                        instanceof gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController controller
+                && controller.canUseRecipeInputViews()
+                && (controller.isPaintGroupingEnabled()
+                        || controller.getRecipeMapWorkable().hasPaintedOutputRoute()
+                        || controller.getRecipeInputViews().hasProviders())) controller.onRecipeInputViewsChanged();
     }
 
     public ICubeRenderer getBaseTexture() {
@@ -174,14 +183,27 @@ public abstract class MetaTileEntityMultiblockPart extends MetaTileEntity
 
     @Override
     public void addToMultiBlock(MultiblockControllerBase controllerBase) {
+        if (!holders.contains(controllerBase)) holders.add(controllerBase);
         setController(controllerBase);
         scheduleRenderUpdate();
     }
 
     @Override
     public void removeFromMultiBlock(MultiblockControllerBase controllerBase) {
+        holders.remove(controllerBase);
         setController(null);
         scheduleRenderUpdate();
+    }
+
+    @Override
+    public void onOwnPartUnloading() {
+        super.onOwnPartUnloading();
+        // Whatever a controller hands this part from now on is not saved, and the part that loads in its place is
+        // another object. Every structure that holds it is set aside, with its work kept, until the part is back.
+        for (MultiblockControllerBase holder : new ArrayList<>(holders)) {
+            if (holder.isValid() && !holder.isUnloaded()) holder.suspendStructure();
+        }
+        holders.clear();
     }
 
     @Override

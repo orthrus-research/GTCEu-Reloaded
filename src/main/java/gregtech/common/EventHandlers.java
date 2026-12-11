@@ -1,7 +1,10 @@
 package gregtech.common;
 
+import appeng.entity.EntitySingularity;
 import gregtech.api.GTValues;
+import gregtech.api.block.VariantActiveBlock;
 import gregtech.api.items.armor.ArmorMetaItem;
+import gregtech.api.items.armor.ArmorUtils;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.items.toolitem.ToolHelper;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -20,7 +23,6 @@ import gregtech.common.items.armor.IStepAssist;
 import gregtech.common.items.armor.PowerlessJetpack;
 import gregtech.common.items.behaviors.ToggleEnergyConsumerBehavior;
 import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityCentralMonitor;
-
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.entity.Entity;
@@ -64,8 +66,6 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.ItemHandlerHelper;
 
-import appeng.entity.EntitySingularity;
-
 @Mod.EventBusSubscriber(modid = GTValues.MODID)
 public class EventHandlers {
 
@@ -74,8 +74,8 @@ public class EventHandlers {
 
     @SubscribeEvent
     public static void onEndermanTeleportEvent(EnderTeleportEvent event) {
-        if (event.getEntity() instanceof EntityEnderman && event.getEntityLiving()
-                .getActivePotionEffect(MobEffects.WEAKNESS) != null) {
+        if (event.getEntity() instanceof EntityEnderman
+                && event.getEntityLiving().getActivePotionEffect(MobEffects.WEAKNESS) != null) {
             event.setCanceled(true);
         }
     }
@@ -106,8 +106,9 @@ public class EventHandlers {
 
         ItemStack stack = event.getItemStack();
         if (!stack.isEmpty() && stack.getItem() == Items.FLINT_AND_STEEL) {
-            if (!event.getWorld().isRemote && !event.getEntityPlayer().capabilities.isCreativeMode &&
-                    GTValues.RNG.nextInt(100) >= ConfigHolder.misc.flintChanceToCreateFire) {
+            if (!event.getWorld().isRemote
+                    && !event.getEntityPlayer().capabilities.isCreativeMode
+                    && GTValues.RNG.nextInt(100) >= ConfigHolder.misc.flintChanceToCreateFire) {
                 stack.damageItem(1, event.getEntityPlayer());
                 if (stack.getItemDamage() >= stack.getMaxDamage()) {
                     stack.shrink(1);
@@ -121,8 +122,8 @@ public class EventHandlers {
     public static void onPlayerInteractionLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         if (event.getEntityPlayer().isCreative()) {
             TileEntity holder = event.getWorld().getTileEntity(event.getPos());
-            if (holder instanceof IGregTechTileEntity &&
-                    ((IGregTechTileEntity) holder).getMetaTileEntity() instanceof MetaTileEntityCentralMonitor) {
+            if (holder instanceof IGregTechTileEntity
+                    && ((IGregTechTileEntity) holder).getMetaTileEntity() instanceof MetaTileEntityCentralMonitor) {
                 ((MetaTileEntityCentralMonitor) ((IGregTechTileEntity) holder).getMetaTileEntity())
                         .invalidateStructure();
             }
@@ -143,8 +144,10 @@ public class EventHandlers {
             }
             tool = ToolClasses.PICKAXE;
             int harvestLevel = event.getTargetBlock().getBlock().getHarvestLevel(event.getTargetBlock());
-            if (!item.isEmpty() && harvestLevel >
-                    item.getItem().getHarvestLevel(item, tool, event.getEntityPlayer(), event.getTargetBlock())) {
+            if (!item.isEmpty()
+                    && harvestLevel
+                            > item.getItem()
+                                    .getHarvestLevel(item, tool, event.getEntityPlayer(), event.getTargetBlock())) {
                 event.setCanHarvest(false);
             }
         }
@@ -154,8 +157,10 @@ public class EventHandlers {
     public static void onDestroySpeed(net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed event) {
         ItemStack item = event.getEntityPlayer().getHeldItemMainhand();
         String tool = event.getState().getBlock().getHarvestTool(event.getState());
-        if (tool != null && !item.isEmpty() && ToolHelper.canMineWithPick(tool) &&
-                item.getItem().getToolClasses(item).contains(ToolClasses.PICKAXE)) {
+        if (tool != null
+                && !item.isEmpty()
+                && ToolHelper.canMineWithPick(tool)
+                && item.getItem().getToolClasses(item).contains(ToolClasses.PICKAXE)) {
             event.setNewSpeed(event.getNewSpeed() * 0.75f);
         }
     }
@@ -166,27 +171,39 @@ public class EventHandlers {
             ItemStack armor = player.getItemStackFromSlot(EntityEquipmentSlot.FEET);
             ItemStack jet = player.getItemStackFromSlot(EntityEquipmentSlot.CHEST);
 
-            if (player.fallDistance < 3.2f)
-                return;
+            if (player.fallDistance < 3.2f) return;
 
             if (!armor.isEmpty() && armor.getItem() instanceof ArmorMetaItem<?>) {
                 ArmorMetaItem<?>.ArmorMetaValueItem valueItem = ((ArmorMetaItem<?>) armor.getItem()).getItem(armor);
                 if (valueItem != null) {
-                    valueItem.getArmorLogic().damageArmor(player, armor, DamageSource.FALL,
-                            (int) (player.fallDistance - 1.2f), EntityEquipmentSlot.FEET);
+                    valueItem
+                            .getArmorLogic()
+                            .damageArmor(
+                                    player,
+                                    armor,
+                                    DamageSource.FALL,
+                                    (int) (player.fallDistance - 1.2f),
+                                    EntityEquipmentSlot.FEET);
                     player.fallDistance = 0;
                     event.setCanceled(true);
                 }
-            } else if (!jet.isEmpty() && jet.getItem() instanceof ArmorMetaItem<?> &&
-                    GTUtility.getOrCreateNbtCompound(jet).hasKey("flyMode")) {
-                        ArmorMetaItem<?>.ArmorMetaValueItem valueItem = ((ArmorMetaItem<?>) jet.getItem()).getItem(jet);
-                        if (valueItem != null) {
-                            valueItem.getArmorLogic().damageArmor(player, jet, DamageSource.FALL,
-                                    (int) (player.fallDistance - 1.2f), EntityEquipmentSlot.FEET);
-                            player.fallDistance = 0;
-                            event.setCanceled(true);
-                        }
-                    }
+            } else if (!jet.isEmpty()
+                    && jet.getItem() instanceof ArmorMetaItem<?>
+                    && GTUtility.getOrCreateNbtCompound(jet).hasKey("flyMode")) {
+                ArmorMetaItem<?>.ArmorMetaValueItem valueItem = ((ArmorMetaItem<?>) jet.getItem()).getItem(jet);
+                if (valueItem != null) {
+                    valueItem
+                            .getArmorLogic()
+                            .damageArmor(
+                                    player,
+                                    jet,
+                                    DamageSource.FALL,
+                                    (int) (player.fallDistance - 1.2f),
+                                    EntityEquipmentSlot.CHEST);
+                    player.fallDistance = 0;
+                    event.setCanceled(true);
+                }
+            }
         }
     }
 
@@ -197,18 +214,18 @@ public class EventHandlers {
             return;
 
         ItemStack stack = event.getFrom();
-        if (!(stack.getItem() instanceof ArmorMetaItem) || stack.getItem().equals(event.getTo().getItem()))
-            return;
+        // every armour piece is a metadata value of one item, so compare the item and its metadata
+        if (!(stack.getItem() instanceof ArmorMetaItem) || ItemStack.areItemsEqual(stack, event.getTo())) return;
 
         ArmorMetaItem<?>.ArmorMetaValueItem valueItem = ((ArmorMetaItem<?>) stack.getItem()).getItem(stack);
         if (valueItem == null) return;
-        if (valueItem.isItemEqual(MetaItems.NIGHTVISION_GOGGLES.getStackForm()) ||
-                valueItem.isItemEqual(MetaItems.NANO_HELMET.getStackForm()) ||
-                valueItem.isItemEqual(MetaItems.QUANTUM_HELMET.getStackForm())) {
-            event.getEntityLiving().removePotionEffect(MobEffects.NIGHT_VISION);
+        if (valueItem.isItemEqual(MetaItems.NIGHTVISION_GOGGLES.getStackForm())
+                || valueItem.isItemEqual(MetaItems.NANO_HELMET.getStackForm())
+                || valueItem.isItemEqual(MetaItems.QUANTUM_HELMET.getStackForm())) {
+            ArmorUtils.removeArmorNightVision(event.getEntityLiving());
         }
-        if (valueItem.isItemEqual(MetaItems.QUANTUM_CHESTPLATE.getStackForm()) ||
-                valueItem.isItemEqual(MetaItems.QUANTUM_CHESTPLATE_ADVANCED.getStackForm())) {
+        if (valueItem.isItemEqual(MetaItems.QUANTUM_CHESTPLATE.getStackForm())
+                || valueItem.isItemEqual(MetaItems.QUANTUM_CHESTPLATE_ADVANCED.getStackForm())) {
             event.getEntity().isImmuneToFire = false;
         }
 
@@ -219,7 +236,7 @@ public class EventHandlers {
         }
     }
 
-    @SuppressWarnings({ "ConstantValue", "deprecation" })
+    @SuppressWarnings({"ConstantValue", "deprecation"})
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         EntityPlayer player = event.player;
@@ -232,8 +249,8 @@ public class EventHandlers {
             if (!player.onGround || player.isInWater() || player.isSneaking()) {
                 speedBonus = 0;
             } else {
-                IBlockState state = player.world.getBlockState(new BlockPos(
-                        player.posX, player.getEntityBoundingBox().minY - 1, player.posZ));
+                IBlockState state = player.world.getBlockState(
+                        new BlockPos(player.posX, player.getEntityBoundingBox().minY - 1, player.posZ));
                 speedBonus = BlockUtility.WALKING_SPEED_BONUS.getDouble(state);
             }
             if (modifier != null) {
@@ -243,13 +260,13 @@ public class EventHandlers {
                 if (speedBonus == 0) return;
             }
             if (speedBonus != 0) {
-                movementSpeed.applyModifier(new AttributeModifier(BlockUtility.WALKING_SPEED_UUID,
-                        "Walking Speed Bonus", speedBonus, 2));
+                movementSpeed.applyModifier(
+                        new AttributeModifier(BlockUtility.WALKING_SPEED_UUID, "Walking Speed Bonus", speedBonus, 2));
             }
         }
     }
 
-    @SuppressWarnings({ "lossy-conversions", "ConstantValue" })
+    @SuppressWarnings({"lossy-conversions", "ConstantValue"})
     @SubscribeEvent
     @SideOnly(Side.CLIENT)
     public static void onFOVUpdate(FOVUpdateEvent event) { // this event SUCKS
@@ -298,13 +315,15 @@ public class EventHandlers {
     @SubscribeEvent
     @SideOnly(Side.CLIENT)
     public static void onPlayerTickClient(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.START && !event.player.isSpectator() &&
-                !(event.player instanceof EntityOtherPlayerMP) && !(event.player instanceof FakePlayer)) {
+        if (event.phase == TickEvent.Phase.START
+                && !event.player.isSpectator()
+                && !(event.player instanceof EntityOtherPlayerMP)
+                && !(event.player instanceof FakePlayer)) {
             ItemStack feetEquip = event.player.getItemStackFromSlot(EntityEquipmentSlot.FEET);
             if (!lastFeetEquip.getItem().equals(feetEquip.getItem())) {
                 if (lastFeetEquip.getItem() instanceof ArmorMetaItem<?>) {
-                    ArmorMetaItem<?>.ArmorMetaValueItem valueItem = ((ArmorMetaItem<?>) lastFeetEquip.getItem())
-                            .getItem(lastFeetEquip);
+                    ArmorMetaItem<?>.ArmorMetaValueItem valueItem =
+                            ((ArmorMetaItem<?>) lastFeetEquip.getItem()).getItem(lastFeetEquip);
                     if (valueItem != null && valueItem.getArmorLogic() instanceof IStepAssist) {
                         event.player.stepHeight = 0.6f;
                     }
@@ -328,17 +347,18 @@ public class EventHandlers {
 
     @SubscribeEvent
     public static void onWorldUnloadEvent(WorldEvent.Unload event) {
+        VariantActiveBlock.clearDimension(event.getWorld().provider.getDimension());
         BedrockFluidVeinSaveData.setDirty();
         if (!event.getWorld().isRemote) {
-            LongDistanceNetwork.WorldData.get(event.getWorld()).markDirty();
+            LongDistanceNetwork.WorldData.unload(event.getWorld());
         }
     }
 
     @SubscribeEvent
     public static void onWorldSaveEvent(WorldEvent.Save event) {
         BedrockFluidVeinSaveData.setDirty();
-        if (!event.getWorld().isRemote) {
-            LongDistanceNetwork.WorldData.get(event.getWorld()).markDirty();
+        if (!event.getWorld().isRemote && event.getWorld().provider.getDimension() == 0) {
+            CapesRegistry.saveIfDirty();
         }
     }
 
@@ -346,8 +366,9 @@ public class EventHandlers {
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (ConfigHolder.misc.spawnTerminal) {
             NBTTagCompound playerData = event.player.getEntityData();
-            NBTTagCompound data = playerData.hasKey(EntityPlayer.PERSISTED_NBT_TAG) ?
-                    playerData.getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG) : new NBTTagCompound();
+            NBTTagCompound data = playerData.hasKey(EntityPlayer.PERSISTED_NBT_TAG)
+                    ? playerData.getCompoundTag(EntityPlayer.PERSISTED_NBT_TAG)
+                    : new NBTTagCompound();
 
             if (!data.getBoolean(HAS_TERMINAL)) {
                 ItemStack terminal = MetaItems.TERMINAL.getStackForm();
@@ -365,8 +386,8 @@ public class EventHandlers {
 
     @SubscribeEvent
     public static void onFurnaceFuelBurnTime(FurnaceFuelBurnTimeEvent event) {
-        if (ItemStack.areItemStacksEqual(event.getItemStack(),
-                FluidUtil.getFilledBucket(Materials.Creosote.getFluid(1000)))) {
+        if (ItemStack.areItemStacksEqual(
+                event.getItemStack(), FluidUtil.getFilledBucket(Materials.Creosote.getFluid(1000)))) {
             event.setBurnTime(6400);
         }
     }

@@ -1,8 +1,7 @@
 package gregtech.api.util.interpolate;
 
-import net.minecraft.util.ITickable;
-
 import java.util.function.Consumer;
+import net.minecraft.util.ITickable;
 
 public class Interpolator implements ITickable {
 
@@ -19,8 +18,8 @@ public class Interpolator implements ITickable {
         this(from, to, duration, ease, interpolate, null);
     }
 
-    public Interpolator(float from, float to, int duration, IEase ease, Consumer<Number> interpolate,
-                        Consumer<Number> callback) {
+    public Interpolator(
+            float from, float to, int duration, IEase ease, Consumer<Number> interpolate, Consumer<Number> callback) {
         this.from = from;
         this.to = to;
         this.duration = duration;

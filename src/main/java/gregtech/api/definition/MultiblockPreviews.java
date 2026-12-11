@@ -1,10 +1,9 @@
 package gregtech.api.definition;
 
-import net.minecraft.util.ResourceLocation;
-
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
+import net.minecraft.util.ResourceLocation;
 
 /** Server-safe preview visibility declarations, consumed by the client recipe viewer at registration. */
 public final class MultiblockPreviews {

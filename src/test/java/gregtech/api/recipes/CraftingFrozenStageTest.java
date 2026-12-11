@@ -1,7 +1,11 @@
 package gregtech.api.recipes;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.Bootstrap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
@@ -12,15 +16,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.ForgeRegistry;
 import net.minecraftforge.registries.RegistryManager;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class CraftingFrozenStageTest {
 
@@ -106,7 +103,8 @@ class CraftingFrozenStageTest {
         constructor.setAccessible(true);
         CraftingRegistryAccess.owners(active).put(constructor.newInstance("outside", name), value);
         var before = new CraftingRegistryImage(active);
-        assertThrows(IllegalStateException.class,
+        assertThrows(
+                IllegalStateException.class,
                 () -> transaction.restoration().adoptFrozen(List.of(active, frozen, vanilla), frozen));
         assertTrue(before.matches(active));
     }
@@ -145,14 +143,18 @@ class CraftingFrozenStageTest {
         var originals = List.of(active, frozen, vanilla);
         var outside = publish(originals, Map.of(name, recipe(name)));
         var images = originals.stream().map(CraftingRegistryImage::new).toList();
-        assertThrows(IllegalStateException.class, () -> transaction.restoration().adoptFrozen(originals, frozen));
+        assertThrows(
+                IllegalStateException.class, () -> transaction.restoration().adoptFrozen(originals, frozen));
         for (int i = 0; i < originals.size(); i++) assertTrue(images.get(i).matches(originals.get(i)));
         outside.restore();
         CraftingRegistryAccess.aliases(frozen).put(name(), name);
-        assertThrows(IllegalStateException.class, () -> transaction.restoration().adoptFrozen(originals, frozen));
-        assertThrows(IllegalStateException.class,
+        assertThrows(
+                IllegalStateException.class, () -> transaction.restoration().adoptFrozen(originals, frozen));
+        assertThrows(
+                IllegalStateException.class,
                 () -> transaction.restoration().adoptFrozen(List.of(copy(), frozen, vanilla), frozen));
-        assertThrows(IllegalStateException.class,
+        assertThrows(
+                IllegalStateException.class,
                 () -> transaction.restoration().adoptFrozen(List.of(active, vanilla), vanilla));
     }
 
@@ -193,16 +195,18 @@ class CraftingFrozenStageTest {
         var frozen = frozenCopy(active);
         int id = frozen.getID(frozen.getValue(name));
         CraftingRegistryAccess.blocked(frozen).add(id);
-        assertThrows(IllegalStateException.class,
+        assertThrows(
+                IllegalStateException.class,
                 () -> transaction.restoration().adoptFrozen(List.of(active, frozen, vanilla), frozen));
         CraftingRegistryAccess.blocked(frozen).remove(id);
         CraftingRegistryAccess.owners(frozen).inverse().remove(frozen.getValue(name));
-        assertThrows(IllegalStateException.class,
+        assertThrows(
+                IllegalStateException.class,
                 () -> transaction.restoration().adoptFrozen(List.of(active, frozen, vanilla), frozen));
     }
 
-    private static CraftingRegistryTransaction publish(List<ForgeRegistry<IRecipe>> registries,
-                                                       Map<ResourceLocation, IRecipe> entries) {
+    private static CraftingRegistryTransaction publish(
+            List<ForgeRegistry<IRecipe>> registries, Map<ResourceLocation, IRecipe> entries) {
         var transaction = CraftingRegistryTransaction.prepare(registries, entries);
         transaction.publish();
         return transaction;
@@ -237,8 +241,11 @@ class CraftingFrozenStageTest {
     }
 
     private static IRecipe recipe(ResourceLocation name) {
-        return new ShapelessRecipes("", new ItemStack(Items.DIAMOND),
-                NonNullList.from(Ingredient.EMPTY, Ingredient.fromItem(Items.PAPER))).setRegistryName(name);
+        return new ShapelessRecipes(
+                        "",
+                        new ItemStack(Items.DIAMOND),
+                        NonNullList.from(Ingredient.EMPTY, Ingredient.fromItem(Items.PAPER)))
+                .setRegistryName(name);
     }
 
     private static ResourceLocation name() {

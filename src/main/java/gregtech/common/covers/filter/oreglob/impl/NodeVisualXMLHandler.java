@@ -2,22 +2,20 @@ package gregtech.common.covers.filter.oreglob.impl;
 
 import gregtech.api.util.oreglob.OreGlobTextBuilder;
 import gregtech.api.util.oreglob.VisualizationHint;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.util.text.TextFormatting;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.xml.sax.Attributes;
 import org.xml.sax.helpers.DefaultHandler;
-
-import java.util.ArrayList;
-import java.util.List;
 
 final class NodeVisualXMLHandler extends DefaultHandler {
 
     private final OreGlobTextBuilder builder;
     private final List<Formatting> formatStack = new ArrayList<>();
     private boolean start;
+
     @Nullable
     private Formatting lastAppliedFormatting;
 
@@ -79,8 +77,7 @@ final class NodeVisualXMLHandler extends DefaultHandler {
         Formatting prev = getActiveFormatting();
 
         TextFormatting color = this.builder.getFormatting().getFormat(hint);
-        this.formatStack.add(new Formatting(hint,
-                color != null ? color : prev != null ? prev.format : null));
+        this.formatStack.add(new Formatting(hint, color != null ? color : prev != null ? prev.format : null));
     }
 
     private boolean popFormatting(@Nullable VisualizationHint hint) {
@@ -95,9 +92,9 @@ final class NodeVisualXMLHandler extends DefaultHandler {
 
     private void applyFormatting() {
         Formatting formatting = getActiveFormatting();
-        if (formatting == null ?
-                this.lastAppliedFormatting == null || this.lastAppliedFormatting.isSame(null) :
-                formatting.isSame(this.lastAppliedFormatting)) {
+        if (formatting == null
+                ? this.lastAppliedFormatting == null || this.lastAppliedFormatting.isSame(null)
+                : formatting.isSame(this.lastAppliedFormatting)) {
             return; // same formatting, no need to update
         }
         if (formatting != null) {

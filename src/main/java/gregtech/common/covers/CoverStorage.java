@@ -1,21 +1,5 @@
 package gregtech.common.covers;
 
-import gregtech.api.cover.CoverBase;
-import gregtech.api.cover.CoverDefinition;
-import gregtech.api.cover.CoverWithUI;
-import gregtech.api.cover.CoverableView;
-import gregtech.api.mui.GTGuis;
-import gregtech.client.renderer.texture.Textures;
-
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraftforge.items.ItemStackHandler;
-
 import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -30,20 +14,42 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.SyncHandlers;
 import com.cleanroommc.modularui.widgets.layout.Grid;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.cover.CoverBase;
+import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverWithUI;
+import gregtech.api.cover.CoverableView;
+import gregtech.api.mui.GTGuis;
+import gregtech.client.renderer.texture.Textures;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumHand;
+import net.minecraftforge.items.ItemStackHandler;
+import org.jetbrains.annotations.NotNull;
 
 public class CoverStorage extends CoverBase implements CoverWithUI {
 
-    private final ItemStackHandler storageHandler = new ItemStackHandler(9);
+    private final ItemStackHandler storageHandler = new ItemStackHandler(9) {
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            // the cover is saved with what it stands on, which nothing else marks when a slot changes
+            markDirty();
+        }
+    };
     private static final int MAX_WIDTH = 176;
     private static final int MAX_HEIGHT = 126;
     private static final int SLOT_SIZE = 18;
 
-    public CoverStorage(@NotNull CoverDefinition definition, @NotNull CoverableView coverableView,
-                        @NotNull EnumFacing attachedSide) {
+    public CoverStorage(
+            @NotNull CoverDefinition definition,
+            @NotNull CoverableView coverableView,
+            @NotNull EnumFacing attachedSide) {
         super(definition, coverableView, attachedSide);
     }
 
@@ -53,8 +59,12 @@ public class CoverStorage extends CoverBase implements CoverWithUI {
     }
 
     @Override
-    public void renderCover(@NotNull CCRenderState renderState, @NotNull Matrix4 translation,
-                            IVertexOperation[] pipeline, @NotNull Cuboid6 plateBox, @NotNull BlockRenderLayer layer) {
+    public void renderCover(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            IVertexOperation[] pipeline,
+            @NotNull Cuboid6 plateBox,
+            @NotNull BlockRenderLayer layer) {
         Textures.STORAGE.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
     }
 
@@ -64,8 +74,8 @@ public class CoverStorage extends CoverBase implements CoverWithUI {
     }
 
     @Override
-    public @NotNull EnumActionResult onRightClick(@NotNull EntityPlayer player, @NotNull EnumHand hand,
-                                                  @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onRightClick(
+            @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         if (!getCoverableView().getWorld().isRemote) {
             openUI((EntityPlayerMP) player);
         }
@@ -73,8 +83,8 @@ public class CoverStorage extends CoverBase implements CoverWithUI {
     }
 
     @Override
-    public @NotNull EnumActionResult onScrewdriverClick(@NotNull EntityPlayer player, @NotNull EnumHand hand,
-                                                        @NotNull CuboidRayTraceResult hitResult) {
+    public @NotNull EnumActionResult onScrewdriverClick(
+            @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
         if (!getWorld().isRemote) {
             openUI((EntityPlayerMP) player);
         }
@@ -90,15 +100,20 @@ public class CoverStorage extends CoverBase implements CoverWithUI {
         widgets.add(new ArrayList<>());
         for (int i = 0; i < rowSize; i++) {
             widgets.get(0)
-                    .add(new ItemSlot().slot(SyncHandlers.itemSlot(this.storageHandler, i).slotGroup("item_inv")));
+                    .add(new ItemSlot()
+                            .slot(SyncHandlers.itemSlot(this.storageHandler, i).slotGroup("item_inv")));
         }
         return GTGuis.createPanel(this, MAX_WIDTH, MAX_HEIGHT)
                 .child(IKey.lang("cover.storage.title").asWidget().pos(5, 5))
                 .bindPlayerInventory()
                 .child(new Grid()
-                        .top((MAX_HEIGHT - SLOT_SIZE * 5) / 2).left(7).right(7).height(18)
+                        .top((MAX_HEIGHT - SLOT_SIZE * 5) / 2)
+                        .left(7)
+                        .right(7)
+                        .height(18)
                         .minElementMargin(0, 0)
-                        .minColWidth(18).minRowHeight(18)
+                        .minColWidth(18)
+                        .minRowHeight(18)
                         .matrix(widgets));
     }
 

@@ -1,5 +1,8 @@
 package gregtech.api.worldgen.config;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import gregtech.api.GregTechAPI;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
@@ -7,24 +10,18 @@ import gregtech.api.unification.material.properties.PropertyKey;
 import gregtech.api.unification.ore.StoneType;
 import gregtech.common.blocks.BlockOre;
 import gregtech.common.blocks.MetaBlocks;
-
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.GameRegistry;
-
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 public class OreConfigUtils {
 
@@ -34,8 +31,7 @@ public class OreConfigUtils {
         ArrayList<IBlockState> allBlocks = new ArrayList<>();
         for (ItemStack oreStack : allOres) {
             Block itemStackBlock = Block.getBlockFromItem(oreStack.getItem());
-            if (itemStackBlock == Blocks.AIR)
-                continue;
+            if (itemStackBlock == Blocks.AIR) continue;
             int placementMetadata = oreStack.getItem().getMetadata(oreStack.getMetadata());
             IBlockState placementState = itemStackBlock.getStateFromMeta(placementMetadata);
             allBlocks.add(placementState);
@@ -59,9 +55,8 @@ public class OreConfigUtils {
 
     @NotNull
     public static Map<StoneType, IBlockState> getOreForMaterial(Material material) {
-        List<BlockOre> oreBlocks = MetaBlocks.ORES.stream()
-                .filter(ore -> ore.material == material)
-                .collect(Collectors.toList());
+        List<BlockOre> oreBlocks =
+                MetaBlocks.ORES.stream().filter(ore -> ore.material == material).collect(Collectors.toList());
         Map<StoneType, IBlockState> stoneTypeMap = new HashMap<>();
         for (BlockOre blockOre : oreBlocks) {
             for (StoneType stoneType : blockOre.STONE_TYPE.getAllowedValues()) {
@@ -85,8 +80,7 @@ public class OreConfigUtils {
     public static Block getBlockByName(String name) {
         ResourceLocation blockName = new ResourceLocation(name);
         Block block = GameRegistry.findRegistry(Block.class).getValue(blockName);
-        if (block == null)
-            throw new IllegalArgumentException("Block with identifier " + blockName + " not found!");
+        if (block == null) throw new IllegalArgumentException("Block with identifier " + blockName + " not found!");
         return block;
     }
 
@@ -95,15 +89,15 @@ public class OreConfigUtils {
             JsonArray dataArray = element.getAsJsonArray();
             int max = dataArray.get(1).getAsInt();
             int min = Math.min(max, dataArray.get(0).getAsInt());
-            return new int[] { min, max };
+            return new int[] {min, max};
         } else if (element.isJsonObject()) {
             JsonObject dataObject = element.getAsJsonObject();
             int max = dataObject.get("max").getAsInt();
             int min = Math.min(max, dataObject.get("min").getAsInt());
-            return new int[] { min, max };
+            return new int[] {min, max};
         } else if (element.isJsonPrimitive()) {
             int size = element.getAsInt();
-            return new int[] { size, size };
+            return new int[] {size, size};
         } else {
             throw new IllegalArgumentException("size range not defined");
         }

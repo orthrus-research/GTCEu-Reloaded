@@ -1,11 +1,9 @@
 package gregtech.api.fluids.attribute;
 
 import gregtech.api.fluids.FluidState;
-
+import java.util.Collection;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
-
-import java.util.Collection;
 
 public interface AttributedFluid {
 

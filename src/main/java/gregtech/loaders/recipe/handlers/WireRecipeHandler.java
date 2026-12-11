@@ -1,5 +1,14 @@
 package gregtech.loaders.recipe.handlers;
 
+import static gregtech.api.GTValues.*;
+import static gregtech.api.recipes.RecipeMaps.*;
+import static gregtech.api.unification.material.Materials.*;
+import static gregtech.api.unification.material.info.MaterialFlags.GENERATE_PLATE;
+import static gregtech.api.unification.material.info.MaterialFlags.NO_WORKING;
+import static gregtech.api.unification.ore.OrePrefix.*;
+import static gregtech.common.items.MetaItems.SHAPE_EXTRUDER_WIRE;
+
+import com.google.common.collect.ImmutableMap;
 import gregtech.api.GTValues;
 import gregtech.api.recipes.ModHandler;
 import gregtech.api.unification.OreDictUnifier;
@@ -9,18 +18,7 @@ import gregtech.api.unification.material.properties.WireProperties;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.api.util.GTUtility;
-
-import com.google.common.collect.ImmutableMap;
-
 import java.util.Map;
-
-import static gregtech.api.GTValues.*;
-import static gregtech.api.recipes.RecipeMaps.*;
-import static gregtech.api.unification.material.Materials.*;
-import static gregtech.api.unification.material.info.MaterialFlags.GENERATE_PLATE;
-import static gregtech.api.unification.material.info.MaterialFlags.NO_WORKING;
-import static gregtech.api.unification.ore.OrePrefix.*;
-import static gregtech.common.items.MetaItems.SHAPE_EXTRUDER_WIRE;
 
 /**
  * Guide to the new GregTech CE: Unofficial Cable Processing.
@@ -60,14 +58,15 @@ public class WireRecipeHandler {
         wireGtHex.addProcessingHandler(PropertyKey.WIRE, WireRecipeHandler::generateCableCovering);
     }
 
-    private static final OrePrefix[] wireSizes = { wireGtDouble, wireGtQuadruple, wireGtOctal, wireGtHex };
+    private static final OrePrefix[] wireSizes = {wireGtDouble, wireGtQuadruple, wireGtOctal, wireGtHex};
 
     public static void processWireSingle(OrePrefix wirePrefix, Material material, WireProperties property) {
-        OrePrefix prefix = material.hasProperty(PropertyKey.INGOT) ? ingot :
-                material.hasProperty(PropertyKey.GEM) ? gem : dust;
+        OrePrefix prefix =
+                material.hasProperty(PropertyKey.INGOT) ? ingot : material.hasProperty(PropertyKey.GEM) ? gem : dust;
         int workingTier = material.getWorkingTier();
 
-        EXTRUDER_RECIPES.recipeBuilder()
+        EXTRUDER_RECIPES
+                .recipeBuilder()
                 .input(prefix, material)
                 .notConsumable(SHAPE_EXTRUDER_WIRE)
                 .output(wireGtSingle, material, 2)
@@ -75,7 +74,8 @@ public class WireRecipeHandler {
                 .EUt(GTUtility.scaleVoltage(6 * getVoltageMultiplier(material), workingTier))
                 .buildAndRegister();
 
-        WIREMILL_RECIPES.recipeBuilder()
+        WIREMILL_RECIPES
+                .recipeBuilder()
                 .input(prefix, material)
                 .circuitMeta(1)
                 .output(wireGtSingle, material, 2)
@@ -85,7 +85,8 @@ public class WireRecipeHandler {
 
         for (OrePrefix wireSize : wireSizes) {
             final int multiplier = (int) (wireSize.getMaterialAmount(material) / GTValues.M);
-            WIREMILL_RECIPES.recipeBuilder()
+            WIREMILL_RECIPES
+                    .recipeBuilder()
                     .input(prefix, material, multiplier)
                     .circuitMeta(multiplier * 2)
                     .output(wireSize, material)
@@ -97,8 +98,10 @@ public class WireRecipeHandler {
         if (!material.hasFlag(NO_WORKING) && material.hasFlag(GENERATE_PLATE) && workingTier <= HV) {
             ModHandler.addShapedRecipe(
                     ModHandler.materialRecipeName(material, String.format("%s_wire_single", material)),
-                    OreDictUnifier.get(wireGtSingle, material), "Xx",
-                    'X', new UnificationEntry(plate, material));
+                    OreDictUnifier.get(wireGtSingle, material),
+                    "Xx",
+                    'X',
+                    new UnificationEntry(plate, material));
         }
     }
 
@@ -118,7 +121,10 @@ public class WireRecipeHandler {
 
         // Rubber Recipe (ULV-EV cables)
         if (voltageTier <= GTValues.EV) {
-            var builder = ASSEMBLER_RECIPES.recipeBuilder().EUt(VA[ULV]).duration(100)
+            var builder = ASSEMBLER_RECIPES
+                    .recipeBuilder()
+                    .EUt(VA[ULV])
+                    .duration(100)
                     .input(wirePrefix, material)
                     .output(cablePrefix, material)
                     .fluidInputs(Rubber.getFluid(GTValues.L * insulationAmount));
@@ -129,45 +135,56 @@ public class WireRecipeHandler {
             builder.buildAndRegister();
         }
 
-        // Silicone Rubber Recipe (all cables)
-        var builder = ASSEMBLER_RECIPES.recipeBuilder().EUt(VA[ULV]).duration(100)
-                .input(wirePrefix, material)
-                .output(cablePrefix, material);
-
-        // Apply a Polyphenylene Sulfate Foil if LuV or above.
-        if (voltageTier >= GTValues.LuV) {
-            builder.input(foil, PolyphenyleneSulfide, insulationAmount);
-        }
-
-        // Apply a PVC Foil if EV or above.
-        if (voltageTier >= GTValues.EV) {
-            builder.input(foil, PolyvinylChloride, insulationAmount);
-        }
-
-        builder.fluidInputs(SiliconeRubber.getFluid(GTValues.L * insulationAmount / 2))
-                .buildAndRegister();
-
-        // Styrene Butadiene Rubber Recipe (all cables)
-        builder = ASSEMBLER_RECIPES.recipeBuilder().EUt(VA[ULV]).duration(100)
-                .input(wirePrefix, material)
-                .output(cablePrefix, material);
-
-        // Apply a Polyphenylene Sulfate Foil if LuV or above.
-        if (voltageTier >= GTValues.LuV) {
-            builder.input(foil, PolyphenyleneSulfide, insulationAmount);
-        }
-
-        // Apply a PVC Foil if EV or above.
-        if (voltageTier >= GTValues.EV) {
-            builder.input(foil, PolyvinylChloride, insulationAmount);
-        }
-
-        builder.fluidInputs(StyreneButadieneRubber.getFluid(GTValues.L * insulationAmount / 4))
-                .buildAndRegister();
+        // Silicone Rubber and Styrene Butadiene Rubber Recipes (all cables)
+        coverCable(
+                wirePrefix,
+                material,
+                cablePrefix,
+                voltageTier,
+                insulationAmount,
+                SiliconeRubber,
+                GTValues.L * insulationAmount / 2);
+        coverCable(
+                wirePrefix,
+                material,
+                cablePrefix,
+                voltageTier,
+                insulationAmount,
+                StyreneButadieneRubber,
+                GTValues.L * insulationAmount / 4);
     }
 
-    private static void generateManualRecipe(OrePrefix wirePrefix, Material material, OrePrefix cablePrefix,
-                                             int cableAmount) {
+    /** A cable covered with a synthetic rubber, which needs foils from EV and from LuV. */
+    private static void coverCable(
+            OrePrefix wirePrefix,
+            Material material,
+            OrePrefix cablePrefix,
+            int voltageTier,
+            int insulationAmount,
+            Material rubber,
+            int rubberAmount) {
+        var builder = ASSEMBLER_RECIPES
+                .recipeBuilder()
+                .EUt(VA[ULV])
+                .duration(100)
+                .input(wirePrefix, material)
+                .output(cablePrefix, material);
+
+        // Apply a Polyphenylene Sulfate Foil if LuV or above.
+        if (voltageTier >= GTValues.LuV) {
+            builder.input(foil, PolyphenyleneSulfide, insulationAmount);
+        }
+
+        // Apply a PVC Foil if EV or above.
+        if (voltageTier >= GTValues.EV) {
+            builder.input(foil, PolyvinylChloride, insulationAmount);
+        }
+
+        builder.fluidInputs(rubber.getFluid(rubberAmount)).buildAndRegister();
+    }
+
+    private static void generateManualRecipe(
+            OrePrefix wirePrefix, Material material, OrePrefix cablePrefix, int cableAmount) {
         int insulationAmount = INSULATION_AMOUNT.get(cablePrefix);
         Object[] ingredients = new Object[insulationAmount + 1];
         ingredients[0] = new UnificationEntry(wirePrefix, material);
@@ -179,11 +196,13 @@ public class WireRecipeHandler {
                 OreDictUnifier.get(cablePrefix, material),
                 ingredients);
 
-        PACKER_RECIPES.recipeBuilder()
+        PACKER_RECIPES
+                .recipeBuilder()
                 .input(wirePrefix, material)
                 .input(plate, Rubber, insulationAmount)
                 .output(cablePrefix, material)
-                .duration(100).EUt(VA[ULV])
+                .duration(100)
+                .EUt(VA[ULV])
                 .buildAndRegister();
     }
 

@@ -16,12 +16,12 @@ maintainers.
 
 ## Status
 
-In development: the `ct-overhaul` branch prepares the 3.0 alpha line for Java 26 and Cleanroom 0.7.14-alpha.
+In development: the 3.0 alpha line targets Java 26 and Cleanroom 0.7.14-alpha.
 It replaces CraftTweaker integration with shared typed Java definitions and GroovyScript 1.5.0
 authoring. This is a breaking API/toolchain migration; existing packs and addons require review.
 Saved content retains its registry identities when declarations preserve their original IDs.
 See [the migration guide](docs/ct-migration.md), [typed definitions](docs/typed-definitions.md)
-and [cache behavior](docs/groovy-cache.md). No release has been published from this branch.
+and [cache behavior](docs/groovy-cache.md). No 3.0 release has been published yet.
 
 ## Changes from GTCEu
 
@@ -41,9 +41,9 @@ The fork began at upstream commit `52c04cd7b`, after GTCEu 2.8.10. In summary:
   ([docs/recipe-conditions.md](docs/recipe-conditions.md)), composable startup recipe modifiers
   ([docs/recipe-modifiers.md](docs/recipe-modifiers.md)), and alternatives tried without consuming
   rejected inputs.
-- Pipes: repaired transport accounting and persistence for item, fluid, energy, optical and laser
-  networks, with state kept independent across copies and dimensions
-  ([docs/pipenet-compatibility.md](docs/pipenet-compatibility.md)).
+- Pipes: cables, item pipes, laser pipes and optical pipes route over pipe graphs made of the
+  loaded pipes, with least-cost routes, repaired transport accounting and state kept independent
+  across copies and dimensions ([docs/pipenet-compatibility.md](docs/pipenet-compatibility.md)).
 - Fewer idle costs: skipped idle recipe callbacks, auto-output probes and unchanged energy
   notifications, and lighter pipe chunk accounting.
 
@@ -57,10 +57,11 @@ scripts, rebuild affected addons and test a copied world before adopting it.
 | Component | Version | Notes |
 | --- | --- | --- |
 | Minecraft | 1.12.2 | |
-| Cleanroom | 0.7.14-alpha | Required on the ct-overhaul branch |
+| Cleanroom | 0.7.14-alpha | Required from 3.0 |
 | Java | 26 | Required; qualified on Temurin 26.0.2.1 |
 | CodeChickenLib | 3.3.10 | Required; build and runtime use the same pinned release |
 | ModularUI | 3.1.6 | Required |
+| OrthLib | 0.5.0 or later | Required; emissive textures and bloom reach renderers through its render interface ([docs/emissive-rendering.md](docs/emissive-rendering.md)) |
 | CleanMix | Supplied by Cleanroom | No separate MixinBooter installation |
 | Applied Energistics 2 Unofficial Extended Life | Built against 0.56.4 | Optional: ME parts and pattern buffers |
 | HEI, The One Probe, HWYLA, GroovyScript, Forestry | | Optional integrations; pack configuration uses native Java and Groovy |
@@ -72,25 +73,35 @@ still has the asynchronous completion stall. The reproducible dependency repair 
 
 ## For addon and mod developers
 
-The public API is `gregtech.api`. The ct-overhaul branch uses typed Java definitions and a thin
+The public API is `gregtech.api`. The 3.0 line uses typed Java definitions and a thin
 Groovy frontend. CT-specific APIs are removed; see [the migration guide](docs/ct-migration.md)
 for replacements and intentional source changes. Existing recipe
-conditions, recipe modifier providers and the PipeNet extension points are described in their
+conditions, recipe modifier providers and the pipe extension points are described in their
 documents. [docs/pipenet-compatibility.md](docs/pipenet-compatibility.md) states what pipe
-networks guarantee to addon handlers and where those guarantees end, and
-[docs/helper-library-map.md](docs/helper-library-map.md) maps the PipeNet helpers and their owners.
+networks guarantee to their neighbours, what changed from the pipe nets and which classes were
+removed, and [docs/helper-library-map.md](docs/helper-library-map.md) maps the pipe helpers and
+their owners.
 
 ## Building from source
 
-The ct-overhaul build requires JDK 26 and uses CleanroomGradle. Product code and tests target
+The 3.0 build requires JDK 26 and uses CleanroomGradle. Product code and tests target
 Java 26; Java 8 and the standalone Forge development runtime are no longer supported.
 See [release validation](docs/pre-delivery-qualification.md) for the tested artifact and runtime.
 
 ```sh
-git clone --branch ct-overhaul https://github.com/orthrus-research/GTCEu-Reloaded.git
+git clone https://github.com/orthrus-research/GTCEu-Reloaded.git
 cd GTCEu-Reloaded
 ./gradlew build
 ```
+
+The build reads the set: `set.pin` names the revision of [orthrus-set](https://github.com/orthrus-research/orthrus-set)
+it builds against, and `settings.gradle` clones it once into the Gradle user home. The set names the platform (the
+JDK, Cleanroom, CleanroomGradle), the OrthLib files this mod compiles against and the ModularUI and CodeChickenLib
+releases, each by SHA-256. OrthLib's files come from https://maven.orthrus.cc/store/ and are kept only at those
+hashes. In a Workbench worktree the folder's `.set` comes first.
+
+To build against your own OrthLib build, pass `-Pset.with.orthlib=<its folder>`; a build made that way is a
+development build, whose bytes are not checked against the set.
 
 The build writes the mod JAR to `build/libs`. [CONTRIBUTING.md](CONTRIBUTING.md) lists the checks a
 change must pass.
@@ -106,11 +117,12 @@ ModularUI development/production artifact pair and CodeChickenLib release used f
 | [docs/groovy-cache.md](docs/groovy-cache.md) | Script cache validity and restart requirements |
 | [docs/pre-delivery-qualification.md](docs/pre-delivery-qualification.md) | Tested runtime, validation scope and known limitations |
 | [docs/modern-backports.md](docs/modern-backports.md) | Features adapted from CEu Modern |
+| [docs/emissive-rendering.md](docs/emissive-rendering.md) | Emissive textures, bloom kinds and emissive contributions through OrthLib's render interface |
 | [docs/ae-processing-buffers.md](docs/ae-processing-buffers.md) | ME processing pattern buffers and proxies |
 | [docs/recipe-conditions.md](docs/recipe-conditions.md) | Recipe conditions and processing holds |
 | [docs/recipe-modifiers.md](docs/recipe-modifiers.md) | The startup recipe modifier API |
-| [docs/pipenet-compatibility.md](docs/pipenet-compatibility.md) | The PipeNet compatibility contract |
-| [docs/helper-library-map.md](docs/helper-library-map.md) | PipeNet helpers and ownership |
+| [docs/pipenet-compatibility.md](docs/pipenet-compatibility.md) | Pipe networks: what holds and what changed |
+| [docs/helper-library-map.md](docs/helper-library-map.md) | Pipe helpers and ownership |
 | [CHANGELOG.md](CHANGELOG.md) | Changes since the fork |
 | [NOTICE.md](NOTICE.md) | License, credited works and permissions |
 

@@ -3,11 +3,9 @@ package gregtech.client.shader.postprocessing;
 import gregtech.client.shader.PingPongBuffer;
 import gregtech.client.shader.Shaders;
 import gregtech.client.utils.RenderUtil;
-
 import net.minecraft.client.shader.Framebuffer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.lwjgl.opengl.GL11;
 
 @SideOnly(Side.CLIENT)
@@ -45,10 +43,12 @@ public class BlurEffect {
     }
 
     public static Framebuffer renderBlur1(float step) {
-        Shaders.renderFullImageInFBO(BLUR_H2, Shaders.BLUR,
-                uniformCache -> uniformCache.glUniform2F("blurDir", 0, step)).bindFramebufferTexture();
-        Shaders.renderFullImageInFBO(BLUR_W2, Shaders.BLUR,
-                uniformCache -> uniformCache.glUniform2F("blurDir", step, 0)).bindFramebufferTexture();
+        Shaders.renderFullImageInFBO(
+                        BLUR_H2, Shaders.BLUR, uniformCache -> uniformCache.glUniform2F("blurDir", 0, step))
+                .bindFramebufferTexture();
+        Shaders.renderFullImageInFBO(
+                        BLUR_W2, Shaders.BLUR, uniformCache -> uniformCache.glUniform2F("blurDir", step, 0))
+                .bindFramebufferTexture();
         Shaders.renderFullImageInFBO(BLUR_H, Shaders.BLUR, uniformCache -> uniformCache.glUniform2F("blurDir", 0, step))
                 .bindFramebufferTexture();
         Shaders.renderFullImageInFBO(BLUR_W, Shaders.BLUR, uniformCache -> uniformCache.glUniform2F("blurDir", step, 0))
@@ -58,10 +58,16 @@ public class BlurEffect {
 
     public static Framebuffer renderBlur2(int loop, float step) {
         for (int i = 0; i < loop; i++) {
-            Shaders.renderFullImageInFBO(PingPongBuffer.swap(true), Shaders.BLUR,
-                    uniformCache -> uniformCache.glUniform2F("blurDir", 0, step)).bindFramebufferTexture();
-            Shaders.renderFullImageInFBO(PingPongBuffer.swap(), Shaders.BLUR,
-                    uniformCache -> uniformCache.glUniform2F("blurDir", step, 0)).bindFramebufferTexture();
+            Shaders.renderFullImageInFBO(
+                            PingPongBuffer.swap(true),
+                            Shaders.BLUR,
+                            uniformCache -> uniformCache.glUniform2F("blurDir", 0, step))
+                    .bindFramebufferTexture();
+            Shaders.renderFullImageInFBO(
+                            PingPongBuffer.swap(),
+                            Shaders.BLUR,
+                            uniformCache -> uniformCache.glUniform2F("blurDir", step, 0))
+                    .bindFramebufferTexture();
         }
         return PingPongBuffer.getCurrentBuffer(false);
     }

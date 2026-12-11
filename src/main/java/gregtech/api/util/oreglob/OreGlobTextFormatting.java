@@ -1,7 +1,6 @@
 package gregtech.api.util.oreglob;
 
 import net.minecraft.util.text.TextFormatting;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

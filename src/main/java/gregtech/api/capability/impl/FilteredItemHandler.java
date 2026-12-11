@@ -2,14 +2,11 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
-
+import java.util.function.Predicate;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
 import net.minecraftforge.common.capabilities.Capability;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.Predicate;
 
 public class FilteredItemHandler extends GTItemStackHandler {
 

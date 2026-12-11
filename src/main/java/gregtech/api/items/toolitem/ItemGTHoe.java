@@ -1,8 +1,12 @@
 package gregtech.api.items.toolitem;
 
+import com.google.common.collect.Multimap;
 import gregtech.api.util.LocalizationUtils;
 import gregtech.common.creativetab.GTCreativeTabs;
-
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.creativetab.CreativeTabs;
@@ -26,15 +30,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.google.common.collect.Multimap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Supplier;
 
 public class ItemGTHoe extends ItemHoe implements IGTTool {
 
@@ -49,9 +46,17 @@ public class ItemGTHoe extends ItemHoe implements IGTTool {
     protected final boolean playSoundOnBlockDestroy;
     protected final Supplier<ItemStack> markerItem;
 
-    protected ItemGTHoe(String domain, String id, int tier, IGTToolDefinition toolStats, SoundEvent sound,
-                        boolean playSoundOnBlockDestroy, Set<String> toolClasses, String oreDict,
-                        List<String> secondaryOreDicts, Supplier<ItemStack> markerItem) {
+    protected ItemGTHoe(
+            String domain,
+            String id,
+            int tier,
+            IGTToolDefinition toolStats,
+            SoundEvent sound,
+            boolean playSoundOnBlockDestroy,
+            Set<String> toolClasses,
+            String oreDict,
+            List<String> secondaryOreDicts,
+            Supplier<ItemStack> markerItem) {
         super(ToolMaterial.STONE);
         this.domain = domain;
         this.id = id;
@@ -130,7 +135,8 @@ public class ItemGTHoe extends ItemHoe implements IGTTool {
     @NotNull
     @Override
     public String getItemStackDisplayName(@NotNull ItemStack stack) {
-        return LocalizationUtils.format(getTranslationKey(), getToolMaterial(stack).getLocalizedName());
+        return LocalizationUtils.format(
+                getTranslationKey(), getToolMaterial(stack).getLocalizedName());
     }
 
     @Override
@@ -139,14 +145,18 @@ public class ItemGTHoe extends ItemHoe implements IGTTool {
     }
 
     @Override
-    public boolean onBlockStartBreak(@NotNull ItemStack itemstack, @NotNull BlockPos pos,
-                                     @NotNull EntityPlayer player) {
+    public boolean onBlockStartBreak(
+            @NotNull ItemStack itemstack, @NotNull BlockPos pos, @NotNull EntityPlayer player) {
         return definition$onBlockStartBreak(itemstack, pos, player);
     }
 
     @Override
-    public boolean onBlockDestroyed(@NotNull ItemStack stack, @NotNull World worldIn, @NotNull IBlockState state,
-                                    @NotNull BlockPos pos, @NotNull EntityLivingBase entityLiving) {
+    public boolean onBlockDestroyed(
+            @NotNull ItemStack stack,
+            @NotNull World worldIn,
+            @NotNull IBlockState state,
+            @NotNull BlockPos pos,
+            @NotNull EntityLivingBase entityLiving) {
         return definition$onBlockDestroyed(stack, worldIn, state, pos, entityLiving);
     }
 
@@ -162,14 +172,17 @@ public class ItemGTHoe extends ItemHoe implements IGTTool {
 
     @NotNull
     @Override
-    public Multimap<String, AttributeModifier> getAttributeModifiers(@NotNull EntityEquipmentSlot slot,
-                                                                     @NotNull ItemStack stack) {
+    public Multimap<String, AttributeModifier> getAttributeModifiers(
+            @NotNull EntityEquipmentSlot slot, @NotNull ItemStack stack) {
         return definition$getAttributeModifiers(slot, stack);
     }
 
     @Override
-    public int getHarvestLevel(@NotNull ItemStack stack, @NotNull String toolClass, @Nullable EntityPlayer player,
-                               @Nullable IBlockState blockState) {
+    public int getHarvestLevel(
+            @NotNull ItemStack stack,
+            @NotNull String toolClass,
+            @Nullable EntityPlayer player,
+            @Nullable IBlockState blockState) {
         return definition$getHarvestLevel(stack, toolClass, player, blockState);
     }
 
@@ -180,14 +193,20 @@ public class ItemGTHoe extends ItemHoe implements IGTTool {
     }
 
     @Override
-    public boolean canDisableShield(@NotNull ItemStack stack, @NotNull ItemStack shield,
-                                    @NotNull EntityLivingBase entity, @NotNull EntityLivingBase attacker) {
+    public boolean canDisableShield(
+            @NotNull ItemStack stack,
+            @NotNull ItemStack shield,
+            @NotNull EntityLivingBase entity,
+            @NotNull EntityLivingBase attacker) {
         return definition$canDisableShield(stack, shield, entity, attacker);
     }
 
     @Override
-    public boolean doesSneakBypassUse(@NotNull ItemStack stack, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                      @NotNull EntityPlayer player) {
+    public boolean doesSneakBypassUse(
+            @NotNull ItemStack stack,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityPlayer player) {
         return definition$doesSneakBypassUse(stack, world, pos, player);
     }
 
@@ -213,14 +232,14 @@ public class ItemGTHoe extends ItemHoe implements IGTTool {
     }
 
     @Override
-    public boolean canDestroyBlockInCreative(@NotNull World world, @NotNull BlockPos pos, @NotNull ItemStack stack,
-                                             @NotNull EntityPlayer player) {
+    public boolean canDestroyBlockInCreative(
+            @NotNull World world, @NotNull BlockPos pos, @NotNull ItemStack stack, @NotNull EntityPlayer player) {
         return definition$canDestroyBlockInCreative(world, pos, stack, player);
     }
 
     @Override
-    public boolean shouldCauseReequipAnimation(@NotNull ItemStack oldStack, @NotNull ItemStack newStack,
-                                               boolean slotChanged) {
+    public boolean shouldCauseReequipAnimation(
+            @NotNull ItemStack oldStack, @NotNull ItemStack newStack, boolean slotChanged) {
         return definition$shouldCauseReequipAnimation(oldStack, newStack, slotChanged);
     }
 
@@ -262,23 +281,32 @@ public class ItemGTHoe extends ItemHoe implements IGTTool {
 
     @NotNull
     @Override
-    public EnumActionResult onItemUseFirst(@NotNull EntityPlayer player, @NotNull World world, @NotNull BlockPos pos,
-                                           @NotNull EnumFacing side, float hitX, float hitY, float hitZ,
-                                           @NotNull EnumHand hand) {
+    public EnumActionResult onItemUseFirst(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing side,
+            float hitX,
+            float hitY,
+            float hitZ,
+            @NotNull EnumHand hand) {
         return definition$onItemUseFirst(player, world, pos, side, hitX, hitY, hitZ, hand);
     }
 
     @NotNull
     @Override
-    public ActionResult<ItemStack> onItemRightClick(@NotNull World world, @NotNull EntityPlayer player,
-                                                    @NotNull EnumHand hand) {
+    public ActionResult<ItemStack> onItemRightClick(
+            @NotNull World world, @NotNull EntityPlayer player, @NotNull EnumHand hand) {
         return definition$onItemRightClick(world, player, hand);
     }
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void addInformation(@NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flag) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World world,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flag) {
         definition$addInformation(stack, world, tooltip, flag);
     }
 
@@ -302,9 +330,15 @@ public class ItemGTHoe extends ItemHoe implements IGTTool {
 
     @NotNull
     @Override
-    public EnumActionResult onItemUse(@NotNull EntityPlayer player, @NotNull World worldIn, @NotNull BlockPos pos,
-                                      @NotNull EnumHand hand, @NotNull EnumFacing facing, float hitX, float hitY,
-                                      float hitZ) {
+    public EnumActionResult onItemUse(
+            @NotNull EntityPlayer player,
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         // try to do the vanilla hoe behavior first
         EnumActionResult result = super.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
         if (result == EnumActionResult.SUCCESS) return EnumActionResult.SUCCESS;
@@ -312,8 +346,8 @@ public class ItemGTHoe extends ItemHoe implements IGTTool {
     }
 
     @Override
-    public boolean hitEntity(@NotNull ItemStack stack, @NotNull EntityLivingBase target,
-                             @NotNull EntityLivingBase attacker) {
+    public boolean hitEntity(
+            @NotNull ItemStack stack, @NotNull EntityLivingBase target, @NotNull EntityLivingBase attacker) {
         getBehaviors(stack).forEach(behavior -> behavior.hitEntity(stack, target, attacker));
         // damage by 1, as this is what vanilla does
         ToolHelper.damageItem(stack, attacker, 1);
@@ -333,8 +367,17 @@ public class ItemGTHoe extends ItemHoe implements IGTTool {
 
         @Override
         public Supplier<ItemGTHoe> supply() {
-            return () -> new ItemGTHoe(domain, id, tier, toolStats, sound, playSoundOnBlockDestroy, toolClasses,
-                    oreDict, secondaryOreDicts, markerItem);
+            return () -> new ItemGTHoe(
+                    domain,
+                    id,
+                    tier,
+                    toolStats,
+                    sound,
+                    playSoundOnBlockDestroy,
+                    toolClasses,
+                    oreDict,
+                    secondaryOreDicts,
+                    markerItem);
         }
     }
 }

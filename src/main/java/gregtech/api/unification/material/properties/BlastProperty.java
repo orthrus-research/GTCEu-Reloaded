@@ -1,7 +1,5 @@
 package gregtech.api.unification.material.properties;
 
-import gregtech.integration.groovy.GroovyScriptModule;
-
 import org.jetbrains.annotations.NotNull;
 
 public class BlastProperty implements IMaterialProperty {
@@ -59,8 +57,13 @@ public class BlastProperty implements IMaterialProperty {
         this.gasTier = gasTier;
     }
 
-    private BlastProperty(int blastTemperature, GasTier gasTier, int eutOverride, int durationOverride,
-                          int vacuumEUtOverride, int vacuumDurationOverride) {
+    private BlastProperty(
+            int blastTemperature,
+            GasTier gasTier,
+            int eutOverride,
+            int durationOverride,
+            int vacuumEUtOverride,
+            int vacuumDurationOverride) {
         this.blastTemperature = blastTemperature;
         this.gasTier = gasTier;
         this.eutOverride = eutOverride;
@@ -138,9 +141,6 @@ public class BlastProperty implements IMaterialProperty {
 
     public static GasTier validateGasTier(String gasTierName) {
         if (gasTierName == null) return null;
-        if (GroovyScriptModule.isCurrentlyRunning()) {
-            return GroovyScriptModule.parseAndValidateEnumValue(GasTier.class, gasTierName, "gas tier");
-        }
         if ("LOW".equalsIgnoreCase(gasTierName)) return GasTier.LOW;
         else if ("MID".equalsIgnoreCase(gasTierName)) return GasTier.MID;
         else if ("HIGH".equalsIgnoreCase(gasTierName)) return GasTier.HIGH;
@@ -213,8 +213,8 @@ public class BlastProperty implements IMaterialProperty {
         }
 
         public BlastProperty build() {
-            return new BlastProperty(temp, gasTier, eutOverride, durationOverride, vacuumEUtOverride,
-                    vacuumDurationOverride);
+            return new BlastProperty(
+                    temp, gasTier, eutOverride, durationOverride, vacuumEUtOverride, vacuumDurationOverride);
         }
     }
 }

@@ -2,13 +2,10 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.metatileentity.MTETrait;
 import gregtech.api.metatileentity.MetaTileEntity;
-
-import net.minecraftforge.common.capabilities.Capability;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraftforge.common.capabilities.Capability;
+import org.jetbrains.annotations.NotNull;
 
 class IdleRecipeCountingTrait extends MTETrait {
 

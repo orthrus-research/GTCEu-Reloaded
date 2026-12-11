@@ -3,7 +3,6 @@ package gregtech.api.unification;
 /**
  * This is some kind of Periodic Table, which can be used to determine Properties of the Materials.
  */
-
 public class Element {
 
     public final String name;
@@ -26,8 +25,14 @@ public class Element {
      * @param name            Name of the Element
      * @param symbol          Symbol of the Element
      */
-    protected Element(long protons, long neutrons, double halfLifeSeconds, String decayTo, String name, String symbol,
-                      boolean isIsotope) {
+    protected Element(
+            long protons,
+            long neutrons,
+            double halfLifeSeconds,
+            String decayTo,
+            String name,
+            String symbol,
+            boolean isIsotope) {
         this.protons = protons;
         this.neutrons = neutrons;
         this.halfLifeSeconds = halfLifeSeconds;
@@ -58,7 +63,6 @@ public class Element {
     }
 
     @Override
-
     public String toString() {
         return name;
     }

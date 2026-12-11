@@ -1,7 +1,6 @@
 package gregtech.api.items.metaitem.stats;
 
 import gregtech.api.items.metaitem.MetaItem;
-
 import net.minecraft.item.ItemStack;
 
 @FunctionalInterface

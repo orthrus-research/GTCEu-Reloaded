@@ -3,20 +3,17 @@ package gregtech.api.recipes.properties.impl;
 import gregtech.api.GregTechAPI;
 import gregtech.api.recipes.properties.RecipeProperty;
 import gregtech.api.util.TextFormattingUtil;
-
+import java.util.Map;
+import java.util.TreeMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagLong;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.apache.commons.lang3.Validate;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Map;
-import java.util.TreeMap;
 
 public final class FusionEUToStartProperty extends RecipeProperty<Long> {
 
@@ -52,9 +49,13 @@ public final class FusionEUToStartProperty extends RecipeProperty<Long> {
     @Override
     @SideOnly(Side.CLIENT)
     public void drawInfo(Minecraft minecraft, int x, int y, int color, Object value) {
-        minecraft.fontRenderer.drawString(I18n.format("gregtech.recipe.eu_to_start",
-                TextFormattingUtil.formatLongToCompactString(castValue(value))) + getFusionTierName(castValue(value)),
-                x, y,
+        minecraft.fontRenderer.drawString(
+                I18n.format(
+                                "gregtech.recipe.eu_to_start",
+                                TextFormattingUtil.formatLongToCompactString(castValue(value)))
+                        + getFusionTierName(castValue(value)),
+                x,
+                y,
                 color);
     }
 

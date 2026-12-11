@@ -1,11 +1,13 @@
 package gregtech.mixins.groovy;
 
+import com.cleanroommc.groovyscript.GroovyScript;
+import com.cleanroommc.groovyscript.sandbox.CustomGroovyScriptEngine;
 import gregtech.integration.groovy.cache.GroovyCacheEnvironment;
 import gregtech.integration.groovy.cache.GroovyCacheIntegrity;
 import gregtech.integration.groovy.cache.ScriptCacheGuard;
-
-import com.cleanroommc.groovyscript.GroovyScript;
-import com.cleanroommc.groovyscript.sandbox.CustomGroovyScriptEngine;
+import java.io.File;
+import java.net.URL;
+import java.util.Map;
 import org.codehaus.groovy.control.CompilerConfiguration;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,22 +19,21 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.io.File;
-import java.net.URL;
-import java.util.Map;
-
 @Mixin(value = CustomGroovyScriptEngine.class, remap = false)
 public abstract class ScriptCacheMixin implements GroovyCacheIntegrity {
 
     @Shadow
     @Final
     private File cacheRoot;
+
     @Shadow
     @Final
     private File scriptRoot;
+
     @Shadow
     @Final
     private CompilerConfiguration config;
+
     @Shadow
     @Final
     private Map<String, ?> loadedClasses;
@@ -70,8 +71,8 @@ public abstract class ScriptCacheMixin implements GroovyCacheIntegrity {
     // Persistence failures degrade to a session identity inside the guard; nothing here throws into GroovyScript.
     @Inject(method = "readIndex", at = @At("HEAD"), cancellable = true)
     private void gregtech$validatePersistedCache(CallbackInfo ci) {
-        this.gregtech$guard = new ScriptCacheGuard(cacheRoot.toPath(), scriptRoot.toPath(),
-                this::deleteScriptCache, GroovyScript.LOGGER);
+        this.gregtech$guard = new ScriptCacheGuard(
+                cacheRoot.toPath(), scriptRoot.toPath(), this::deleteScriptCache, GroovyScript.LOGGER);
         // deleteScriptCache clears memory even when files stay locked. Never index unverified bytecode from disk.
         if (!gregtech$guard.open(() -> GroovyCacheEnvironment.capture(config))) ci.cancel();
     }

@@ -1,12 +1,5 @@
 package gregtech.api.recipes;
 
-import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.registries.ForgeRegistry;
-import net.minecraftforge.registries.RegistryManager;
-
-import org.jetbrains.annotations.ApiStatus;
-
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
@@ -14,6 +7,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistry;
+import net.minecraftforge.registries.RegistryManager;
+import org.jetbrains.annotations.ApiStatus;
 
 /** Native publication participant for already-compiled recipes; use only on a quiescent registration thread. */
 @ApiStatus.Internal
@@ -49,18 +47,21 @@ public final class CraftingRegistryTransaction {
         return List.copyOf(registries);
     }
 
-    static CraftingRegistryTransaction prepare(List<ForgeRegistry<IRecipe>> registries,
-                                               Map<ResourceLocation, IRecipe> replacements) {
+    static CraftingRegistryTransaction prepare(
+            List<ForgeRegistry<IRecipe>> registries, Map<ResourceLocation, IRecipe> replacements) {
         var vanilla = RegistryManager.VANILLA.getRegistry(IRecipe.class);
         // VANILLA is the vanilla-only snapshot: it may receive replacements of names it already holds, never new ones.
-        return prepare(registries, replacements,
+        return prepare(
+                registries,
+                replacements,
                 vanilla instanceof ForgeRegistry<IRecipe> mirror && registries.indexOf(mirror) > 0 ? mirror : null);
     }
 
     /** {@code existingOnly} is a mirror that only receives names it already contains (null for none). */
-    static CraftingRegistryTransaction prepare(List<ForgeRegistry<IRecipe>> registries,
-                                               Map<ResourceLocation, IRecipe> replacements,
-                                               ForgeRegistry<IRecipe> existingOnly) {
+    static CraftingRegistryTransaction prepare(
+            List<ForgeRegistry<IRecipe>> registries,
+            Map<ResourceLocation, IRecipe> replacements,
+            ForgeRegistry<IRecipe> existingOnly) {
         registries = List.copyOf(registries);
         if (registries.isEmpty()) throw new IllegalArgumentException("An active crafting registry is required");
         replacements = Collections.unmodifiableMap(new LinkedHashMap<>(replacements));
@@ -75,8 +76,10 @@ public final class CraftingRegistryTransaction {
             occupied.or(CraftingRegistryAccess.availability(registry));
             CraftingRegistryAccess.blocked(registry).forEach(occupied::set);
         }
-        int minimum = drafts.stream().mapToInt(CraftingRegistryAccess::minimum).max().orElseThrow();
-        int maximum = drafts.stream().mapToInt(CraftingRegistryAccess::maximum).min().orElseThrow();
+        int minimum =
+                drafts.stream().mapToInt(CraftingRegistryAccess::minimum).max().orElseThrow();
+        int maximum =
+                drafts.stream().mapToInt(CraftingRegistryAccess::maximum).min().orElseThrow();
         for (var replacement : replacements.entrySet()) {
             ResourceLocation name = Objects.requireNonNull(replacement.getKey(), "recipe name");
             IRecipe previous = CraftingRegistryAccess.names(drafts.getFirst()).get(name);
@@ -86,21 +89,23 @@ public final class CraftingRegistryTransaction {
             if (!name.equals(recipe.getRegistryName()))
                 throw new IllegalArgumentException(
                         "Crafting recipe name does not match its requested identity: " + name);
-            int id = previous == null ? occupied.nextClearBit(minimum) :
-                    CraftingRegistryAccess.ids(drafts.getFirst()).inverse().get(previous);
+            int id = previous == null
+                    ? occupied.nextClearBit(minimum)
+                    : CraftingRegistryAccess.ids(drafts.getFirst()).inverse().get(previous);
             if (id > maximum) throw new IllegalStateException("Crafting registry has no available shared recipe ID");
             for (int index = 0; index < drafts.size(); index++) {
                 var draft = drafts.get(index);
-                if (index > 0 && registries.get(index) == existingOnly &&
-                        !CraftingRegistryAccess.names(draft).containsKey(name))
-                    continue;
+                if (index > 0
+                        && registries.get(index) == existingOnly
+                        && !CraftingRegistryAccess.names(draft).containsKey(name)) continue;
                 if (CraftingRegistryAccess.aliases(draft).containsKey(name))
                     throw new IllegalStateException("Use a crafting recipe's canonical name, not an alias: " + name);
                 var existing = CraftingRegistryAccess.names(draft).get(name);
                 var atId = CraftingRegistryAccess.ids(draft).get(id);
-                if ((existing != null && draft.getID(existing) != id) ||
-                        (atId != null && atId != existing) ||
-                        (existing == null && CraftingRegistryAccess.availability(draft).get(id)))
+                if ((existing != null && draft.getID(existing) != id)
+                        || (atId != null && atId != existing)
+                        || (existing == null
+                                && CraftingRegistryAccess.availability(draft).get(id)))
                     throw new IllegalStateException("Crafting registry mirrors disagree about recipe ID " + id);
                 CraftingRegistryAccess.put(draft, name, recipe, id);
             }
@@ -123,14 +128,20 @@ public final class CraftingRegistryTransaction {
             originals.add(original);
             expecteds.add(expected);
         }
-        return new CraftingRegistryTransaction(registries, before,
-                drafts.stream().map(CraftingRegistryImage::new).toList(), locks,
+        return new CraftingRegistryTransaction(
+                registries,
+                before,
+                drafts.stream().map(CraftingRegistryImage::new).toList(),
+                locks,
                 new CraftingRegistryRestoration(registries, originals, expecteds));
     }
 
-    CraftingRegistryTransaction(List<ForgeRegistry<IRecipe>> registries, List<CraftingRegistryImage> before,
-                                List<CraftingRegistryImage> after, List<Boolean> locks,
-                                CraftingRegistryRestoration restoration) {
+    CraftingRegistryTransaction(
+            List<ForgeRegistry<IRecipe>> registries,
+            List<CraftingRegistryImage> before,
+            List<CraftingRegistryImage> after,
+            List<Boolean> locks,
+            CraftingRegistryRestoration restoration) {
         this.registries = registries;
         this.before = before;
         this.after = after;

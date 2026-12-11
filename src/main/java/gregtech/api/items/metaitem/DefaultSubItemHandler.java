@@ -2,9 +2,9 @@ package gregtech.api.items.metaitem;
 
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IElectricItem;
+import gregtech.api.config.GTConfig;
 import gregtech.api.items.metaitem.stats.ISubItemHandler;
-import gregtech.common.ConfigHolder;
-
+import java.util.List;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
@@ -14,8 +14,6 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
-import java.util.List;
 
 public class DefaultSubItemHandler implements ISubItemHandler {
 
@@ -38,7 +36,7 @@ public class DefaultSubItemHandler implements ISubItemHandler {
         }
         if (creativeTab == CreativeTabs.SEARCH) {
             if (itemStack.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)) {
-                if (!ConfigHolder.compat.hideFilledCellsInJEI) {
+                if (!GTConfig.get().hideFilledCellsInJEI()) {
                     addFluidContainerVariants(itemStack, subItems);
                 }
             }
@@ -46,12 +44,13 @@ public class DefaultSubItemHandler implements ISubItemHandler {
     }
 
     public static String getFluidContainerSubType(ItemStack itemStack) {
-        IFluidHandlerItem fluidHandler = itemStack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY,
-                null);
+        IFluidHandlerItem fluidHandler =
+                itemStack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
         if (fluidHandler != null) {
             IFluidTankProperties fluidTankProperties = fluidHandler.getTankProperties()[0];
             FluidStack fluid = fluidTankProperties.getContents();
-            return String.format("f=%s", fluid == null ? "empty" : fluid.getFluid().getName());
+            return String.format(
+                    "f=%s", fluid == null ? "empty" : fluid.getFluid().getName());
         }
         return "";
     }
@@ -59,12 +58,11 @@ public class DefaultSubItemHandler implements ISubItemHandler {
     public static void addFluidContainerVariants(ItemStack itemStack, List<ItemStack> subItems) {
         for (Fluid fluid : FluidRegistry.getRegisteredFluids().values()) {
             ItemStack containerStack = itemStack.copy();
-            IFluidHandlerItem fluidContainer = containerStack
-                    .getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+            IFluidHandlerItem fluidContainer =
+                    containerStack.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
             if (fluidContainer != null) {
                 fluidContainer.fill(new FluidStack(fluid, Integer.MAX_VALUE), true);
-                if (fluidContainer.drain(Integer.MAX_VALUE, false) == null)
-                    continue;
+                if (fluidContainer.drain(Integer.MAX_VALUE, false) == null) continue;
                 subItems.add(fluidContainer.getContainer());
             }
         }

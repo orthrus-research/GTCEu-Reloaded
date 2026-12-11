@@ -31,10 +31,13 @@ final class RecipeOutputRoute {
     }
 
     static RecipeOutputRoute deserialize(NBTBase value) {
-        if (!(value instanceof NBTTagCompound tag) || tag.getKeySet().size() != 3 ||
-                !tag.hasKey("Version", 3) || tag.getInteger("Version") != 1 || !tag.hasKey("Painted", 1) ||
-                (tag.getByte("Painted") != 0 && tag.getByte("Painted") != 1) || !tag.hasKey("Color", 3))
-            return UNAVAILABLE;
+        if (!(value instanceof NBTTagCompound tag)
+                || tag.getKeySet().size() != 3
+                || !tag.hasKey("Version", 3)
+                || tag.getInteger("Version") != 1
+                || !tag.hasKey("Painted", 1)
+                || (tag.getByte("Painted") != 0 && tag.getByte("Painted") != 1)
+                || !tag.hasKey("Color", 3)) return UNAVAILABLE;
         int color = tag.getInteger("Color");
         if (!tag.getBoolean("Painted")) return color == -1 ? LEGACY : UNAVAILABLE;
         return painted(color);

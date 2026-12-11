@@ -3,16 +3,13 @@ package gregtech.api.fluids.store;
 import gregtech.api.fluids.FluidBuilder;
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.GTLog;
-
-import net.minecraftforge.fluids.Fluid;
-
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.Comparator;
+import java.util.Map;
+import net.minecraftforge.fluids.Fluid;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Comparator;
-import java.util.Map;
 
 public final class FluidStorageImpl implements FluidStorage {
 
@@ -67,7 +64,8 @@ public final class FluidStorageImpl implements FluidStorage {
                 .forEach(entry -> {
                     Fluid fluid = entry.getValue().build(material.getModid(), material, entry.getKey());
                     if (!storeNoOverwrites(entry.getKey(), fluid)) {
-                        GTLog.logger.error("{} already has an associated fluid for material {}", material);
+                        GTLog.logger.error(
+                                "{} already has an associated fluid for material {}", entry.getKey(), material);
                     }
                 });
         toRegister = null;

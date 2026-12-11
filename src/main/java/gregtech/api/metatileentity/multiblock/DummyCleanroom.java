@@ -1,9 +1,8 @@
 package gregtech.api.metatileentity.multiblock;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Collection;
 import java.util.Collections;
+import org.jetbrains.annotations.NotNull;
 
 public final class DummyCleanroom implements ICleanroomProvider {
 
@@ -12,7 +11,7 @@ public final class DummyCleanroom implements ICleanroomProvider {
 
     /**
      * Create a Dummy Cleanroom that provides specific types
-     * 
+     *
      * @param types the types to provide
      */
     @NotNull

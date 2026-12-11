@@ -1,9 +1,7 @@
 package gregtech.api.capability.impl;
 
 import gregtech.api.capability.IFilter;
-
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -49,9 +47,6 @@ public final class SingleFluidFilter implements IFilter<FluidStack> {
 
     @Override
     public String toString() {
-        return "SingleFluidFilter{" +
-                "fluid=" + fluid +
-                ", blacklist=" + blacklist +
-                '}';
+        return "SingleFluidFilter{" + "fluid=" + fluid + ", blacklist=" + blacklist + '}';
     }
 }

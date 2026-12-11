@@ -1,5 +1,16 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import static gregtech.api.unification.material.Materials.DrillingFluid;
+
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.Interactable;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.widgets.CycleButtonWidget;
+import com.google.common.collect.Lists;
 import gregtech.api.GTValues;
 import gregtech.api.capability.*;
 import gregtech.api.capability.impl.EnergyContainerList;
@@ -30,7 +41,8 @@ import gregtech.client.renderer.texture.Textures;
 import gregtech.common.blocks.BlockMetalCasing;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
@@ -49,26 +61,11 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.api.widget.Interactable;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.widgets.CycleButtonWidget;
-import com.google.common.collect.Lists;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Collections;
-import java.util.List;
-
-import static gregtech.api.unification.material.Materials.DrillingFluid;
-
 public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
-                                      implements IMiner, IControllable, IDataInfoProvider {
+        implements IMiner, IControllable, IDataInfoProvider {
 
     private static final int CHUNK_LENGTH = 16;
 
@@ -88,20 +85,31 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
 
     private final MultiblockMinerLogic minerLogic;
 
-    public MetaTileEntityLargeMiner(ResourceLocation metaTileEntityId, int tier, int speed, int maximumChunkDiameter,
-                                    int fortune, Material material, int drillingFluidConsumePerTick) {
+    public MetaTileEntityLargeMiner(
+            ResourceLocation metaTileEntityId,
+            int tier,
+            int speed,
+            int maximumChunkDiameter,
+            int fortune,
+            Material material,
+            int drillingFluidConsumePerTick) {
         super(metaTileEntityId);
         this.material = material;
         this.tier = tier;
         this.drillingFluidConsumePerTick = drillingFluidConsumePerTick;
-        this.minerLogic = new MultiblockMinerLogic(this, fortune, speed, maximumChunkDiameter * CHUNK_LENGTH / 2,
-                RecipeMaps.MACERATOR_RECIPES);
+        this.minerLogic = new MultiblockMinerLogic(
+                this, fortune, speed, maximumChunkDiameter * CHUNK_LENGTH / 2, RecipeMaps.MACERATOR_RECIPES);
     }
 
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
-        return new MetaTileEntityLargeMiner(metaTileEntityId, this.tier, this.minerLogic.getSpeed(),
-                this.minerLogic.getMaximumRadius() * 2 / CHUNK_LENGTH, this.minerLogic.getFortune(), getMaterial(),
+        return new MetaTileEntityLargeMiner(
+                metaTileEntityId,
+                this.tier,
+                this.minerLogic.getSpeed(),
+                this.minerLogic.getMaximumRadius() * 2 / CHUNK_LENGTH,
+                this.minerLogic.getFortune(),
+                getMaterial(),
                 getDrillingFluidConsumePerTick());
     }
 
@@ -109,8 +117,7 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
     public void invalidateStructure() {
         super.invalidateStructure();
         resetTileAbilities();
-        if (this.minerLogic.isActive())
-            this.minerLogic.setActive(false);
+        if (this.minerLogic.isActive()) this.minerLogic.setActive(false);
     }
 
     @Override
@@ -137,8 +144,8 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
 
     public int getEnergyTier() {
         if (energyContainer == null) return this.tier;
-        return Math.min(this.tier + 1,
-                Math.max(this.tier, GTUtility.getFloorTierByVoltage(energyContainer.getInputVoltage())));
+        return Math.min(
+                this.tier + 1, Math.max(this.tier, GTUtility.getFloorTierByVoltage(energyContainer.getInputVoltage())));
     }
 
     @Override
@@ -146,8 +153,7 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
         long energyToDrain = GTValues.VA[getEnergyTier()];
         long resultEnergy = energyContainer.getEnergyStored() - energyToDrain;
         if (resultEnergy >= 0L && resultEnergy <= energyContainer.getEnergyCapacity()) {
-            if (!simulate)
-                energyContainer.changeEnergy(-energyToDrain);
+            if (!simulate) energyContainer.changeEnergy(-energyToDrain);
             return true;
         }
         return false;
@@ -155,13 +161,13 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
 
     @Override
     public boolean drainFluid(boolean simulate) {
-        FluidStack drillingFluid = DrillingFluid
-                .getFluid(this.drillingFluidConsumePerTick * this.minerLogic.getOverclockAmount());
+        FluidStack drillingFluid =
+                DrillingFluid.getFluid(this.drillingFluidConsumePerTick * this.minerLogic.getOverclockAmount());
         FluidStack fluidStack = inputFluidInventory.getTankAt(0).getFluid();
-        if (fluidStack != null && fluidStack.isFluidEqual(DrillingFluid.getFluid(1)) &&
-                fluidStack.amount >= drillingFluid.amount) {
-            if (!simulate)
-                inputFluidInventory.drain(drillingFluid, true);
+        if (fluidStack != null
+                && fluidStack.isFluidEqual(DrillingFluid.getFluid(1))
+                && fluidStack.amount >= drillingFluid.amount) {
+            if (!simulate) inputFluidInventory.drain(drillingFluid, true);
             return true;
         }
         return false;
@@ -171,8 +177,14 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        this.getFrontOverlay().renderOrientedState(renderState, translation, pipeline, getFrontFacing(),
-                this.minerLogic.isWorking(), this.isWorkingEnabled());
+        this.getFrontOverlay()
+                .renderOrientedState(
+                        renderState,
+                        translation,
+                        pipeline,
+                        getFrontFacing(),
+                        this.minerLogic.isWorking(),
+                        this.isWorkingEnabled());
         minerLogic.renderPipe(renderState, translation, pipeline);
     }
 
@@ -192,11 +204,19 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
                 .aisle("XXX", "FCF", "FCF", "FCF", "#F#", "#F#", "#F#")
                 .aisle("XSX", "#F#", "#F#", "#F#", "###", "###", "###")
                 .where('S', selfPredicate())
-                .where('X', states(getCasingState())
-                        .or(abilities(MultiblockAbility.EXPORT_ITEMS).setMaxGlobalLimited(1).setPreviewCount(1))
-                        .or(abilities(MultiblockAbility.IMPORT_FLUIDS).setExactLimit(1).setPreviewCount(1))
-                        .or(abilities(MultiblockAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(3)
-                                .setPreviewCount(1)))
+                .where(
+                        'X',
+                        states(getCasingState())
+                                .or(abilities(MultiblockAbility.EXPORT_ITEMS)
+                                        .setMaxGlobalLimited(1)
+                                        .setPreviewCount(1))
+                                .or(abilities(MultiblockAbility.IMPORT_FLUIDS)
+                                        .setExactLimit(1)
+                                        .setPreviewCount(1))
+                                .or(abilities(MultiblockAbility.INPUT_ENERGY)
+                                        .setMinGlobalLimited(1)
+                                        .setMaxGlobalLimited(3)
+                                        .setPreviewCount(1)))
                 .where('C', states(getCasingState()))
                 .where('F', getFramePredicate())
                 .where('#', any())
@@ -205,21 +225,23 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
 
     @Override
     public String[] getDescription() {
-        return new String[] { I18n.format("gregtech.machine.miner.multi.description") };
+        return new String[] {I18n.format("gregtech.machine.miner.multi.description")};
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         int workingAreaChunks = this.minerLogic.getCurrentRadius() * 2 / CHUNK_LENGTH;
         tooltip.add(I18n.format("gregtech.machine.miner.multi.modes"));
         tooltip.add(I18n.format("gregtech.machine.miner.multi.production"));
-        tooltip.add(I18n.format("gregtech.machine.miner.fluid_usage", getDrillingFluidConsumePerTick(),
+        tooltip.add(I18n.format(
+                "gregtech.machine.miner.fluid_usage",
+                getDrillingFluidConsumePerTick(),
                 DrillingFluid.getLocalizedName()));
-        tooltip.add(I18n.format("gregtech.universal.tooltip.working_area_chunks_max", workingAreaChunks,
-                workingAreaChunks));
-        tooltip.add(I18n.format("gregtech.universal.tooltip.energy_tier_range", GTValues.VNF[this.tier],
-                GTValues.VNF[this.tier + 1]));
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.working_area_chunks_max", workingAreaChunks, workingAreaChunks));
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.energy_tier_range", GTValues.VNF[this.tier], GTValues.VNF[this.tier + 1]));
     }
 
     @Override
@@ -234,30 +256,28 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
 
     @Override
     protected MultiblockUIFactory createUIFactory() {
-        return super.createUIFactory()
-                .createFlexButton((posGuiData, panelSyncManager) -> {
-                    IntSyncValue buttonSync = new IntSyncValue(this::getCurrentMode, this::setCurrentMode);
+        return super.createUIFactory().createFlexButton((posGuiData, panelSyncManager) -> {
+            IntSyncValue buttonSync = new IntSyncValue(this::getCurrentMode, this::setCurrentMode);
 
-                    return new CycleButtonWidget() {
+            return new CycleButtonWidget() {
 
-                        @Override
-                        public @NotNull Result onMousePressed(int mouseButton) {
-                            if (minerLogic.isWorking()) {
-                                Interactable.playButtonClickSound();
-                                return Result.IGNORE;
-                            } else {
-                                return super.onMousePressed(mouseButton);
-                            }
-                        }
+                @Override
+                public @NotNull Result onMousePressed(int mouseButton) {
+                    if (minerLogic.isWorking()) {
+                        Interactable.playButtonClickSound();
+                        return Result.IGNORE;
+                    } else {
+                        return super.onMousePressed(mouseButton);
                     }
-                            .stateCount(4)
-                            .value(buttonSync)
-                            .stateBackground(GTGuiTextures.BUTTON_MINER_MODES)
-                            .addTooltip(0, IKey.lang("gregtech.multiblock.miner.neither_mode"))
-                            .addTooltip(1, IKey.lang("gregtech.multiblock.miner.chunk_mode"))
-                            .addTooltip(2, IKey.lang("gregtech.multiblock.miner.silk_touch_mode"))
-                            .addTooltip(3, IKey.lang("gregtech.multiblock.miner.both_modes"));
-                });
+                }
+            }.stateCount(4)
+                    .value(buttonSync)
+                    .stateBackground(GTGuiTextures.BUTTON_MINER_MODES)
+                    .addTooltip(0, IKey.lang("gregtech.multiblock.miner.neither_mode"))
+                    .addTooltip(1, IKey.lang("gregtech.multiblock.miner.chunk_mode"))
+                    .addTooltip(2, IKey.lang("gregtech.multiblock.miner.silk_touch_mode"))
+                    .addTooltip(3, IKey.lang("gregtech.multiblock.miner.both_modes"));
+        });
     }
 
     @Override
@@ -270,20 +290,31 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
                         int workingArea = syncer.syncInt(getWorkingArea(minerLogic.getCurrentRadius()));
 
                         list.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.machine.miner.mining_at"));
-                        list.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.machine.miner.mining_pos_x",
+                        list.add(KeyUtil.lang(
+                                TextFormatting.GRAY,
+                                "gregtech.machine.miner.mining_pos_x",
                                 syncer.syncInt(minerLogic.getMineX().get())));
-                        list.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.machine.miner.mining_pos_y",
+                        list.add(KeyUtil.lang(
+                                TextFormatting.GRAY,
+                                "gregtech.machine.miner.mining_pos_y",
                                 syncer.syncInt(minerLogic.getMineY().get())));
-                        list.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.machine.miner.mining_pos_z",
+                        list.add(KeyUtil.lang(
+                                TextFormatting.GRAY,
+                                "gregtech.machine.miner.mining_pos_z",
                                 syncer.syncInt(minerLogic.getMineZ().get())));
 
                         if (syncer.syncBoolean(minerLogic.isChunkMode())) {
-                            list.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.machine.miner.working_area_chunks",
+                            list.add(KeyUtil.lang(
+                                    TextFormatting.GRAY,
+                                    "gregtech.machine.miner.working_area_chunks",
                                     workingAreaChunks,
                                     workingAreaChunks));
                         } else {
-                            list.add(KeyUtil.lang(TextFormatting.GRAY, "gregtech.machine.miner.working_area",
-                                    workingArea, workingArea));
+                            list.add(KeyUtil.lang(
+                                    TextFormatting.GRAY,
+                                    "gregtech.machine.miner.working_area",
+                                    workingArea,
+                                    workingArea));
                         }
 
                         if (syncer.syncBoolean(minerLogic.isDone())) {
@@ -301,7 +332,7 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
     protected void configureErrorText(MultiblockUIBuilder builder) {
         super.configureErrorText(builder);
         builder.addCustom((list, syncer) -> {
-            if (isStructureFormed() && syncer.syncBoolean(() -> !drainFluid(false))) {
+            if (isStructureFormed() && syncer.syncBoolean(() -> !drainFluid(true))) {
                 list.add(KeyUtil.lang(TextFormatting.RED, "gregtech.machine.miner.multi.needsfluid"));
             }
         });
@@ -313,12 +344,11 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
         if (isStructureFormed() && !getWorld().isRemote) {
             lowPower = !drainEnergy(true);
         }
-        builder.addLowPowerLine(lowPower)
-                .addCustom((list, syncer) -> {
-                    if (isStructureFormed() && syncer.syncBoolean(isInventoryFull)) {
-                        list.add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.machine.miner.invfull"));
-                    }
-                });
+        builder.addLowPowerLine(lowPower).addCustom((list, syncer) -> {
+            if (isStructureFormed() && syncer.syncBoolean(isInventoryFull)) {
+                list.add(KeyUtil.lang(TextFormatting.YELLOW, "gregtech.machine.miner.invfull"));
+            }
+        });
         super.configureWarningText(builder);
     }
 
@@ -332,20 +362,16 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
 
     @NotNull
     private TraceabilityPredicate getFramePredicate() {
-        if (this.material.equals(Materials.Titanium))
-            return frames(Materials.Titanium);
-        if (this.material.equals(Materials.TungstenSteel))
-            return frames(Materials.TungstenSteel);
+        if (this.material.equals(Materials.Titanium)) return frames(Materials.Titanium);
+        if (this.material.equals(Materials.TungstenSteel)) return frames(Materials.TungstenSteel);
         return frames(Materials.Steel);
     }
 
     @SideOnly(Side.CLIENT)
     @Override
     public ICubeRenderer getBaseTexture(IMultiblockPart sourcePart) {
-        if (this.material.equals(Materials.Titanium))
-            return Textures.STABLE_TITANIUM_CASING;
-        if (this.material.equals(Materials.TungstenSteel))
-            return Textures.ROBUST_TUNGSTENSTEEL_CASING;
+        if (this.material.equals(Materials.Titanium)) return Textures.STABLE_TITANIUM_CASING;
+        if (this.material.equals(Materials.TungstenSteel)) return Textures.ROBUST_TUNGSTENSTEEL_CASING;
         return Textures.SOLID_STEEL_CASING;
     }
 
@@ -387,10 +413,8 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
     @NotNull
     @Override
     protected ICubeRenderer getFrontOverlay() {
-        if (this.tier == 5)
-            return Textures.LARGE_MINER_OVERLAY_ADVANCED;
-        if (this.tier == 6)
-            return Textures.LARGE_MINER_OVERLAY_ADVANCED_2;
+        if (this.tier == 5) return Textures.LARGE_MINER_OVERLAY_ADVANCED;
+        if (this.tier == 6) return Textures.LARGE_MINER_OVERLAY_ADVANCED_2;
         return Textures.LARGE_MINER_OVERLAY_BASIC;
     }
 
@@ -439,10 +463,9 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
     }
 
     @Override
-    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                      CuboidRayTraceResult hitResult) {
-        if (getWorld().isRemote || !this.isStructureFormed())
-            return true;
+    public boolean onScrewdriverClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+        if (getWorld().isRemote || !this.isStructureFormed()) return true;
 
         if (!this.isActive()) {
             int currentRadius = this.minerLogic.getCurrentRadius();
@@ -453,8 +476,8 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
                     this.minerLogic.setCurrentRadius(currentRadius - CHUNK_LENGTH);
                 }
                 int workingAreaChunks = this.minerLogic.getCurrentRadius() * 2 / CHUNK_LENGTH;
-                playerIn.sendMessage(new TextComponentTranslation("gregtech.machine.miner.working_area_chunks",
-                        workingAreaChunks, workingAreaChunks));
+                playerIn.sendMessage(new TextComponentTranslation(
+                        "gregtech.machine.miner.working_area_chunks", workingAreaChunks, workingAreaChunks));
             } else {
                 if (currentRadius - CHUNK_LENGTH / 2 <= 0) {
                     this.minerLogic.setCurrentRadius(this.minerLogic.getMaximumRadius());
@@ -462,8 +485,8 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
                     this.minerLogic.setCurrentRadius(currentRadius - CHUNK_LENGTH / 2);
                 }
                 int workingArea = getWorkingArea(minerLogic.getCurrentRadius());
-                playerIn.sendMessage(new TextComponentTranslation("gregtech.universal.tooltip.working_area",
-                        workingArea, workingArea));
+                playerIn.sendMessage(new TextComponentTranslation(
+                        "gregtech.universal.tooltip.working_area", workingArea, workingArea));
             }
             this.minerLogic.resetArea();
         } else {

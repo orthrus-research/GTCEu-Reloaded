@@ -5,12 +5,10 @@
   "minVersion": "0.8",
   "compatibilityLevel": "JAVA_25",
   "injectors": {
+    "defaultRequire": 1,
     "maxShiftBy": 10
   },
-  "mixins": [
-    "BigIntAdapterMixin",
-    "TextWidgetMixin"
-  ],
+  "mixins": [],
   "client": [
     "LangKeyMixin"
   ],

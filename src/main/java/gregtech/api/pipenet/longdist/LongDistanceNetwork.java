@@ -1,43 +1,45 @@
 package gregtech.api.pipenet.longdist;
 
-import gregtech.api.pipenet.WorldPipeNet;
-
-import net.minecraft.nbt.NBTBase;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagLong;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.World;
-import net.minecraft.world.storage.WorldSavedData;
-import net.minecraftforge.common.util.Constants;
-
+import gregtech.api.util.world.LoadedWorld;
+import gregtech.api.util.world.SavedPositions;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.World;
+import net.minecraft.world.storage.WorldSavedData;
+import net.minecraftforge.common.util.Constants;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+/**
+ * A long distance pipeline: the positions of its pipes and of its endpoints, kept with the world.
+ * <p>
+ * The record is what the network knows. A part of the world that is not loaded is neither read nor loaded to
+ * check it: a pipe there stays in the network, and an endpoint there stays an endpoint of it and is out of reach
+ * until its part of the world loads. Only where the world is loaded is the record checked against the blocks.
+ */
 public class LongDistanceNetwork {
 
     // all pipes and endpoints in this net
     private final ObjectOpenHashSet<BlockPos> longDistancePipeBlocks = new ObjectOpenHashSet<>();
     private final LongDistancePipeType pipeType;
     private final WorldData world;
-    // stores all connected endpoints, but only the first two are being used
-    private final List<ILDEndpoint> endpoints = new ArrayList<>();
-    // all endpoint positions, for nbt
-    private final List<BlockPos> endpointPoss = new ArrayList<>();
+    // where the endpoints stand, in the order they joined; only the first two that fit each other are used
+    private final List<BlockPos> endpointPositions = new ArrayList<>();
     private int activeInputIndex = -1, activeOutputIndex = -1;
 
     protected LongDistanceNetwork(LongDistancePipeType pipeType, WorldData world) {
@@ -51,24 +53,26 @@ public class LongDistanceNetwork {
     }
 
     /**
-     * Calculates one or more networks based on the given starting points.
-     * For this it will start a new thread to keep the main thread free.
+     * Makes one or more networks anew out of this one, beginning at the given positions. The walk follows this
+     * network's record and reads the world only where it is loaded, so it loads nothing; every position of the
+     * record that still may hold a part ends up in a network.
      */
     protected void recalculateNetwork(Collection<BlockPos> starts) {
+        ObjectOpenHashSet<BlockPos> record = new ObjectOpenHashSet<>(this.longDistancePipeBlocks);
+        ObjectOpenHashSet<BlockPos> recordedEndpoints = new ObjectOpenHashSet<>(this.endpointPositions);
         invalidateNetwork(true);
-        // start a new thread where all given starting points are being walked
-        new NetworkBuilder(world, this, starts).start();
+        new NetworkBuilder(this.world, this, starts, record, recordedEndpoints).build();
     }
 
     /**
      * Called from the {@link NetworkBuilder} to set the gathered data
      */
-    protected void setData(Collection<BlockPos> pipes, List<ILDEndpoint> endpoints) {
+    protected void setData(Collection<BlockPos> pipes, Collection<BlockPos> endpoints) {
         invalidateEndpoints();
         this.longDistancePipeBlocks.clear();
         this.longDistancePipeBlocks.addAll(pipes);
-        this.endpoints.clear();
-        this.endpoints.addAll(endpoints);
+        this.endpointPositions.clear();
+        for (BlockPos endpoint : endpoints) addEndpoint(endpoint);
         if (this.longDistancePipeBlocks.isEmpty()) {
             invalidateNetwork(false);
             return;
@@ -106,26 +110,20 @@ public class LongDistanceNetwork {
         }
     }
 
-    protected void addEndpoint(ILDEndpoint endpoint) {
-        if (!this.endpoints.contains(endpoint)) {
-            this.endpoints.add(endpoint);
-        }
-    }
-
-    protected void addEndpoint(Collection<ILDEndpoint> endpoints) {
-        for (ILDEndpoint endpoint : endpoints) {
-            if (!this.endpoints.contains(endpoint)) {
-                this.endpoints.add(endpoint);
-            }
+    private void addEndpoint(BlockPos pos) {
+        if (!this.endpointPositions.contains(pos)) {
+            this.endpointPositions.add(pos.toImmutable());
+            this.world.markDirty();
         }
     }
 
     public void onRemoveEndpoint(ILDEndpoint endpoint) {
         // invalidate all linked endpoints
         endpoint.invalidateLink();
-        if (this.endpoints.remove(endpoint)) {
-            invalidateEndpoints();
-        }
+        // the links are dropped while the endpoint is still listed, so that the indexes they are found by hold
+        invalidateEndpoints();
+        this.endpointPositions.remove(endpoint.pos());
+        this.world.markDirty();
         onRemovePipe(endpoint.pos());
     }
 
@@ -141,7 +139,7 @@ public class LongDistanceNetwork {
      * Adds a new endpoint to the network
      */
     public void onPlaceEndpoint(ILDEndpoint endpoint) {
-        addEndpoint(endpoint);
+        addEndpoint(endpoint.pos());
         this.longDistancePipeBlocks.add(endpoint.pos());
         this.world.putNetwork(endpoint.pos(), this);
     }
@@ -150,18 +148,21 @@ public class LongDistanceNetwork {
      * Merge a network into this network
      */
     protected void mergePipeNet(LongDistanceNetwork network) {
+        if (network == this) return;
         if (getPipeType() != network.getPipeType()) {
-            throw new IllegalStateException("Can't merge unequal pipe types, " + getPipeType().getName() + " and " +
-                    network.getPipeType().getName() + " !");
+            throw new IllegalStateException("Can't merge unequal pipe types, "
+                    + getPipeType().getName() + " and " + network.getPipeType().getName() + " !");
         }
+        // the other network's links are dropped by its own indexes, before its endpoints become this network's
+        network.invalidateEndpoints();
         for (BlockPos pos : network.longDistancePipeBlocks) {
             this.world.putNetwork(pos, this);
             this.longDistancePipeBlocks.add(pos);
         }
-        addEndpoint(network.endpoints);
-        for (ILDEndpoint endpoint1 : this.endpoints) {
-            endpoint1.invalidateLink();
-        }
+        for (BlockPos endpoint : network.endpointPositions) addEndpoint(endpoint);
+        invalidateEndpoints();
+        network.longDistancePipeBlocks.clear();
+        network.endpointPositions.clear();
         network.invalidateNetwork(false);
     }
 
@@ -174,132 +175,196 @@ public class LongDistanceNetwork {
                 this.world.removeNetwork(pos);
             }
         }
+        invalidateEndpoints();
         this.longDistancePipeBlocks.clear();
         this.world.networkList.remove(this);
-        invalidateEndpoints();
-        this.endpoints.clear();
+        this.endpointPositions.clear();
+        this.world.markDirty();
     }
 
+    /**
+     * Forgets which two endpoints are linked and tells the endpoints that are loaded to look for their link again.
+     */
     public void invalidateEndpoints() {
+        if (this.activeInputIndex != -1 || this.activeOutputIndex != -1) this.world.markDirty();
         this.activeInputIndex = -1;
         this.activeOutputIndex = -1;
-        for (ILDEndpoint endpoint : this.endpoints) {
-            endpoint.invalidateLink();
+        World loadedWorld = this.world.getWorld();
+        if (loadedWorld == null) return;
+        for (BlockPos pos : this.endpointPositions) {
+            ILDEndpoint endpoint = loadedEndpoint(loadedWorld, pos);
+            if (endpoint != null) endpoint.invalidateLink();
         }
     }
 
     /**
+     * @return the endpoint that stands at the position, or null if that part of the world is not loaded or holds no
+     *     endpoint of this network's kind. Nothing is loaded to look.
+     */
+    @Nullable
+    private ILDEndpoint loadedEndpoint(World loadedWorld, BlockPos pos) {
+        if (!LoadedWorld.isLoaded(loadedWorld, pos)) return null;
+        ILDEndpoint endpoint = ILDEndpoint.tryGet(loadedWorld, pos);
+        return endpoint != null && endpoint.isValid() && endpoint.getPipeType() == this.pipeType ? endpoint : null;
+    }
+
+    /**
      * Finds the first other endpoint for the given endpoint connected to this network.
+     * <p>
+     * The two endpoints that are linked stay linked while one of them stands in a part of the world that is not
+     * loaded: the other then has no endpoint to hand its contents to, and gets it back when that part loads. An
+     * endpoint that is not loaded is never passed over for a later one, since which way it faces is not known.
      *
      * @param endpoint endpoint to find another endpoint for
-     * @return other endpoint or null if none is found
+     * @return other endpoint or null if none is found or the other one is not loaded
      */
     @Nullable
     public ILDEndpoint getOtherEndpoint(ILDEndpoint endpoint) {
         // return null for invalid network configurations
         if (!isValid() || (!endpoint.isInput() && !endpoint.isOutput())) return null;
+        World loadedWorld = this.world.getWorld();
+        if (loadedWorld == null) return null;
 
-        // check if endpoint really exists in this network
-        int thisIndex = this.endpoints.indexOf(endpoint);
-        if (thisIndex < 0) {
-            // endpoint not found in this network, something is wrong, recalculate network
-            recalculateNetwork(Collections.singleton(endpoint.getPos()));
-            return null;
-        }
+        // two rounds: the second after a link that no longer holds was dropped
+        for (int round = 0; round < 2; round++) {
+            // check if endpoint really exists in this network
+            int thisIndex = this.endpointPositions.indexOf(endpoint.pos());
+            if (thisIndex < 0) {
+                // the record does not know this endpoint, so it is wrong: the network is made anew from here
+                recalculateNetwork(Collections.singleton(endpoint.pos().toImmutable()));
+                return null;
+            }
 
-        if (isIOIndexInvalid()) {
-            // current endpoint indexes are invalid
-            invalidateEndpoints();
-        } else if (this.activeInputIndex >= 0) {
-            // there is an active input and output endpoint
-            ILDEndpoint in = this.endpoints.get(this.activeInputIndex);
-            ILDEndpoint out = this.endpoints.get(this.activeOutputIndex);
-            if (!this.pipeType.satisfiesMinLength(in, out)) {
+            if (isIOIndexInvalid()) {
+                // current endpoint indexes are invalid
                 invalidateEndpoints();
-                return getOtherEndpoint(endpoint);
+            } else if (this.activeInputIndex >= 0) {
+                // there is an active input and output endpoint
+                BlockPos in = this.endpointPositions.get(this.activeInputIndex);
+                BlockPos out = this.endpointPositions.get(this.activeOutputIndex);
+                boolean isIn = thisIndex == this.activeInputIndex;
+                boolean isOut = thisIndex == this.activeOutputIndex;
+                if (!isIn && !isOut) return null;
+                if (!this.pipeType.satisfiesMinLength(in, out) || isIn != endpoint.isInput()) {
+                    invalidateEndpoints();
+                    continue;
+                }
+                BlockPos otherPos = isIn ? out : in;
+                // the other end is in a part of the world that is not loaded: no link for now, and the two stay paired
+                if (!LoadedWorld.isLoaded(loadedWorld, otherPos)) return null;
+                ILDEndpoint other = loadedEndpoint(loadedWorld, otherPos);
+                if (other != null && other.isInput() != endpoint.isInput() && (other.isInput() || other.isOutput())) {
+                    return other;
+                }
+                // the other end is loaded and is no endpoint any more, or was turned around
+                invalidateEndpoints();
+                if (other == null && this.endpointPositions.remove(otherPos)) this.world.markDirty();
+                continue;
             }
-            if (in == endpoint) {
-                if (!endpoint.isInput()) throw new IllegalStateException("Other endpoint from input was itself");
-                // given endpoint is the current input, and therefore we return the output
-                return out;
-            }
-            if (out == endpoint) {
-                if (!endpoint.isOutput()) throw new IllegalStateException("Other endpoint from output was itself");
-                // given endpoint is the current output, and therefore we return the input
-                return in;
-            }
-            return null;
-        }
 
-        // find a valid endpoint in this net
-        int otherIndex = find(endpoint);
-        if (otherIndex >= 0) {
-            // found other endpoint
-            ILDEndpoint other = this.endpoints.get(otherIndex);
+            // find a valid endpoint in this net
+            BlockPos otherPos = find(loadedWorld, endpoint);
+            if (otherPos == null) return null;
+            ILDEndpoint other = loadedEndpoint(loadedWorld, otherPos);
+            if (other == null) return null;
             // set active endpoints
+            thisIndex = this.endpointPositions.indexOf(endpoint.pos());
+            int otherIndex = this.endpointPositions.indexOf(otherPos);
             this.activeOutputIndex = endpoint.isOutput() ? thisIndex : otherIndex;
             this.activeInputIndex = endpoint.isInput() ? thisIndex : otherIndex;
+            this.world.markDirty();
             return other;
         }
         return null;
     }
 
-    private int find(ILDEndpoint endpoint) {
-        for (int i = 0; i < this.endpoints.size(); i++) {
-            ILDEndpoint other = this.endpoints.get(i);
-            if (!other.isValid()) {
-                other.invalidateLink();
-                this.endpoints.remove(i--);
+    /**
+     * @return where the first endpoint stands that fits the given one, or null if there is none or if an endpoint
+     *     that might be it stands in a part of the world that is not loaded
+     */
+    @Nullable
+    private BlockPos find(World loadedWorld, ILDEndpoint endpoint) {
+        for (int i = 0; i < this.endpointPositions.size(); i++) {
+            BlockPos pos = this.endpointPositions.get(i);
+            if (pos.equals(endpoint.pos()) || !this.pipeType.satisfiesMinLength(endpoint.pos(), pos)) continue;
+            if (!LoadedWorld.isLoaded(loadedWorld, pos)) return null;
+            ILDEndpoint other = loadedEndpoint(loadedWorld, pos);
+            if (other == null) {
+                // loaded, and no endpoint stands there any more
+                this.endpointPositions.remove(i--);
+                this.world.markDirty();
                 continue;
             }
-            if (endpoint != other &&
-                    (other.isOutput() || other.isInput()) &&
-                    other.isInput() != endpoint.isInput() &&
-                    this.pipeType.satisfiesMinLength(endpoint, other)) {
+            if ((other.isOutput() || other.isInput()) && other.isInput() != endpoint.isInput()) {
                 // found valid endpoint with minimum distance
-                return i;
+                return pos;
             }
         }
-        return -1;
+        return null;
     }
 
     public boolean isIOIndexInvalid() {
-        return (this.activeInputIndex >= 0 && this.activeInputIndex >= this.endpoints.size()) ||
-                (this.activeOutputIndex >= 0 && this.activeOutputIndex >= this.endpoints.size()) ||
-                this.activeInputIndex < 0 != this.activeOutputIndex < 0;
-    }
-
-    public ILDEndpoint getActiveInputIndex() {
-        return this.activeInputIndex >= 0 ? this.endpoints.get(this.activeInputIndex) : null;
-    }
-
-    public ILDEndpoint getActiveOutputIndex() {
-        return this.activeOutputIndex >= 0 ? this.endpoints.get(this.activeOutputIndex) : null;
+        return (this.activeInputIndex >= 0 && this.activeInputIndex >= this.endpointPositions.size())
+                || (this.activeOutputIndex >= 0 && this.activeOutputIndex >= this.endpointPositions.size())
+                || this.activeInputIndex < 0 != this.activeOutputIndex < 0;
     }
 
     /**
-     * @return the total amount of connected and valid ld pipe blocks and endpoints
+     * @return where the endpoint stands that the pipeline takes its contents from, or null if no two are linked
+     */
+    @Nullable
+    public BlockPos getActiveInput() {
+        return isIOIndexInvalid() || this.activeInputIndex < 0
+                ? null
+                : this.endpointPositions.get(this.activeInputIndex);
+    }
+
+    /**
+     * @return where the endpoint stands that the pipeline hands its contents to, or null if no two are linked
+     */
+    @Nullable
+    public BlockPos getActiveOutput() {
+        return isIOIndexInvalid() || this.activeOutputIndex < 0
+                ? null
+                : this.endpointPositions.get(this.activeOutputIndex);
+    }
+
+    /** Adds what this network recorded of itself to the given record of positions and of endpoints among them. */
+    void copyRecordInto(Collection<BlockPos> positions, Collection<BlockPos> endpoints) {
+        positions.addAll(this.longDistancePipeBlocks);
+        endpoints.addAll(this.endpointPositions);
+    }
+
+    /**
+     * @return whether an endpoint of this network stands at the position, by the network's record
+     */
+    public boolean isEndpoint(BlockPos pos) {
+        return this.endpointPositions.contains(pos);
+    }
+
+    /**
+     * @return the total amount of connected ld pipe blocks and endpoints
      */
     public int getTotalSize() {
         return this.longDistancePipeBlocks.size();
     }
 
     /**
-     * @return the total amount of connected and valid endpoints
+     * @return the total amount of connected endpoints, those in parts of the world that are not loaded among them
      */
     public int getEndpointAmount() {
-        return this.endpoints.size();
+        return this.endpointPositions.size();
     }
 
     /**
-     * @return the total amount of connected and valid ld pipe blocks
+     * @return the total amount of connected ld pipe blocks
      */
     public int getPipeAmount() {
         return getTotalSize() - getEndpointAmount();
     }
 
     /**
-     * @return if this network has more than one valid endpoint
+     * @return if this network has more than one endpoint
      */
     public boolean isValid() {
         return getEndpointAmount() > 1;
@@ -310,14 +375,17 @@ public class LongDistanceNetwork {
     }
 
     /**
-     * Stores all pipe data for a world/dimension
+     * Stores all pipe data for a world/dimension. It marks itself for saving whenever a pipe or an endpoint joins or
+     * leaves a network and whenever the two linked ends of one change, so that the next save of the world writes it.
      */
     public static class WorldData extends WorldSavedData {
 
-        private static final Object2ObjectOpenHashMap<World, WorldData> WORLD_DATA_MAP = new Object2ObjectOpenHashMap<>();
+        private static final Object2ObjectOpenHashMap<World, WorldData> WORLD_DATA_MAP =
+                new Object2ObjectOpenHashMap<>();
 
         // A chunk pos to block pos to network map map
-        private final Long2ObjectMap<Object2ObjectMap<BlockPos, LongDistanceNetwork>> networks = new Long2ObjectOpenHashMap<>();
+        private final Long2ObjectMap<Object2ObjectMap<BlockPos, LongDistanceNetwork>> networks =
+                new Long2ObjectOpenHashMap<>();
         // All existing networks in this world
         private final ObjectOpenHashSet<LongDistanceNetwork> networkList = new ObjectOpenHashSet<>();
         private WeakReference<World> worldRef = new WeakReference<>(null);
@@ -331,15 +399,27 @@ public class LongDistanceNetwork {
             if (worldData != null) {
                 return worldData;
             }
-            String DATA_ID = WorldPipeNet.getDataID("long_dist_pipe", world);
+            // one record for each dimension, the overworld's under the bare name
+            int dimension = world.provider.getDimension();
+            String DATA_ID = dimension == 0 ? "long_dist_pipe" : "long_dist_pipe." + dimension;
             WorldData netWorldData = (WorldData) world.loadData(WorldData.class, DATA_ID);
             if (netWorldData == null) {
                 netWorldData = new WorldData(DATA_ID);
                 world.setData(DATA_ID, netWorldData);
-                WORLD_DATA_MAP.put(world, netWorldData);
             }
+            // cache loaded data too, not only new data; unload removes it again
+            WORLD_DATA_MAP.put(world, netWorldData);
             netWorldData.setWorldAndInit(world);
             return netWorldData;
+        }
+
+        /**
+         * Stops caching the world's data, so the unloaded world can be collected. The data marks itself for saving
+         * wherever it changes: a world is saved before it is told that it unloads, so a mark made here came too
+         * late to be written.
+         */
+        public static void unload(World world) {
+            WORLD_DATA_MAP.remove(world);
         }
 
         private static long getChunkPos(BlockPos pos) {
@@ -347,27 +427,16 @@ public class LongDistanceNetwork {
         }
 
         /**
-         * set world and load all endpoints
+         * Sets the world. The endpoints are known by where they stand, so none is loaded to look for it.
          */
         protected void setWorldAndInit(World world) {
-            if (this.worldRef.get() != world) {
-                for (LongDistanceNetwork ld : this.networkList) {
-                    if (!ld.endpointPoss.isEmpty()) {
-                        ld.endpoints.clear();
-                        for (BlockPos pos : ld.endpointPoss) {
-                            ILDEndpoint endpoint = ILDEndpoint.tryGet(world, pos);
-                            if (endpoint != null) {
-                                ld.addEndpoint(endpoint);
-                            }
-                        }
-                    }
-                }
-            }
             this.worldRef = new WeakReference<>(world);
         }
 
         public LongDistanceNetwork getNetwork(BlockPos pos) {
-            return this.networks.getOrDefault(getChunkPos(pos), Object2ObjectMaps.emptyMap()).get(pos);
+            return this.networks
+                    .getOrDefault(getChunkPos(pos), Object2ObjectMaps.emptyMap())
+                    .get(pos);
         }
 
         private void putNetwork(BlockPos pos, LongDistanceNetwork network) {
@@ -379,6 +448,7 @@ public class LongDistanceNetwork {
             }
             chunkNetworks.put(pos, network);
             this.networkList.add(network);
+            markDirty();
         }
 
         private void removeNetwork(BlockPos pos) {
@@ -389,6 +459,7 @@ public class LongDistanceNetwork {
                 if (chunkNetworks.isEmpty()) {
                     this.networks.remove(chunkPos);
                 }
+                markDirty();
             }
         }
 
@@ -404,20 +475,17 @@ public class LongDistanceNetwork {
                 ld.activeInputIndex = tag.getInteger("in");
                 ld.activeOutputIndex = tag.getInteger("out");
                 this.networkList.add(ld);
-                NBTTagList posList = tag.getTagList("pipes", Constants.NBT.TAG_LONG);
-                for (NBTBase nbtPos : posList) {
-                    BlockPos pos = BlockPos.fromLong(((NBTTagLong) nbtPos).getLong());
+                for (BlockPos pos : SavedPositions.readAll(tag, "pipes")) {
                     putNetwork(pos, ld);
                     ld.longDistancePipeBlocks.add(pos);
                 }
-                NBTTagList endpoints = tag.getTagList("endpoints", Constants.NBT.TAG_LONG);
-                for (NBTBase nbtPos : endpoints) {
-                    BlockPos pos = BlockPos.fromLong(((NBTTagLong) nbtPos).getLong());
-                    if (!ld.endpointPoss.contains(pos)) {
-                        ld.endpointPoss.add(pos);
-                    }
+                for (BlockPos pos : SavedPositions.readAll(tag, "endpoints")) {
+                    // an endpoint is a part of its network; a record that lists one elsewhere is not followed
+                    if (ld.longDistancePipeBlocks.contains(pos)) ld.addEndpoint(pos);
                 }
             }
+            // what was just read is what is saved
+            setDirty(false);
         }
 
         @NotNull
@@ -433,17 +501,8 @@ public class LongDistanceNetwork {
                 tag.setInteger("in", network.activeInputIndex);
                 tag.setInteger("out", network.activeOutputIndex);
 
-                NBTTagList posList = new NBTTagList();
-                tag.setTag("pipes", posList);
-                for (BlockPos pos : network.longDistancePipeBlocks) {
-                    posList.appendTag(new NBTTagLong(pos.toLong()));
-                }
-
-                NBTTagList endpoints = new NBTTagList();
-                tag.setTag("endpoints", endpoints);
-                for (ILDEndpoint endpoint : network.endpoints) {
-                    endpoints.appendTag(new NBTTagLong(endpoint.pos().toLong()));
-                }
+                SavedPositions.writeAll(tag, "pipes", network.longDistancePipeBlocks);
+                SavedPositions.writeAll(tag, "endpoints", network.endpointPositions);
             }
             nbtTagCompound.setTag("nets", list);
             return nbtTagCompound;

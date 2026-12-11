@@ -1,16 +1,14 @@
 package gregtech.api.unification.material.properties;
 
+import gregtech.api.config.GTConfig;
 import gregtech.api.unification.material.Material;
 import gregtech.api.util.GTLog;
-import gregtech.common.ConfigHolder;
-
 import java.util.*;
 
 public class MaterialProperties {
 
-    private static final Set<PropertyKey<?>> baseTypes = new HashSet<>(Arrays.asList(
-            PropertyKey.FLUID, PropertyKey.DUST,
-            PropertyKey.INGOT, PropertyKey.GEM, PropertyKey.EMPTY));
+    private static final Set<PropertyKey<?>> baseTypes = new HashSet<>(
+            Arrays.asList(PropertyKey.FLUID, PropertyKey.DUST, PropertyKey.INGOT, PropertyKey.GEM, PropertyKey.EMPTY));
 
     @SuppressWarnings("unused")
     public static void addBaseType(PropertyKey<?> baseTypeKey) {
@@ -36,7 +34,7 @@ public class MaterialProperties {
         return propertyMap.get(key) != null;
     }
 
-    public <T extends IMaterialProperty> void setProperty(PropertyKey<T> key, IMaterialProperty value) {
+    public <T extends IMaterialProperty> void setProperty(PropertyKey<T> key, T value) {
         if (value == null) throw new IllegalArgumentException("Material Property must not be null!");
         if (hasProperty(key))
             throw new IllegalArgumentException("Material Property " + key.toString() + " already registered!");
@@ -65,7 +63,7 @@ public class MaterialProperties {
 
         if (propertyMap.keySet().stream().noneMatch(baseTypes::contains)) {
             if (propertyMap.isEmpty()) {
-                if (ConfigHolder.misc.debug) {
+                if (GTConfig.get().debug()) {
                     GTLog.logger.debug("Creating empty placeholder Material {}", material);
                 }
                 propertyMap.put(PropertyKey.EMPTY, PropertyKey.EMPTY.constructDefault());

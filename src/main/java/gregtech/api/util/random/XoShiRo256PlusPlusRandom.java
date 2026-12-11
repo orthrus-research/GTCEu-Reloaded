@@ -18,11 +18,10 @@
  */
 package gregtech.api.util.random;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.security.SecureRandom;
 import java.util.Random;
 import java.util.SplittableRandom;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A fast, all-purpose, rock-solid {@linkplain Random pseudorandom number generator}. It has
@@ -59,7 +58,6 @@ import java.util.SplittableRandom;
  * @version 1.0
  * @see Random
  */
-
 public class XoShiRo256PlusPlusRandom extends Random {
 
     private static final long serialVersionUID = 1L;
@@ -147,7 +145,8 @@ public class XoShiRo256PlusPlusRandom extends Random {
         long t = nextLong();
         final long nMinus1 = n - 1;
         // Rejection-based algorithm to get uniform integers in the general case
-        for (long u = t >>> 1; u + nMinus1 - (t = u % n) < 0; u = nextLong() >>> 1);
+        for (long u = t >>> 1; u + nMinus1 - (t = u % n) < 0; u = nextLong() >>> 1)
+            ;
         return t;
     }
 
@@ -203,8 +202,9 @@ public class XoShiRo256PlusPlusRandom extends Random {
         }
     }
 
-    private static final long[] JUMP = { 0x180ec6d33cfd0abaL, 0xd5a61266f0c9392cL, 0xa9582618e03fc9aaL,
-            0x39abdc4529b1661cL };
+    private static final long[] JUMP = {
+        0x180ec6d33cfd0abaL, 0xd5a61266f0c9392cL, 0xa9582618e03fc9aaL, 0x39abdc4529b1661cL
+    };
 
     protected XoShiRo256PlusPlusRandom jump(final long[] jump) {
         long s0 = 0;
@@ -237,13 +237,13 @@ public class XoShiRo256PlusPlusRandom extends Random {
      * @return this generator.
      * @see #copy()
      */
-
     public @NotNull XoShiRo256PlusPlusRandom jump() {
         return jump(JUMP);
     }
 
-    private static final long[] LONG_JUMP = { 0x76e15d3efefdcbbfL, 0xc5004e441c522fb3L, 0x77710069854ee241L,
-            0x39109bb02acbe635L };
+    private static final long[] LONG_JUMP = {
+        0x76e15d3efefdcbbfL, 0xc5004e441c522fb3L, 0x77710069854ee241L, 0x39109bb02acbe635L
+    };
 
     /**
      * The long-jump function for this generator. It is equivalent to 2<sup>192</sup>
@@ -254,7 +254,6 @@ public class XoShiRo256PlusPlusRandom extends Random {
      * @return this generator.
      * @see #copy()
      */
-
     public @NotNull XoShiRo256PlusPlusRandom longJump() {
         return jump(LONG_JUMP);
     }
@@ -341,7 +340,7 @@ public class XoShiRo256PlusPlusRandom extends Random {
      * @param seed a seed for this generator.
      */
     @Override
-    public void setSeed(final long seed) {
+    public synchronized void setSeed(final long seed) {
         final SplitMix64Random r = new SplitMix64Random(seed);
         s0 = r.nextLong();
         s1 = r.nextLong();
@@ -358,8 +357,9 @@ public class XoShiRo256PlusPlusRandom extends Random {
      * @param state an array of 4 longs; at least one must be nonzero.
      */
     public void setState(final long @NotNull [] state) {
-        if (state.length != 4) throw new IllegalArgumentException(
-                "The argument array contains " + state.length + " longs instead of " + 4);
+        if (state.length != 4)
+            throw new IllegalArgumentException(
+                    "The argument array contains " + state.length + " longs instead of " + 4);
         s0 = state[0];
         s1 = state[1];
         s2 = state[2];

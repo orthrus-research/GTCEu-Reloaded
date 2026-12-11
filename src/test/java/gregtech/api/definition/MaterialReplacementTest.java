@@ -1,28 +1,25 @@
 package gregtech.api.definition;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GregTechAPI;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.registry.IMaterialRegistryManager;
 import gregtech.core.unification.material.internal.MaterialRegistryManager;
-
-import net.minecraft.util.ResourceLocation;
-
 import groovy.lang.Binding;
 import groovy.lang.GroovyShell;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.util.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 class MaterialReplacementTest {
 
-    private static final SourceOrigin ORIGIN = new SourceOrigin("groovy", "materials.groovy", 27, 4,
-            "replace_alloy", "MaterialEvent");
+    private static final SourceOrigin ORIGIN =
+            new SourceOrigin("groovy", "materials.groovy", 27, 4, "replace_alloy", "MaterialEvent");
     private IMaterialRegistryManager previous;
     private MaterialRegistryManager manager;
 
@@ -45,8 +42,10 @@ class MaterialReplacementTest {
     @Test
     void explicitReplacementPreservesPhysicalEntriesAndExistingReferences() {
         var original = builder(61, "susy:shared_material").color(0x112233).build();
-        var dependent = builder(63, "susy:dependent_material").components(original, 2).build();
-        var updated = builder(62, "susy:shared_material").color(0x445566)
+        var dependent =
+                builder(63, "susy:dependent_material").components(original, 2).build();
+        var updated = builder(62, "susy:shared_material")
+                .color(0x445566)
                 .buildReplacing(new MaterialReplacement(ORIGIN, original));
         assertSame(updated, manager.getMaterial("susy:shared_material"));
         assertSame(updated, manager.getMaterial("shared_material"));
@@ -70,7 +69,8 @@ class MaterialReplacementTest {
         var original = builder(71, "susy:stale_material").build();
         var declaration = new MaterialReplacement(ORIGIN, original);
         var updated = builder(72, "susy:stale_material").buildReplacing(declaration);
-        var error = assertThrows(MaterialReplacementException.class,
+        var error = assertThrows(
+                MaterialReplacementException.class,
                 () -> builder(73, "susy:stale_material").buildReplacing(declaration));
         assertEquals("material.stale", error.diagnostic().code());
         assertEquals(ORIGIN, error.diagnostic().origin());
@@ -83,7 +83,8 @@ class MaterialReplacementTest {
     void occupiedReplacementIdLeavesBothNamesAndIdsUnchanged() {
         var original = builder(81, "susy:original_material").build();
         var occupied = builder(82, "susy:occupied_material").build();
-        var error = assertThrows(MaterialReplacementException.class,
+        var error = assertThrows(
+                MaterialReplacementException.class,
                 () -> builder(82, "susy:original_material").buildReplacing(new MaterialReplacement(ORIGIN, original)));
         assertEquals("material.numeric_id", error.diagnostic().code());
         assertSame(original, manager.getMaterial("susy:original_material"));
@@ -94,7 +95,8 @@ class MaterialReplacementTest {
     @Test
     void replacementCannotReuseThePriorPhysicalId() {
         var original = builder(91, "susy:fixed_material").build();
-        assertThrows(MaterialReplacementException.class,
+        assertThrows(
+                MaterialReplacementException.class,
                 () -> builder(91, "susy:fixed_material").buildReplacing(new MaterialReplacement(ORIGIN, original)));
         assertSame(original, manager.getMaterial("susy:fixed_material"));
     }
@@ -102,7 +104,8 @@ class MaterialReplacementTest {
     @Test
     void replacementCannotChangeTheQualifiedIdentity() {
         var original = builder(101, "gregtech:shared_material").build();
-        var error = assertThrows(MaterialReplacementException.class,
+        var error = assertThrows(
+                MaterialReplacementException.class,
                 () -> builder(102, "susy:shared_material").buildReplacing(new MaterialReplacement(ORIGIN, original)));
         assertEquals("material.identity", error.diagnostic().code());
         assertSame(original, manager.getMaterial("gregtech:shared_material"));
@@ -114,7 +117,8 @@ class MaterialReplacementTest {
     void replacementAfterMaterialEventRejectsWithoutPublishing() {
         var original = builder(111, "susy:closed_material").build();
         manager.closeRegistries();
-        var error = assertThrows(MaterialReplacementException.class,
+        var error = assertThrows(
+                MaterialReplacementException.class,
                 () -> builder(112, "susy:closed_material").buildReplacing(new MaterialReplacement(ORIGIN, original)));
         assertEquals("material.phase", error.diagnostic().code());
         assertSame(original, manager.getMaterial("susy:closed_material"));
@@ -125,7 +129,9 @@ class MaterialReplacementTest {
     void explicitReplacementDoesNotPermitAnOrdinaryDuplicate() {
         var original = builder(121, "susy:checked_material").build();
         var updated = builder(122, "susy:checked_material").buildReplacing(new MaterialReplacement(ORIGIN, original));
-        assertThrows(IllegalArgumentException.class, () -> builder(123, "susy:checked_material").build());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> builder(123, "susy:checked_material").build());
         assertSame(updated, manager.getMaterial("susy:checked_material"));
         assertNull(original.getRegistry().getObjectById(123));
     }
@@ -140,16 +146,16 @@ class MaterialReplacementTest {
             binding.setVariable("prior", original);
             binding.setVariable("origin", ORIGIN);
             var result = new GroovyShell(getClass().getClassLoader(), binding).evaluate("""
-                    import gregtech.api.definition.MaterialReplacement
-                    import gregtech.api.definition.SourceOrigin
-                    import gregtech.api.unification.material.Material
-                    %s
-                    Material replace(Material previous, SourceOrigin source) {
-                        Material.builder(previous.getId() + 1, previous.getResourceLocation()).dust()
-                            .buildReplacing(new MaterialReplacement(source, previous))
-                    }
-                    replace(prior, origin)
-                    """.formatted(annotation));
+                import gregtech.api.definition.MaterialReplacement
+                import gregtech.api.definition.SourceOrigin
+                import gregtech.api.unification.material.Material
+                %s
+                Material replace(Material previous, SourceOrigin source) {
+                    Material.builder(previous.getId() + 1, previous.getResourceLocation()).dust()
+                        .buildReplacing(new MaterialReplacement(source, previous))
+                }
+                replace(prior, origin)
+                """.formatted(annotation));
             assertSame(result, manager.getMaterial(name));
             assertSame(original, original.getRegistry().getObjectById(id));
         }

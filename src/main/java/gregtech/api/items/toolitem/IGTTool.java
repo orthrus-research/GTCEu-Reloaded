@@ -1,10 +1,28 @@
 package gregtech.api.items.toolitem;
 
+import static gregtech.api.items.armor.IArmorLogic.ATTACK_DAMAGE_MODIFIER;
+import static gregtech.api.items.armor.IArmorLogic.ATTACK_SPEED_MODIFIER;
+import static gregtech.api.items.toolitem.ToolHelper.*;
+
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.api.widget.IWidget;
+import com.cleanroommc.modularui.factory.HandGuiData;
+import com.cleanroommc.modularui.factory.ItemGuiFactory;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.value.sync.IntSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.ButtonWidget;
+import com.cleanroommc.modularui.widgets.layout.Flow;
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.impl.CombinedCapabilityProvider;
 import gregtech.api.capability.impl.ElectricItem;
+import gregtech.api.config.GTConfig;
 import gregtech.api.items.gui.ItemUIFactory;
 import gregtech.api.items.metaitem.ElectricStats;
 import gregtech.api.items.toolitem.aoe.AoESymmetrical;
@@ -22,12 +40,18 @@ import gregtech.api.unification.material.properties.ToolProperty;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.api.util.GTUtility;
-import gregtech.api.util.Mods;
 import gregtech.api.util.TextFormattingUtil;
+import gregtech.api.util.input.ModifierKeys;
 import gregtech.client.utils.ToolChargeBarRenderer;
-import gregtech.client.utils.TooltipHelper;
-import gregtech.common.ConfigHolder;
-
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.resources.I18n;
@@ -60,70 +84,21 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.common.util.Constants;
-import net.minecraftforge.fml.common.Optional;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import appeng.api.implementations.items.IAEWrench;
-import buildcraft.api.tools.IToolWrench;
-import cofh.api.item.IToolHammer;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.api.widget.IWidget;
-import com.cleanroommc.modularui.factory.HandGuiData;
-import com.cleanroommc.modularui.factory.ItemGuiFactory;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.value.sync.IntSyncValue;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.widgets.ButtonWidget;
-import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.enderio.core.common.interfaces.IOverlayRenderAware;
-import com.google.common.collect.HashMultimap;
-import com.google.common.collect.Multimap;
-import crazypants.enderio.api.tool.ITool;
-import forestry.api.arboriculture.IToolGrafter;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import mods.railcraft.api.items.IToolCrowbar;
-import mrtjp.projectred.api.IScrewdriver;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Supplier;
-import java.util.stream.Collectors;
-
-import static gregtech.api.items.armor.IArmorLogic.ATTACK_DAMAGE_MODIFIER;
-import static gregtech.api.items.armor.IArmorLogic.ATTACK_SPEED_MODIFIER;
-import static gregtech.api.items.toolitem.ToolHelper.*;
-
 /**
- * Backing of every variation of a GT Tool
+ * Backing of every variation of a GT Tool.
+ * <p>
+ * The methods after {@link #getToolClasses(ItemStack)} implement other mods' tool interfaces: AE2's and
+ * BuildCraft's wrenches, CoFH's hammer, Ender IO's tool, Forestry's grafter, Project Red's screwdriver, Railcraft's
+ * crowbar and EnderCore's item overlay. This interface names none of those types, so an addon compiles against GT
+ * without them. While such a mod is loaded, a mixin adds its interface to {@link ItemGTTool}, {@link ItemGTAxe},
+ * {@link ItemGTSword} and {@link ItemGTHoe} (and so to their subclasses), and these methods implement it.
  */
-@Optional.InterfaceList({
-        @Optional.Interface(modid = Mods.Names.APPLIED_ENERGISTICS2,
-                            iface = "appeng.api.implementations.items.IAEWrench"),
-        @Optional.Interface(modid = Mods.Names.BUILD_CRAFT_CORE,
-                            iface = "buildcraft.api.tools.IToolWrench"),
-        @Optional.Interface(modid = Mods.Names.COFH_CORE,
-                            iface = "cofh.api.item.IToolHammer"),
-        @Optional.Interface(modid = Mods.Names.ENDER_IO,
-                            iface = "crazypants.enderio.api.tool.ITool"),
-        @Optional.Interface(modid = Mods.Names.FORESTRY,
-                            iface = "forestry.api.arboriculture.IToolGrafter"),
-        @Optional.Interface(modid = Mods.Names.PROJECT_RED_CORE,
-                            iface = "mrtjp.projectred.api.IScrewdriver"),
-        @Optional.Interface(modid = Mods.Names.RAILCRAFT,
-                            iface = "mods.railcraft.api.items.IToolCrowbar"),
-        @Optional.Interface(modid = Mods.Names.ENDER_CORE,
-                            iface = "com.enderio.core.common.interfaces.IOverlayRenderAware") })
-public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHammer, ITool, IToolGrafter,
-                         IOverlayRenderAware, IScrewdriver, IToolCrowbar {
+public interface IGTTool extends ItemUIFactory {
 
     /**
      * @return the modid of the tool
@@ -218,10 +193,14 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
 
         // Set tool and material enchantments
         Object2IntMap<Enchantment> enchantments = new Object2IntOpenHashMap<>();
-        finalToolProperty.getEnchantments().forEach((enchantment, level) -> enchantments.put(enchantment,
-                level.getLevel(finalToolProperty.getToolHarvestLevel())));
-        toolStats.getDefaultEnchantments(stack).forEach((enchantment, level) -> enchantments.put(enchantment,
-                level.getLevel(finalToolProperty.getToolHarvestLevel())));
+        finalToolProperty
+                .getEnchantments()
+                .forEach((enchantment, level) ->
+                        enchantments.put(enchantment, level.getLevel(finalToolProperty.getToolHarvestLevel())));
+        toolStats
+                .getDefaultEnchantments(stack)
+                .forEach((enchantment, level) ->
+                        enchantments.put(enchantment, level.getLevel(finalToolProperty.getToolHarvestLevel())));
         enchantments.object2IntEntrySet().stream()
                 .sorted(Comparator.comparing(entry -> entry.getKey().getRegistryName()))
                 .forEach(entry -> {
@@ -253,8 +232,8 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
     default ItemStack get(Material material, long defaultCharge, long defaultMaxCharge) {
         ItemStack stack = get(material);
         if (isElectric()) {
-            ElectricItem electricItem = (ElectricItem) stack
-                    .getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
+            ElectricItem electricItem =
+                    (ElectricItem) stack.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
             if (electricItem != null) {
                 electricItem.setMaxChargeOverride(defaultMaxCharge);
                 electricItem.setCharge(defaultCharge);
@@ -354,8 +333,8 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
         if (toolTag.hasKey(TOOL_SPEED_KEY, Constants.NBT.TAG_FLOAT)) {
             return toolTag.getFloat(TOOL_SPEED_KEY);
         }
-        return getToolStats().getEfficiencyMultiplier(stack) * getMaterialToolSpeed(stack) +
-                getToolStats().getBaseEfficiency(stack);
+        return getToolStats().getEfficiencyMultiplier(stack) * getMaterialToolSpeed(stack)
+                + getToolStats().getBaseEfficiency(stack);
     }
 
     default float getTotalAttackDamage(ItemStack stack) {
@@ -392,8 +371,9 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
 
         // If there is no durability set in the tool builder, multiply the builder AOE multiplier to the material
         // durability
-        maxDurability = builderDurability == 0 ? (int) (maxDurability * toolStats.getDurabilityMultiplier(stack)) :
-                maxDurability + builderDurability;
+        maxDurability = builderDurability == 0
+                ? (int) (maxDurability * toolStats.getDurabilityMultiplier(stack))
+                : maxDurability + builderDurability;
 
         return maxDurability;
     }
@@ -482,8 +462,8 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
         return false;
     }
 
-    default boolean definition$onBlockDestroyed(ItemStack stack, World worldIn, IBlockState state, BlockPos pos,
-                                                EntityLivingBase entityLiving) {
+    default boolean definition$onBlockDestroyed(
+            ItemStack stack, World worldIn, IBlockState state, BlockPos pos, EntityLivingBase entityLiving) {
         if (!worldIn.isRemote) {
             getBehaviors(stack)
                     .forEach(behavior -> behavior.onBlockDestroyed(stack, worldIn, state, pos, entityLiving));
@@ -530,31 +510,37 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
         return false;
     }
 
-    default Multimap<String, AttributeModifier> definition$getAttributeModifiers(EntityEquipmentSlot equipmentSlot,
-                                                                                 ItemStack stack) {
+    default Multimap<String, AttributeModifier> definition$getAttributeModifiers(
+            EntityEquipmentSlot equipmentSlot, ItemStack stack) {
         Multimap<String, AttributeModifier> multimap = HashMultimap.create();
         if (equipmentSlot == EntityEquipmentSlot.MAINHAND) {
-            multimap.put(SharedMonsterAttributes.ATTACK_DAMAGE.getName(),
+            multimap.put(
+                    SharedMonsterAttributes.ATTACK_DAMAGE.getName(),
                     new AttributeModifier(ATTACK_DAMAGE_MODIFIER, "Weapon modifier", getTotalAttackDamage(stack), 0));
-            multimap.put(SharedMonsterAttributes.ATTACK_SPEED.getName(), new AttributeModifier(ATTACK_SPEED_MODIFIER,
-                    "Weapon modifier", Math.max(-3.9D, getTotalAttackSpeed(stack)), 0));
+            multimap.put(
+                    SharedMonsterAttributes.ATTACK_SPEED.getName(),
+                    new AttributeModifier(
+                            ATTACK_SPEED_MODIFIER, "Weapon modifier", Math.max(-3.9D, getTotalAttackSpeed(stack)), 0));
         }
         return multimap;
     }
 
-    default int definition$getHarvestLevel(ItemStack stack, String toolClass, @Nullable EntityPlayer player,
-                                           @Nullable IBlockState blockState) {
+    default int definition$getHarvestLevel(
+            ItemStack stack, String toolClass, @Nullable EntityPlayer player, @Nullable IBlockState blockState) {
         return get().getToolClasses(stack).contains(toolClass) ? getTotalHarvestLevel(stack) : -1;
     }
 
-    default boolean definition$canDisableShield(ItemStack stack, ItemStack shield, EntityLivingBase entity,
-                                                EntityLivingBase attacker) {
+    default boolean definition$canDisableShield(
+            ItemStack stack, ItemStack shield, EntityLivingBase entity, EntityLivingBase attacker) {
         return getBehaviors(stack).stream()
                 .anyMatch(behavior -> behavior.canDisableShield(stack, shield, entity, attacker));
     }
 
-    default boolean definition$doesSneakBypassUse(@NotNull ItemStack stack, @NotNull IBlockAccess world,
-                                                  @NotNull BlockPos pos, @NotNull EntityPlayer player) {
+    default boolean definition$doesSneakBypassUse(
+            @NotNull ItemStack stack,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityPlayer player) {
         return getToolStats().doesSneakBypassUse();
     }
 
@@ -588,8 +574,8 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
         return stack;
     }
 
-    default boolean definition$shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack,
-                                                           boolean slotChanged) {
+    default boolean definition$shouldCauseReequipAnimation(
+            ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
         if (getCharge(oldStack) != getCharge(newStack)) {
             return slotChanged;
         }
@@ -601,8 +587,8 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
         return false;
     }
 
-    default boolean definition$canDestroyBlockInCreative(World world, BlockPos pos, ItemStack stack,
-                                                         EntityPlayer player) {
+    default boolean definition$canDestroyBlockInCreative(
+            World world, BlockPos pos, ItemStack stack, EntityPlayer player) {
         return true;
     }
 
@@ -642,7 +628,8 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
     default ICapabilityProvider definition$initCapabilities(ItemStack stack, @Nullable NBTTagCompound nbt) {
         List<ICapabilityProvider> providers = new ArrayList<>();
         if (isElectric()) {
-            providers.add(ElectricStats.createElectricItem(0L, getElectricTier()).createProvider(stack));
+            providers.add(
+                    ElectricStats.createElectricItem(0L, getElectricTier()).createProvider(stack));
         }
         for (IToolBehavior behavior : getBehaviors(stack)) {
             ICapabilityProvider behaviorProvider = behavior.createProvider(stack, nbt);
@@ -660,12 +647,18 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
         return getToolStats().getBehaviors();
     }
 
-    default EnumActionResult definition$onItemUseFirst(@NotNull EntityPlayer player, @NotNull World world,
-                                                       @NotNull BlockPos pos, @NotNull EnumFacing facing, float hitX,
-                                                       float hitY, float hitZ, @NotNull EnumHand hand) {
+    default EnumActionResult definition$onItemUseFirst(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ,
+            @NotNull EnumHand hand) {
         for (IToolBehavior behavior : getBehaviors(player.getHeldItem(hand))) {
-            if (behavior.onItemUseFirst(player, world, pos, facing, hitX, hitY, hitZ, hand) ==
-                    EnumActionResult.SUCCESS) {
+            if (behavior.onItemUseFirst(player, world, pos, facing, hitX, hitY, hitZ, hand)
+                    == EnumActionResult.SUCCESS) {
                 return EnumActionResult.SUCCESS;
             }
         }
@@ -673,11 +666,17 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
         return EnumActionResult.PASS;
     }
 
-    default EnumActionResult definition$onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
-                                                  EnumFacing facing, float hitX, float hitY, float hitZ) {
+    default EnumActionResult definition$onItemUse(
+            EntityPlayer player,
+            World world,
+            BlockPos pos,
+            EnumHand hand,
+            EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         for (IToolBehavior behavior : getBehaviors(player.getHeldItem(hand))) {
-            if (behavior.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ) ==
-                    EnumActionResult.SUCCESS) {
+            if (behavior.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ) == EnumActionResult.SUCCESS) {
                 return EnumActionResult.SUCCESS;
             }
         }
@@ -716,8 +715,8 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
     // Client-side methods
 
     @SideOnly(Side.CLIENT)
-    default void definition$addInformation(@NotNull ItemStack stack, @Nullable World world,
-                                           @NotNull List<String> tooltip, ITooltipFlag flag) {
+    default void definition$addInformation(
+            @NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, ITooltipFlag flag) {
         if (!(stack.getItem() instanceof IGTTool)) return;
         IGTTool tool = (IGTTool) stack.getItem();
 
@@ -728,7 +727,8 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
 
         // electric info
         if (this.isElectric()) {
-            tooltip.add(I18n.format("metaitem.generic.electric_item.tooltip",
+            tooltip.add(I18n.format(
+                    "metaitem.generic.electric_item.tooltip",
                     getCharge(stack),
                     getMaxCharge(stack),
                     GTValues.VNF[getElectricTier()]));
@@ -740,32 +740,37 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
             // show this
             int damageRemaining = tool.getTotalMaxDurability(stack) - stack.getItemDamage() + 1;
             if (toolStats.isSuitableForCrafting(stack)) {
-                tooltip.add(I18n.format("item.gt.tool.tooltip.crafting_uses", TextFormattingUtil
-                        .formatNumbers(damageRemaining / Math.max(1, toolStats.getToolDamagePerCraft(stack)))));
+                tooltip.add(I18n.format(
+                        "item.gt.tool.tooltip.crafting_uses",
+                        TextFormattingUtil.formatNumbers(
+                                damageRemaining / Math.max(1, toolStats.getToolDamagePerCraft(stack)))));
             }
 
-            tooltip.add(I18n.format("item.gt.tool.tooltip.general_uses",
-                    TextFormattingUtil.formatNumbers(damageRemaining)));
+            tooltip.add(I18n.format(
+                    "item.gt.tool.tooltip.general_uses", TextFormattingUtil.formatNumbers(damageRemaining)));
         }
 
         // attack info
         if (toolStats.isSuitableForAttacking(stack)) {
-            tooltip.add(I18n.format("item.gt.tool.tooltip.attack_damage",
+            tooltip.add(I18n.format(
+                    "item.gt.tool.tooltip.attack_damage",
                     TextFormattingUtil.formatNumbers(2 + tool.getTotalAttackDamage(stack))));
-            tooltip.add(I18n.format("item.gt.tool.tooltip.attack_speed",
+            tooltip.add(I18n.format(
+                    "item.gt.tool.tooltip.attack_speed",
                     TextFormattingUtil.formatNumbers(4 + tool.getTotalAttackSpeed(stack))));
         }
 
         // mining info
         if (toolStats.isSuitableForBlockBreak(stack)) {
-            tooltip.add(I18n.format("item.gt.tool.tooltip.mining_speed",
+            tooltip.add(I18n.format(
+                    "item.gt.tool.tooltip.mining_speed",
                     TextFormattingUtil.formatNumbers(tool.getTotalToolSpeed(stack))));
 
             int harvestLevel = tool.getTotalHarvestLevel(stack);
             String harvestName = "item.gt.tool.harvest_level." + harvestLevel;
             if (I18n.hasKey(harvestName)) { // if there's a defined name for the harvest level, use it
-                tooltip.add(I18n.format("item.gt.tool.tooltip.harvest_level_extra", harvestLevel,
-                        I18n.format(harvestName)));
+                tooltip.add(I18n.format(
+                        "item.gt.tool.tooltip.harvest_level_extra", harvestLevel, I18n.format(harvestName)));
             } else {
                 tooltip.add(I18n.format("item.gt.tool.tooltip.harvest_level", harvestLevel));
             }
@@ -777,8 +782,11 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
 
         if (aoeDefinition != AoESymmetrical.none()) {
             addedBehaviorNewLine = tooltip.add("");
-            tooltip.add(I18n.format("item.gt.tool.behavior.aoe_mining",
-                    aoeDefinition.column * 2 + 1, aoeDefinition.row * 2 + 1, aoeDefinition.layer + 1));
+            tooltip.add(I18n.format(
+                    "item.gt.tool.behavior.aoe_mining",
+                    aoeDefinition.column * 2 + 1,
+                    aoeDefinition.row * 2 + 1,
+                    aoeDefinition.layer + 1));
         }
 
         NBTTagCompound behaviorsTag = readBehaviorsTag(stack);
@@ -805,14 +813,15 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
         tooltip.add("");
 
         // valid tools
-        tooltip.add(I18n.format("item.gt.tool.usable_as",
+        tooltip.add(I18n.format(
+                "item.gt.tool.usable_as",
                 stack.getItem().getToolClasses(stack).stream()
                         .map(s -> I18n.format("gt.tool.class." + s))
                         .collect(Collectors.joining(", "))));
 
         // repair info
         if (!tagCompound.getBoolean(UNBREAKABLE_KEY)) {
-            if (TooltipHelper.isShiftDown()) {
+            if (ModifierKeys.isShiftDown()) {
                 Material material = getToolMaterial(stack);
 
                 Collection<String> repairItems = new ArrayList<>();
@@ -850,13 +859,13 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
             case "enchantment.cofhcore.smelting": // cofhcore
             case "enchantment.as.smelting": // astral sorcery
                 // block autosmelt enchants from AoE and Tree-Felling tools
-                return getToolStats().getAoEDefinition(stack) == AoESymmetrical.none() &&
-                        !readBehaviorsTag(stack).hasKey(TREE_FELLING_KEY);
+                return getToolStats().getAoEDefinition(stack) == AoESymmetrical.none()
+                        && !readBehaviorsTag(stack).hasKey(TREE_FELLING_KEY);
         }
 
         // Block Mending and Unbreaking on Electric tools
-        if (isElectric() &&
-                (enchantment instanceof EnchantmentMending || enchantment instanceof EnchantmentDurability)) {
+        if (isElectric()
+                && (enchantment instanceof EnchantmentMending || enchantment instanceof EnchantmentDurability)) {
             return false;
         }
 
@@ -907,18 +916,20 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
     // Sound Playing
     default void playCraftingSound(EntityPlayer player, ItemStack stack) {
         // Automated crafters may have no player. Client prediction must not mutate the remainder's NBT.
-        if (player == null || player.getEntityWorld().isRemote || !ConfigHolder.client.toolCraftingSounds) return;
+        if (player == null
+                || player.getEntityWorld().isRemote
+                || !GTConfig.get().toolCraftingSounds()) return;
         SoundEvent sound = getSound();
         if (sound != null && CraftingSoundCooldown.acquire(player, sound, System.nanoTime())) {
-            player.getEntityWorld().playSound(null, player.posX, player.posY, player.posZ, sound,
-                    SoundCategory.PLAYERS, 1F, 1F);
+            player.getEntityWorld()
+                    .playSound(null, player.posX, player.posY, player.posZ, sound, SoundCategory.PLAYERS, 1F, 1F);
         }
     }
 
     default void playSound(EntityPlayer player) {
-        if (ConfigHolder.client.toolUseSounds && getSound() != null) {
-            player.getEntityWorld().playSound(null, player.posX, player.posY, player.posZ, getSound(),
-                    SoundCategory.PLAYERS, 1F, 1F);
+        if (GTConfig.get().toolUseSounds() && getSound() != null) {
+            player.getEntityWorld()
+                    .playSound(null, player.posX, player.posY, player.posZ, getSound(), SoundCategory.PLAYERS, 1F, 1F);
         }
     }
 
@@ -981,22 +992,18 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
 
         return Flow.column()
                 .coverChildren()
-                .child(IKey.lang("item.gt.tool.aoe." + lang)
-                        .asWidget()
-                        .marginBottom(5))
+                .child(IKey.lang("item.gt.tool.aoe." + lang).asWidget().marginBottom(5))
                 .child(Flow.row()
                         .coverChildren()
                         .marginBottom(5)
                         .child(increaseButton)
                         .child(decreaseButton))
-                .child(display.asWidget()
-                        .alignment(Alignment.Center)
-                        .widthRel(1f));
+                .child(display.asWidget().alignment(Alignment.Center).widthRel(1f));
     }
 
     Set<String> getToolClasses(ItemStack stack);
 
-    // Extended Interfaces
+    // Other mods' tool interfaces, which the mixins in gregtech.mixins add to GT's tool classes
 
     // IAEWrench
 
@@ -1007,7 +1014,6 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
      * @param pos    of block.
      * @return true if wrench can be used
      */
-    @Override
     default boolean canWrench(ItemStack wrench, EntityPlayer player, BlockPos pos) {
         return get().getToolClasses(wrench).contains(ToolClasses.WRENCH);
     }
@@ -1024,7 +1030,6 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
      *
      * @return true if wrenching is allowed, false if not
      */
-    @Override
     default boolean canWrench(EntityPlayer player, EnumHand hand, ItemStack wrench, RayTraceResult rayTrace) {
         return get().getToolClasses(wrench).contains(ToolClasses.WRENCH);
     }
@@ -1037,24 +1042,20 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
      * @param wrench   - The item stack that holds the wrench
      * @param rayTrace - The object that is being wrenched
      */
-    @Override
     default void wrenchUsed(EntityPlayer player, EnumHand hand, ItemStack wrench, RayTraceResult rayTrace) {
         damageItem(player.getHeldItem(hand), player);
         playSound(player);
     }
 
     // IToolHammer
-    @Override
     default boolean isUsable(ItemStack item, EntityLivingBase user, BlockPos pos) {
         return get().getToolClasses(item).contains(ToolClasses.WRENCH);
     }
 
-    @Override
     default boolean isUsable(ItemStack item, EntityLivingBase user, Entity entity) {
         return get().getToolClasses(item).contains(ToolClasses.WRENCH);
     }
 
-    @Override
     default void toolUsed(ItemStack item, EntityLivingBase user, BlockPos pos) {
         damageItem(item, user);
         if (user instanceof EntityPlayer) {
@@ -1062,25 +1063,21 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
         }
     }
 
-    @Override
     default void toolUsed(ItemStack item, EntityLivingBase user, Entity entity) {
         damageItem(item, user);
     }
 
     // ITool
-    @Override
     default boolean canUse(@NotNull EnumHand hand, @NotNull EntityPlayer player, @NotNull BlockPos pos) {
         return get().getToolClasses(player.getHeldItem(hand)).contains(ToolClasses.WRENCH);
     }
 
-    @Override
     default void used(@NotNull EnumHand hand, @NotNull EntityPlayer player, @NotNull BlockPos pos) {
         damageItem(player.getHeldItem(hand), player);
         playSound(player);
     }
 
     // IHideFacades
-    @Override
     default boolean shouldHideFacades(@NotNull ItemStack stack, @NotNull EntityPlayer player) {
         return get().getToolClasses(stack).contains(ToolClasses.WRENCH);
     }
@@ -1095,56 +1092,46 @@ public interface IGTTool extends ItemUIFactory, IAEWrench, IToolWrench, IToolHam
      * @param pos   Coordinate of the broken leaf block.
      * @return Float representing the factor the usual drop chance is to be multiplied by.
      */
-    @Override
     default float getSaplingModifier(ItemStack stack, World world, EntityPlayer player, BlockPos pos) {
         return getToolClasses(stack).contains(ToolClasses.GRAFTER) ? 100F : 1.0F;
     }
 
     // IOverlayRenderAware
-    @Override
     default void renderItemOverlayIntoGUI(@NotNull ItemStack stack, int xPosition, int yPosition) {
         ToolChargeBarRenderer.renderBarsTool(this, stack, xPosition, yPosition);
     }
 
     // IScrewdriver
-    @Override
     default boolean canUse(EntityPlayer player, ItemStack stack) {
         return get().getToolClasses(stack).contains(ToolClasses.SCREWDRIVER);
     }
 
-    @Override
     default void damageScrewdriver(EntityPlayer player, ItemStack stack) {
         damageItem(stack, player);
     }
 
     // IToolCrowbar
 
-    @Override
     default boolean canWhack(EntityPlayer player, EnumHand hand, ItemStack crowbar, BlockPos pos) {
         return get().getToolClasses(crowbar).contains(ToolClasses.CROWBAR);
     }
 
-    @Override
     default void onWhack(EntityPlayer player, EnumHand hand, ItemStack crowbar, BlockPos pos) {
         damageItem(crowbar, player);
     }
 
-    @Override
     default boolean canLink(EntityPlayer player, EnumHand hand, ItemStack crowbar, EntityMinecart cart) {
         return get().getToolClasses(crowbar).contains(ToolClasses.CROWBAR);
     }
 
-    @Override
     default void onLink(EntityPlayer player, EnumHand hand, ItemStack crowbar, EntityMinecart cart) {
         damageItem(crowbar, player);
     }
 
-    @Override
     default boolean canBoost(EntityPlayer player, EnumHand hand, ItemStack crowbar, EntityMinecart cart) {
         return get().getToolClasses(crowbar).contains(ToolClasses.CROWBAR);
     }
 
-    @Override
     default void onBoost(EntityPlayer player, EnumHand hand, ItemStack crowbar, EntityMinecart cart) {
         damageItem(crowbar, player);
     }

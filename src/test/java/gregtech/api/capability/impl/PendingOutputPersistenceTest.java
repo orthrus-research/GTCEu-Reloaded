@@ -1,20 +1,17 @@
 package gregtech.api.capability.impl;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
 
+import gregtech.Bootstrap;
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.Constants;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class PendingOutputPersistenceTest {
 
@@ -25,7 +22,7 @@ class PendingOutputPersistenceTest {
 
     @Test
     void sampledLargeCountsAndTypedTagsRoundTripWithoutMutatingTheSample() {
-        for (int count : new int[] { 128, 1000, Integer.MAX_VALUE }) {
+        for (int count : new int[] {128, 1000, Integer.MAX_VALUE}) {
             PendingOutputTestMachine machine = PendingRecipeOutputTest.machine();
             PendingOutputTestLogic logic = new PendingOutputTestLogic(machine, RecipeFailureTest.map());
             ItemStack output = new ItemStack(Items.GOLD_INGOT, count);
@@ -42,7 +39,8 @@ class PendingOutputPersistenceTest {
             logic.tryCompleteRecipe();
             assertTrue(logic.isAwaitingOutputs());
             NBTTagCompound saved = logic.serializeNBT();
-            NBTTagCompound entry = saved.getTagList("ItemOutputs", Constants.NBT.TAG_COMPOUND).getCompoundTagAt(0);
+            NBTTagCompound entry =
+                    saved.getTagList("ItemOutputs", Constants.NBT.TAG_COMPOUND).getCompoundTagAt(0);
             assertEquals(1, entry.getByte("Count"));
             assertTrue(entry.hasKey("RecipeOutputCount", Constants.NBT.TAG_INT));
             assertEquals(count, entry.getInteger("RecipeOutputCount"));
@@ -66,8 +64,8 @@ class PendingOutputPersistenceTest {
 
     @Test
     void legacyCountDecodingRemainsAndMalformedPresentCountsCannotCreateProducts() {
-        PendingOutputTestLogic logic = new PendingOutputTestLogic(PendingRecipeOutputTest.machine(),
-                RecipeFailureTest.map());
+        PendingOutputTestLogic logic =
+                new PendingOutputTestLogic(PendingRecipeOutputTest.machine(), RecipeFailureTest.map());
         NBTTagCompound saved = new NBTTagCompound();
         saved.setInteger("Progress", 1);
         saved.setInteger("MaxProgress", 1);
@@ -75,7 +73,7 @@ class PendingOutputPersistenceTest {
         NBTTagList outputs = new NBTTagList();
         NBTTagCompound legacy = new ItemStack(Items.GOLD_INGOT, 64).writeToNBT(new NBTTagCompound());
         outputs.appendTag(legacy);
-        for (int count : new int[] { 0, -1 }) {
+        for (int count : new int[] {0, -1}) {
             NBTTagCompound malformed = legacy.copy();
             malformed.setInteger("RecipeOutputCount", count);
             outputs.appendTag(malformed);

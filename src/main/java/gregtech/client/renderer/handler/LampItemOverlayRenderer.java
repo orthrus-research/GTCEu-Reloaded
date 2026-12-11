@@ -1,8 +1,8 @@
 package gregtech.client.renderer.handler;
 
-import gregtech.api.gui.GuiTextures;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.client.utils.RenderUtil;
 import gregtech.common.blocks.BlockLamp;
-
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.item.Item;
@@ -43,11 +43,11 @@ public class LampItemOverlayRenderer {
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
 
         if (overlayType.noBloom()) {
-            GuiTextures.LAMP_NO_BLOOM.draw(xPosition, yPosition, 16, 16);
+            RenderUtil.renderTextureArea(GTGuiTextures.LAMP_NO_BLOOM, xPosition, yPosition, 16, 16, 0);
         }
 
         if (overlayType.noLight()) {
-            GuiTextures.LAMP_NO_LIGHT.draw(xPosition, yPosition, 16, 16);
+            RenderUtil.renderTextureArea(GTGuiTextures.LAMP_NO_LIGHT, xPosition, yPosition, 16, 16, 0);
         }
 
         GlStateManager.enableAlpha();
@@ -56,7 +56,6 @@ public class LampItemOverlayRenderer {
     }
 
     public enum OverlayType {
-
         NONE,
         NO_BLOOM,
         NO_LIGHT,

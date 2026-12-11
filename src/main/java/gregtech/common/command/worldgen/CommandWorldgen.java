@@ -2,7 +2,6 @@ package gregtech.common.command.worldgen;
 
 import net.minecraft.command.ICommandSender;
 import net.minecraftforge.server.command.CommandTreeBase;
-
 import org.jetbrains.annotations.NotNull;
 
 public class CommandWorldgen extends CommandTreeBase {

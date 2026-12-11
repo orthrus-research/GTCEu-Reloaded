@@ -1,8 +1,7 @@
 package gregtech.api.capability;
 
-import net.minecraftforge.items.IItemHandlerModifiable;
-
 import java.util.Objects;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 /** Immutable selection metadata around live paired handlers; never persist a descriptor or mutate its key. */
 public final class RecipeInputView {
@@ -14,8 +13,13 @@ public final class RecipeInputView {
     private final int paintColor;
     private final boolean privateInputs;
 
-    public RecipeInputView(IRecipeInputViewProvider provider, Object selectionKey, IItemHandlerModifiable items,
-                           IMultipleTankHandler fluids, int paintColor, boolean privateInputs) {
+    public RecipeInputView(
+            IRecipeInputViewProvider provider,
+            Object selectionKey,
+            IItemHandlerModifiable items,
+            IMultipleTankHandler fluids,
+            int paintColor,
+            boolean privateInputs) {
         if (paintColor < -1 || paintColor > 0xFFFFFF) throw new IllegalArgumentException("Invalid input paint color");
         this.provider = Objects.requireNonNull(provider);
         this.selectionKey = Objects.requireNonNull(selectionKey);

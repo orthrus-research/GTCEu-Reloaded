@@ -1,12 +1,11 @@
 package gregtech.api.unification.material.info;
 
 import com.google.common.base.Preconditions;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class MaterialIconSet {
 
@@ -71,15 +70,15 @@ public class MaterialIconSet {
 
     /**
      * Create a new MaterialIconSet which is a root
-     * 
+     *
      * @param name          the name of the iconset
      * @param parentIconset the parent iconset, should be null if this should be a root iconset
      * @param isRootIconset true if this should be a root iconset, otherwise false
      */
     public MaterialIconSet(@NotNull String name, @Nullable MaterialIconSet parentIconset, boolean isRootIconset) {
         this.name = name.toLowerCase(Locale.ENGLISH);
-        Preconditions.checkArgument(!ICON_SETS.containsKey(this.name),
-                "MaterialIconSet " + this.name + " already registered!");
+        Preconditions.checkArgument(
+                !ICON_SETS.containsKey(this.name), "MaterialIconSet " + this.name + " already registered!");
         this.id = idCounter++;
         this.isRootIconset = isRootIconset;
         this.parentIconset = parentIconset;
@@ -95,7 +94,6 @@ public class MaterialIconSet {
     }
 
     @Override
-
     public String toString() {
         return getName();
     }

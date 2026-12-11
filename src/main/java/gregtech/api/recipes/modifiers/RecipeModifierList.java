@@ -1,7 +1,7 @@
 package gregtech.api.recipes.modifiers;
 
 import gregtech.api.recipes.Recipe;
-
+import gregtech.api.recipes.RecipeCallbackLog;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -47,10 +47,17 @@ public final class RecipeModifierList {
         try {
             current = RecipeModifierCopies.copy(source);
         } catch (UnsupportedOperationException unsupported) {
-            return RecipeModifierResult.failure(RecipeModifierResult.Status.UNSUPPORTED, "gregtech:recipe_copy", -1,
+            return RecipeModifierResult.failure(
+                    RecipeModifierResult.Status.UNSUPPORTED,
+                    "gregtech:recipe_copy",
+                    -1,
                     "gregtech.recipe.modifier.unsupported_source");
         } catch (RuntimeException invalid) {
-            return RecipeModifierResult.failure(RecipeModifierResult.Status.INVALID, "gregtech:recipe_copy", -1,
+            RecipeCallbackLog.warnOnce("Copying a recipe for its modifiers", invalid);
+            return RecipeModifierResult.failure(
+                    RecipeModifierResult.Status.INVALID,
+                    "gregtech:recipe_copy",
+                    -1,
                     "gregtech.recipe.modifier.invalid_source");
         }
         for (int i = 0; i < modifiers.size(); i++) {
@@ -58,15 +65,22 @@ public final class RecipeModifierList {
             try {
                 RecipeModification modification = modifier.evaluate(context, new RecipeModifierView(current));
                 if (modification.cancellationKey() != null)
-                    return RecipeModifierResult.failure(RecipeModifierResult.Status.CANCELLED, modifier.id(), i,
-                            modification.cancellationKey());
+                    return RecipeModifierResult.failure(
+                            RecipeModifierResult.Status.CANCELLED, modifier.id(), i, modification.cancellationKey());
                 if (!modification.isIdentity()) current = RecipeModifierCopies.apply(current, modification);
             } catch (UnsupportedOperationException unsupported) {
-                return RecipeModifierResult.failure(RecipeModifierResult.Status.UNSUPPORTED, modifier.id(), i,
+                return RecipeModifierResult.failure(
+                        RecipeModifierResult.Status.UNSUPPORTED,
+                        modifier.id(),
+                        i,
                         "gregtech.recipe.modifier.unsupported_source");
             } catch (RuntimeException invalid) {
                 // Do not include callback exception text in diagnostics, and never swallow fatal JVM Errors.
-                return RecipeModifierResult.failure(RecipeModifierResult.Status.INVALID, modifier.id(), i,
+                RecipeCallbackLog.warnOnce("Recipe modifier " + modifier.id(), invalid);
+                return RecipeModifierResult.failure(
+                        RecipeModifierResult.Status.INVALID,
+                        modifier.id(),
+                        i,
                         "gregtech.recipe.modifier.invalid_result");
             }
         }

@@ -1,5 +1,6 @@
 package gregtech.integration.jei.recipe;
 
+import com.google.common.collect.Lists;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.Materials;
@@ -8,16 +9,12 @@ import gregtech.api.util.GTUtility;
 import gregtech.common.covers.facade.FacadeHelper;
 import gregtech.common.items.MetaItems;
 import gregtech.common.items.behaviors.FacadeItem;
-
-import net.minecraft.item.ItemStack;
-
-import com.google.common.collect.Lists;
-import mezz.jei.api.recipe.*;
-import mezz.jei.api.recipe.IFocus.Mode;
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Collections;
 import java.util.List;
+import mezz.jei.api.recipe.*;
+import mezz.jei.api.recipe.IFocus.Mode;
+import net.minecraft.item.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
 public class FacadeRegistryPlugin implements IRecipeRegistryPlugin {
 
@@ -43,8 +40,8 @@ public class FacadeRegistryPlugin implements IRecipeRegistryPlugin {
 
     @NotNull
     @Override
-    public <T extends IRecipeWrapper, V> List<T> getRecipeWrappers(IRecipeCategory<T> recipeCategory,
-                                                                   @NotNull IFocus<V> focus) {
+    public <T extends IRecipeWrapper, V> List<T> getRecipeWrappers(
+            IRecipeCategory<T> recipeCategory, @NotNull IFocus<V> focus) {
         if (!VanillaRecipeCategoryUid.CRAFTING.equals(recipeCategory.getUid())) {
             return Collections.emptyList();
         }
@@ -74,8 +71,10 @@ public class FacadeRegistryPlugin implements IRecipeRegistryPlugin {
     private static IRecipeWrapper createFacadeRecipe(ItemStack itemStack, Material material, int facadeAmount) {
         ItemStack itemStackCopy = itemStack.copy();
         itemStackCopy.setCount(facadeAmount);
-        return new FacadeRecipeWrapper(GTUtility.gregtechId("facade_" + material),
-                OreDictUnifier.get(OrePrefix.plate, material), itemStackCopy);
+        return new FacadeRecipeWrapper(
+                GTUtility.gregtechId("facade_" + material),
+                OreDictUnifier.get(OrePrefix.plate, material),
+                itemStackCopy);
     }
 
     @NotNull

@@ -11,7 +11,7 @@ import gregtech.api.util.ClipboardUtil;
 import gregtech.api.util.GTLog;
 import gregtech.integration.RecipeCompatUtil;
 import gregtech.modules.GregTechModules;
-
+import java.util.Set;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
@@ -27,10 +27,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Set;
 
 public class CommandHand extends CommandBase {
 
@@ -47,8 +44,8 @@ public class CommandHand extends CommandBase {
     }
 
     @Override
-    public void execute(@NotNull MinecraftServer server, @NotNull ICommandSender sender,
-                        @NotNull String[] args) throws CommandException {
+    public void execute(@NotNull MinecraftServer server, @NotNull ICommandSender sender, @NotNull String[] args)
+            throws CommandException {
         if (sender instanceof EntityPlayerMP) {
             EntityPlayerMP player = (EntityPlayerMP) sender;
             ItemStack stackInHand = player.getHeldItemMainhand();
@@ -67,15 +64,16 @@ public class CommandHand extends CommandBase {
                 GTLog.logger.warn("ItemStack {} has a null registry name", stackInHand.getTranslationKey());
             }
             ClickEvent itemNameEvent = new ClickEvent(Action.OPEN_URL, registryName);
-            player.sendMessage(new TextComponentTranslation("gregtech.command.hand.item_id", registryName,
-                    stackInHand.getItemDamage())
+            player.sendMessage(new TextComponentTranslation(
+                            "gregtech.command.hand.item_id", registryName, stackInHand.getItemDamage())
                     .setStyle(new Style().setClickEvent(itemNameEvent)));
 
             IElectricItem electricItem = stackInHand.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
-            IFluidHandlerItem fluidHandlerItem = stackInHand
-                    .getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
+            IFluidHandlerItem fluidHandlerItem =
+                    stackInHand.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null);
             if (electricItem != null) {
-                player.sendMessage(new TextComponentTranslation("gregtech.command.hand.electric",
+                player.sendMessage(new TextComponentTranslation(
+                        "gregtech.command.hand.electric",
                         electricItem.getCharge(),
                         electricItem.getMaxCharge(),
                         electricItem.getTier(),
@@ -85,11 +83,14 @@ public class CommandHand extends CommandBase {
             if (fluidHandlerItem != null) {
                 for (IFluidTankProperties properties : fluidHandlerItem.getTankProperties()) {
                     FluidStack contents = properties.getContents();
-                    String fluidName = contents == null ? "empty" : contents.getFluid().getName();
-                    player.sendMessage(new TextComponentTranslation("gregtech.command.hand.fluid",
+                    String fluidName =
+                            contents == null ? "empty" : contents.getFluid().getName();
+                    player.sendMessage(new TextComponentTranslation(
+                            "gregtech.command.hand.fluid",
                             contents == null ? 0 : contents.amount,
                             properties.getCapacity(),
-                            Boolean.toString(properties.canFill()), Boolean.toString(properties.canDrain())));
+                            Boolean.toString(properties.canFill()),
+                            Boolean.toString(properties.canDrain())));
                     if (contents != null) {
                         player.sendMessage(new TextComponentTranslation("gregtech.command.hand.fluid2", fluidName)
                                 .appendSibling(new TextComponentString(" " + fluidName)
@@ -112,8 +113,8 @@ public class CommandHand extends CommandBase {
             // tool info
             if (stackInHand.getItem() instanceof IGTTool) {
                 IGTTool tool = (IGTTool) stackInHand.getItem();
-                player.sendMessage(new TextComponentTranslation("gregtech.command.hand.tool_stats",
-                        tool.getToolClasses(stackInHand)));
+                player.sendMessage(new TextComponentTranslation(
+                        "gregtech.command.hand.tool_stats", tool.getToolClasses(stackInHand)));
             }
 
             // material info
@@ -155,12 +156,12 @@ public class CommandHand extends CommandBase {
         ClickEvent click = new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/gt copy " + copyMessage);
         style.setClickEvent(click);
 
-        ITextComponent text = alreadyCopied ?
-                new TextComponentString("")
+        ITextComponent text = alreadyCopied
+                ? new TextComponentString("")
                         .appendSibling(new TextComponentString(copyMessage + " ")
                                 .setStyle(new Style().setColor(TextFormatting.GOLD)))
-                        .appendSibling(new TextComponentTranslation("gregtech.command.copy.copied_and_click")) :
-                new TextComponentTranslation("gregtech.command.copy.click_to_copy")
+                        .appendSibling(new TextComponentTranslation("gregtech.command.copy.copied_and_click"))
+                : new TextComponentTranslation("gregtech.command.copy.click_to_copy")
                         .appendSibling(new TextComponentString(" " + copyMessage)
                                 .setStyle(new Style().setColor(TextFormatting.GOLD)));
 

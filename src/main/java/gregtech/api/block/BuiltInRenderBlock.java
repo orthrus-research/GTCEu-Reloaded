@@ -3,7 +3,6 @@ package gregtech.api.block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.BlockRenderLayer;
-
 import org.jetbrains.annotations.NotNull;
 
 public abstract class BuiltInRenderBlock extends BlockCustomParticle {

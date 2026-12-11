@@ -1,15 +1,14 @@
 package gregtech.api.recipes;
 
-import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.registries.ForgeRegistry;
-
 import java.util.BitSet;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistry;
 
 /**
  * Detached native tables. Registry objects and their live collection views survive publication.
@@ -44,25 +43,27 @@ final class CraftingRegistryImage {
         availability = (BitSet) CraftingRegistryAccess.availability(registry).clone();
         dummies = Set.copyOf(CraftingRegistryAccess.dummies(registry));
         aliases = Map.copyOf(CraftingRegistryAccess.aliases(registry));
-        CraftingRegistryAccess.overrides(registry).asMap()
+        CraftingRegistryAccess.overrides(registry)
+                .asMap()
                 .forEach((key, values) -> overrides.put(key, List.copyOf(values)));
         blocked = Set.copyOf(CraftingRegistryAccess.blocked(registry));
     }
 
     boolean matches(ForgeRegistry<IRecipe> registry) {
-        if (!same(names, CraftingRegistryAccess.names(registry)) || !same(ids, CraftingRegistryAccess.ids(registry)) ||
-                !same(owners, CraftingRegistryAccess.owners(registry)) ||
-                !availability.equals(CraftingRegistryAccess.availability(registry)) ||
-                !dummies.equals(CraftingRegistryAccess.dummies(registry)) ||
-                !aliases.equals(CraftingRegistryAccess.aliases(registry)) ||
-                !blocked.equals(CraftingRegistryAccess.blocked(registry)))
-            return false;
+        if (!same(names, CraftingRegistryAccess.names(registry))
+                || !same(ids, CraftingRegistryAccess.ids(registry))
+                || !same(owners, CraftingRegistryAccess.owners(registry))
+                || !availability.equals(CraftingRegistryAccess.availability(registry))
+                || !dummies.equals(CraftingRegistryAccess.dummies(registry))
+                || !aliases.equals(CraftingRegistryAccess.aliases(registry))
+                || !blocked.equals(CraftingRegistryAccess.blocked(registry))) return false;
         var current = CraftingRegistryAccess.overrides(registry).asMap();
         if (!current.keySet().equals(overrides.keySet())) return false;
         for (var entry : overrides.entrySet()) {
             var actual = List.copyOf(current.get(entry.getKey()));
             if (actual.size() != entry.getValue().size()) return false;
-            for (int i = 0; i < actual.size(); i++) if (actual.get(i) != entry.getValue().get(i)) return false;
+            for (int i = 0; i < actual.size(); i++)
+                if (actual.get(i) != entry.getValue().get(i)) return false;
         }
         return true;
     }

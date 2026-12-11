@@ -1,25 +1,5 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
-import gregtech.api.capability.impl.NotifiableItemStackHandler;
-import gregtech.api.metatileentity.IMachineHatchMultiblock;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
-import gregtech.api.metatileentity.multiblock.AbilityInstances;
-import gregtech.api.metatileentity.multiblock.IMultiblockAbilityPart;
-import gregtech.api.metatileentity.multiblock.MultiblockAbility;
-import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
-import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.util.GTUtility;
-import gregtech.api.util.ItemStackHashStrategy;
-import gregtech.client.renderer.texture.Textures;
-
-import net.minecraft.client.resources.I18n;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
-import net.minecraftforge.items.IItemHandlerModifiable;
-
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
@@ -33,13 +13,30 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.SyncHandlers;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import gregtech.api.capability.impl.NotifiableItemStackHandler;
+import gregtech.api.metatileentity.IMachineHatchMultiblock;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.metatileentity.multiblock.AbilityInstances;
+import gregtech.api.metatileentity.multiblock.IMultiblockAbilityPart;
+import gregtech.api.metatileentity.multiblock.MultiblockAbility;
+import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
+import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.util.GTUtility;
+import gregtech.api.util.ItemStackHashStrategy;
+import gregtech.client.renderer.texture.Textures;
+import java.util.List;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
 public class MetaTileEntityMachineHatch extends MetaTileEntityMultiblockNotifiablePart
-                                        implements IMultiblockAbilityPart<IItemHandlerModifiable> {
+        implements IMultiblockAbilityPart<IItemHandlerModifiable> {
 
     private final IItemHandlerModifiable machineHandler;
 
@@ -83,8 +80,7 @@ public class MetaTileEntityMachineHatch extends MetaTileEntityMultiblockNotifiab
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .child(SlotGroupWidget.playerInventory(false).left(7).bottom(7))
                 .child(new ItemSlot()
-                        .slot(SyncHandlers.itemSlot(machineHandler, 0)
-                                .slotGroup("item_inv"))
+                        .slot(SyncHandlers.itemSlot(machineHandler, 0).slotGroup("item_inv"))
                         .tooltip(t -> t.setAutoUpdate(false))
                         .onUpdateListener(itemSlot -> {
                             RichTooltip tooltip = itemSlot.tooltip();
@@ -98,7 +94,8 @@ public class MetaTileEntityMachineHatch extends MetaTileEntityMultiblockNotifiab
                                 GuiDraw.drawRect(x, y, width, height, 0x80404040);
                             }
                         })
-                        .left(79).top(18));
+                        .left(79)
+                        .top(18));
     }
 
     @Override
@@ -161,8 +158,8 @@ public class MetaTileEntityMachineHatch extends MetaTileEntityMultiblockNotifiab
             }
 
             // If the stacks do not match, nothing can be inserted
-            if (!ItemStackHashStrategy.comparingAllButCount().equals(stack, this.getStackInSlot(slot)) &&
-                    !this.getStackInSlot(slot).isEmpty()) {
+            if (!ItemStackHashStrategy.comparingAllButCount().equals(stack, this.getStackInSlot(slot))
+                    && !this.getStackInSlot(slot).isEmpty()) {
                 return stack;
             }
 
@@ -204,13 +201,14 @@ public class MetaTileEntityMachineHatch extends MetaTileEntityMultiblockNotifiab
 
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-            boolean slotMatches = this.getStackInSlot(slot).isEmpty() ||
-                    ItemStackHashStrategy.comparingAllButCount().equals(this.getStackInSlot(slot), stack);
+            boolean slotMatches = this.getStackInSlot(slot).isEmpty()
+                    || ItemStackHashStrategy.comparingAllButCount().equals(this.getStackInSlot(slot), stack);
 
             MultiblockControllerBase controller = getController();
             if (controller instanceof IMachineHatchMultiblock)
-                return slotMatches && GTUtility.isMachineValidForMachineHatch(stack,
-                        ((IMachineHatchMultiblock) controller).getBlacklist());
+                return slotMatches
+                        && GTUtility.isMachineValidForMachineHatch(
+                                stack, ((IMachineHatchMultiblock) controller).getBlacklist());
 
             // If the controller is null, this part is not attached to any Multiblock
             return slotMatches;

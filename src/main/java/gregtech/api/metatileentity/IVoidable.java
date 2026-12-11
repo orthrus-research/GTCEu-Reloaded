@@ -1,7 +1,6 @@
 package gregtech.api.metatileentity;
 
 import net.minecraft.util.IStringSerializable;
-
 import org.jetbrains.annotations.NotNull;
 
 public interface IVoidable {
@@ -21,7 +20,6 @@ public interface IVoidable {
     }
 
     enum VoidingMode implements IStringSerializable {
-
         VOID_NONE("gregtech.gui.multiblock_no_voiding"),
         VOID_ITEMS("gregtech.gui.multiblock_item_voiding"),
         VOID_FLUIDS("gregtech.gui.multiblock_fluid_voiding"),

@@ -1,18 +1,16 @@
 package gregtech.api.recipes.definition;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.ingredients.GTRecipeItemInput;
-
+import groovy.lang.Binding;
+import groovy.lang.GroovyShell;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
-import groovy.lang.Binding;
-import groovy.lang.GroovyShell;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class NbtPolicyTest {
 
@@ -55,12 +53,12 @@ class NbtPolicyTest {
     void javaAndGroovyProduceTheSameNativeMatcherRegardlessOfInventoryCount() {
         Binding binding = new Binding();
         binding.setVariable("required", tag(1));
-        NbtPolicy fromGroovy = (NbtPolicy) new GroovyShell(getClass().getClassLoader(), binding).evaluate(
-                "gregtech.api.recipes.definition.NbtPolicy.contains(required)");
+        NbtPolicy fromGroovy = (NbtPolicy) new GroovyShell(getClass().getClassLoader(), binding)
+                .evaluate("gregtech.api.recipes.definition.NbtPolicy.contains(required)");
         assertEquals(NbtPolicy.contains(tag(1)), fromGroovy);
         var ingredient = new GTRecipeItemInput(new ItemStack(Items.IRON_INGOT), 2)
                 .setNBTMatchingCondition(fromGroovy.compile(), null);
-        for (int count : new int[] { 1, 2, 17, 64 }) {
+        for (int count : new int[] {1, 2, 17, 64}) {
             ItemStack stack = new ItemStack(Items.IRON_INGOT, count);
             NBTTagCompound nbt = tag(1);
             nbt.setInteger("extra", 9);

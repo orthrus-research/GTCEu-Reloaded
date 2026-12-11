@@ -1,15 +1,13 @@
 package gregtech.api.recipes.category;
 
 import gregtech.api.recipes.RecipeMap;
-
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import org.jetbrains.annotations.UnmodifiableView;
-
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.UnmodifiableView;
 
 public final class GTRecipeCategory {
 
@@ -33,19 +31,29 @@ public final class GTRecipeCategory {
      * @return the new category
      */
     @NotNull
-    public static GTRecipeCategory create(@NotNull String modid, @NotNull String categoryName,
-                                          @NotNull String translationKey, @NotNull RecipeMap<?> recipeMap) {
-        return categories.computeIfAbsent(categoryName,
+    public static GTRecipeCategory create(
+            @NotNull String modid,
+            @NotNull String categoryName,
+            @NotNull String translationKey,
+            @NotNull RecipeMap<?> recipeMap) {
+        // keyed by modid.name: the same name from another mod is another category
+        return categories.computeIfAbsent(
+                modid + '.' + categoryName,
                 (k) -> new GTRecipeCategory(modid, categoryName, translationKey, recipeMap));
     }
 
     /**
-     * @param categoryName the name of the category
-     * @return the category associated with the name
+     * @param categoryName the unique id ({@code modid.name}) of the category, or its bare name
+     * @return the category with that unique id, else a category with that name
      */
     @Nullable
     public static GTRecipeCategory getByName(@NotNull String categoryName) {
-        return categories.get(categoryName);
+        GTRecipeCategory category = categories.get(categoryName);
+        if (category != null) return category;
+        for (GTRecipeCategory candidate : categories.values()) {
+            if (candidate.getName().equals(categoryName)) return candidate;
+        }
+        return null;
     }
 
     /**
@@ -55,8 +63,11 @@ public final class GTRecipeCategory {
         return Collections.unmodifiableCollection(categories.values());
     }
 
-    private GTRecipeCategory(@NotNull String modid, @NotNull String name, @NotNull String translationKey,
-                             @NotNull RecipeMap<?> recipeMap) {
+    private GTRecipeCategory(
+            @NotNull String modid,
+            @NotNull String name,
+            @NotNull String translationKey,
+            @NotNull RecipeMap<?> recipeMap) {
         this.modid = modid;
         this.name = name;
         this.uniqueID = modid + '.' + this.name;
@@ -90,8 +101,9 @@ public final class GTRecipeCategory {
     }
 
     /**
-     * The icon can be an {@link net.minecraft.item.ItemStack} or an {@link gregtech.api.gui.resources.TextureArea},
-     * or any other format supported by JEI.
+     * The icon can be an {@link net.minecraft.item.ItemStack}, a ModularUI 2
+     * {@link com.cleanroommc.modularui.drawable.UITexture} such as a {@link gregtech.api.mui.GTGuiTextures} icon, drawn
+     * 18 by 18 from its whole image, or any other format supported by JEI.
      *
      * @param icon the icon to use as a JEI category
      * @return this

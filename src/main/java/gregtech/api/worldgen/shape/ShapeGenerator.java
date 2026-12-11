@@ -1,10 +1,8 @@
 package gregtech.api.worldgen.shape;
 
-import net.minecraft.util.math.Vec3i;
-
 import com.google.gson.JsonObject;
-
 import java.util.Random;
+import net.minecraft.util.math.Vec3i;
 
 public abstract class ShapeGenerator {
 

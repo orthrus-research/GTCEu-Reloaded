@@ -4,13 +4,14 @@
   "target": "@env(DEFAULT)",
   "minVersion": "0.8",
   "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 1
+  },
   "mixins": [
     "BasicRecipeTransferHandlerServerMixin",
     "StackHelperMixin"
   ],
   "client": [
-    "DragManagerAccessor",
-    "GhostDragAccessor",
     "IngredientGridMixin",
     "JEITooltipMixin",
     "ModRegistryMixin"

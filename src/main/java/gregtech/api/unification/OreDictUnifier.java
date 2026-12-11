@@ -1,7 +1,12 @@
 package gregtech.api.unification;
 
+import static gregtech.api.GTValues.M;
+
+import com.google.common.base.Joiner;
+import com.google.common.collect.Sets;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
+import gregtech.api.config.GTConfig;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.properties.PropertyKey;
 import gregtech.api.unification.material.registry.MaterialRegistry;
@@ -9,8 +14,13 @@ import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.*;
 import gregtech.api.util.CustomModPriorityComparator;
 import gregtech.api.util.GTUtility;
-import gregtech.common.ConfigHolder;
-
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -18,31 +28,21 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.OreDictionary.OreRegisterEvent;
-
-import com.google.common.base.Joiner;
-import com.google.common.collect.Sets;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-
-import static gregtech.api.GTValues.M;
 
 public class OreDictUnifier {
 
     private OreDictUnifier() {}
 
     private static final Map<ItemAndMetadata, UnificationEntry> stackUnificationInfo = new Object2ObjectOpenHashMap<>();
-    private static final Map<UnificationEntry, ArrayList<ItemAndMetadata>> stackUnificationItems = new Object2ObjectOpenHashMap<>();
-    private static final Map<Item, ItemVariantMap.Mutable<Set<String>>> stackOreDictName = new Object2ObjectOpenHashMap<>();
+    private static final Map<UnificationEntry, ArrayList<ItemAndMetadata>> stackUnificationItems =
+            new Object2ObjectOpenHashMap<>();
+    private static final Map<Item, ItemVariantMap.Mutable<Set<String>>> stackOreDictName =
+            new Object2ObjectOpenHashMap<>();
     private static final Map<String, List<ItemStack>> oreDictNameStacks = new Object2ObjectOpenHashMap<>();
-    private static final Map<Item, Int2ObjectMap<Map<String, OreRegistration>>> oreRegistrations = new Object2ObjectOpenHashMap<>();
+    private static final Map<Item, Int2ObjectMap<Map<String, OreRegistration>>> oreRegistrations =
+            new Object2ObjectOpenHashMap<>();
 
     private record OreRegistration(UnificationEntry entry, boolean explicit) {}
 
@@ -51,10 +51,11 @@ public class OreDictUnifier {
 
     public static Comparator<ItemAndMetadata> getSimpleItemStackComparator() {
         if (stackComparator == null) {
-            List<String> modPriorities = Arrays.asList(ConfigHolder.compat.modPriorities);
+            List<String> modPriorities = GTConfig.get().modPriorities();
             if (modPriorities.isEmpty()) {
                 // noinspection ConstantConditions
-                Function<ItemAndMetadata, String> modIdExtractor = stack -> stack.item.getRegistryName().getNamespace();
+                Function<ItemAndMetadata, String> modIdExtractor =
+                        stack -> stack.item.getRegistryName().getNamespace();
                 stackComparator = Comparator.comparing(modIdExtractor);
             } else {
                 stackComparator = Collections.reverseOrder(new CustomModPriorityComparator(modPriorities));
@@ -105,7 +106,8 @@ public class OreDictUnifier {
     public static void onItemRegistration(OreRegisterEvent event) {
         String oreName = event.getName();
         // cache this registration by name
-        ItemVariantMap.Mutable<Set<String>> entry = stackOreDictName.computeIfAbsent(event.getOre().getItem(),
+        ItemVariantMap.Mutable<Set<String>> entry = stackOreDictName.computeIfAbsent(
+                event.getOre().getItem(),
                 item -> item.getHasSubtypes() ? new MultiItemVariantMap<>() : new SingleItemVariantMap<>());
         Set<String> set = entry.get(event.getOre());
         if (set == null) {
@@ -113,14 +115,16 @@ public class OreDictUnifier {
             entry.put(event.getOre(), set);
         }
         set.add(oreName);
-        List<ItemStack> itemStackListForOreDictName = oreDictNameStacks.computeIfAbsent(oreName,
-                k -> new ArrayList<>());
-        if (itemStackListForOreDictName.stream().noneMatch(stack -> stack.getItem() == event.getOre().getItem() &&
-                stack.getItemDamage() == event.getOre().getItemDamage())) {
+        List<ItemStack> itemStackListForOreDictName =
+                oreDictNameStacks.computeIfAbsent(oreName, k -> new ArrayList<>());
+        if (itemStackListForOreDictName.stream()
+                .noneMatch(stack -> stack.getItem() == event.getOre().getItem()
+                        && stack.getItemDamage() == event.getOre().getItemDamage())) {
             addAndSort(itemStackListForOreDictName, event.getOre().copy(), getItemStackComparator());
         }
 
-        Map<String, OreRegistration> bindings = registrations(event.getOre().getItem(), event.getOre().getItemDamage());
+        Map<String, OreRegistration> bindings =
+                registrations(event.getOre().getItem(), event.getOre().getItemDamage());
         OreRegistration declared = bindings == null ? null : bindings.get(oreName);
         if (declared != null && declared.explicit()) return;
 
@@ -150,8 +154,10 @@ public class OreDictUnifier {
                 for (int i = 0; i < splits.size(); i++) {
                     buffer.append(splits.get(i));
                     OrePrefix maybePrefix = OrePrefix.getPrefix(buffer.toString()); // ore -> OrePrefix.ore
-                    String possibleMaterialName = Joiner.on("").join(splits.subList(i + 1, splits.size())); // BasalticMineralSand
-                    String underscoreName = GTUtility.toLowerCaseUnderscore(possibleMaterialName); // basaltic_mineral_sand
+                    String possibleMaterialName =
+                            Joiner.on("").join(splits.subList(i + 1, splits.size())); // BasalticMineralSand
+                    String underscoreName =
+                            GTUtility.toLowerCaseUnderscore(possibleMaterialName); // basaltic_mineral_sand
                     Material possibleMaterial = registry.getObject(underscoreName); // Materials.BasalticSand
                     if (possibleMaterial == null) {
                         // if we didn't find real material, try using marker material registry
@@ -182,8 +188,10 @@ public class OreDictUnifier {
         if (previous != null && previous.entry().equals(entry) && previous.explicit() == explicit) return;
         bindings.put(oreName, new OreRegistration(entry, explicit));
         ItemAndMetadata key = new ItemAndMetadata(stack);
-        if (previous != null && !previous.entry().equals(entry) &&
-                bindings.values().stream().noneMatch(binding -> binding.entry().equals(previous.entry()))) {
+        if (previous != null
+                && !previous.entry().equals(entry)
+                && bindings.values().stream()
+                        .noneMatch(binding -> binding.entry().equals(previous.entry()))) {
             var obsolete = stackUnificationItems.get(previous.entry());
             if (obsolete != null) {
                 obsolete.remove(key);
@@ -194,9 +202,8 @@ public class OreDictUnifier {
         if (!items.contains(key)) addAndSort(items, key, getSimpleItemStackComparator());
         OreRegistration primary = null;
         for (var binding : bindings.values()) {
-            if (!binding.entry().orePrefix.isMarkerPrefix() &&
-                    (primary == null || binding.explicit() || !primary.explicit()))
-                primary = binding;
+            if (!binding.entry().orePrefix.isMarkerPrefix()
+                    && (primary == null || binding.explicit() || !primary.explicit())) primary = binding;
         }
         if (primary != null) stackUnificationInfo.put(key, primary.entry());
         entry.orePrefix.processOreRegistration(entry.material);
@@ -275,9 +282,7 @@ public class OreDictUnifier {
             return Collections.emptyList();
         }
 
-        return stacks.stream()
-                .map(ItemStack::copy)
-                .collect(Collectors.toList());
+        return stacks.stream().map(ItemStack::copy).collect(Collectors.toList());
     }
 
     public static @Nullable MaterialStack getMaterial(ItemStack itemStack) {
@@ -317,9 +322,9 @@ public class OreDictUnifier {
     public static ItemStack getUnificated(ItemStack itemStack) {
         if (itemStack.isEmpty()) return ItemStack.EMPTY;
         UnificationEntry unificationEntry = getUnificationEntry(itemStack);
-        if (unificationEntry == null || !stackUnificationItems.containsKey(unificationEntry) ||
-                !unificationEntry.orePrefix.isUnificationEnabled)
-            return itemStack;
+        if (unificationEntry == null
+                || !stackUnificationItems.containsKey(unificationEntry)
+                || !unificationEntry.orePrefix.isUnificationEnabled) return itemStack;
         ArrayList<ItemAndMetadata> keys = stackUnificationItems.get(unificationEntry);
         return keys.size() > 0 ? keys.get(0).toItemStack(itemStack.getCount()) : itemStack;
     }
@@ -334,8 +339,7 @@ public class OreDictUnifier {
 
     public static ItemStack get(OrePrefix orePrefix, Material material, int stackSize) {
         UnificationEntry unificationEntry = new UnificationEntry(orePrefix, material);
-        if (!stackUnificationItems.containsKey(unificationEntry))
-            return ItemStack.EMPTY;
+        if (!stackUnificationItems.containsKey(unificationEntry)) return ItemStack.EMPTY;
         ArrayList<ItemAndMetadata> keys = stackUnificationItems.get(unificationEntry);
         return keys.size() > 0 ? keys.get(0).toItemStack(stackSize) : ItemStack.EMPTY;
     }
@@ -347,21 +351,18 @@ public class OreDictUnifier {
     }
 
     public static List<ItemStack> getAll(UnificationEntry unificationEntry) {
-        if (!stackUnificationItems.containsKey(unificationEntry))
-            return Collections.emptyList();
+        if (!stackUnificationItems.containsKey(unificationEntry)) return Collections.emptyList();
         ArrayList<ItemAndMetadata> keys = stackUnificationItems.get(unificationEntry);
         return keys.stream().map(ItemAndMetadata::toItemStack).collect(Collectors.toList());
     }
 
     public static ItemStack getDust(Material material, long materialAmount) {
-        if (!material.hasProperty(PropertyKey.DUST) || materialAmount <= 0)
-            return ItemStack.EMPTY;
+        if (!material.hasProperty(PropertyKey.DUST) || materialAmount <= 0) return ItemStack.EMPTY;
         if (materialAmount % M == 0 || materialAmount >= M * 16)
             return get(OrePrefix.dust, material, (int) (materialAmount / M));
         else if ((materialAmount * 4) % M == 0 || materialAmount >= M * 8)
             return get(OrePrefix.dustSmall, material, (int) ((materialAmount * 4) / M));
-        else if ((materialAmount * 9) >= M)
-            return get(OrePrefix.dustTiny, material, (int) ((materialAmount * 9) / M));
+        else if ((materialAmount * 9) >= M) return get(OrePrefix.dustTiny, material, (int) ((materialAmount * 9) / M));
         return ItemStack.EMPTY;
     }
 
@@ -370,14 +371,11 @@ public class OreDictUnifier {
     }
 
     public static ItemStack getIngot(Material material, long materialAmount) {
-        if (!material.hasProperty(PropertyKey.INGOT) || materialAmount <= 0)
-            return ItemStack.EMPTY;
-        if (materialAmount % (M * 9) == 0)
-            return get(OrePrefix.block, material, (int) (materialAmount / (M * 9)));
+        if (!material.hasProperty(PropertyKey.INGOT) || materialAmount <= 0) return ItemStack.EMPTY;
+        if (materialAmount % (M * 9) == 0) return get(OrePrefix.block, material, (int) (materialAmount / (M * 9)));
         if (materialAmount % M == 0 || materialAmount >= M * 16)
             return get(OrePrefix.ingot, material, (int) (materialAmount / M));
-        else if ((materialAmount * 9) >= M)
-            return get(OrePrefix.nugget, material, (int) ((materialAmount * 9) / M));
+        else if ((materialAmount * 9) >= M) return get(OrePrefix.nugget, material, (int) ((materialAmount * 9) / M));
         return ItemStack.EMPTY;
     }
 
@@ -391,7 +389,7 @@ public class OreDictUnifier {
      */
     public static ItemStack getIngotOrDust(Material material, long materialAmount) {
         ItemStack ingotStack = getIngot(material, materialAmount);
-        if (ingotStack != ItemStack.EMPTY) return ingotStack;
+        if (!ingotStack.isEmpty()) return ingotStack;
         return getDust(material, materialAmount);
     }
 
@@ -400,17 +398,17 @@ public class OreDictUnifier {
     }
 
     public static ItemStack getGem(MaterialStack materialStack) {
-        if (materialStack.material.hasProperty(PropertyKey.GEM) && !OrePrefix.gem.isIgnored(materialStack.material) &&
-                materialStack.amount == OrePrefix.gem.getMaterialAmount(materialStack.material)) {
+        if (materialStack.material.hasProperty(PropertyKey.GEM)
+                && !OrePrefix.gem.isIgnored(materialStack.material)
+                && materialStack.amount == OrePrefix.gem.getMaterialAmount(materialStack.material)) {
             return get(OrePrefix.gem, materialStack.material, (int) (materialStack.amount / M));
         }
         return getDust(materialStack);
     }
 
-    synchronized private static <T> void addAndSort(List<T> list, T itemToAdd, Comparator<T> comparator) {
+    private static synchronized <T> void addAndSort(List<T> list, T itemToAdd, Comparator<T> comparator) {
         list.add(itemToAdd);
 
-        if (list.size() > 1)
-            list.sort(comparator);
+        if (list.size() > 1) list.sort(comparator);
     }
 }

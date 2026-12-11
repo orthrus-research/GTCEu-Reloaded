@@ -1,55 +1,60 @@
 package gregtech.common.pipelike.laser.net;
 
 import gregtech.api.capability.ILaserContainer;
+import gregtech.api.pipenet.engine.PipeNode;
+import gregtech.api.pipenet.engine.Route;
+import gregtech.common.pipelike.beam.net.BeamNetHandler;
+import gregtech.common.pipelike.beam.tile.TileEntityBeamPipe;
 import gregtech.common.pipelike.laser.tile.TileEntityLaserPipe;
-
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.BlockPos;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class LaserNetHandler implements ILaserContainer {
+public class LaserNetHandler extends BeamNetHandler<LaserRoutePath> implements ILaserContainer {
 
-    private LaserPipeNet net;
-    private TileEntityLaserPipe pipe;
-    private final EnumFacing facing;
-
-    public LaserNetHandler(LaserPipeNet net, @NotNull TileEntityLaserPipe pipe, @Nullable EnumFacing facing) {
-        this.net = net;
-        this.pipe = pipe;
-        this.facing = facing;
+    public LaserNetHandler(@NotNull TileEntityLaserPipe pipe, @Nullable EnumFacing facing) {
+        super(pipe, facing);
     }
 
-    public void updateNetwork(LaserPipeNet net) {
-        this.net = net;
+    /** A laser line runs along the axis of the face it is entered from, so an unsided query has no route. */
+    @Override
+    protected boolean answersUnsided() {
+        return false;
     }
 
-    public void updatePipe(@NotNull TileEntityLaserPipe pipe) {
-        this.pipe = pipe;
+    /** Along a line the walk tries west before east, up before down, north before south. */
+    @Override
+    protected int faceRank(int face) {
+        return face < 2 ? face ^ 1 : face;
     }
 
-    private void setPipesActive() {
-        for (BlockPos pos : net.getAllNodes().keySet()) {
-            if (pipe.getWorld().isBlockLoaded(pos) &&
-                    pipe.getWorld().getTileEntity(pos) instanceof TileEntityLaserPipe laserPipe) {
-                laserPipe.setActive(true, 100);
-            }
-        }
+    /**
+     * A laser goes straight on along the axis of the face it entered by: to an endpoint at a face on that axis, of a
+     * pipe in line with the source, with nothing but pipes of the line between.
+     */
+    @Override
+    protected boolean follows(PipeNode source, @Nullable EnumFacing entry, Route route) {
+        if (entry == null) return false;
+        EnumFacing.Axis axis = entry.getAxis();
+        if (EnumFacing.VALUES[route.face].getAxis() != axis) return false;
+        PipeNode target = route.target;
+        int along = switch (axis) {
+            case X -> Math.abs(target.x - source.x);
+            case Y -> Math.abs(target.y - source.y);
+            case Z -> Math.abs(target.z - source.z);
+        };
+        // a way over no more pipes than lie between the two along the axis is the straight one
+        return route.pipes == along + 1;
+    }
+
+    @Override
+    protected LaserRoutePath createRoute(TileEntityBeamPipe<?, ?> targetPipe, EnumFacing faceToHandler, int distance) {
+        return new LaserRoutePath((TileEntityLaserPipe) targetPipe, faceToHandler, distance);
     }
 
     @Nullable
     private ILaserContainer getInnerContainer() {
-        if (pipe == null || pipe.isInvalid() || facing == null || !pipe.hasWorld() || pipe.getWorld().isRemote ||
-                !pipe.getWorld().isBlockLoaded(pipe.getPipePos()) ||
-                pipe.getWorld().getTileEntity(pipe.getPipePos()) != pipe) {
-            return null;
-        }
-
-        this.net = pipe.getLaserPipeNet();
-        if (net == null || !net.isValid()) return null;
-
-        LaserRoutePath data = net.getNetData(pipe.getPipePos(), facing);
+        LaserRoutePath data = getRoute();
         if (data == null) {
             return null;
         }
@@ -109,10 +114,6 @@ public class LaserNetHandler implements ILaserContainer {
     @Override
     public long getInputVoltage() {
         return 0;
-    }
-
-    public LaserPipeNet getNet() {
-        return net;
     }
 
     @Override

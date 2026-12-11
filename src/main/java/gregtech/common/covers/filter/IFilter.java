@@ -1,16 +1,14 @@
 package gregtech.common.covers.filter;
 
-import gregtech.api.items.metaitem.stats.IItemComponent;
-import gregtech.api.util.IDirtyNotifiable;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-
 import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.value.sync.PanelSyncHandler;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widget.Widget;
+import gregtech.api.items.metaitem.stats.IItemComponent;
+import gregtech.api.util.IDirtyNotifiable;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,7 +23,6 @@ public interface IFilter {
     ModularPanel createPanel(PanelSyncManager syncManager);
 
     /** Uses Cleanroom MUI - Creates the widgets standalone so that they can be put into their own panel */
-
     @NotNull
     Widget<?> createWidgets(PanelSyncManager syncManager);
 

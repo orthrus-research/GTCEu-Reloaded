@@ -1,3 +1,4 @@
-# Keep text resources consistent in checkouts; binary assets retain their bytes.
-src/main/resources/** text=auto eol=lf
-NOTICE.md text eol=lf
+# Text is checked out with LF on every OS, so a Windows checkout builds the same archives as a Linux one.
+# The Windows launcher keeps CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf

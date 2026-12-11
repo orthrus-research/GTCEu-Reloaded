@@ -2,20 +2,15 @@ package gregtech.common.covers.filter.readers;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 import net.minecraftforge.fluids.IFluidTank;
-
 import org.jetbrains.annotations.Nullable;
 
 public class SimpleFluidFilterReader extends BaseFilterReader {
 
     protected WritableFluidTank[] fluidTanks;
     protected static final String CAPACITY = "Capacity";
-
-    protected static final String LEGACY_FLUIDFILTER_KEY = "FluidFilter";
 
     public SimpleFluidFilterReader(ItemStack container, int slots) {
         super(container, slots);
@@ -37,8 +32,7 @@ public class SimpleFluidFilterReader extends BaseFilterReader {
     }
 
     public int getCapacity() {
-        if (!getStackTag().hasKey(CAPACITY))
-            getStackTag().setInteger(CAPACITY, 1000);
+        if (!getStackTag().hasKey(CAPACITY)) getStackTag().setInteger(CAPACITY, 1000);
         return getStackTag().getInteger(CAPACITY);
     }
 
@@ -65,21 +59,6 @@ public class SimpleFluidFilterReader extends BaseFilterReader {
         setCapacity(getMaxTransferRate());
     }
 
-    @Override
-    public void handleLegacyNBT(NBTTagCompound tag) {
-        super.handleLegacyNBT(tag);
-        NBTTagCompound legacyFilter = tag.getCompoundTag(KEY_LEGACY_FILTER);
-
-        NBTTagList filterSlots = legacyFilter.getTagList(LEGACY_FLUIDFILTER_KEY, Constants.NBT.TAG_COMPOUND);
-        for (int i = 0; i < filterSlots.tagCount(); i++) {
-            NBTTagCompound stackTag = filterSlots.getCompoundTagAt(i);
-            FluidStack fluidStack = FluidStack.loadFluidStackFromNBT(stackTag);
-            if (fluidStack == null) continue;
-            int slot = stackTag.getInteger("Slot");
-            getFluidTank(slot).setFluid(fluidStack);
-        }
-    }
-
     public class WritableFluidTank implements IFluidTank {
 
         protected static final String FLUID_AMOUNT = "Amount";
@@ -100,9 +79,7 @@ public class SimpleFluidFilterReader extends BaseFilterReader {
             if (amount <= 0) {
                 setFluid(null);
             } else if (this.getTank().hasKey(FLUID)) {
-                this.getTank()
-                        .getCompoundTag(FLUID)
-                        .setInteger(FLUID_AMOUNT, amount);
+                this.getTank().getCompoundTag(FLUID).setInteger(FLUID_AMOUNT, amount);
                 markDirty();
             }
         }
@@ -141,9 +118,7 @@ public class SimpleFluidFilterReader extends BaseFilterReader {
 
         @Override
         public int getFluidAmount() {
-            return this.getTank()
-                    .getCompoundTag(FLUID)
-                    .getInteger(FLUID_AMOUNT);
+            return this.getTank().getCompoundTag(FLUID).getInteger(FLUID_AMOUNT);
         }
 
         @Override

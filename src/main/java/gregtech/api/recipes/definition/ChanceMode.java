@@ -4,7 +4,6 @@ import gregtech.api.recipes.chance.output.ChancedOutputLogic;
 
 /** Fixed native chance algorithms, with no retained script callback. */
 public enum ChanceMode {
-
     OR(ChancedOutputLogic.OR),
     AND(ChancedOutputLogic.AND),
     XOR(ChancedOutputLogic.XOR),

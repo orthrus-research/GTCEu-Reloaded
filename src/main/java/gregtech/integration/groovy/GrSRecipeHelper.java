@@ -1,14 +1,12 @@
 package gregtech.integration.groovy;
 
+import com.cleanroommc.groovyscript.helper.ingredient.GroovyScriptCodeConverter;
+import com.cleanroommc.groovyscript.helper.ingredient.NbtHelper;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.ingredients.GTRecipeInput;
 import gregtech.integration.RecipeCompatUtil;
-
 import net.minecraft.item.ItemStack;
-
-import com.cleanroommc.groovyscript.helper.ingredient.GroovyScriptCodeConverter;
-import com.cleanroommc.groovyscript.helper.ingredient.NbtHelper;
 
 public class GrSRecipeHelper {
 
@@ -26,8 +24,7 @@ public class GrSRecipeHelper {
                 String ingredient = getGroovyItemString(ci);
                 builder.append(ingredient);
             }
-            builder.delete(builder.length() - 2, builder.length())
-                    .append("], ");
+            builder.delete(builder.length() - 2, builder.length()).append("], ");
         } else {
             builder.append("null, ");
         }
@@ -39,8 +36,7 @@ public class GrSRecipeHelper {
 
                 builder.append(", ");
             }
-            builder.delete(builder.length() - 2, builder.length())
-                    .append("]");
+            builder.delete(builder.length() - 2, builder.length()).append("]");
         } else {
             builder.append("null");
         }
@@ -56,9 +52,7 @@ public class GrSRecipeHelper {
         for (ItemStack item : recipeInput.getInputStacks()) {
             itemId = RecipeCompatUtil.getMetaItemId(item);
             if (itemId != null) {
-                builder.append("metaitem('")
-                        .append(itemId)
-                        .append("')");
+                builder.append("metaitem('").append(itemId).append("')");
                 itemStack = item;
                 break;
             } else if (itemStack == null) {
@@ -78,8 +72,7 @@ public class GrSRecipeHelper {
         }
 
         if (recipeInput.getAmount() > 1) {
-            builder.append(" * ")
-                    .append(recipeInput.getAmount());
+            builder.append(" * ").append(recipeInput.getAmount());
         }
         builder.append(", ");
         return builder.toString();

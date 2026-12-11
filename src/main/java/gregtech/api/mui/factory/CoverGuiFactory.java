@@ -1,24 +1,21 @@
 package gregtech.api.mui.factory;
 
+import com.cleanroommc.modularui.api.IGuiHolder;
+import com.cleanroommc.modularui.factory.AbstractUIFactory;
+import com.cleanroommc.modularui.factory.GuiManager;
+import com.cleanroommc.modularui.factory.SidedPosGuiData;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverHolder;
 import gregtech.api.cover.CoverWithUI;
-
+import java.util.Objects;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-
-import com.cleanroommc.modularui.api.IGuiHolder;
-import com.cleanroommc.modularui.factory.AbstractUIFactory;
-import com.cleanroommc.modularui.factory.GuiManager;
-import com.cleanroommc.modularui.factory.SidedPosGuiData;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Objects;
 
 public class CoverGuiFactory extends AbstractUIFactory<SidedPosGuiData> {
 
@@ -54,8 +51,8 @@ public class CoverGuiFactory extends AbstractUIFactory<SidedPosGuiData> {
         }
         Cover cover = coverHolder.getCoverAtSide(data.getSide());
         if (cover == null) {
-            throw new IllegalStateException("Could not find cover at side " + data.getSide() +
-                    " for found CoverHolder!");
+            throw new IllegalStateException(
+                    "Could not find cover at side " + data.getSide() + " for found CoverHolder!");
         }
         if (!(cover instanceof CoverWithUI coverWithUI)) {
             throw new IllegalStateException("Cover at side " + data.getSide() + " is not a gui holder!");
@@ -73,7 +70,11 @@ public class CoverGuiFactory extends AbstractUIFactory<SidedPosGuiData> {
 
     @Override
     public @NotNull SidedPosGuiData readGuiData(EntityPlayer player, PacketBuffer buffer) {
-        return new SidedPosGuiData(player, buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(),
+        return new SidedPosGuiData(
+                player,
+                buffer.readVarInt(),
+                buffer.readVarInt(),
+                buffer.readVarInt(),
                 EnumFacing.VALUES[buffer.readByte()]);
     }
 }

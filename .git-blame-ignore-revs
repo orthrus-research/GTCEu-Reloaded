@@ -4,3 +4,5 @@
 # Enable Spotless Formatting
 d0c17006a4d516252c3f0ebf7829d6ac81830872
 
+# Format Java with palantir-java-format
+4c655e7337e76c45f3239f8053c460a1a7621b27

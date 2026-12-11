@@ -1,10 +1,9 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
+import java.util.function.BooleanSupplier;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
-
-import java.util.function.BooleanSupplier;
 
 public final class PatternBufferTank extends FluidTank {
 
@@ -26,8 +25,10 @@ public final class PatternBufferTank extends FluidTank {
 
     @Override
     public boolean canFillFluidType(FluidStack stack) {
-        return !privateInputs && available.getAsBoolean() && stack != null &&
-                PatternBufferCodec.fits(stack.writeToNBT(new NBTTagCompound()), PatternBufferCodec.MAX_STACK_BYTES);
+        return !privateInputs
+                && available.getAsBoolean()
+                && stack != null
+                && PatternBufferCodec.fits(stack.writeToNBT(new NBTTagCompound()), PatternBufferCodec.MAX_STACK_BYTES);
     }
 
     @Override
@@ -47,8 +48,9 @@ public final class PatternBufferTank extends FluidTank {
 
     @Override
     public void setFluid(FluidStack stack) {
-        if (!privateInputs && available.getAsBoolean() && (stack == null ||
-                (stack.amount > 0 && stack.amount <= capacity && canFillFluidType(stack))))
+        if (!privateInputs
+                && available.getAsBoolean()
+                && (stack == null || (stack.amount > 0 && stack.amount <= capacity && canFillFluidType(stack))))
             restore(stack);
     }
 

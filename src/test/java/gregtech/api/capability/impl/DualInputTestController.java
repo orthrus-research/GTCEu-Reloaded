@@ -3,14 +3,12 @@ package gregtech.api.capability.impl;
 import gregtech.api.metatileentity.multiblock.AbilityInstances;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.recipes.RecipeMap;
-
-import net.minecraftforge.fluids.FluidTank;
-import net.minecraftforge.items.ItemStackHandler;
-
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraftforge.fluids.FluidTank;
+import net.minecraftforge.items.ItemStackHandler;
 
 final class DualInputTestController extends RecipeFailureTestController {
 
@@ -25,9 +23,15 @@ final class DualInputTestController extends RecipeFailureTestController {
             }
             part.getRecipeHandler().addNotifiableMetaTileEntity(this);
         }
-        abilities.computeIfAbsent(MultiblockAbility.IMPORT_FLUIDS, AbilityInstances::new).add(shared);
-        abilities.computeIfAbsent(MultiblockAbility.EXPORT_ITEMS, AbilityInstances::new).add(new ItemStackHandler(2));
-        abilities.computeIfAbsent(MultiblockAbility.EXPORT_FLUIDS, AbilityInstances::new).add(new FluidTank(1000));
+        abilities
+                .computeIfAbsent(MultiblockAbility.IMPORT_FLUIDS, AbilityInstances::new)
+                .add(shared);
+        abilities
+                .computeIfAbsent(MultiblockAbility.EXPORT_ITEMS, AbilityInstances::new)
+                .add(new ItemStackHandler(2));
+        abilities
+                .computeIfAbsent(MultiblockAbility.EXPORT_FLUIDS, AbilityInstances::new)
+                .add(new FluidTank(1000));
         initializeAbilities();
         this.energyContainer = new EnergyContainerHandler(this, 100_000, 32, 1, 0, 0);
         this.energyContainer.addEnergy(100_000);
@@ -36,8 +40,9 @@ final class DualInputTestController extends RecipeFailureTestController {
 
     @Override
     public <T> List<T> getAbilities(MultiblockAbility<T> ability) {
-        return abilities == null || !abilities.containsKey(ability) ? Collections.emptyList() :
-                abilities.get(ability).cast();
+        return abilities == null || !abilities.containsKey(ability)
+                ? Collections.emptyList()
+                : abilities.get(ability).cast();
     }
 
     @Override

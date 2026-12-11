@@ -1,26 +1,24 @@
 package gregtech.common.metatileentities.multiblock;
 
+import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.MAX_BATTERY_LAYERS;
+import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PASSIVE_DRAIN_DIVISOR;
+import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PASSIVE_DRAIN_MAX_PER_STORAGE;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.Bootstrap;
 import gregtech.api.metatileentity.multiblock.IBatteryData;
 import gregtech.api.util.random.XoShiRo256PlusPlusRandom;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PowerStationEnergyBank;
-
-import org.hamcrest.Matcher;
-import org.hamcrest.MatcherAssert;
-import org.jetbrains.annotations.NotNull;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-
-import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.MAX_BATTERY_LAYERS;
-import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PASSIVE_DRAIN_DIVISOR;
-import static gregtech.common.metatileentities.multi.electric.MetaTileEntityPowerSubstation.PASSIVE_DRAIN_MAX_PER_STORAGE;
-import static org.hamcrest.Matchers.is;
+import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 public class PowerSubstationTest {
 
@@ -32,195 +30,195 @@ public class PowerSubstationTest {
     @Test
     public void Test_1_Slot() {
         PowerStationEnergyBank storage = createStorage(100);
-        MatcherAssert.assertThat(storage.getCapacity(), isBigInt(100));
+        assertEquals(bigInt(100), storage.getCapacity());
 
         // Random fill and drain tests
-        MatcherAssert.assertThat(storage.fill(50), is(50L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(50));
-        MatcherAssert.assertThat(storage.fill(100), is(50L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(100));
-        MatcherAssert.assertThat(storage.fill(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(100));
+        assertEquals(50L, storage.fill(50));
+        assertEquals(bigInt(50), storage.getStored());
+        assertEquals(50L, storage.fill(100));
+        assertEquals(bigInt(100), storage.getStored());
+        assertEquals(0L, storage.fill(100));
+        assertEquals(bigInt(100), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(50), is(50L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(50));
-        MatcherAssert.assertThat(storage.drain(100), is(50L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
-        MatcherAssert.assertThat(storage.drain(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(50L, storage.drain(50));
+        assertEquals(bigInt(50), storage.getStored());
+        assertEquals(50L, storage.drain(100));
+        assertEquals(bigInt(0), storage.getStored());
+        assertEquals(0L, storage.drain(100));
+        assertEquals(bigInt(0), storage.getStored());
 
         // Fully fill and drain
-        MatcherAssert.assertThat(storage.fill(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(100));
-        MatcherAssert.assertThat(storage.fill(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(100));
+        assertEquals(100L, storage.fill(100));
+        assertEquals(bigInt(100), storage.getStored());
+        assertEquals(0L, storage.fill(100));
+        assertEquals(bigInt(100), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
-        MatcherAssert.assertThat(storage.drain(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(100L, storage.drain(100));
+        assertEquals(bigInt(0), storage.getStored());
+        assertEquals(0L, storage.drain(100));
+        assertEquals(bigInt(0), storage.getStored());
 
         // Try to overfill and overdrain
-        MatcherAssert.assertThat(storage.fill(1000), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(100));
+        assertEquals(100L, storage.fill(1000));
+        assertEquals(bigInt(100), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(1000), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(100L, storage.drain(1000));
+        assertEquals(bigInt(0), storage.getStored());
     }
 
     @Test
     public void Test_4_Slot_Equal_Sizes() {
         PowerStationEnergyBank storage = createStorage(100, 100, 100, 100);
-        MatcherAssert.assertThat(storage.getCapacity(), isBigInt(400));
+        assertEquals(bigInt(400), storage.getCapacity());
 
         // No overlap of slots
-        MatcherAssert.assertThat(storage.fill(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(100));
-        MatcherAssert.assertThat(storage.fill(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(200));
-        MatcherAssert.assertThat(storage.fill(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(300));
-        MatcherAssert.assertThat(storage.fill(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(400));
-        MatcherAssert.assertThat(storage.fill(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(400));
+        assertEquals(100L, storage.fill(100));
+        assertEquals(bigInt(100), storage.getStored());
+        assertEquals(100L, storage.fill(100));
+        assertEquals(bigInt(200), storage.getStored());
+        assertEquals(100L, storage.fill(100));
+        assertEquals(bigInt(300), storage.getStored());
+        assertEquals(100L, storage.fill(100));
+        assertEquals(bigInt(400), storage.getStored());
+        assertEquals(0L, storage.fill(100));
+        assertEquals(bigInt(400), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(300));
-        MatcherAssert.assertThat(storage.drain(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(200));
-        MatcherAssert.assertThat(storage.drain(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(100));
-        MatcherAssert.assertThat(storage.drain(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
-        MatcherAssert.assertThat(storage.drain(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(100L, storage.drain(100));
+        assertEquals(bigInt(300), storage.getStored());
+        assertEquals(100L, storage.drain(100));
+        assertEquals(bigInt(200), storage.getStored());
+        assertEquals(100L, storage.drain(100));
+        assertEquals(bigInt(100), storage.getStored());
+        assertEquals(100L, storage.drain(100));
+        assertEquals(bigInt(0), storage.getStored());
+        assertEquals(0L, storage.drain(100));
+        assertEquals(bigInt(0), storage.getStored());
 
         // Overlap slots
-        MatcherAssert.assertThat(storage.fill(150), is(150L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(150));
-        MatcherAssert.assertThat(storage.fill(50), is(50L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(200));
-        MatcherAssert.assertThat(storage.fill(200), is(200L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(400));
-        MatcherAssert.assertThat(storage.fill(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(400));
+        assertEquals(150L, storage.fill(150));
+        assertEquals(bigInt(150), storage.getStored());
+        assertEquals(50L, storage.fill(50));
+        assertEquals(bigInt(200), storage.getStored());
+        assertEquals(200L, storage.fill(200));
+        assertEquals(bigInt(400), storage.getStored());
+        assertEquals(0L, storage.fill(100));
+        assertEquals(bigInt(400), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(150), is(150L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(250));
-        MatcherAssert.assertThat(storage.drain(50), is(50L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(200));
-        MatcherAssert.assertThat(storage.drain(200), is(200L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
-        MatcherAssert.assertThat(storage.drain(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(150L, storage.drain(150));
+        assertEquals(bigInt(250), storage.getStored());
+        assertEquals(50L, storage.drain(50));
+        assertEquals(bigInt(200), storage.getStored());
+        assertEquals(200L, storage.drain(200));
+        assertEquals(bigInt(0), storage.getStored());
+        assertEquals(0L, storage.drain(100));
+        assertEquals(bigInt(0), storage.getStored());
 
         // Fully fill and drain
-        MatcherAssert.assertThat(storage.fill(400), is(400L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(400));
-        MatcherAssert.assertThat(storage.fill(400), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(400));
+        assertEquals(400L, storage.fill(400));
+        assertEquals(bigInt(400), storage.getStored());
+        assertEquals(0L, storage.fill(400));
+        assertEquals(bigInt(400), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(400), is(400L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
-        MatcherAssert.assertThat(storage.drain(400), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(400L, storage.drain(400));
+        assertEquals(bigInt(0), storage.getStored());
+        assertEquals(0L, storage.drain(400));
+        assertEquals(bigInt(0), storage.getStored());
 
         // Try to overfill and overdrain
-        MatcherAssert.assertThat(storage.fill(1000), is(400L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(400));
+        assertEquals(400L, storage.fill(1000));
+        assertEquals(bigInt(400), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(1000), is(400L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(400L, storage.drain(1000));
+        assertEquals(bigInt(0), storage.getStored());
     }
 
     @Test
     public void Test_4_Slot_Different_Sizes() {
         PowerStationEnergyBank storage = createStorage(100, 200, 300, 400);
-        MatcherAssert.assertThat(storage.getCapacity(), isBigInt(1000));
+        assertEquals(bigInt(1000), storage.getCapacity());
 
         // No overlap of slots
-        MatcherAssert.assertThat(storage.fill(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(100));
-        MatcherAssert.assertThat(storage.fill(200), is(200L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(300));
-        MatcherAssert.assertThat(storage.fill(300), is(300L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(600));
-        MatcherAssert.assertThat(storage.fill(400), is(400L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(1000));
-        MatcherAssert.assertThat(storage.fill(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(1000));
+        assertEquals(100L, storage.fill(100));
+        assertEquals(bigInt(100), storage.getStored());
+        assertEquals(200L, storage.fill(200));
+        assertEquals(bigInt(300), storage.getStored());
+        assertEquals(300L, storage.fill(300));
+        assertEquals(bigInt(600), storage.getStored());
+        assertEquals(400L, storage.fill(400));
+        assertEquals(bigInt(1000), storage.getStored());
+        assertEquals(0L, storage.fill(100));
+        assertEquals(bigInt(1000), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(400), is(400L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(600));
-        MatcherAssert.assertThat(storage.drain(300), is(300L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(300));
-        MatcherAssert.assertThat(storage.drain(200), is(200L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(100));
-        MatcherAssert.assertThat(storage.drain(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
-        MatcherAssert.assertThat(storage.drain(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(400L, storage.drain(400));
+        assertEquals(bigInt(600), storage.getStored());
+        assertEquals(300L, storage.drain(300));
+        assertEquals(bigInt(300), storage.getStored());
+        assertEquals(200L, storage.drain(200));
+        assertEquals(bigInt(100), storage.getStored());
+        assertEquals(100L, storage.drain(100));
+        assertEquals(bigInt(0), storage.getStored());
+        assertEquals(0L, storage.drain(100));
+        assertEquals(bigInt(0), storage.getStored());
 
         // Overlap slots
-        MatcherAssert.assertThat(storage.fill(200), is(200L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(200));
-        MatcherAssert.assertThat(storage.fill(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(300));
-        MatcherAssert.assertThat(storage.fill(600), is(600L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(900));
-        MatcherAssert.assertThat(storage.fill(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(1000));
-        MatcherAssert.assertThat(storage.fill(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(1000));
+        assertEquals(200L, storage.fill(200));
+        assertEquals(bigInt(200), storage.getStored());
+        assertEquals(100L, storage.fill(100));
+        assertEquals(bigInt(300), storage.getStored());
+        assertEquals(600L, storage.fill(600));
+        assertEquals(bigInt(900), storage.getStored());
+        assertEquals(100L, storage.fill(100));
+        assertEquals(bigInt(1000), storage.getStored());
+        assertEquals(0L, storage.fill(100));
+        assertEquals(bigInt(1000), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(900));
-        MatcherAssert.assertThat(storage.drain(600), is(600L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(300));
-        MatcherAssert.assertThat(storage.drain(100), is(100L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(200));
-        MatcherAssert.assertThat(storage.drain(200), is(200L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
-        MatcherAssert.assertThat(storage.drain(100), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(100L, storage.drain(100));
+        assertEquals(bigInt(900), storage.getStored());
+        assertEquals(600L, storage.drain(600));
+        assertEquals(bigInt(300), storage.getStored());
+        assertEquals(100L, storage.drain(100));
+        assertEquals(bigInt(200), storage.getStored());
+        assertEquals(200L, storage.drain(200));
+        assertEquals(bigInt(0), storage.getStored());
+        assertEquals(0L, storage.drain(100));
+        assertEquals(bigInt(0), storage.getStored());
 
         // Fully fill and drain
-        MatcherAssert.assertThat(storage.fill(1000), is(1000L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(1000));
-        MatcherAssert.assertThat(storage.fill(1000), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(1000));
+        assertEquals(1000L, storage.fill(1000));
+        assertEquals(bigInt(1000), storage.getStored());
+        assertEquals(0L, storage.fill(1000));
+        assertEquals(bigInt(1000), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(1000), is(1000L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
-        MatcherAssert.assertThat(storage.drain(1000), is(0L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(1000L, storage.drain(1000));
+        assertEquals(bigInt(0), storage.getStored());
+        assertEquals(0L, storage.drain(1000));
+        assertEquals(bigInt(0), storage.getStored());
 
         // Try to overfill and overdrain
-        MatcherAssert.assertThat(storage.fill(10000), is(1000L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(1000));
+        assertEquals(1000L, storage.fill(10000));
+        assertEquals(bigInt(1000), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(10000), is(1000L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(1000L, storage.drain(10000));
+        assertEquals(bigInt(0), storage.getStored());
     }
 
     @SuppressWarnings("NumericOverflow")
     @Test
     public void Test_Over_Long() {
         PowerStationEnergyBank storage = createStorage(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE);
-        MatcherAssert.assertThat(storage.getCapacity(), isBigInt(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE));
+        assertEquals(bigInt(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE), storage.getCapacity());
 
         long halfLong = Long.MAX_VALUE / 2;
 
-        MatcherAssert.assertThat(storage.fill(halfLong), is(halfLong));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(halfLong));
-        MatcherAssert.assertThat(storage.fill(Long.MAX_VALUE), is(Long.MAX_VALUE));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(halfLong, Long.MAX_VALUE));
+        assertEquals(halfLong, storage.fill(halfLong));
+        assertEquals(bigInt(halfLong), storage.getStored());
+        assertEquals(Long.MAX_VALUE, storage.fill(Long.MAX_VALUE));
+        assertEquals(bigInt(halfLong, Long.MAX_VALUE), storage.getStored());
 
-        MatcherAssert.assertThat(storage.drain(halfLong), is(halfLong));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(Long.MAX_VALUE));
-        MatcherAssert.assertThat(storage.drain(Long.MAX_VALUE), is(Long.MAX_VALUE));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(0));
+        assertEquals(halfLong, storage.drain(halfLong));
+        assertEquals(bigInt(Long.MAX_VALUE), storage.getStored());
+        assertEquals(Long.MAX_VALUE, storage.drain(Long.MAX_VALUE));
+        assertEquals(bigInt(0), storage.getStored());
 
         // Test overflow
         Assertions.assertThrows(IllegalArgumentException.class, () -> storage.fill(Long.MAX_VALUE + 1000));
@@ -230,29 +228,29 @@ public class PowerSubstationTest {
     @Test
     public void Test_Rebuild_Storage() {
         PowerStationEnergyBank storage = createStorage(100, 500, 4000);
-        MatcherAssert.assertThat(storage.getCapacity(), isBigInt(4600));
+        assertEquals(bigInt(4600), storage.getCapacity());
 
         // Set up the storage with some amount of energy
-        MatcherAssert.assertThat(storage.fill(3000), is(3000L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(3000));
+        assertEquals(3000L, storage.fill(3000));
+        assertEquals(bigInt(3000), storage.getStored());
 
         // Rebuild with more storage than needed
         rebuildStorage(storage, 1000, 4000, 4000);
-        MatcherAssert.assertThat(storage.getCapacity(), isBigInt(9000));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(3000));
+        assertEquals(bigInt(9000), storage.getCapacity());
+        assertEquals(bigInt(3000), storage.getStored());
 
         // Reset
         storage = createStorage(100, 500, 4000);
-        MatcherAssert.assertThat(storage.getCapacity(), isBigInt(4600));
+        assertEquals(bigInt(4600), storage.getCapacity());
 
         // Set up storage with energy again
-        MatcherAssert.assertThat(storage.fill(3000), is(3000L));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(3000));
+        assertEquals(3000L, storage.fill(3000));
+        assertEquals(bigInt(3000), storage.getStored());
 
         // Rebuild with less storage than needed
         rebuildStorage(storage, 100, 100, 400, 500);
-        MatcherAssert.assertThat(storage.getCapacity(), isBigInt(1100));
-        MatcherAssert.assertThat(storage.getStored(), isBigInt(1100));
+        assertEquals(bigInt(1100), storage.getCapacity());
+        assertEquals(bigInt(1100), storage.getStored());
     }
 
     @Test
@@ -267,7 +265,7 @@ public class PowerSubstationTest {
             }
 
             PowerStationEnergyBank storage = createStorage(storageValues);
-            MatcherAssert.assertThat(storage.getCapacity(), is(summation));
+            assertEquals(summation, storage.getCapacity());
         };
 
         for (int i = 0; i < 100; i++) {
@@ -279,8 +277,7 @@ public class PowerSubstationTest {
     public void Test_Passive_Drain_Calculation() {
         // 100kEU/t per storage block "too large" (like max long)
         PowerStationEnergyBank storage = createStorage(Long.MAX_VALUE, Long.MAX_VALUE);
-        MatcherAssert.assertThat(storage.getPassiveDrainPerTick(),
-                is(2 * PASSIVE_DRAIN_MAX_PER_STORAGE));
+        assertEquals(2 * PASSIVE_DRAIN_MAX_PER_STORAGE, storage.getPassiveDrainPerTick());
 
         Consumer<XoShiRo256PlusPlusRandom> testRunner = r -> {
             int numTruncated = 0;
@@ -298,10 +295,12 @@ public class PowerSubstationTest {
             }
 
             PowerStationEnergyBank testStorage = createStorage(storageValues);
-            MatcherAssert.assertThat(testStorage.getPassiveDrainPerTick(),
-                    is(nonTruncated.divide(BigInteger.valueOf(PASSIVE_DRAIN_DIVISOR))
+            assertEquals(
+                    nonTruncated
+                            .divide(BigInteger.valueOf(PASSIVE_DRAIN_DIVISOR))
                             .add(BigInteger.valueOf(numTruncated * PASSIVE_DRAIN_MAX_PER_STORAGE))
-                            .longValue()));
+                            .longValue(),
+                    testStorage.getPassiveDrainPerTick());
         };
 
         for (int i = 0; i < 100; i++) {
@@ -323,27 +322,27 @@ public class PowerSubstationTest {
             PowerStationEnergyBank storage = createStorage(storageValues);
 
             // test capacity
-            MatcherAssert.assertThat(storage.getCapacity(), is(capacity));
+            assertEquals(capacity, storage.getCapacity());
 
-            BigInteger current = BigInteger.valueOf(Long.MAX_VALUE)
-                    .multiply(BigInteger.valueOf(9 * MAX_BATTERY_LAYERS / 4));
+            BigInteger current =
+                    BigInteger.valueOf(Long.MAX_VALUE).multiply(BigInteger.valueOf(9 * MAX_BATTERY_LAYERS / 4));
             for (int i = 0; i < 9 * MAX_BATTERY_LAYERS / 4; i++) {
                 storage.fill(Long.MAX_VALUE);
             }
 
-            MatcherAssert.assertThat(storage.getStored(), is(current));
+            assertEquals(current, storage.getStored());
 
             for (int i = 0; i < 100; i++) {
                 long randLong = Math.abs(r.nextLong());
                 BigInteger randBig = BigInteger.valueOf(randLong);
                 if (r.nextBoolean()) {
-                    MatcherAssert.assertThat(storage.fill(randLong), is(randLong));
+                    assertEquals(randLong, storage.fill(randLong));
                     current = current.add(randBig);
-                    MatcherAssert.assertThat(storage.getStored(), is(current));
+                    assertEquals(current, storage.getStored());
                 } else {
-                    MatcherAssert.assertThat(storage.drain(randLong), is(randLong));
+                    assertEquals(randLong, storage.drain(randLong));
                     current = current.subtract(randBig);
-                    MatcherAssert.assertThat(storage.getStored(), is(current));
+                    assertEquals(current, storage.getStored());
                 }
             }
 
@@ -351,26 +350,26 @@ public class PowerSubstationTest {
                 long randLong = Math.abs(r.nextLong());
                 BigInteger randBig = BigInteger.valueOf(randLong);
                 if (current.add(randBig).compareTo(capacity) >= 0) {
-                    MatcherAssert.assertThat(storage.fill(randLong), is(capacity.subtract(current).longValue()));
+                    assertEquals(capacity.subtract(current).longValue(), storage.fill(randLong));
                     current = capacity;
                 } else {
-                    MatcherAssert.assertThat(storage.fill(randLong), is(randLong));
+                    assertEquals(randLong, storage.fill(randLong));
                     current = current.add(randBig);
                 }
-                MatcherAssert.assertThat(storage.getStored(), is(current));
+                assertEquals(current, storage.getStored());
             }
 
             while (current.signum() > 0) {
                 long randLong = Math.abs(r.nextLong());
                 BigInteger randBig = BigInteger.valueOf(randLong);
                 if (current.compareTo(randBig) <= 0) {
-                    MatcherAssert.assertThat(storage.drain(randLong), is(current.longValue()));
+                    assertEquals(current.longValue(), storage.drain(randLong));
                     current = BigInteger.ZERO;
                 } else {
-                    MatcherAssert.assertThat(storage.drain(randLong), is(randLong));
+                    assertEquals(randLong, storage.drain(randLong));
                     current = current.subtract(randBig);
                 }
-                MatcherAssert.assertThat(storage.getStored(), is(current));
+                assertEquals(current, storage.getStored());
             }
         };
 
@@ -379,14 +378,40 @@ public class PowerSubstationTest {
         }
     }
 
-    private static Matcher<BigInteger> isBigInt(long value, long... additional) {
+    private static BigInteger bigInt(long value, long... additional) {
         BigInteger retVal = BigInteger.valueOf(value);
         if (additional != null) {
             for (long l : additional) {
                 retVal = retVal.add(BigInteger.valueOf(l));
             }
         }
-        return is(retVal);
+        return retVal;
+    }
+
+    @Test
+    public void Test_Has_Energy() {
+        PowerStationEnergyBank storage = createStorage(1_000_000L);
+        assertFalse(storage.hasEnergy());
+
+        storage.fill(1);
+        assertTrue(storage.hasEnergy());
+
+        storage.fill(599_999L);
+        assertTrue(storage.hasEnergy());
+
+        storage.drain(600_000L);
+        assertFalse(storage.hasEnergy());
+    }
+
+    @Test
+    public void Test_Fill_Fraction() {
+        assertEquals(0.0, PowerStationEnergyBank.fillFraction(BigInteger.ZERO, BigInteger.valueOf(100)));
+        assertEquals(0.6, PowerStationEnergyBank.fillFraction(BigInteger.valueOf(60), BigInteger.valueOf(100)));
+        assertEquals(1.0, PowerStationEnergyBank.fillFraction(BigInteger.valueOf(100), BigInteger.valueOf(100)));
+        assertEquals(0.0, PowerStationEnergyBank.fillFraction(BigInteger.valueOf(5), BigInteger.ZERO));
+
+        BigInteger huge = BigInteger.valueOf(Long.MAX_VALUE).multiply(BigInteger.valueOf(400));
+        assertEquals(0.25, PowerStationEnergyBank.fillFraction(huge.divide(BigInteger.valueOf(4)), huge));
     }
 
     private static PowerStationEnergyBank createStorage(long... storageValues) {

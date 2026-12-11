@@ -1,5 +1,8 @@
 package gregtech.api.capability.impl;
 
+import static gregtech.api.capability.impl.PaintGroupSelectionTest.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
@@ -7,18 +10,12 @@ import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.api.recipes.modifiers.RecipeModification;
 import gregtech.api.recipes.modifiers.RecipeModifier;
 import gregtech.api.recipes.modifiers.RecipeModifierList;
-
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static gregtech.api.capability.impl.PaintGroupSelectionTest.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeModifierViewTest {
 
@@ -47,7 +44,10 @@ class RecipeModifierViewTest {
         AtomicInteger calls = new AtomicInteger();
         controller.modifiers = RecipeModifierList.of(RecipeModifier.named("test:paired", (context, view) -> {
             calls.incrementAndGet();
-            return RecipeModification.builder().itemInputs(2, 0).fluidInputs(4, 0).build();
+            return RecipeModification.builder()
+                    .itemInputs(2, 0)
+                    .fluidInputs(4, 0)
+                    .build();
         }));
         MultiblockRecipeLogic logic = controller.getRecipeMapWorkable();
         logic.trySearchNewRecipe();
@@ -91,10 +91,20 @@ class RecipeModifierViewTest {
     @Test
     void sameViewFallbackIsCachedThroughSelectedCheckAndSetup() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe first = map.recipeBuilder().inputs(new ItemStack(Items.WHEAT)).outputs(new ItemStack(Items.APPLE))
-                .duration(8).EUt(1).build().getResult();
-        Recipe second = map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).outputs(new ItemStack(Items.BREAD))
-                .duration(8).EUt(1).build().getResult();
+        Recipe first = map.recipeBuilder()
+                .inputs(new ItemStack(Items.WHEAT))
+                .outputs(new ItemStack(Items.APPLE))
+                .duration(8)
+                .EUt(1)
+                .build()
+                .getResult();
+        Recipe second = map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.BREAD))
+                .duration(8)
+                .EUt(1)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(first));
         assertTrue(map.compileRecipe(second));
         PaintGroupTestProvider provider = new PaintGroupTestProvider(RED);
@@ -104,8 +114,9 @@ class RecipeModifierViewTest {
         AtomicInteger calls = new AtomicInteger();
         controller.modifiers = RecipeModifierList.of(RecipeModifier.named("test:fallback", (context, view) -> {
             calls.incrementAndGet();
-            return view.itemOutputs().get(0).getItem() == Items.APPLE ? RecipeModification.cancel("test.blocked") :
-                    RecipeModification.builder().itemInputs(2, 0).build();
+            return view.itemOutputs().get(0).getItem() == Items.APPLE
+                    ? RecipeModification.cancel("test.blocked")
+                    : RecipeModification.builder().itemInputs(2, 0).build();
         }));
         MultiblockRecipeLogic logic = controller.getRecipeMapWorkable();
         logic.trySearchNewRecipe();
@@ -133,8 +144,8 @@ class RecipeModifierViewTest {
         assertFalse(logic.hasRecipeModifierAttempt());
         assertSame(controller.getInputInventory(), logic.getInputInventory());
         assertEquals(1, provider.privateItems.getStackInSlot(0).getCount());
-        controller.modifiers = RecipeModifierList
-                .of(RecipeModifier.named("test:healthy", (context, view) -> RecipeModification.IDENTITY));
+        controller.modifiers = RecipeModifierList.of(
+                RecipeModifier.named("test:healthy", (context, view) -> RecipeModification.IDENTITY));
         logic.trySearchNewRecipe();
         assertEquals(1, logic.getProgress());
         assertEquals(1, provider.starts);
@@ -143,10 +154,20 @@ class RecipeModifierViewTest {
     @Test
     void cachedDistinctCancellationAndSameBusFallbackShareOneProviderSnapshot() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe blocked = map.recipeBuilder().inputs(new ItemStack(Items.WHEAT)).outputs(new ItemStack(Items.APPLE))
-                .duration(8).EUt(1).build().getResult();
-        Recipe allowed = map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).outputs(new ItemStack(Items.BREAD))
-                .duration(8).EUt(1).build().getResult();
+        Recipe blocked = map.recipeBuilder()
+                .inputs(new ItemStack(Items.WHEAT))
+                .outputs(new ItemStack(Items.APPLE))
+                .duration(8)
+                .EUt(1)
+                .build()
+                .getResult();
+        Recipe allowed = map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.BREAD))
+                .duration(8)
+                .EUt(1)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(blocked));
         assertTrue(map.compileRecipe(allowed));
         PaintGroupTestPart bus = input(RED, Items.WHEAT, 1);
@@ -156,8 +177,9 @@ class RecipeModifierViewTest {
         AtomicInteger calls = new AtomicInteger();
         controller.modifiers = RecipeModifierList.of(RecipeModifier.named("test:distinct_cached", (context, view) -> {
             calls.incrementAndGet();
-            return view.itemOutputs().get(0).getItem() == Items.APPLE ? RecipeModification.cancel("test.blocked") :
-                    RecipeModification.builder().itemInputs(2, 0).build();
+            return view.itemOutputs().get(0).getItem() == Items.APPLE
+                    ? RecipeModification.cancel("test.blocked")
+                    : RecipeModification.builder().itemInputs(2, 0).build();
         }));
         MultiblockRecipeLogic logic = controller.getRecipeMapWorkable();
         logic.previousRecipe = blocked;

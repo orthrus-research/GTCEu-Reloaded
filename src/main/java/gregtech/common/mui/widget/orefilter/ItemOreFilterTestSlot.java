@@ -1,9 +1,8 @@
 package gregtech.common.mui.widget.orefilter;
 
+import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
-
-import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import org.jetbrains.annotations.NotNull;
 
 public class ItemOreFilterTestSlot extends ModularSlot {
@@ -21,8 +20,9 @@ public class ItemOreFilterTestSlot extends ModularSlot {
     @Override
     public void putStack(ItemStack stack) {
         ItemStack testStack = getStack();
-        if ((stack.isEmpty() ^ testStack.isEmpty()) || !testStack.isItemEqual(stack) ||
-                !ItemStack.areItemStackTagsEqual(testStack, stack)) {
+        if ((stack.isEmpty() ^ testStack.isEmpty())
+                || !testStack.isItemEqual(stack)
+                || !ItemStack.areItemStackTagsEqual(testStack, stack)) {
             ItemStack copy = stack.copy();
             copy.setCount(1);
             super.putStack(copy);

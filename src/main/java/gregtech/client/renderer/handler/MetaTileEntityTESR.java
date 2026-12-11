@@ -1,10 +1,11 @@
 package gregtech.client.renderer.handler;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.cover.Cover;
 import gregtech.api.metatileentity.IFastRenderMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -16,9 +17,6 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.opengl.GL11;
 
@@ -26,9 +24,14 @@ import org.lwjgl.opengl.GL11;
 public class MetaTileEntityTESR extends TileEntitySpecialRenderer<MetaTileEntityHolder> {
 
     @Override
-    public void render(@NotNull MetaTileEntityHolder te, double x, double y, double z, float partialTicks,
-                       int destroyStage,
-                       float alpha) {
+    public void render(
+            @NotNull MetaTileEntityHolder te,
+            double x,
+            double y,
+            double z,
+            float partialTicks,
+            int destroyStage,
+            float alpha) {
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
         this.bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
@@ -51,8 +54,7 @@ public class MetaTileEntityTESR extends TileEntitySpecialRenderer<MetaTileEntity
             renderState.reset();
             renderState.bind(buffer);
             renderState.setBrightness(te.getWorld(), te.getPos());
-            fastRender.renderMetaTileEntityFast(renderState,
-                    new Matrix4().translate(x, y, z), partialTicks);
+            fastRender.renderMetaTileEntityFast(renderState, new Matrix4().translate(x, y, z), partialTicks);
         }
         if (metaTileEntity != null) {
             for (EnumFacing side : EnumFacing.VALUES) {
@@ -86,16 +88,23 @@ public class MetaTileEntityTESR extends TileEntitySpecialRenderer<MetaTileEntity
     }
 
     @Override
-    public void renderTileEntityFast(MetaTileEntityHolder te, double x, double y, double z, float partialTicks,
-                                     int destroyStage, float alpha, @NotNull BufferBuilder buffer) {
+    public void renderTileEntityFast(
+            MetaTileEntityHolder te,
+            double x,
+            double y,
+            double z,
+            float partialTicks,
+            int destroyStage,
+            float alpha,
+            @NotNull BufferBuilder buffer) {
         MetaTileEntity metaTileEntity = te.getMetaTileEntity();
         if (metaTileEntity instanceof IFastRenderMetaTileEntity) {
             CCRenderState renderState = CCRenderState.instance();
             renderState.reset();
             renderState.bind(buffer);
             renderState.setBrightness(te.getWorld(), te.getPos());
-            ((IFastRenderMetaTileEntity) metaTileEntity).renderMetaTileEntityFast(renderState,
-                    new Matrix4().translate(x, y, z), partialTicks);
+            ((IFastRenderMetaTileEntity) metaTileEntity)
+                    .renderMetaTileEntityFast(renderState, new Matrix4().translate(x, y, z), partialTicks);
             ((IFastRenderMetaTileEntity) metaTileEntity).renderMetaTileEntity(x, y, z, partialTicks);
         }
         if (metaTileEntity != null) {

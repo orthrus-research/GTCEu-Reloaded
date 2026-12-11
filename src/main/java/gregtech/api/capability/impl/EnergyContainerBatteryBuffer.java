@@ -2,21 +2,18 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.GTValues;
 import gregtech.api.capability.*;
+import gregtech.api.config.GTConfig;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.util.GTUtility;
-import gregtech.common.ConfigHolder;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class EnergyContainerBatteryBuffer extends EnergyContainerHandler {
 
@@ -25,21 +22,24 @@ public class EnergyContainerBatteryBuffer extends EnergyContainerHandler {
     private final int tier;
 
     public EnergyContainerBatteryBuffer(MetaTileEntity metaTileEntity, int tier, int inventorySize) {
-        super(metaTileEntity, GTValues.V[tier] * inventorySize * 32L, GTValues.V[tier],
-                inventorySize * AMPS_PER_BATTERY, GTValues.V[tier], inventorySize);
+        super(
+                metaTileEntity,
+                GTValues.V[tier] * inventorySize * 32L,
+                GTValues.V[tier],
+                inventorySize * AMPS_PER_BATTERY,
+                GTValues.V[tier],
+                inventorySize);
         this.tier = tier;
     }
 
     @Override
     public long acceptEnergyFromNetwork(EnumFacing side, long voltage, long amperage) {
-        if (amperage <= 0 || voltage <= 0)
-            return 0;
+        if (amperage <= 0 || voltage <= 0) return 0;
 
         List<Object> batteries = getNonFullBatteries();
         long maxAmps = batteries.size() * AMPS_PER_BATTERY - amps;
         long usedAmps = Math.min(maxAmps, amperage);
-        if (maxAmps <= 0)
-            return 0;
+        if (maxAmps <= 0) return 0;
 
         if (side == null || inputsEnergy(side)) {
             if (voltage > getInputVoltage()) {
@@ -61,12 +61,14 @@ public class EnergyContainerBatteryBuffer extends EnergyContainerHandler {
                 if (item instanceof IElectricItem) {
                     IElectricItem electricItem = (IElectricItem) item;
                     energy -= electricItem.charge(
-                            Math.min(distributed, GTValues.V[electricItem.getTier()] * AMPS_PER_BATTERY), getTier(),
-                            true, false);
+                            Math.min(distributed, GTValues.V[electricItem.getTier()] * AMPS_PER_BATTERY),
+                            getTier(),
+                            true,
+                            false);
                 } else if (item instanceof IEnergyStorage) {
                     IEnergyStorage energyStorage = (IEnergyStorage) item;
-                    energy -= FeCompat.insertEu(energyStorage,
-                            Math.min(distributed, GTValues.V[getTier()] * AMPS_PER_BATTERY));
+                    energy -= FeCompat.insertEu(
+                            energyStorage, Math.min(distributed, GTValues.V[getTier()] * AMPS_PER_BATTERY));
                 }
             }
 
@@ -95,8 +97,8 @@ public class EnergyContainerBatteryBuffer extends EnergyContainerHandler {
         if (tileEntity == null) {
             return;
         }
-        IEnergyContainer energyContainer = tileEntity.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER,
-                outFacing.getOpposite());
+        IEnergyContainer energyContainer =
+                tileEntity.getCapability(GregtechCapabilities.CAPABILITY_ENERGY_CONTAINER, outFacing.getOpposite());
         if (energyContainer == null) {
             return;
         }
@@ -111,8 +113,7 @@ public class EnergyContainerBatteryBuffer extends EnergyContainerHandler {
 
             if (genAmps > 0) {
                 outAmps = energyContainer.acceptEnergyFromNetwork(outFacing.getOpposite(), voltage, genAmps);
-                if (outAmps == 0 && internalAmps == 0)
-                    return;
+                if (outAmps == 0 && internalAmps == 0) return;
                 energyOutputPerSec += outAmps * voltage;
             }
 
@@ -142,7 +143,7 @@ public class EnergyContainerBatteryBuffer extends EnergyContainerHandler {
                 if (electricItem.getCharge() < electricItem.getMaxCharge()) {
                     batteries.add(electricItem);
                 }
-            } else if (ConfigHolder.compat.energy.nativeEUToFE) {
+            } else if (GTConfig.get().nativeEUToFE()) {
                 IEnergyStorage energyStorage = batteryStack.getCapability(CapabilityEnergy.ENERGY, null);
                 if (energyStorage != null) {
                     if (energyStorage.getEnergyStored() < energyStorage.getMaxEnergyStored()) {
@@ -177,7 +178,7 @@ public class EnergyContainerBatteryBuffer extends EnergyContainerHandler {
             IElectricItem electricItem = getBatteryContainer(batteryStack);
             if (electricItem != null) {
                 energyCapacity += electricItem.getMaxCharge();
-            } else if (ConfigHolder.compat.energy.nativeEUToFE) {
+            } else if (GTConfig.get().nativeEUToFE()) {
                 IEnergyStorage energyStorage = batteryStack.getCapability(CapabilityEnergy.ENERGY, null);
                 if (energyStorage != null) {
                     energyCapacity += FeCompat.toEu(energyStorage.getMaxEnergyStored(), FeCompat.ratio(false));
@@ -196,7 +197,7 @@ public class EnergyContainerBatteryBuffer extends EnergyContainerHandler {
             IElectricItem electricItem = getBatteryContainer(batteryStack);
             if (electricItem != null) {
                 energyStored += electricItem.getCharge();
-            } else if (ConfigHolder.compat.energy.nativeEUToFE) {
+            } else if (GTConfig.get().nativeEUToFE()) {
                 IEnergyStorage energyStorage = batteryStack.getCapability(CapabilityEnergy.ENERGY, null);
                 if (energyStorage != null) {
                     energyStored += FeCompat.toEu(energyStorage.getEnergyStored(), FeCompat.ratio(false));
@@ -217,8 +218,7 @@ public class EnergyContainerBatteryBuffer extends EnergyContainerHandler {
 
     public IElectricItem getBatteryContainer(ItemStack itemStack) {
         IElectricItem electricItem = itemStack.getCapability(GregtechCapabilities.CAPABILITY_ELECTRIC_ITEM, null);
-        if (electricItem != null && getTier() >= electricItem.getTier())
-            return electricItem;
+        if (electricItem != null && getTier() >= electricItem.getTier()) return electricItem;
         return null;
     }
 

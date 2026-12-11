@@ -1,14 +1,11 @@
 package gregtech.api.recipes.map;
 
 import gregtech.api.recipes.ingredients.GTRecipeInput;
-
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public class MapItemStackNBTIngredient extends MapItemStackIngredient {
 
@@ -52,13 +49,7 @@ public class MapItemStackNBTIngredient extends MapItemStackIngredient {
             if (this.meta != other.meta) {
                 return false;
             }
-            if (this.gtRecipeInput != null) {
-                if (other.gtRecipeInput != null) {
-                    return gtRecipeInput.equalIgnoreAmount(other.gtRecipeInput);
-                }
-            } else if (other.gtRecipeInput != null) {
-                return other.gtRecipeInput.acceptsStack(this.stack);
-            }
+            return inputsMatch(this.gtRecipeInput, this.stack, this.tag, other.gtRecipeInput, other.stack, other.tag);
         }
         return false;
     }

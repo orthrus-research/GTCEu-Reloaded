@@ -1,9 +1,11 @@
 package gregtech.common.blocks.wood;
 
+import com.google.common.collect.Lists;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.creativetab.GTCreativeTabs;
 import gregtech.core.CoreModule;
-
+import java.util.List;
+import java.util.Random;
 import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.BlockPlanks.EnumType;
 import net.minecraft.block.state.BlockStateContainer;
@@ -17,19 +19,13 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-
-import com.google.common.collect.Lists;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
-import java.util.Random;
 
 public class BlockRubberLeaves extends BlockLeaves {
 
     public BlockRubberLeaves() {
-        setDefaultState(this.blockState.getBaseState()
-                .withProperty(CHECK_DECAY, true)
-                .withProperty(DECAYABLE, true));
+        setDefaultState(
+                this.blockState.getBaseState().withProperty(CHECK_DECAY, true).withProperty(DECAYABLE, true));
         setTranslationKey("rubber_leaves");
         setCreativeTab(GTCreativeTabs.TAB_GREGTECH);
         Blocks.FIRE.setFireInfo(this, 30, 60);
@@ -49,9 +45,15 @@ public class BlockRubberLeaves extends BlockLeaves {
     @SuppressWarnings("deprecation")
     @NotNull
     @Override
-    public IBlockState getStateForPlacement(@NotNull World worldIn, @NotNull BlockPos pos, @NotNull EnumFacing facing,
-                                            float hitX, float hitY,
-                                            float hitZ, int meta, @NotNull EntityLivingBase placer) {
+    public IBlockState getStateForPlacement(
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ,
+            int meta,
+            @NotNull EntityLivingBase placer) {
         return this.getDefaultState().withProperty(DECAYABLE, false).withProperty(CHECK_DECAY, false);
     }
 
@@ -59,9 +61,7 @@ public class BlockRubberLeaves extends BlockLeaves {
     @Override
     @SuppressWarnings("deprecation")
     public IBlockState getStateFromMeta(int meta) {
-        return getDefaultState()
-                .withProperty(DECAYABLE, (meta & 1) == 0)
-                .withProperty(CHECK_DECAY, (meta & 2) > 0);
+        return getDefaultState().withProperty(DECAYABLE, (meta & 1) == 0).withProperty(CHECK_DECAY, (meta & 2) > 0);
     }
 
     @Override
@@ -106,8 +106,11 @@ public class BlockRubberLeaves extends BlockLeaves {
     }
 
     @Override
-    public boolean shouldSideBeRendered(@NotNull IBlockState blockState, @NotNull IBlockAccess blockAccess,
-                                        @NotNull BlockPos pos, @NotNull EnumFacing side) {
+    public boolean shouldSideBeRendered(
+            @NotNull IBlockState blockState,
+            @NotNull IBlockAccess blockAccess,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing side) {
         if (!fancyLeaves()) {
             return super.shouldSideBeRendered(blockState, blockAccess, pos, side);
         }

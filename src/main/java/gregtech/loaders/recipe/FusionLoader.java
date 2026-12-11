@@ -1,14 +1,15 @@
 package gregtech.loaders.recipe;
 
+import static gregtech.api.GTValues.*;
+
 import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.unification.material.Materials;
-
-import static gregtech.api.GTValues.*;
 
 public class FusionLoader {
 
     public static void init() {
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Deuterium.getFluid(125))
                 .fluidInputs(Materials.Tritium.getFluid(125))
                 .fluidOutputs(Materials.Helium.getPlasma(125))
@@ -17,7 +18,8 @@ public class FusionLoader {
                 .EUToStart(40_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Carbon.getFluid(16))
                 .fluidInputs(Materials.Helium3.getFluid(125))
                 .fluidOutputs(Materials.Oxygen.getPlasma(125))
@@ -26,7 +28,8 @@ public class FusionLoader {
                 .EUToStart(180_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Beryllium.getFluid(16))
                 .fluidInputs(Materials.Deuterium.getFluid(375))
                 .fluidOutputs(Materials.Nitrogen.getPlasma(125))
@@ -35,7 +38,8 @@ public class FusionLoader {
                 .EUToStart(280_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Silicon.getFluid(16))
                 .fluidInputs(Materials.Magnesium.getFluid(16))
                 .fluidOutputs(Materials.Iron.getPlasma(144))
@@ -44,7 +48,8 @@ public class FusionLoader {
                 .EUToStart(300_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Potassium.getFluid(16))
                 .fluidInputs(Materials.Fluorine.getFluid(125))
                 .fluidOutputs(Materials.Nickel.getPlasma(144))
@@ -53,7 +58,8 @@ public class FusionLoader {
                 .EUToStart(480_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Carbon.getFluid(16))
                 .fluidInputs(Materials.Magnesium.getFluid(16))
                 .fluidOutputs(Materials.Argon.getPlasma(125))
@@ -62,7 +68,8 @@ public class FusionLoader {
                 .EUToStart(180_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Plutonium241.getFluid(144))
                 .fluidInputs(Materials.Hydrogen.getFluid(2000))
                 .fluidOutputs(Materials.Americium.getPlasma(144))
@@ -71,7 +78,8 @@ public class FusionLoader {
                 .EUToStart(500_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Silver.getFluid(144))
                 .fluidInputs(Materials.Helium3.getFluid(375))
                 .fluidOutputs(Materials.Tin.getPlasma(144))
@@ -80,7 +88,8 @@ public class FusionLoader {
                 .EUToStart(280_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Neodymium.getFluid(16))
                 .fluidInputs(Materials.Hydrogen.getFluid(375))
                 .fluidOutputs(Materials.Europium.getFluid(16))
@@ -89,7 +98,8 @@ public class FusionLoader {
                 .EUToStart(150_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Lutetium.getFluid(16))
                 .fluidInputs(Materials.Chrome.getFluid(16))
                 .fluidOutputs(Materials.Americium.getFluid(16))
@@ -98,7 +108,8 @@ public class FusionLoader {
                 .EUToStart(200_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Americium.getFluid(128))
                 .fluidInputs(Materials.Naquadria.getFluid(128))
                 .fluidOutputs(Materials.Neutronium.getFluid(32))
@@ -107,7 +118,8 @@ public class FusionLoader {
                 .EUToStart(600_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Silver.getFluid(16))
                 .fluidInputs(Materials.Copper.getFluid(16))
                 .fluidOutputs(Materials.Osmium.getFluid(16))
@@ -116,7 +128,8 @@ public class FusionLoader {
                 .EUToStart(150_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Mercury.getFluid(125))
                 .fluidInputs(Materials.Magnesium.getFluid(16))
                 .fluidOutputs(Materials.Uranium235.getFluid(16))
@@ -125,7 +138,8 @@ public class FusionLoader {
                 .EUToStart(140_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Gold.getFluid(16))
                 .fluidInputs(Materials.Aluminium.getFluid(16))
                 .fluidOutputs(Materials.Uranium.getFluid(16))
@@ -134,7 +148,8 @@ public class FusionLoader {
                 .EUToStart(140_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Xenon.getFluid(125))
                 .fluidInputs(Materials.Zinc.getFluid(16))
                 .fluidOutputs(Materials.Plutonium239.getFluid(16))
@@ -143,7 +158,8 @@ public class FusionLoader {
                 .EUToStart(120_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Krypton.getFluid(125))
                 .fluidInputs(Materials.Cerium.getFluid(16))
                 .fluidOutputs(Materials.Plutonium241.getFluid(16))
@@ -152,7 +168,8 @@ public class FusionLoader {
                 .EUToStart(240_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Hydrogen.getFluid(125))
                 .fluidInputs(Materials.Vanadium.getFluid(16))
                 .fluidOutputs(Materials.Chrome.getFluid(16))
@@ -161,7 +178,8 @@ public class FusionLoader {
                 .EUToStart(140_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Gallium.getFluid(16))
                 .fluidInputs(Materials.Radon.getFluid(125))
                 .fluidOutputs(Materials.Duranium.getFluid(16))
@@ -170,7 +188,8 @@ public class FusionLoader {
                 .EUToStart(140_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Titanium.getFluid(48))
                 .fluidInputs(Materials.Duranium.getFluid(32))
                 .fluidOutputs(Materials.Tritanium.getFluid(16))
@@ -179,7 +198,8 @@ public class FusionLoader {
                 .EUToStart(200_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Gold.getFluid(16))
                 .fluidInputs(Materials.Mercury.getFluid(16))
                 .fluidOutputs(Materials.Radon.getFluid(125))
@@ -188,7 +208,8 @@ public class FusionLoader {
                 .EUToStart(200_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Silver.getFluid(144))
                 .fluidInputs(Materials.Lithium.getFluid(144))
                 .fluidOutputs(Materials.Indium.getFluid(144))
@@ -197,7 +218,8 @@ public class FusionLoader {
                 .EUToStart(280_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.NaquadahEnriched.getFluid(16))
                 .fluidInputs(Materials.Radon.getFluid(125))
                 .fluidOutputs(Materials.Naquadria.getFluid(4))
@@ -206,7 +228,8 @@ public class FusionLoader {
                 .EUToStart(400_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Lanthanum.getFluid(16))
                 .fluidInputs(Materials.Silicon.getFluid(16))
                 .fluidOutputs(Materials.Lutetium.getFluid(16))
@@ -215,7 +238,8 @@ public class FusionLoader {
                 .EUToStart(80_000_000)
                 .buildAndRegister();
 
-        RecipeMaps.FUSION_RECIPES.recipeBuilder()
+        RecipeMaps.FUSION_RECIPES
+                .recipeBuilder()
                 .fluidInputs(Materials.Arsenic.getFluid(32))
                 .fluidInputs(Materials.Ruthenium.getFluid(16))
                 .fluidOutputs(Materials.Darmstadtium.getFluid(16))

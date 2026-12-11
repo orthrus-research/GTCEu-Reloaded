@@ -1,12 +1,9 @@
 package gregtech.api.worldgen.shape;
 
-import gregtech.api.worldgen.config.OreConfigUtils;
-
-import net.minecraft.util.math.Vec3i;
-
 import com.google.gson.JsonObject;
-
+import gregtech.api.worldgen.config.OreConfigUtils;
 import java.util.Random;
+import net.minecraft.util.math.Vec3i;
 
 public class PlateGenerator extends ShapeGenerator {
 
@@ -60,8 +57,7 @@ public class PlateGenerator extends ShapeGenerator {
                     if (hasRoofSub && (y == height || gridRandom.nextBoolean())) {
                         continue;
                     } else hasRoofSub = false;
-                    if (hasFloorSub && y == -height)
-                        continue;
+                    if (hasFloorSub && y == -height) continue;
                     relativeBlockAccess.generateBlock(rotate ? z : x, y, rotate ? x : z);
                 }
             }

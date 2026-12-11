@@ -1,11 +1,10 @@
 package gregtech.api.recipes;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 class RecipePublicationTest {
 
@@ -15,9 +14,11 @@ class RecipePublicationTest {
         var publication = new RecipePublication();
         var failure = assertThrows(IllegalArgumentException.class, () -> {
             publication.publish(() -> events.add("publish furnace"), () -> events.add("restore furnace"));
-            publication.publish(() -> {
-                throw new IllegalArgumentException("crafting publication failed");
-            }, () -> events.add("restore crafting"));
+            publication.publish(
+                    () -> {
+                        throw new IllegalArgumentException("crafting publication failed");
+                    },
+                    () -> events.add("restore crafting"));
         });
         assertSame(failure, publication.rollback(failure));
         assertEquals(List.of("publish furnace", "restore furnace"), events);

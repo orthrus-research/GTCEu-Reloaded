@@ -1,7 +1,6 @@
 package gregtech.integration.groovy.cache;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -14,8 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class GroovyCacheEnvironmentTest {
 
@@ -25,7 +24,8 @@ class GroovyCacheEnvironmentTest {
     @Test
     void localArchiveEntryResolvesToWholeArchiveIncludingEncodedSpaces() throws Exception {
         Path archive = Files.writeString(root.resolve("mod with spaces.jar"), "first bytes");
-        var source = URI.create("jar:" + archive.toUri() + "!/package/Mod.class").toURL();
+        var source =
+                URI.create("jar:" + archive.toUri() + "!/package/Mod.class").toURL();
         Path resolved = GroovyCacheEnvironment.localSource(source);
         assertEquals(archive.toAbsolutePath().normalize(), resolved);
         String before = ScriptCacheIdentity.environment(List.of(resolved), "compiler");
@@ -69,7 +69,7 @@ class GroovyCacheEnvironmentTest {
 
     @Test
     void generatedTransformerBytesAndOrderBothParticipate() throws Exception {
-        var content = new AtomicReference<>(new byte[] { 1, 2, 3 });
+        var content = new AtomicReference<>(new byte[] {1, 2, 3});
         URL source = new URL(null, "asmgen:/", new URLStreamHandler() {
 
             @Override
@@ -93,7 +93,7 @@ class GroovyCacheEnvironmentTest {
         String first = GroovyCacheEnvironment.generatedTransformerIdentity(source, order);
         assertEquals(first, GroovyCacheEnvironment.generatedTransformerIdentity(source, order));
         assertNotEquals(first, GroovyCacheEnvironment.generatedTransformerIdentity(source, order.reversed()));
-        content.set(new byte[] { 4, 5, 6 });
+        content.set(new byte[] {4, 5, 6});
         assertNotEquals(first, GroovyCacheEnvironment.generatedTransformerIdentity(source, order));
         content.set(null);
         assertThrows(IOException.class, () -> GroovyCacheEnvironment.generatedTransformerIdentity(source, order));

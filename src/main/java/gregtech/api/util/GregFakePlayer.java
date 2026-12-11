@@ -1,5 +1,10 @@
 package gregtech.api.util;
 
+import com.mojang.authlib.GameProfile;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.lang.ref.WeakReference;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -13,15 +18,8 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.ITeleporter;
 import net.minecraftforge.fml.common.FMLCommonHandler;
-
-import com.mojang.authlib.GameProfile;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.lang.ref.WeakReference;
-import java.util.Map;
-import java.util.UUID;
 
 public class GregFakePlayer extends EntityPlayer {
 
@@ -36,8 +34,11 @@ public class GregFakePlayer extends EntityPlayer {
     }
 
     public static @NotNull FakePlayer get(@NotNull WorldServer world, @Nullable UUID fakePlayerUUID) {
-        return get(world, fakePlayerUUID == null ? FAKE_PROFILE :
-                PROFILE_CACHE.computeIfAbsent(fakePlayerUUID, id -> new GameProfile(id, FAKE_NAME)));
+        return get(
+                world,
+                fakePlayerUUID == null
+                        ? FAKE_PROFILE
+                        : PROFILE_CACHE.computeIfAbsent(fakePlayerUUID, id -> new GameProfile(id, FAKE_NAME)));
     }
 
     public static @NotNull FakePlayer get(@NotNull WorldServer world, @NotNull GameProfile fakePlayerProfile) {
@@ -101,10 +102,14 @@ public class GregFakePlayer extends EntityPlayer {
     }
 
     @Override
-    public void onDeath(DamageSource source) {/**/}
+    public void onDeath(DamageSource source) {
+        /**/
+    }
 
     @Override
-    public void onUpdate() {/**/}
+    public void onUpdate() {
+        /**/
+    }
 
     @Override
     public Entity changeDimension(int dim, ITeleporter teleporter) {

@@ -1,5 +1,9 @@
 package gregtech.integration.jei.multiblock;
 
+import static gregtech.api.metatileentity.multiblock.MultiblockControllerBase.states;
+import static gregtech.api.util.RelativeDirection.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -14,20 +18,6 @@ import gregtech.common.blocks.BlockWireCoil;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.metatileentities.MetaTileEntities;
 import gregtech.common.metatileentities.multi.electric.*;
-
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntityChest;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.math.BlockPos;
-
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -37,10 +27,17 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-
-import static gregtech.api.metatileentity.multiblock.MultiblockControllerBase.states;
-import static gregtech.api.util.RelativeDirection.*;
-import static org.junit.jupiter.api.Assertions.*;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityChest;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 public class MultiblockPreviewEditorTest {
 
@@ -52,22 +49,37 @@ public class MultiblockPreviewEditorTest {
     @BeforeAll
     static void setup() throws ReflectiveOperationException {
         registry = new PreviewTestRegistry();
-        simple = registry.register(new PreviewTestController(PreviewTestRegistry.id("simple"),
-                self -> FactoryBlockPattern.start().aisle("SX").aisle("XX").setRepeatable(0, 2)
+        simple = registry.register(new PreviewTestController(
+                PreviewTestRegistry.id("simple"),
+                self -> FactoryBlockPattern.start()
+                        .aisle("SX")
+                        .aisle("XX")
+                        .setRepeatable(0, 2)
                         .where('S', self.selfPredicate())
                         .where('X', states(Blocks.STONE.getDefaultState(), Blocks.IRON_BLOCK.getDefaultState()))
                         .build()));
         limited = registry.register(new PreviewTestController(PreviewTestRegistry.id("limited"), self -> {
-            TraceabilityPredicate metal = states(Blocks.GOLD_BLOCK.getDefaultState(),
-                    Blocks.DIAMOND_BLOCK.getDefaultState())
-                    .setMinLayerLimited(1).setMaxLayerLimited(1);
-            return FactoryBlockPattern.start().aisle("XXX").setRepeatable(1, 2).aisle("SXX")
-                    .where('S', self.selfPredicate()).where('X', states(Blocks.STONE.getDefaultState()).or(metal))
+            TraceabilityPredicate metal = states(
+                            Blocks.GOLD_BLOCK.getDefaultState(), Blocks.DIAMOND_BLOCK.getDefaultState())
+                    .setMinLayerLimited(1)
+                    .setMaxLayerLimited(1);
+            return FactoryBlockPattern.start()
+                    .aisle("XXX")
+                    .setRepeatable(1, 2)
+                    .aisle("SXX")
+                    .where('S', self.selfPredicate())
+                    .where('X', states(Blocks.STONE.getDefaultState()).or(metal))
                     .build();
         }));
-        vertical = registry.register(new PreviewTestController(PreviewTestRegistry.id("vertical"),
-                self -> FactoryBlockPattern.start(RIGHT, FRONT, UP).aisle("SX").aisle("XX").setRepeatable(0, 2)
-                        .where('S', self.selfPredicate()).where('X', states(Blocks.STONE.getDefaultState())).build()));
+        vertical = registry.register(new PreviewTestController(
+                PreviewTestRegistry.id("vertical"),
+                self -> FactoryBlockPattern.start(RIGHT, FRONT, UP)
+                        .aisle("SX")
+                        .aisle("XX")
+                        .setRepeatable(0, 2)
+                        .where('S', self.selfPredicate())
+                        .where('X', states(Blocks.STONE.getDefaultState()))
+                        .build()));
     }
 
     @AfterAll
@@ -76,25 +88,35 @@ public class MultiblockPreviewEditorTest {
     }
 
     @Test
-    void exactCoreFamiliesAdmitEditingAndUnknownSubclassesDoNot() {
+    void coreFamiliesAdmitEditingAndSubclassesInheritItUnlessTheyOptOut() {
         assertTrue(registry.blastFurnace.supportsPreviewEditing());
         assertTrue(registry.chemicalReactor.supportsPreviewEditing());
         assertTrue(registry.tower.supportsPreviewEditing());
         assertTrue(registry.assembly.supportsPreviewEditing());
-        assertFalse(new MetaTileEntityElectricBlastFurnace(PreviewTestRegistry.id("addon_blast")) {}
-                .supportsPreviewEditing());
-        assertFalse(new MetaTileEntityLargeChemicalReactor(PreviewTestRegistry.id("addon_chemical")) {}
-                .supportsPreviewEditing());
-        assertFalse(
+        assertTrue(
+                new MetaTileEntityElectricBlastFurnace(
+                        PreviewTestRegistry.id("addon_blast")) {}.supportsPreviewEditing());
+        assertTrue(
+                new MetaTileEntityLargeChemicalReactor(
+                        PreviewTestRegistry.id("addon_chemical")) {}.supportsPreviewEditing());
+        assertTrue(
                 new MetaTileEntityDistillationTower(PreviewTestRegistry.id("addon_tower")) {}.supportsPreviewEditing());
-        assertFalse(
+        assertTrue(
                 new MetaTileEntityAssemblyLine(PreviewTestRegistry.id("addon_assembly")) {}.supportsPreviewEditing());
+        assertFalse(
+                new MetaTileEntityElectricBlastFurnace(PreviewTestRegistry.id("addon_blast_opt_out")) {
+
+                    @Override
+                    public boolean supportsPreviewEditing() {
+                        return false;
+                    }
+                }.supportsPreviewEditing());
     }
 
     @Test
     void actualCoreExamplesValidateWithoutFormingOrMutatingTheirTiles() {
-        for (MultiblockControllerBase controller : Arrays.asList(registry.blastFurnace, registry.chemicalReactor,
-                registry.tower, registry.assembly)) {
+        for (MultiblockControllerBase controller :
+                Arrays.asList(registry.blastFurnace, registry.chemicalReactor, registry.tower, registry.assembly)) {
             List<MultiblockShapeInfo> examples = controller.getMatchingShapes();
             List<NBTTagCompound> originalTiles = tileData(examples);
             try (MultiblockPreviewEditor editor = new MultiblockPreviewEditor(examples, TrackedDummyWorld::new)) {
@@ -106,13 +128,20 @@ public class MultiblockPreviewEditorTest {
                     assertFalse(scene.controller.isStructureFormed());
                     assertNotSame(controller, scene.controller);
                     long blocks = editor.snapshot().blocks.values().stream()
-                            .filter(block -> block.state.getBlock() != Blocks.AIR).count();
-                    assertEquals(blocks, editor.snapshot().parts().stream().mapToInt(ItemStack::getCount).sum());
+                            .filter(block -> block.state.getBlock() != Blocks.AIR)
+                            .count();
+                    assertEquals(
+                            blocks,
+                            editor.snapshot().parts().stream()
+                                    .mapToInt(ItemStack::getCount)
+                                    .sum());
                 }
             }
             assertEquals(originalTiles, tileData(examples));
         }
-        assertEquals(5, registry.chemicalReactor.getMatchingShapes().size(),
+        assertEquals(
+                5,
+                registry.chemicalReactor.getMatchingShapes().size(),
                 "All five custom coil positions remain available");
     }
 
@@ -130,9 +159,16 @@ public class MultiblockPreviewEditorTest {
             assertSame(beforeWorld, editor.activate());
             assertFalse(editor.message().isEmpty());
             assertTrue(editor.replace(pos, candidate, true));
-            assertEquals(16,
-                    editor.snapshot().blocks.values().stream().filter(block -> block.state == kanthal).count());
-            assertEquals(0, editor.snapshot().blocks.values().stream().filter(block -> block.state == copper).count());
+            assertEquals(
+                    16,
+                    editor.snapshot().blocks.values().stream()
+                            .filter(block -> block.state == kanthal)
+                            .count());
+            assertEquals(
+                    0,
+                    editor.snapshot().blocks.values().stream()
+                            .filter(block -> block.state == copper)
+                            .count());
             assertNotSame(beforeWorld, editor.activate());
             assertTrue(editor.reset());
             assertSame(before, editor.snapshot());
@@ -145,10 +181,13 @@ public class MultiblockPreviewEditorTest {
             editor.activate();
             ItemStack energy = MetaTileEntities.ENERGY_INPUT_HATCH[1].getStackForm();
             BlockPos energyPos = position(editor, block -> ItemStack.areItemsEqual(block.stack(), energy));
-            PreviewCandidate casing = candidate(editor, energyPos,
-                    block -> block.state.getBlock() == MetaBlocks.METAL_CASING);
-            assertEquals(2, editor.snapshot().blocks.values().stream()
-                    .filter(block -> ItemStack.areItemsEqual(block.stack(), energy)).count());
+            PreviewCandidate casing =
+                    candidate(editor, energyPos, block -> block.state.getBlock() == MetaBlocks.METAL_CASING);
+            assertEquals(
+                    2,
+                    editor.snapshot().blocks.values().stream()
+                            .filter(block -> ItemStack.areItemsEqual(block.stack(), energy))
+                            .count());
             assertTrue(editor.replace(energyPos, casing, false));
             energyPos = position(editor, block -> ItemStack.areItemsEqual(block.stack(), energy));
             casing = candidate(editor, energyPos, block -> block.state.getBlock() == MetaBlocks.METAL_CASING);
@@ -172,14 +211,21 @@ public class MultiblockPreviewEditorTest {
             editor.activate();
             PreviewStructureSnapshot baseline = editor.snapshot();
             BlockPos coil = position(editor, block -> block.state.getBlock() == MetaBlocks.WIRE_COIL);
-            assertTrue(editor.replace(coil, candidate(editor, coil,
-                    block -> block.state == MetaBlocks.WIRE_COIL.getState(BlockWireCoil.CoilType.KANTHAL)), false));
+            assertTrue(editor.replace(
+                    coil,
+                    candidate(
+                            editor,
+                            coil,
+                            block -> block.state == MetaBlocks.WIRE_COIL.getState(BlockWireCoil.CoilType.KANTHAL)),
+                    false));
             PreviewStructureSnapshot edited = editor.snapshot();
             editor.selectExample(1);
             assertTrue(editor.activate().valid);
-            assertEquals(1,
-                    editor.snapshot().blocks.values().stream().filter(
-                            block -> block.state == MetaBlocks.WIRE_COIL.getState(BlockWireCoil.CoilType.CUPRONICKEL))
+            assertEquals(
+                    1,
+                    editor.snapshot().blocks.values().stream()
+                            .filter(block ->
+                                    block.state == MetaBlocks.WIRE_COIL.getState(BlockWireCoil.CoilType.CUPRONICKEL))
                             .count());
             editor.selectExample(0);
             assertSame(edited, editor.snapshot());
@@ -197,9 +243,14 @@ public class MultiblockPreviewEditorTest {
                 assertTrue(editor.setGenerated(true), editor.message());
                 int aisle = editor.variableAisles().get(0);
                 int[] bounds = editor.activate().controller.structurePattern.aisleRepetitions[aisle];
-                int initialParts = editor.snapshot().parts().stream().mapToInt(ItemStack::getCount).sum();
+                int initialParts = editor.snapshot().parts().stream()
+                        .mapToInt(ItemStack::getCount)
+                        .sum();
                 assertTrue(editor.setRepetition(aisle, bounds[1]), editor.message());
-                assertTrue(editor.snapshot().parts().stream().mapToInt(ItemStack::getCount).sum() > initialParts);
+                assertTrue(editor.snapshot().parts().stream()
+                                .mapToInt(ItemStack::getCount)
+                                .sum()
+                        > initialParts);
                 PreviewStructureSnapshot largest = editor.snapshot();
                 assertFalse(editor.setRepetition(aisle, bounds[1] + 1));
                 assertFalse(editor.setRepetition(aisle, bounds[0] - 1));
@@ -215,17 +266,20 @@ public class MultiblockPreviewEditorTest {
         try (MultiblockPreviewEditor editor = editor(limited)) {
             assertTrue(editor.activate().valid, editor.message());
             BlockPos gold = position(editor, block -> block.state.getBlock() == Blocks.GOLD_BLOCK);
-            assertFalse(editor.replace(gold, candidate(editor, gold, block -> block.state.getBlock() == Blocks.STONE),
-                    false));
+            assertFalse(editor.replace(
+                    gold, candidate(editor, gold, block -> block.state.getBlock() == Blocks.STONE), false));
             BlockPos stone = position(editor, block -> block.state.getBlock() == Blocks.STONE);
-            assertFalse(editor.replace(stone,
-                    candidate(editor, stone, block -> block.state.getBlock() == Blocks.GOLD_BLOCK), false));
-            assertTrue(editor.replace(gold,
-                    candidate(editor, gold, block -> block.state.getBlock() == Blocks.DIAMOND_BLOCK), true));
+            assertFalse(editor.replace(
+                    stone, candidate(editor, stone, block -> block.state.getBlock() == Blocks.GOLD_BLOCK), false));
+            assertTrue(editor.replace(
+                    gold, candidate(editor, gold, block -> block.state.getBlock() == Blocks.DIAMOND_BLOCK), true));
             assertTrue(editor.setGenerated(true));
             assertTrue(editor.setRepetition(0, 2));
-            assertEquals(3, editor.snapshot().blocks.values().stream()
-                    .filter(block -> block.state.getBlock() == Blocks.GOLD_BLOCK).count());
+            assertEquals(
+                    3,
+                    editor.snapshot().blocks.values().stream()
+                            .filter(block -> block.state.getBlock() == Blocks.GOLD_BLOCK)
+                            .count());
         }
     }
 
@@ -237,22 +291,30 @@ public class MultiblockPreviewEditorTest {
             List<ItemStack> beforeParts = editor.snapshot().parts();
             ((TrackedDummyWorld) editor.activate().world).setRenderFilter(pos -> false);
             assertEquals(beforeParts.toString(), editor.snapshot().parts().toString());
-            assertTrue(editor.replace(stone,
-                    candidate(editor, stone, block -> block.state.getBlock() == Blocks.IRON_BLOCK), true));
+            assertTrue(editor.replace(
+                    stone, candidate(editor, stone, block -> block.state.getBlock() == Blocks.IRON_BLOCK), true));
             assertTrue(editor.setRepetition(1, 2));
-            assertEquals(0, editor.snapshot().blocks.values().stream()
-                    .filter(block -> block.state.getBlock() == Blocks.IRON_BLOCK).count());
-            assertEquals(6, editor.snapshot().parts().stream().mapToInt(ItemStack::getCount).sum());
+            assertEquals(
+                    0,
+                    editor.snapshot().blocks.values().stream()
+                            .filter(block -> block.state.getBlock() == Blocks.IRON_BLOCK)
+                            .count());
+            assertEquals(
+                    6,
+                    editor.snapshot().parts().stream()
+                            .mapToInt(ItemStack::getCount)
+                            .sum());
         }
     }
 
     @Test
     void generatedControllerFrameMatchesCoreAndNonDefaultAxesWithoutChangingSourceTiles() {
-        for (MultiblockControllerBase controller : Arrays.asList(registry.blastFurnace, registry.chemicalReactor,
-                registry.tower, registry.assembly, simple, vertical)) {
+        for (MultiblockControllerBase controller : Arrays.asList(
+                registry.blastFurnace, registry.chemicalReactor, registry.tower, registry.assembly, simple, vertical)) {
             controller.reinitializeStructurePattern();
             int[] repetitions = Arrays.stream(controller.structurePattern.aisleRepetitions)
-                    .mapToInt(bounds -> bounds[1]).toArray();
+                    .mapToInt(bounds -> bounds[1])
+                    .toArray();
             NBTTagCompound prototypeBefore = controller.writeToNBT(new NBTTagCompound());
             MultiblockShapeInfo shape = new MultiblockShapeInfo(controller.structurePattern.getPreview(repetitions));
             List<NBTTagCompound> sourceBefore = tileData(Arrays.asList(shape));
@@ -274,7 +336,8 @@ public class MultiblockPreviewEditorTest {
     @Test
     void optionalRepeatCannotAcceptOnlyTheZeroLengthSubsetOrExtraDisplayedBlocks() {
         // The old generator points this first-slice controller outwards, away from its positive-Z repeated slices.
-        PreviewStructureSnapshot supplied = PreviewStructureSnapshot.capture(simple.getMatchingShapes().get(2));
+        PreviewStructureSnapshot supplied =
+                PreviewStructureSnapshot.capture(simple.getMatchingShapes().get(2));
         try (PreviewWorld rejected = PreviewWorld.open(supplied, TrackedDummyWorld::new)) {
             assertFalse(rejected.valid);
             assertEquals(0, rejected.controller.structurePattern.formedRepetitionCount[1]);
@@ -283,12 +346,16 @@ public class MultiblockPreviewEditorTest {
             PreviewStructureSnapshot original = editor.snapshot();
             assertTrue(editor.setGenerated(true));
             assertTrue(editor.setRepetition(1, 2));
-            assertArrayEquals(new int[] { 1, 2 }, editor.activate().controller.structurePattern.formedRepetitionCount);
-            assertEquals(6, editor.snapshot().parts().stream().mapToInt(ItemStack::getCount).sum());
+            assertArrayEquals(new int[] {1, 2}, editor.activate().controller.structurePattern.formedRepetitionCount);
+            assertEquals(
+                    6,
+                    editor.snapshot().parts().stream()
+                            .mapToInt(ItemStack::getCount)
+                            .sum());
             Map<BlockPos, PreviewBlock> extra = new LinkedHashMap<>(editor.snapshot().blocks);
             extra.put(new BlockPos(99, 0, 0), PreviewBlock.capture(new BlockInfo(Blocks.STONE.getDefaultState())));
-            try (PreviewWorld rejected = PreviewWorld.open(editor.snapshot().withBlocks(extra),
-                    TrackedDummyWorld::new)) {
+            try (PreviewWorld rejected =
+                    PreviewWorld.open(editor.snapshot().withBlocks(extra), TrackedDummyWorld::new)) {
                 assertFalse(rejected.valid);
             }
             assertTrue(editor.setGenerated(false));
@@ -303,7 +370,8 @@ public class MultiblockPreviewEditorTest {
         AtomicInteger peak = new AtomicInteger();
         try (MultiblockPreviewEditor editor = new MultiblockPreviewEditor(simple.getMatchingShapes(), () -> {
             int living = (int) worlds.stream()
-                    .filter(world -> world.loadedTileEntityList.stream().anyMatch(tile -> !tile.isInvalid())).count();
+                    .filter(world -> world.loadedTileEntityList.stream().anyMatch(tile -> !tile.isInvalid()))
+                    .count();
             peak.set(Math.max(peak.get(), living + 1));
             boolean fail = failNext.getAndSet(false);
             TrackedDummyWorld world = new TrackedDummyWorld() {
@@ -329,8 +397,8 @@ public class MultiblockPreviewEditorTest {
             assertSame(original, editor.snapshot());
             for (int i = 0; i < 100; i++) {
                 boolean useIron = i % 2 == 0;
-                PreviewCandidate choice = candidate(editor, pos,
-                        block -> block.state.getBlock() == (useIron ? Blocks.IRON_BLOCK : Blocks.STONE));
+                PreviewCandidate choice = candidate(
+                        editor, pos, block -> block.state.getBlock() == (useIron ? Blocks.IRON_BLOCK : Blocks.STONE));
                 assertTrue(editor.replace(pos, choice, true));
             }
             assertTrue(peak.get() <= 2, "Only displayed and staging worlds may retain live tiles");
@@ -354,7 +422,8 @@ public class MultiblockPreviewEditorTest {
             first.controller.setPaintingColor(0x123456);
             assertNotEquals(first.controller.getPaintingColor(), second.controller.getPaintingColor());
         }
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> PreviewBlock.capture(new BlockInfo(Blocks.CHEST.getDefaultState(), new TileEntityChest())));
     }
 
@@ -362,27 +431,27 @@ public class MultiblockPreviewEditorTest {
     void generatedSizeQueryRejectsMalformedVectorsAndAllowsOptionalZeroSlices() {
         simple.reinitializeStructurePattern();
         BlockPattern pattern = simple.structurePattern;
-        assertEquals(2, pattern.getPreviewVolume(new int[] { 1, 0 }));
-        assertEquals(6, pattern.getPreviewVolume(new int[] { 1, 2 }));
+        assertEquals(2, pattern.getPreviewVolume(new int[] {1, 0}));
+        assertEquals(6, pattern.getPreviewVolume(new int[] {1, 2}));
         assertEquals(-1, pattern.getPreviewVolume(null));
-        assertEquals(-1, pattern.getPreviewVolume(new int[] { 1 }));
-        assertEquals(-1, pattern.getPreviewVolume(new int[] { 1, -1 }));
-        assertEquals(-1, pattern.getPreviewVolume(new int[] { 1, Integer.MAX_VALUE }));
+        assertEquals(-1, pattern.getPreviewVolume(new int[] {1}));
+        assertEquals(-1, pattern.getPreviewVolume(new int[] {1, -1}));
+        assertEquals(-1, pattern.getPreviewVolume(new int[] {1, Integer.MAX_VALUE}));
     }
 
     @Test
     void aBrokenCloneFactoryCannotReparentItsPrototype() {
-        PreviewTestController broken = new PreviewTestController(PreviewTestRegistry.id("broken_factory"),
-                self -> null) {
+        PreviewTestController broken =
+                new PreviewTestController(PreviewTestRegistry.id("broken_factory"), self -> null) {
 
-            @Override
-            public MetaTileEntity createMetaTileEntity(IGregTechTileEntity holder) {
-                return this;
-            }
-        };
+                    @Override
+                    public MetaTileEntity createMetaTileEntity(IGregTechTileEntity holder) {
+                        return this;
+                    }
+                };
         assertNull(broken.getHolder());
-        assertThrows(IllegalArgumentException.class,
-                () -> PreviewTileEntityHolder.copyOf(broken, new NBTTagCompound()));
+        assertThrows(
+                IllegalArgumentException.class, () -> PreviewTileEntityHolder.copyOf(broken, new NBTTagCompound()));
         assertNull(broken.getHolder());
     }
 
@@ -391,21 +460,29 @@ public class MultiblockPreviewEditorTest {
     }
 
     private static BlockPos position(MultiblockPreviewEditor editor, Predicate<PreviewBlock> filter) {
-        return editor.snapshot().blocks.entrySet().stream().filter(entry -> filter.test(entry.getValue()))
-                .map(Map.Entry::getKey).findFirst().orElseThrow(AssertionError::new);
+        return editor.snapshot().blocks.entrySet().stream()
+                .filter(entry -> filter.test(entry.getValue()))
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElseThrow(AssertionError::new);
     }
 
-    private static PreviewCandidate candidate(MultiblockPreviewEditor editor, BlockPos pos,
-                                              Predicate<PreviewBlock> filter) {
-        return editor.candidates(pos).stream().filter(choice -> filter.test(choice.block)).findFirst()
+    private static PreviewCandidate candidate(
+            MultiblockPreviewEditor editor, BlockPos pos, Predicate<PreviewBlock> filter) {
+        return editor.candidates(pos).stream()
+                .filter(choice -> filter.test(choice.block))
+                .findFirst()
                 .orElseThrow(AssertionError::new);
     }
 
     private static List<NBTTagCompound> tileData(List<MultiblockShapeInfo> shapes) {
-        return shapes.stream().flatMap(shape -> Arrays.stream(shape.getBlocks())).flatMap(Arrays::stream)
+        return shapes.stream()
+                .flatMap(shape -> Arrays.stream(shape.getBlocks()))
+                .flatMap(Arrays::stream)
                 .flatMap(Arrays::stream)
                 .filter(info -> info.getTileEntity() instanceof MetaTileEntityHolder)
-                .map(info -> ((MetaTileEntityHolder) info.getTileEntity()).getMetaTileEntity()
+                .map(info -> ((MetaTileEntityHolder) info.getTileEntity())
+                        .getMetaTileEntity()
                         .writeToNBT(new NBTTagCompound()))
                 .collect(Collectors.toList());
     }

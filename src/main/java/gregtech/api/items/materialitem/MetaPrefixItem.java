@@ -15,7 +15,11 @@ import gregtech.api.unification.material.registry.MaterialRegistry;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.common.creativetab.GTCreativeTabs;
-
+import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import net.minecraft.block.BlockCauldron;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.ModelBakery;
@@ -31,15 +35,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
 public class MetaPrefixItem extends StandardMetaItem {
 
@@ -107,8 +104,7 @@ public class MetaPrefixItem extends StandardMetaItem {
     protected int getColorForItemStack(@NotNull ItemStack stack, int tintIndex) {
         if (tintIndex == 0) {
             Material material = getMaterial(stack);
-            if (material == null)
-                return 0xFFFFFF;
+            if (material == null) return 0xFFFFFF;
             return material.getMaterialRGB();
         }
         return super.getColorForItemStack(stack, tintIndex);
@@ -123,8 +119,8 @@ public class MetaPrefixItem extends StandardMetaItem {
 
             short registrationKey = (short) (prefix.id + materialIconSet.id);
             if (!alreadyRegistered.containsKey(registrationKey)) {
-                ResourceLocation resourceLocation = Objects.requireNonNull(prefix.materialIconType)
-                        .getItemModelPath(materialIconSet);
+                ResourceLocation resourceLocation =
+                        Objects.requireNonNull(prefix.materialIconType).getItemModelPath(materialIconSet);
                 ModelBakery.registerItemVariants(this, resourceLocation);
                 alreadyRegistered.put(registrationKey, new ModelResourceLocation(resourceLocation, "inventory"));
             }
@@ -135,8 +131,8 @@ public class MetaPrefixItem extends StandardMetaItem {
         // Make some default models for meta prefix items without any materials associated
         if (metaItems.keySet().isEmpty()) {
             MaterialIconSet defaultIcon = MaterialIconSet.DULL;
-            ResourceLocation defaultLocation = Objects.requireNonNull(OrePrefix.ingot.materialIconType)
-                    .getItemModelPath(defaultIcon);
+            ResourceLocation defaultLocation =
+                    Objects.requireNonNull(OrePrefix.ingot.materialIconType).getItemModelPath(defaultIcon);
             ModelBakery.registerItemVariants(this, defaultLocation);
         }
     }
@@ -148,8 +144,12 @@ public class MetaPrefixItem extends StandardMetaItem {
     }
 
     @Override
-    public void onUpdate(@NotNull ItemStack itemStack, @NotNull World worldIn, @NotNull Entity entityIn, int itemSlot,
-                         boolean isSelected) {
+    public void onUpdate(
+            @NotNull ItemStack itemStack,
+            @NotNull World worldIn,
+            @NotNull Entity entityIn,
+            int itemSlot,
+            boolean isSelected) {
         super.onUpdate(itemStack, worldIn, entityIn, itemSlot, isSelected);
         if (metaItems.containsKey((short) itemStack.getItemDamage()) && entityIn instanceof EntityLivingBase entity) {
             if (entityIn.ticksExisted % 20 == 0) {
@@ -161,15 +161,16 @@ public class MetaPrefixItem extends StandardMetaItem {
                 float heatDamage = prefix.heatDamageFunction.apply(material.getBlastTemperature());
                 ItemStack armor = entity.getItemStackFromSlot(EntityEquipmentSlot.CHEST);
                 if (!armor.isEmpty() && armor.getItem() instanceof ArmorMetaItem<?>) {
-                    ArmorMetaItem<?>.ArmorMetaValueItem metaValueItem = ((ArmorMetaItem<?>) armor.getItem())
-                            .getItem(armor);
-                    if (metaValueItem != null) heatDamage *= metaValueItem.getArmorLogic().getHeatResistance();
+                    ArmorMetaItem<?>.ArmorMetaValueItem metaValueItem =
+                            ((ArmorMetaItem<?>) armor.getItem()).getItem(armor);
+                    if (metaValueItem != null)
+                        heatDamage *= metaValueItem.getArmorLogic().getHeatResistance();
                 }
 
                 if (heatDamage > 0.0) {
-                    entity.attackEntityFrom(DamageSources.getHeatDamage().setDamageBypassesArmor(), heatDamage);
+                    entity.attackEntityFrom(DamageSources.getHeatDamageBypassingArmor(), heatDamage);
                 } else if (heatDamage < 0.0) {
-                    entity.attackEntityFrom(DamageSources.getFrostDamage().setDamageBypassesArmor(), -heatDamage);
+                    entity.attackEntityFrom(DamageSources.getFrostDamageBypassingArmor(), -heatDamage);
                 }
             }
         }
@@ -177,8 +178,11 @@ public class MetaPrefixItem extends StandardMetaItem {
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void addInformation(@NotNull ItemStack itemStack, @Nullable World worldIn, @NotNull List<String> lines,
-                               @NotNull ITooltipFlag tooltipFlag) {
+    public void addInformation(
+            @NotNull ItemStack itemStack,
+            @Nullable World worldIn,
+            @NotNull List<String> lines,
+            @NotNull ITooltipFlag tooltipFlag) {
         super.addInformation(itemStack, worldIn, lines, tooltipFlag);
         Material material = getMaterial(itemStack);
         if (prefix == null || material == null) return;
@@ -243,27 +247,24 @@ public class MetaPrefixItem extends StandardMetaItem {
 
     @Override
     public boolean onEntityItemUpdate(EntityItem itemEntity) {
-        if (itemEntity.getEntityWorld().isRemote)
-            return false;
+        if (itemEntity.getEntityWorld().isRemote) return false;
 
         Material material = getMaterial(itemEntity.getItem());
-        if (!purifyMap.containsKey(this.prefix))
-            return false;
+        if (!purifyMap.containsKey(this.prefix)) return false;
 
         BlockPos blockPos = new BlockPos(itemEntity);
         IBlockState blockState = itemEntity.getEntityWorld().getBlockState(blockPos);
 
-        if (!(blockState.getBlock() instanceof BlockCauldron))
-            return false;
+        if (!(blockState.getBlock() instanceof BlockCauldron)) return false;
 
         int waterLevel = blockState.getValue(BlockCauldron.LEVEL);
-        if (waterLevel == 0)
-            return false;
+        if (waterLevel == 0) return false;
 
-        itemEntity.getEntityWorld().setBlockState(blockPos,
-                blockState.withProperty(BlockCauldron.LEVEL, waterLevel - 1));
-        ItemStack replacementStack = OreDictUnifier.get(purifyMap.get(prefix), material,
-                itemEntity.getItem().getCount());
+        itemEntity
+                .getEntityWorld()
+                .setBlockState(blockPos, blockState.withProperty(BlockCauldron.LEVEL, waterLevel - 1));
+        ItemStack replacementStack = OreDictUnifier.get(
+                purifyMap.get(prefix), material, itemEntity.getItem().getCount());
         itemEntity.setItem(replacementStack);
         return false;
     }

@@ -1,23 +1,21 @@
 package gregtech.common.mui.widget.orefilter;
 
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
+import com.cleanroommc.modularui.theme.WidgetThemeEntry;
+import com.cleanroommc.modularui.widgets.slot.PhantomItemSlot;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.util.function.BooleanConsumer;
 import gregtech.api.util.oreglob.OreGlob;
 import gregtech.common.covers.filter.oreglob.impl.ImpossibleOreGlob;
-
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
-import com.cleanroommc.modularui.theme.WidgetThemeEntry;
-import com.cleanroommc.modularui.widgets.slot.PhantomItemSlot;
 import it.unimi.dsi.fastutil.objects.Object2BooleanAVLTreeMap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Collections;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * @author brachy84
@@ -26,8 +24,10 @@ public class OreFilterTestSlot extends PhantomItemSlot {
 
     private final ItemOreFilterTestSlot slot;
     private Supplier<OreGlob> globSupplier = ImpossibleOreGlob::getInstance;
+
     @Nullable
     private BooleanConsumer onMatchChange;
+
     private final Object2BooleanMap<String> testResult = new Object2BooleanAVLTreeMap<>();
     private MatchType matchType = MatchType.INVALID;
     private boolean matchSuccess;
@@ -39,17 +39,23 @@ public class OreFilterTestSlot extends PhantomItemSlot {
         slot(this.slot);
         tooltipBuilder(tooltip -> {
             if (!isEnabled()) return;
-            tooltip.addDrawableLines(switch (this.matchType) {
-                case NO_ORE_DICT_MATCH -> Collections.singletonList(IKey.lang(this.matchSuccess ?
-                        "cover.ore_dictionary_filter.test_slot.no_oredict.matches" :
-                        "cover.ore_dictionary_filter.test_slot.no_oredict.matches_not"));
-                case ORE_DICT_MATCH -> this.testResult.object2BooleanEntrySet()
-                        .stream().map(e -> IKey.lang(e.getBooleanValue() ?
-                                "cover.ore_dictionary_filter.test_slot.matches" :
-                                "cover.ore_dictionary_filter.test_slot.matches_not", e.getKey()))
-                        .collect(Collectors.toList());
-                default -> Collections.singletonList(IKey.lang("cover.ore_dictionary_filter.test_slot.info"));
-            });
+            tooltip.addDrawableLines(
+                    switch (this.matchType) {
+                        case NO_ORE_DICT_MATCH ->
+                            Collections.singletonList(IKey.lang(
+                                    this.matchSuccess
+                                            ? "cover.ore_dictionary_filter.test_slot.no_oredict.matches"
+                                            : "cover.ore_dictionary_filter.test_slot.no_oredict.matches_not"));
+                        case ORE_DICT_MATCH ->
+                            this.testResult.object2BooleanEntrySet().stream()
+                                    .map(e -> IKey.lang(
+                                            e.getBooleanValue()
+                                                    ? "cover.ore_dictionary_filter.test_slot.matches"
+                                                    : "cover.ore_dictionary_filter.test_slot.matches_not",
+                                            e.getKey()))
+                                    .collect(Collectors.toList());
+                        default -> Collections.singletonList(IKey.lang("cover.ore_dictionary_filter.test_slot.info"));
+                    });
         });
     }
 

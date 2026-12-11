@@ -1,5 +1,7 @@
 package gregtech.common.items.behaviors;
 
+import appeng.api.util.AEColor;
+import appeng.tile.networking.TileCableBus;
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.items.metaitem.stats.IItemBehaviour;
 import gregtech.api.items.metaitem.stats.IItemDurabilityManager;
@@ -9,7 +11,8 @@ import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.util.GradientUtil;
 import gregtech.api.util.Mods;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.awt.*;
+import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockColored;
 import net.minecraft.block.BlockStainedGlass;
@@ -29,14 +32,8 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-import appeng.api.util.AEColor;
-import appeng.tile.networking.TileCableBus;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
-
-import java.awt.*;
-import java.util.List;
 
 public class ColorSprayBehaviour extends AbstractUsableBehaviour implements IItemDurabilityManager {
 
@@ -55,8 +52,15 @@ public class ColorSprayBehaviour extends AbstractUsableBehaviour implements IIte
     }
 
     @Override
-    public ActionResult<ItemStack> onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
-                                             EnumFacing facing, float hitX, float hitY, float hitZ) {
+    public ActionResult<ItemStack> onItemUse(
+            EntityPlayer player,
+            World world,
+            BlockPos pos,
+            EnumHand hand,
+            EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         ItemStack stack = player.getHeldItem(hand);
         if (!player.canPlayerEdit(pos, facing, stack)) {
             return ActionResult.newResult(EnumActionResult.FAIL, player.getHeldItem(hand));
@@ -65,8 +69,15 @@ public class ColorSprayBehaviour extends AbstractUsableBehaviour implements IIte
             return ActionResult.newResult(EnumActionResult.PASS, player.getHeldItem(hand));
         }
         useItemDurability(player, hand, stack, empty.copy());
-        world.playSound(null, player.posX, player.posY, player.posZ, GTSoundEvents.SPRAY_CAN_TOOL,
-                SoundCategory.PLAYERS, 1.0f, 1.0f);
+        world.playSound(
+                null,
+                player.posX,
+                player.posY,
+                player.posZ,
+                GTSoundEvents.SPRAY_CAN_TOOL,
+                SoundCategory.PLAYERS,
+                1.0f,
+                1.0f);
         return ActionResult.newResult(EnumActionResult.SUCCESS, player.getHeldItem(hand));
     }
 
@@ -79,8 +90,16 @@ public class ColorSprayBehaviour extends AbstractUsableBehaviour implements IIte
         return null;
     }
 
-    public EnumActionResult useFromToolbelt(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
-                                            EnumFacing facing, float hitX, float hitY, float hitZ, ItemStack spraycan) {
+    public EnumActionResult useFromToolbelt(
+            EntityPlayer player,
+            World world,
+            BlockPos pos,
+            EnumHand hand,
+            EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ,
+            ItemStack spraycan) {
         if (!player.canPlayerEdit(pos, facing, spraycan)) {
             return EnumActionResult.FAIL;
         }
@@ -88,8 +107,15 @@ public class ColorSprayBehaviour extends AbstractUsableBehaviour implements IIte
             return EnumActionResult.PASS;
         }
         useItemDurability(player, hand, spraycan, empty.copy());
-        world.playSound(null, player.posX, player.posY, player.posZ, GTSoundEvents.SPRAY_CAN_TOOL,
-                SoundCategory.PLAYERS, 1.0f, 1.0f);
+        world.playSound(
+                null,
+                player.posX,
+                player.posY,
+                player.posZ,
+                GTSoundEvents.SPRAY_CAN_TOOL,
+                SoundCategory.PLAYERS,
+                1.0f,
+                1.0f);
         return EnumActionResult.SUCCESS;
     }
 
@@ -104,20 +130,20 @@ public class ColorSprayBehaviour extends AbstractUsableBehaviour implements IIte
 
     private boolean tryPaintSpecialBlock(EntityPlayer player, World world, BlockPos pos, Block block) {
         if (block == Blocks.GLASS) {
-            IBlockState newBlockState = Blocks.STAINED_GLASS.getDefaultState()
-                    .withProperty(BlockStainedGlass.COLOR, this.color);
+            IBlockState newBlockState =
+                    Blocks.STAINED_GLASS.getDefaultState().withProperty(BlockStainedGlass.COLOR, this.color);
             world.setBlockState(pos, newBlockState);
             return true;
         }
         if (block == Blocks.GLASS_PANE) {
-            IBlockState newBlockState = Blocks.STAINED_GLASS_PANE.getDefaultState()
-                    .withProperty(BlockStainedGlassPane.COLOR, this.color);
+            IBlockState newBlockState =
+                    Blocks.STAINED_GLASS_PANE.getDefaultState().withProperty(BlockStainedGlassPane.COLOR, this.color);
             world.setBlockState(pos, newBlockState);
             return true;
         }
         if (block == Blocks.HARDENED_CLAY) {
-            IBlockState newBlockState = Blocks.STAINED_HARDENED_CLAY.getDefaultState()
-                    .withProperty(BlockColored.COLOR, this.color);
+            IBlockState newBlockState =
+                    Blocks.STAINED_HARDENED_CLAY.getDefaultState().withProperty(BlockColored.COLOR, this.color);
             world.setBlockState(pos, newBlockState);
             return true;
         }
@@ -136,8 +162,8 @@ public class ColorSprayBehaviour extends AbstractUsableBehaviour implements IIte
     }
 
     @SuppressWarnings("unchecked, rawtypes")
-    private static boolean tryStripBlockColor(EntityPlayer player, World world, BlockPos pos, Block block,
-                                              EnumFacing side) {
+    private static boolean tryStripBlockColor(
+            EntityPlayer player, World world, BlockPos pos, Block block, EnumFacing side) {
         // MC special cases
         if (block == Blocks.STAINED_GLASS) {
             world.setBlockState(pos, Blocks.GLASS.getDefaultState());

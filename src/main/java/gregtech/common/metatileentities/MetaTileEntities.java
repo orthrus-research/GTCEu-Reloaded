@@ -116,15 +116,13 @@ import gregtech.common.metatileentities.storage.MetaTileEntityWorkbench;
 import gregtech.common.pipelike.fluidpipe.longdistance.MetaTileEntityLDFluidEndpoint;
 import gregtech.common.pipelike.itempipe.longdistance.MetaTileEntityLDItemEndpoint;
 import gregtech.integration.jei.multiblock.MultiblockInfoCategory;
-
-import net.minecraft.util.ResourceLocation;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import net.minecraft.util.ResourceLocation;
+import org.jetbrains.annotations.NotNull;
 
 public final class MetaTileEntities {
 
@@ -375,38 +373,48 @@ public final class MetaTileEntities {
         GTLog.logger.info("Completed MetaTileEntity registration.");
     }
 
-    static void registerSimpleMetaTileEntity(SimpleMachineMetaTileEntity[] machines,
-                                             int startId,
-                                             String name,
-                                             RecipeMap<?> map,
-                                             ICubeRenderer texture,
-                                             boolean hasFrontFacing,
-                                             Function<Integer, Integer> tankScalingFunction) {
-        registerSimpleMetaTileEntity(machines, startId, name, map, texture, hasFrontFacing, GTUtility::gregtechId,
-                tankScalingFunction);
+    static void registerSimpleMetaTileEntity(
+            SimpleMachineMetaTileEntity[] machines,
+            int startId,
+            String name,
+            RecipeMap<?> map,
+            ICubeRenderer texture,
+            boolean hasFrontFacing,
+            Function<Integer, Integer> tankScalingFunction) {
+        registerSimpleMetaTileEntity(
+                machines, startId, name, map, texture, hasFrontFacing, GTUtility::gregtechId, tankScalingFunction);
     }
 
-    static void registerSimpleMetaTileEntity(SimpleMachineMetaTileEntity[] machines,
-                                             int startId,
-                                             String name,
-                                             RecipeMap<?> map,
-                                             ICubeRenderer texture,
-                                             boolean hasFrontFacing) {
-        registerSimpleMetaTileEntity(machines, startId, name, map, texture, hasFrontFacing,
-                GTUtility.defaultTankSizeFunction);
+    static void registerSimpleMetaTileEntity(
+            SimpleMachineMetaTileEntity[] machines,
+            int startId,
+            String name,
+            RecipeMap<?> map,
+            ICubeRenderer texture,
+            boolean hasFrontFacing) {
+        registerSimpleMetaTileEntity(
+                machines, startId, name, map, texture, hasFrontFacing, GTUtility.defaultTankSizeFunction);
     }
 
-    public static void registerSimpleMetaTileEntity(SimpleMachineMetaTileEntity[] machines,
-                                                    int startId,
-                                                    String name,
-                                                    RecipeMap<?> map,
-                                                    ICubeRenderer texture,
-                                                    boolean hasFrontFacing,
-                                                    Function<String, ResourceLocation> resourceId,
-                                                    Function<Integer, Integer> tankScalingFunction) {
-        registerMetaTileEntities(machines, startId, name,
+    public static void registerSimpleMetaTileEntity(
+            SimpleMachineMetaTileEntity[] machines,
+            int startId,
+            String name,
+            RecipeMap<?> map,
+            ICubeRenderer texture,
+            boolean hasFrontFacing,
+            Function<String, ResourceLocation> resourceId,
+            Function<Integer, Integer> tankScalingFunction) {
+        registerMetaTileEntities(
+                machines,
+                startId,
+                name,
                 (tier, voltageName) -> new SimpleMachineMetaTileEntity(
-                        resourceId.apply(String.format("%s.%s", name, voltageName)), map, texture, tier, hasFrontFacing,
+                        resourceId.apply(String.format("%s.%s", name, voltageName)),
+                        map,
+                        texture,
+                        tier,
+                        hasFrontFacing,
                         tankScalingFunction));
     }
 
@@ -414,15 +422,15 @@ public final class MetaTileEntities {
      * @param mteCreator Takes tier and voltage name for the machine, and outputs MTE to register
      */
     public static void registerMetaTileEntities(
-                                                MetaTileEntity[] machines,
-                                                int startId,
-                                                String name,
-                                                BiFunction<Integer, String, MetaTileEntity> mteCreator) {
+            MetaTileEntity[] machines,
+            int startId,
+            String name,
+            BiFunction<Integer, String, MetaTileEntity> mteCreator) {
         for (int i = 0; i < machines.length - 1; i++) {
             if (i > 4 && !getMidTier(name)) continue;
             if (i > 7 && !getHighTier(name)) break;
 
-            String voltageName = GTValues.VN[i + 1].toLowerCase();
+            String voltageName = GTValues.VN[i + 1].toLowerCase(Locale.ROOT);
             machines[i + 1] = registerMetaTileEntity(startId + i, mteCreator.apply(i + 1, voltageName));
         }
     }
@@ -437,12 +445,12 @@ public final class MetaTileEntities {
      */
     public static <T extends MetaTileEntity> @NotNull T registerMetaTileEntity(int id, @NotNull T mte) {
         if (mte instanceof IMultiblockAbilityPart<?> abilityPart) {
-            for (var ability : abilityPart.getAbilities())
-                MultiblockAbility.registerMultiblockAbility(ability, mte);
+            for (var ability : abilityPart.getAbilities()) MultiblockAbility.registerMultiblockAbility(ability, mte);
         }
 
-        if (Mods.JustEnoughItems.isModLoaded() && mte instanceof MultiblockControllerBase controller &&
-                controller.shouldShowInJei()) {
+        if (Mods.JustEnoughItems.isModLoaded()
+                && mte instanceof MultiblockControllerBase controller
+                && controller.shouldShowInJei()) {
             MultiblockInfoCategory.registerMultiblock(controller);
         }
 

@@ -5,12 +5,10 @@ import gregtech.api.capability.INotifiableHandler;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.capability.impl.ItemHandlerList;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
-
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fluids.IFluidTank;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fluids.IFluidTank;
 
 public abstract class MetaTileEntityMultiblockNotifiablePart extends MetaTileEntityMultiblockPart {
 
@@ -28,8 +26,7 @@ public abstract class MetaTileEntityMultiblockNotifiablePart extends MetaTileEnt
             notifiables.add(notifiable);
         } else if (mteHandler instanceof ItemHandlerList list) {
             for (var handler : list.getBackingHandlers()) {
-                if (handler instanceof INotifiableHandler notifiable)
-                    notifiables.add(notifiable);
+                if (handler instanceof INotifiableHandler notifiable) notifiables.add(notifiable);
             }
         }
         if (getItemInventory() instanceof INotifiableHandler notifiable) {

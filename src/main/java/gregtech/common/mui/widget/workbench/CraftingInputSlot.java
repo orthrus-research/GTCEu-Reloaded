@@ -1,15 +1,5 @@
 package gregtech.common.mui.widget.workbench;
 
-import gregtech.api.util.GTUtility;
-import gregtech.api.util.JEIUtil;
-import gregtech.client.utils.RenderUtil;
-import gregtech.common.metatileentities.storage.CraftingRecipeLogic;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketBuffer;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.items.ItemHandlerHelper;
-
 import com.cleanroommc.modularui.api.widget.IGuiAction;
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerGhostIngredientSlot;
@@ -22,12 +12,19 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.SyncHandler;
 import com.cleanroommc.modularui.widget.Widget;
 import com.cleanroommc.modularui.widgets.slot.IOnSlotChanged;
+import gregtech.api.util.GTUtility;
+import gregtech.api.util.JEIUtil;
+import gregtech.client.utils.RenderUtil;
+import gregtech.common.metatileentities.storage.CraftingRecipeLogic;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.PacketBuffer;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class CraftingInputSlot extends Widget<CraftingOutputSlot> implements Interactable,
-                               RecipeViewerGhostIngredientSlot<ItemStack>,
-                               RecipeViewerIngredientProvider {
+public class CraftingInputSlot extends Widget<CraftingOutputSlot>
+        implements Interactable, RecipeViewerGhostIngredientSlot<ItemStack>, RecipeViewerIngredientProvider {
 
     private final InputSyncHandler syncHandler;
     public boolean hasIngredients = true;
@@ -48,8 +45,7 @@ public class CraftingInputSlot extends Widget<CraftingOutputSlot> implements Int
         listenGuiAction((IGuiAction.MouseDrag) (m, t) -> {
             if (isHovering() && dragging && syncHandler.isValid()) {
                 var player = syncHandler.getSyncManager().getCursorItem();
-                if (!ItemHandlerHelper.canItemStacksStack(player, getStack()))
-                    syncHandler.syncStack();
+                if (!ItemHandlerHelper.canItemStacksStack(player, getStack())) syncHandler.syncStack();
                 return true;
             }
             return false;
@@ -86,8 +82,7 @@ public class CraftingInputSlot extends Widget<CraftingOutputSlot> implements Int
     @NotNull
     @Override
     public Result onMousePressed(int mouseButton) {
-        if (!this.syncHandler.isValid() || dragging)
-            return Result.IGNORE;
+        if (!this.syncHandler.isValid() || dragging) return Result.IGNORE;
 
         this.syncHandler.syncStack();
         return Result.SUCCESS;
@@ -215,7 +210,7 @@ public class CraftingInputSlot extends Widget<CraftingOutputSlot> implements Int
 
         /**
          * Sets the stack in this slot and calls the onChange listener.
-         * 
+         *
          * @param stack stack to put into this slot
          */
         public void setStack(ItemStack stack, boolean sync) {

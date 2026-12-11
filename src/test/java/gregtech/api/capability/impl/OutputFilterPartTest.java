@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.util.GTTransferUtils;
 import gregtech.api.util.GTUtility;
@@ -10,7 +12,11 @@ import gregtech.common.items.MetaItems;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityItemBus;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiFluidHatch;
 import gregtech.common.metatileentities.steam.multiblockpart.MetaTileEntitySteamItemBus;
-
+import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -19,18 +25,9 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.items.ItemStackHandler;
-
-import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class OutputFilterPartTest {
 
@@ -71,10 +68,12 @@ class OutputFilterPartTest {
         iron.getOutputFilter().setFilterStack(CompositeFilterTestSupport.itemLeaf(new ItemStack(Items.IRON_INGOT)));
         gold.getOutputFilter().setFilterStack(CompositeFilterTestSupport.itemLeaf(new ItemStack(Items.GOLD_INGOT)));
         ItemStackHandler fallback = new ItemStackHandler(1);
-        ItemHandlerList combined = new ItemHandlerList(
-                Arrays.asList(iron.getExportItems(), gold.getExportItems(), fallback));
-        List<ItemStack> products = Arrays.asList(new ItemStack(Items.GOLD_INGOT, 40),
-                new ItemStack(Items.IRON_INGOT, 50), new ItemStack(Items.DIAMOND, 4));
+        ItemHandlerList combined =
+                new ItemHandlerList(Arrays.asList(iron.getExportItems(), gold.getExportItems(), fallback));
+        List<ItemStack> products = Arrays.asList(
+                new ItemStack(Items.GOLD_INGOT, 40),
+                new ItemStack(Items.IRON_INGOT, 50),
+                new ItemStack(Items.DIAMOND, 4));
         assertTrue(GTTransferUtils.addItemsToItemHandler(combined, true, products));
         assertTrue(iron.getExportItems().getStackInSlot(0).isEmpty());
         GTTransferUtils.addItemsToItemHandler(combined, false, products);
@@ -88,8 +87,7 @@ class OutputFilterPartTest {
     void itemSimulationTopsUpLaterMatchingStackBeforeEarlierEmptySlot() {
         ItemStackHandler inventory = new ItemStackHandler(2);
         inventory.setStackInSlot(1, new ItemStack(Items.GOLD_INGOT, 63));
-        List<ItemStack> products = Arrays.asList(new ItemStack(Items.GOLD_INGOT),
-                new ItemStack(Items.IRON_INGOT, 64));
+        List<ItemStack> products = Arrays.asList(new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.IRON_INGOT, 64));
         assertTrue(GTTransferUtils.addItemsToItemHandler(inventory, true, products));
         assertTrue(inventory.getStackInSlot(0).isEmpty());
         assertEquals(63, inventory.getStackInSlot(1).getCount());
@@ -102,8 +100,8 @@ class OutputFilterPartTest {
     @Test
     void duplicateLargeOutputsCannotOverflowAdmissionCounts() {
         ItemStackHandler inventory = new ItemStackHandler(1);
-        List<ItemStack> products = Arrays.asList(new ItemStack(Items.IRON_INGOT, Integer.MAX_VALUE),
-                new ItemStack(Items.IRON_INGOT, Integer.MAX_VALUE));
+        List<ItemStack> products = Arrays.asList(
+                new ItemStack(Items.IRON_INGOT, Integer.MAX_VALUE), new ItemStack(Items.IRON_INGOT, Integer.MAX_VALUE));
         assertFalse(GTTransferUtils.addItemsToItemHandler(inventory, true, products));
         assertTrue(inventory.getStackInSlot(0).isEmpty());
         assertEquals(Integer.MAX_VALUE, products.get(0).getCount());
@@ -117,8 +115,8 @@ class OutputFilterPartTest {
         hatch.getExportFluids().fill(water, true);
         hatch.getOutputFilter()
                 .setFilterStack(CompositeFilterTestSupport.fluidLeaf(new FluidStack(FluidRegistry.LAVA, 1)));
-        assertFalse(GTTransferUtils.addFluidsToFluidHandler(hatch.getExportFluids(), true,
-                Collections.singletonList(water)));
+        assertFalse(GTTransferUtils.addFluidsToFluidHandler(
+                hatch.getExportFluids(), true, Collections.singletonList(water)));
         assertEquals(0, hatch.getExportFluids().fill(water, false));
         assertEquals(0, hatch.getExportFluids().fill(water, true));
         assertEquals(200, hatch.getExportFluids().drain(water, true).amount);
@@ -142,7 +140,8 @@ class OutputFilterPartTest {
         bus.getOutputFilter().setFilterStack(CompositeFilterTestSupport.itemLeaf(new ItemStack(Items.IRON_INGOT)));
         assertTrue(receiver.getNotifiedItemOutputList().contains(bus.getExportItems()));
         receiver.getNotifiedItemOutputList().clear();
-        ((SimpleItemFilter) bus.getOutputFilter().getFilter()).getFilterReader()
+        ((SimpleItemFilter) bus.getOutputFilter().getFilter())
+                .getFilterReader()
                 .setStackInSlot(0, new ItemStack(Items.GOLD_INGOT));
         assertTrue(receiver.getNotifiedItemOutputList().contains(bus.getExportItems()));
         assertFalse(bus.getExportItems().isItemValid(0, new ItemStack(Items.IRON_INGOT)));
@@ -162,23 +161,28 @@ class OutputFilterPartTest {
     @Test
     void filterNbtAndPacketsKeepExistingRejectedContentsAndSinglePhysicalDrop() {
         MetaTileEntityItemBus source = bus();
-        ItemStack parent = CompositeFilterTestSupport.rawParent(FilterType.ITEM,
-                CompositeFilterTestSupport.itemLeaf(new ItemStack(Items.GOLD_INGOT)));
+        ItemStack parent = CompositeFilterTestSupport.rawParent(
+                FilterType.ITEM, CompositeFilterTestSupport.itemLeaf(new ItemStack(Items.GOLD_INGOT)));
         source.getExportItems().setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 12));
         source.getOutputFilter().setFilterStack(parent);
         NBTTagCompound saved = source.writeToNBT(new NBTTagCompound());
         MetaTileEntityItemBus loaded = bus();
         loaded.readFromNBT(saved);
         assertEquals(12, loaded.getExportItems().getStackInSlot(0).getCount());
-        assertEquals(source.getOutputFilter().serializeNBT(), loaded.getOutputFilter().serializeNBT());
+        assertEquals(
+                source.getOutputFilter().serializeNBT(),
+                loaded.getOutputFilter().serializeNBT());
         PacketBuffer packet = new PacketBuffer(Unpooled.buffer());
         source.writeInitialSyncData(packet);
         MetaTileEntityItemBus client = bus();
         client.receiveInitialSyncData(packet);
         assertEquals(0, packet.readableBytes());
-        assertEquals(source.getOutputFilter().getFilterStack().serializeNBT(),
+        assertEquals(
+                source.getOutputFilter().getFilterStack().serializeNBT(),
                 client.getOutputFilter().getFilterStack().serializeNBT());
-        assertEquals(1, client.getOutputFilter().getTransferSize(),
+        assertEquals(
+                1,
+                client.getOutputFilter().getTransferSize(),
                 "The existing filter packet reader clamps the unused transfer-size scalar to one");
         packet.release();
         List<ItemStack> drops = new ArrayList<>();
@@ -204,28 +208,42 @@ class OutputFilterPartTest {
         loaded.receiveInitialSyncData(packet);
         assertEquals(0, packet.readableBytes());
         assertEquals(456, loaded.getExportFluids().getTankAt(0).getFluidAmount());
-        assertEquals(source.getOutputFilter().serializeNBT(), loaded.getOutputFilter().serializeNBT());
+        assertEquals(
+                source.getOutputFilter().serializeNBT(),
+                loaded.getOutputFilter().serializeNBT());
         packet.release();
         List<ItemStack> drops = new ArrayList<>();
         loaded.clearMachineInventory(drops);
         loaded.clearMachineInventory(drops);
         assertEquals(1, drops.size());
-        assertEquals(MetaItems.FLUID_FILTER.getStackForm().getItem(), drops.get(0).getItem());
+        assertEquals(
+                MetaItems.FLUID_FILTER.getStackForm().getItem(), drops.get(0).getItem());
     }
 
     @Test
-    void missingFilterDataInputsSteamAndUnknownSubclassesKeepLegacyBehavior() {
+    void missingFilterDataInputsAndSteamBusesKeepLegacyBehaviorAndSubclassesInheritTheFilter() {
         MetaTileEntityItemBus legacy = bus();
         legacy.readFromNBT(new NBTTagCompound());
         assertFalse(legacy.getOutputFilter().hasFilter());
-        assertTrue(legacy.getExportItems().insertItem(0, new ItemStack(Items.IRON_INGOT), false).isEmpty());
+        assertTrue(legacy.getExportItems()
+                .insertItem(0, new ItemStack(Items.IRON_INGOT), false)
+                .isEmpty());
         assertNull(new MetaTileEntityItemBus(GTUtility.gregtechId("input"), 1, false).getOutputFilter());
         assertNull(new MetaTileEntitySteamItemBus(GTUtility.gregtechId("steam"), true).getOutputFilter());
-        assertNull(new MetaTileEntityItemBus(GTUtility.gregtechId("addon"), 1, true) {}.getOutputFilter());
+        assertNotNull(new MetaTileEntityItemBus(GTUtility.gregtechId("addon"), 1, true) {}.getOutputFilter());
+        assertNull(
+                new MetaTileEntityItemBus(GTUtility.gregtechId("addon_opt_out"), 1, true) {
+
+                    @Override
+                    protected boolean supportsOutputFilter() {
+                        return false;
+                    }
+                }.getOutputFilter());
         assertNull(
                 new MetaTileEntityMultiFluidHatch(GTUtility.gregtechId("fluid_input"), 1, 4, false).getOutputFilter());
-        assertNull(new MetaTileEntityMultiFluidHatch(GTUtility.gregtechId("fluid_addon"), 1, 4, true) {}
-                .getOutputFilter());
+        assertNotNull(
+                new MetaTileEntityMultiFluidHatch(
+                        GTUtility.gregtechId("fluid_addon"), 1, 4, true) {}.getOutputFilter());
     }
 
     private static MetaTileEntityItemBus bus() {

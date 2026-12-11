@@ -4,7 +4,6 @@ import gregtech.api.capability.IHPCAComponentHatch;
 import gregtech.api.capability.IHPCAComputationProvider;
 import gregtech.api.capability.IHPCACoolantProvider;
 import gregtech.common.metatileentities.multi.electric.MetaTileEntityHPCA.HPCAGridHandler;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -16,8 +15,8 @@ public class HPCAHelper {
         return b.apply(new GridHandlerBuilder()).build();
     }
 
-    public static IHPCAComputationProvider getComputation(int cwuPerTick, int coolingPerTick, int upkeepEUt,
-                                                          int maxEUt) {
+    public static IHPCAComputationProvider getComputation(
+            int cwuPerTick, int coolingPerTick, int upkeepEUt, int maxEUt) {
         return new HPCAComputationProviderTestImpl(upkeepEUt, maxEUt, cwuPerTick, coolingPerTick);
     }
 
@@ -32,7 +31,9 @@ public class HPCAHelper {
         private UnaryOperator<CoolerBuilder> coolerBuilder;
         private UnaryOperator<ComputationBuilder> computationBuilder;
 
-        private GridHandlerBuilder() {/**/}
+        private GridHandlerBuilder() {
+            /**/
+        }
 
         public GridHandlerBuilder numComputation(int num) {
             numComputation = num;
@@ -71,14 +72,15 @@ public class HPCAHelper {
                 components.add(coolerBuilder.apply(new CoolerBuilder()).build());
             }
             for (int i = 0; i < numComputation; i++) {
-                components.add(computationBuilder.apply(new ComputationBuilder()).build());
+                components.add(
+                        computationBuilder.apply(new ComputationBuilder()).build());
             }
             handler.onStructureForm(components);
             return handler;
         }
     }
 
-    public static abstract class ComponentBuilder<T, U extends ComponentBuilder<T, U>> {
+    public abstract static class ComponentBuilder<T, U extends ComponentBuilder<T, U>> {
 
         protected int upkeepEUt;
         protected int maxEUt;

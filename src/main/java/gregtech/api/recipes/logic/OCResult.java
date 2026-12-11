@@ -65,10 +65,10 @@ public final class OCResult {
 
     @Override
     public @NotNull String toString() {
-        return "OCResult[" +
-                "EUt=" + eut + ", " +
-                "duration=" + duration + ", " +
-                "parallel=" + parallel + ", " +
-                "parallelEUt=" + parallelEUt + ']';
+        return "OCResult[" + "EUt="
+                + eut + ", " + "duration="
+                + duration + ", " + "parallel="
+                + parallel + ", " + "parallelEUt="
+                + parallelEUt + ']';
     }
 }

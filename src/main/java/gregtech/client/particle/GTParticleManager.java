@@ -3,7 +3,8 @@ package gregtech.client.particle;
 import gregtech.api.util.GTLog;
 import gregtech.client.renderer.IRenderSetup;
 import gregtech.client.utils.EffectRenderContext;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.BufferBuilder;
@@ -17,13 +18,9 @@ import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
-
-import java.util.*;
 
 /**
  * Singleton class responsible for managing, updating and rendering {@link GTParticle} instances.
@@ -36,8 +33,10 @@ public class GTParticleManager {
     @Nullable
     private static World currentWorld = null;
 
-    private final Map<@Nullable IRenderSetup, ArrayDeque<GTParticle>> depthEnabledParticles = new Object2ObjectLinkedOpenHashMap<>();
-    private final Map<@Nullable IRenderSetup, ArrayDeque<GTParticle>> depthDisabledParticles = new Object2ObjectLinkedOpenHashMap<>();
+    private final Map<@Nullable IRenderSetup, ArrayDeque<GTParticle>> depthEnabledParticles =
+            new Object2ObjectLinkedOpenHashMap<>();
+    private final Map<@Nullable IRenderSetup, ArrayDeque<GTParticle>> depthDisabledParticles =
+            new Object2ObjectLinkedOpenHashMap<>();
 
     private final List<GTParticle> newParticleQueue = new ArrayList<>();
 
@@ -56,8 +55,8 @@ public class GTParticleManager {
             for (GTParticle particle : newParticleQueue) {
                 var queue = particle.shouldDisableDepth() ? depthDisabledParticles : depthEnabledParticles;
 
-                ArrayDeque<GTParticle> particles = queue.computeIfAbsent(particle.getRenderSetup(),
-                        setup -> new ArrayDeque<>());
+                ArrayDeque<GTParticle> particles =
+                        queue.computeIfAbsent(particle.getRenderSetup(), setup -> new ArrayDeque<>());
 
                 if (particles.size() > 6000) {
                     particles.removeFirst().setExpired();
@@ -140,11 +139,11 @@ public class GTParticleManager {
         GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
     }
 
-    private static void renderGlParticlesInLayer(@NotNull Map<@Nullable IRenderSetup, ArrayDeque<GTParticle>> renderQueue,
-                                                 @NotNull EffectRenderContext context) {
+    private static void renderGlParticlesInLayer(
+            @NotNull Map<@Nullable IRenderSetup, ArrayDeque<GTParticle>> renderQueue,
+            @NotNull EffectRenderContext context) {
         for (var entry : renderQueue.entrySet()) {
-            @Nullable
-            IRenderSetup handler = entry.getKey();
+            @Nullable IRenderSetup handler = entry.getKey();
             ArrayDeque<GTParticle> particles = entry.getValue();
             if (particles.isEmpty()) continue;
 
@@ -196,9 +195,9 @@ public class GTParticleManager {
     public static void debugOverlay(RenderGameOverlayEvent.Text event) {
         if (event.getLeft().size() >= 5) {
             String particleTxt = event.getLeft().get(4);
-            particleTxt += "." + TextFormatting.GOLD +
-                    " PARTICLE-BACK: " + count(INSTANCE.depthEnabledParticles) +
-                    "PARTICLE-FRONT: " + count(INSTANCE.depthDisabledParticles);
+            particleTxt += "." + TextFormatting.GOLD + " PARTICLE-BACK: "
+                    + count(INSTANCE.depthEnabledParticles) + "PARTICLE-FRONT: "
+                    + count(INSTANCE.depthDisabledParticles);
             event.getLeft().set(4, particleTxt);
         }
     }

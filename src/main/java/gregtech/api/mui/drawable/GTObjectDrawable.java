@@ -1,12 +1,5 @@
 package gregtech.api.mui.drawable;
 
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.recipes.chance.boost.BoostableChanceEntry;
-import gregtech.api.util.TextFormattingUtil;
-
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fluids.FluidStack;
-
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.drawable.GuiDraw;
 import com.cleanroommc.modularui.drawable.Icon;
@@ -19,11 +12,15 @@ import com.cleanroommc.modularui.theme.WidgetTheme;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.widget.Widget;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.recipes.chance.boost.BoostableChanceEntry;
+import gregtech.api.util.TextFormattingUtil;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class GTObjectDrawable implements IDrawable, RecipeViewerIngredientProvider {
 
@@ -32,6 +29,7 @@ public class GTObjectDrawable implements IDrawable, RecipeViewerIngredientProvid
     private final Object object;
     private final long amount;
     private Function<BoostableChanceEntry<?>, Integer> boostFunction;
+
     @NotNull
     private Predicate<Object> drawBackground = $ -> true;
 

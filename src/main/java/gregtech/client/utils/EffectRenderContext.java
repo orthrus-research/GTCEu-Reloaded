@@ -1,15 +1,13 @@
 package gregtech.client.utils;
 
+import java.util.Objects;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Vec3d;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Objects;
 
 /**
  * Collection of various information for rendering purposes.
@@ -27,12 +25,15 @@ public final class EffectRenderContext {
 
     @Nullable
     private Entity renderViewEntity;
+
     private float partialTicks;
     private double cameraX;
     private double cameraY;
     private double cameraZ;
+
     @NotNull
     private Vec3d cameraViewDir = Vec3d.ZERO;
+
     private float rotationX;
     private float rotationZ;
     private float rotationYZ;
@@ -44,12 +45,12 @@ public final class EffectRenderContext {
         this.renderViewEntity = renderViewEntity;
         this.partialTicks = partialTicks;
 
-        this.cameraX = renderViewEntity.lastTickPosX +
-                (renderViewEntity.posX - renderViewEntity.lastTickPosX) * partialTicks;
-        this.cameraY = renderViewEntity.lastTickPosY +
-                (renderViewEntity.posY - renderViewEntity.lastTickPosY) * partialTicks;
-        this.cameraZ = renderViewEntity.lastTickPosZ +
-                (renderViewEntity.posZ - renderViewEntity.lastTickPosZ) * partialTicks;
+        this.cameraX =
+                renderViewEntity.lastTickPosX + (renderViewEntity.posX - renderViewEntity.lastTickPosX) * partialTicks;
+        this.cameraY =
+                renderViewEntity.lastTickPosY + (renderViewEntity.posY - renderViewEntity.lastTickPosY) * partialTicks;
+        this.cameraZ =
+                renderViewEntity.lastTickPosZ + (renderViewEntity.posZ - renderViewEntity.lastTickPosZ) * partialTicks;
         this.cameraViewDir = renderViewEntity.getLook(partialTicks);
 
         this.rotationX = ActiveRenderInfo.getRotationX();

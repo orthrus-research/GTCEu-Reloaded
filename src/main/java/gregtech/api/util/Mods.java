@@ -1,7 +1,10 @@
 package gregtech.api.util;
 
 import gregtech.api.GTValues;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Function;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fml.client.FMLClientHandler;
@@ -13,17 +16,10 @@ import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.optifine.shaders.Shaders;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.function.Function;
-
 public enum Mods {
-
     AdvancedRocketry(Names.ADVANCED_ROCKETRY),
     AppliedEnergistics2(Names.APPLIED_ENERGISTICS2),
     Baubles(Names.BAUBLES),
@@ -82,8 +78,8 @@ public enum Mods {
         @Override
         public boolean isModLoaded() {
             if (this.modLoaded == null) {
-                this.modLoaded = FMLCommonHandler.instance().getSide().isClient() &&
-                        FMLClientHandler.instance().hasOptifine();
+                this.modLoaded = FMLCommonHandler.instance().getSide().isClient()
+                        && FMLClientHandler.instance().hasOptifine();
             }
             return this.modLoaded;
         }
@@ -129,7 +125,9 @@ public enum Mods {
         public static final String GREGTECH_FOOD_OPTION = "gregtechfoodoption";
         public static final String GROOVY_SCRIPT = "groovyscript";
         public static final String GTCE_2_OC = "gtce2oc";
-        public static final String HWYLA = "hwyla";
+        /** HWYLA, a fork of WAILA, keeps WAILA's mod ID. */
+        public static final String HWYLA = "waila";
+
         public static final String IMMERSIVE_ENGINEERING = "immersiveengineering";
         public static final String INDUSTRIAL_CRAFT2 = "ic2";
         public static final String INVENTORY_TWEAKS = "inventorytweaks";

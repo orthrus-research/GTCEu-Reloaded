@@ -1,15 +1,15 @@
 package gregtech.core.network;
 
-import net.minecraft.block.state.IBlockState;
+import gregtech.api.util.world.LoadedWorld;
+import io.netty.buffer.Unpooled;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
-
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class NetworkUtils {
 
@@ -19,22 +19,48 @@ public class NetworkUtils {
     }
 
     public static PacketBuffer readPacketBuffer(PacketBuffer buf) {
-        ByteBuf directSliceBuffer = buf.readBytes(buf.readVarInt());
-        ByteBuf copiedDataBuffer = Unpooled.copiedBuffer(directSliceBuffer);
-        directSliceBuffer.release();
-        return new PacketBuffer(copiedDataBuffer);
+        // one copy, out of a slice of the incoming buffer
+        return new PacketBuffer(Unpooled.copiedBuffer(buf.readSlice(buf.readVarInt())));
     }
 
-    public static TileEntity getTileEntityServer(int dimension, BlockPos pos) {
-        return FMLCommonHandler.instance().getMinecraftServerInstance().getWorld(dimension).getTileEntity(pos);
+    /** Squared distance within which vanilla accepts a player's block interaction. */
+    private static final double MAX_REACH_SQ = 64.0;
+
+    /**
+     * Look up a tile entity a client packet names, without loading chunks or other dimensions.
+     *
+     * @return the tile entity at {@code pos} if it is in the player's own dimension and in a loaded chunk the
+     *         player watches, otherwise {@code null}
+     */
+    public static @Nullable TileEntity getTileEntityWatchedBy(
+            @NotNull EntityPlayerMP player, int dimension, @NotNull BlockPos pos) {
+        return isWatchedBy(player, dimension, pos) ? player.getServerWorld().getTileEntity(pos) : null;
     }
 
-    public static IBlockState getIBlockStateServer(int dimension, BlockPos pos) {
-        return FMLCommonHandler.instance().getMinecraftServerInstance().getWorld(dimension).getBlockState(pos);
+    /**
+     * @return whether {@code pos} is in the player's own dimension and in a loaded chunk the player watches, or
+     *         a loaded cube where the world loads in cubes
+     */
+    public static boolean isWatchedBy(@NotNull EntityPlayerMP player, int dimension, @NotNull BlockPos pos) {
+        if (player.dimension != dimension) return false;
+        return player.getServerWorld().isBlockLoaded(pos) && LoadedWorld.isWatchedBy(player, pos);
+    }
+
+    /**
+     * @return as {@link #getTileEntityWatchedBy}, and only if the position is also within the player's reach
+     */
+    public static @Nullable TileEntity getTileEntityInReach(
+            @NotNull EntityPlayerMP player, int dimension, @NotNull BlockPos pos) {
+        if (player.getDistanceSq(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > MAX_REACH_SQ) return null;
+        return getTileEntityWatchedBy(player, dimension, pos);
     }
 
     public static NetworkRegistry.TargetPoint blockPoint(World world, BlockPos blockPos) {
-        return new NetworkRegistry.TargetPoint(world.provider.getDimension(), blockPos.getX() + 0.5,
-                blockPos.getY() + 0.5, blockPos.getZ() + 0.5, 128.0);
+        return new NetworkRegistry.TargetPoint(
+                world.provider.getDimension(),
+                blockPos.getX() + 0.5,
+                blockPos.getY() + 0.5,
+                blockPos.getZ() + 0.5,
+                128.0);
     }
 }

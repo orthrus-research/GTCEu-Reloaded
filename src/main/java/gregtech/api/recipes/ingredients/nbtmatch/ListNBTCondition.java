@@ -1,11 +1,9 @@
 package gregtech.api.recipes.ingredients.nbtmatch;
 
 import gregtech.api.util.GTLog;
-
-import net.minecraft.nbt.NBTBase;
-
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.nbt.NBTBase;
 
 public class ListNBTCondition extends NBTCondition {
 
@@ -40,8 +38,10 @@ public class ListNBTCondition extends NBTCondition {
         }
         if (obj instanceof ListNBTCondition) {
             ListNBTCondition o = (ListNBTCondition) obj;
-            return this.tagType == o.tagType && this.nbtKey.equals(o.nbtKey) && this.value.equals(o.value) &&
-                    this.listTagType == o.listTagType;
+            return this.tagType == o.tagType
+                    && this.nbtKey.equals(o.nbtKey)
+                    && this.value.equals(o.value)
+                    && this.listTagType == o.listTagType;
         }
         return false;
     }

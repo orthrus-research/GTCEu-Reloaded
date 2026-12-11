@@ -3,11 +3,9 @@ package gregtech.common.pipelike.cable;
 import gregtech.api.pipenet.block.material.IMaterialPipeType;
 import gregtech.api.unification.material.properties.WireProperties;
 import gregtech.api.unification.ore.OrePrefix;
-
 import org.jetbrains.annotations.NotNull;
 
 public enum Insulation implements IMaterialPipeType<WireProperties> {
-
     WIRE_SINGLE("wire_single", 0.125f, 1, 2, OrePrefix.wireGtSingle, -1),
     WIRE_DOUBLE("wire_double", 0.25f, 2, 2, OrePrefix.wireGtDouble, -1),
     WIRE_QUADRUPLE("wire_quadruple", 0.375f, 4, 3, OrePrefix.wireGtQuadruple, -1),
@@ -65,7 +63,10 @@ public enum Insulation implements IMaterialPipeType<WireProperties> {
             lossPerBlock = (int) (0.75 * lossMultiplier);
         else lossPerBlock = baseProperties.getLossPerBlock() * lossMultiplier;
 
-        return new WireProperties(baseProperties.getVoltage(), baseProperties.getAmperage() * amperage, lossPerBlock,
+        return new WireProperties(
+                baseProperties.getVoltage(),
+                baseProperties.getAmperage() * amperage,
+                lossPerBlock,
                 baseProperties.isSuperconductor());
     }
 

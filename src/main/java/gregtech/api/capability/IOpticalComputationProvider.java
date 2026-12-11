@@ -1,9 +1,8 @@
 package gregtech.api.capability;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.util.ArrayList;
 import java.util.Collection;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * MUST be implemented on any multiblock which uses

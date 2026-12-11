@@ -1,17 +1,14 @@
 package gregtech.common.metatileentities.storage;
 
 import gregtech.api.util.GTLog;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class CachedRecipeData {
 
@@ -55,7 +52,9 @@ public class CachedRecipeData {
     public boolean canIngredientApply(int index, ItemStack stack) {
         if (this.recipeIngredients.isEmpty()) return false;
         if (index < 0 || index >= this.recipeIngredients.size()) {
-            GTLog.logger.warn("Compacted index \"{}\" is out of bounds for list size \"{}\"", index,
+            GTLog.logger.warn(
+                    "Compacted index \"{}\" is out of bounds for list size \"{}\"",
+                    index,
                     this.recipeIngredients.size());
             return false;
         }

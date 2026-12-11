@@ -1,5 +1,12 @@
 package gregtech.common.metatileentities.electric;
 
+import static gregtech.api.capability.GregtechDataCodes.IS_WORKING;
+import static gregtech.api.capability.GregtechDataCodes.SYNC_TILE_MODE;
+
+import codechicken.lib.raytracer.CuboidRayTraceResult;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IControllable;
@@ -11,7 +18,11 @@ import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.util.GTLog;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.ConfigHolder;
-
+import it.unimi.dsi.fastutil.objects.Object2BooleanFunction;
+import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
@@ -28,26 +39,13 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
-
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import it.unimi.dsi.fastutil.objects.Object2BooleanFunction;
-import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.Map;
-
-import static gregtech.api.capability.GregtechDataCodes.IS_WORKING;
-import static gregtech.api.capability.GregtechDataCodes.SYNC_TILE_MODE;
 
 public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity implements IControllable {
 
     private static final Map<String, Class<?>> blacklistedClasses = new Object2ObjectOpenHashMap<>();
-    private static final Object2BooleanFunction<Class<? extends TileEntity>> blacklistCache = new Object2BooleanOpenHashMap<>();
+    private static final Object2BooleanFunction<Class<? extends TileEntity>> blacklistCache =
+            new Object2BooleanOpenHashMap<>();
     private static boolean gatheredClasses = false;
 
     private final int speed;
@@ -58,7 +56,7 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
 
     // Variables for Random Tick mode optimization
     // limit = ((tier - min) / (max - min)) * 2^tier
-    private static final int[] SUCCESS_LIMITS = { 1, 8, 27, 64, 125, 216, 343, 512 };
+    private static final int[] SUCCESS_LIMITS = {1, 8, 27, 64, 125, 216, 343, 512};
     private final int successLimit;
     private BlockPos bottomLeftCorner;
 
@@ -77,24 +75,24 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
     @Override
     protected void reinitializeEnergyContainer() {
         long tierVoltage = GTValues.V[getTier()];
-        this.energyContainer = EnergyContainerHandler.receiverContainer(this,
-                tierVoltage * 256L, tierVoltage, getMaxInputOutputAmperage());
+        this.energyContainer = EnergyContainerHandler.receiverContainer(
+                this, tierVoltage * 256L, tierVoltage, getMaxInputOutputAmperage());
     }
 
     @Override
     public void addInformation(ItemStack stack, @Nullable World world, List<String> tooltip, boolean advanced) {
         tooltip.add(I18n.format("gregtech.machine.world_accelerator.description"));
-        tooltip.add(I18n.format("gregtech.machine.world_accelerator.power_usage", getRandomTickModeAmperage(),
-                getTEModeAmperage()));
+        tooltip.add(I18n.format(
+                "gregtech.machine.world_accelerator.power_usage", getRandomTickModeAmperage(), getTEModeAmperage()));
         tooltip.add(I18n.format("gregtech.machine.world_accelerator.acceleration", speed));
-        tooltip.add(I18n.format("gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(),
-                GTValues.VNF[getTier()]));
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(), GTValues.VNF[getTier()]));
         tooltip.add(
                 I18n.format("gregtech.universal.tooltip.energy_storage_capacity", energyContainer.getEnergyCapacity()));
         tooltip.add(I18n.format("gregtech.machine.world_accelerator.working_area"));
         tooltip.add(I18n.format("gregtech.machine.world_accelerator.working_area_tile"));
-        tooltip.add(I18n.format("gregtech.machine.world_accelerator.working_area_random", getTier() * 2 + 1,
-                getTier() * 2 + 1));
+        tooltip.add(I18n.format(
+                "gregtech.machine.world_accelerator.working_area_random", getTier() * 2 + 1, getTier() * 2 + 1));
     }
 
     @Override
@@ -154,7 +152,8 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
             if (te.isInvalid()) continue;
             if (!canTileAccelerate(te)) continue;
 
-            for (int i = 0; i < speed; i++) {
+            // a tile can remove or replace itself during its own update
+            for (int i = 0; i < speed && !te.isInvalid(); i++) {
                 tickable.update();
             }
         }
@@ -165,7 +164,6 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
         if (!drawEnergy(getRandomTickModeAmperage() * GTValues.V[getTier()])) return false;
 
         World world = getWorld();
-        int maxHeight = world.getHeight();
         // room for hitting ourselves randomly, or blocks not loaded, or blocks outside of height limits
         int attempts = successLimit * 3;
         BlockPos cornerPos = getCornerPos();
@@ -175,12 +173,9 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
             int x = GTValues.RNG.nextInt(randRange);
             int y = GTValues.RNG.nextInt(randRange);
             int z = GTValues.RNG.nextInt(randRange);
-            mutablePos.setPos(
-                    cornerPos.getX() + x,
-                    cornerPos.getY() + y,
-                    cornerPos.getZ() + z);
+            mutablePos.setPos(cornerPos.getX() + x, cornerPos.getY() + y, cornerPos.getZ() + z);
 
-            if (mutablePos.getY() > maxHeight || mutablePos.getY() < 0) continue;
+            if (world.isOutsideBuildHeight(mutablePos)) continue;
             if (!world.isBlockLoaded(mutablePos)) continue;
             if (mutablePos.equals(getPos())) continue;
 
@@ -202,10 +197,8 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
 
     private BlockPos getCornerPos() {
         if (bottomLeftCorner == null) {
-            bottomLeftCorner = new BlockPos(
-                    getPos().getX() - getTier(),
-                    getPos().getY() - getTier(),
-                    getPos().getZ() - getTier());
+            bottomLeftCorner =
+                    new BlockPos(getPos().getX() - getTier(), getPos().getY() - getTier(), getPos().getZ() - getTier());
         }
         return bottomLeftCorner;
     }
@@ -214,11 +207,11 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         if (isTEMode()) {
-            Textures.WORLD_ACCELERATOR_TE_OVERLAY.renderOrientedState(renderState, translation, pipeline,
-                    getFrontFacing(), isActive, isWorkingEnabled());
+            Textures.WORLD_ACCELERATOR_TE_OVERLAY.renderOrientedState(
+                    renderState, translation, pipeline, getFrontFacing(), isActive, isWorkingEnabled());
         } else {
-            Textures.WORLD_ACCELERATOR_OVERLAY.renderOrientedState(renderState, translation, pipeline, getFrontFacing(),
-                    isActive, isWorkingEnabled());
+            Textures.WORLD_ACCELERATOR_OVERLAY.renderOrientedState(
+                    renderState, translation, pipeline, getFrontFacing(), isActive, isWorkingEnabled());
         }
     }
 
@@ -228,8 +221,8 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
     }
 
     @Override
-    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing,
-                                      CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
         if (!getWorld().isRemote) {
             if (isTEMode()) {
                 setTEMode(false);
@@ -237,8 +230,8 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
                         new TextComponentTranslation("gregtech.machine.world_accelerator.mode_entity"), false);
             } else {
                 setTEMode(true);
-                playerIn.sendStatusMessage(new TextComponentTranslation("gregtech.machine.world_accelerator.mode_tile"),
-                        false);
+                playerIn.sendStatusMessage(
+                        new TextComponentTranslation("gregtech.machine.world_accelerator.mode_tile"), false);
             }
         }
         return true;
@@ -323,9 +316,13 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
 
     @Override
     public void setWorkingEnabled(boolean isWorkingEnabled) {
-        if (this.isPaused != isWorkingEnabled) {
-            this.isPaused = isWorkingEnabled;
-            notifyBlockUpdate();
+        if (this.isPaused == isWorkingEnabled) {
+            this.isPaused = !isWorkingEnabled;
+            World world = getWorld();
+            if (world != null && !world.isRemote) {
+                notifyBlockUpdate();
+                markDirty();
+            }
         }
     }
 
@@ -353,7 +350,9 @@ public class MetaTileEntityWorldAccelerator extends TieredMetaTileEntity impleme
                 // Block CoFH tile entities by default, non-overridable
                 String cofhTileClass = "cofh.thermalexpansion.block.device.TileDeviceBase";
                 blacklistedClasses.put(cofhTileClass, Class.forName(cofhTileClass));
-            } catch (ClassNotFoundException ignored) {/**/}
+            } catch (ClassNotFoundException ignored) {
+                /**/
+            }
 
             gatheredClasses = true;
         }

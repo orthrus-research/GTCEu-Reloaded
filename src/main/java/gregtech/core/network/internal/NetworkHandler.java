@@ -9,7 +9,8 @@ import gregtech.api.network.IPacket;
 import gregtech.api.network.IServerExecutor;
 import gregtech.api.util.GTLog;
 import gregtech.core.CoreModule;
-
+import io.netty.buffer.Unpooled;
+import java.lang.reflect.InvocationTargetException;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -25,11 +26,8 @@ import net.minecraftforge.fml.common.network.NetworkRegistry.TargetPoint;
 import net.minecraftforge.fml.common.network.internal.FMLProxyPacket;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import io.netty.buffer.Unpooled;
 import org.jetbrains.annotations.NotNull;
-
-import java.lang.reflect.InvocationTargetException;
+import org.jetbrains.annotations.Nullable;
 
 public final class NetworkHandler implements INetworkHandler {
 
@@ -44,14 +42,14 @@ public final class NetworkHandler implements INetworkHandler {
         packetHandler = PacketHandler.getInstance();
     }
 
-    public static INetworkHandler getInstance() {
+    public static NetworkHandler getInstance() {
         return INSTANCE;
     }
 
     public void registerPacket(Class<? extends IPacket> packetClass) {
         if (GregTechAPI.moduleManager.hasPassedStage(ModuleStage.PRE_INIT)) {
-            CoreModule.logger.error("Could not register packet {}, as packet registration has ended!",
-                    packetClass.getName());
+            CoreModule.logger.error(
+                    "Could not register packet {}, as packet registration has ended!", packetClass.getName());
             return;
         }
 
@@ -60,17 +58,34 @@ public final class NetworkHandler implements INetworkHandler {
 
         if (hasServerExecutor && hasClientExecutor) {
             CoreModule.logger.error(
-                    "Could not register packet {}, as it is both a Server and Client executor! Only one allowed. Skipping...",
+                    "Could not register packet {}, as it is both a Server and Client executor! Only one allowed."
+                            + " Skipping...",
                     packetClass.getName());
             return;
         }
         if (!hasServerExecutor && !hasClientExecutor) {
             CoreModule.logger.error(
-                    "Could not register packet {}, as it does not have an executor! Must have either IServerExecutor OR IClientExecutor. Skipping...",
+                    "Could not register packet {}, as it does not have an executor! Must have either IServerExecutor"
+                            + " OR IClientExecutor. Skipping...",
                     packetClass.getName());
             return;
         }
         packetHandler.registerPacket(packetClass);
+    }
+
+    /**
+     * Holds the id the next registered packet would get for a packet GTCEu no longer registers, so that the packets
+     * registered after it keep the ids that clients and servers know them by.
+     *
+     * @param retiredPacket the name of the packet that had the id, for the log
+     */
+    public void retirePacket(String retiredPacket) {
+        if (GregTechAPI.moduleManager.hasPassedStage(ModuleStage.PRE_INIT)) {
+            CoreModule.logger.error("Could not retire packet {}, as packet registration has ended!", retiredPacket);
+            return;
+        }
+        int id = packetHandler.retireId();
+        CoreModule.logger.debug("Packet id {} stays held for the retired {}", id, retiredPacket);
     }
 
     @Override
@@ -112,8 +127,7 @@ public final class NetworkHandler implements INetworkHandler {
     @SideOnly(Side.CLIENT)
     public void onClientPacket(FMLNetworkEvent.@NotNull ClientCustomPacketEvent event) throws Exception {
         IPacket packet = toGTPacket(event.getPacket());
-        if (IClientExecutor.class.isAssignableFrom(packet.getClass())) {
-            IClientExecutor executor = (IClientExecutor) packet;
+        if (packet instanceof IClientExecutor executor) {
             NetHandlerPlayClient handler = (NetHandlerPlayClient) event.getHandler();
             IThreadListener threadListener = FMLCommonHandler.instance().getWorldThread(handler);
             if (threadListener.isCallingFromMinecraftThread()) {
@@ -127,8 +141,7 @@ public final class NetworkHandler implements INetworkHandler {
     @SubscribeEvent
     public void onServerPacket(FMLNetworkEvent.@NotNull ServerCustomPacketEvent event) throws Exception {
         IPacket packet = toGTPacket(event.getPacket());
-        if (IServerExecutor.class.isAssignableFrom(packet.getClass())) {
-            IServerExecutor executor = (IServerExecutor) packet;
+        if (packet instanceof IServerExecutor executor) {
             NetHandlerPlayServer handler = (NetHandlerPlayServer) event.getHandler();
             IThreadListener threadListener = FMLCommonHandler.instance().getWorldThread(handler);
             if (threadListener.isCallingFromMinecraftThread()) {
@@ -146,19 +159,23 @@ public final class NetworkHandler implements INetworkHandler {
         return new FMLProxyPacket(buf, GTValues.MODID);
     }
 
-    private @NotNull IPacket toGTPacket(@NotNull FMLProxyPacket proxyPacket) throws NoSuchMethodException,
-                                                                             InvocationTargetException,
-                                                                             InstantiationException,
-                                                                             IllegalAccessException {
+    private @Nullable IPacket toGTPacket(@NotNull FMLProxyPacket proxyPacket)
+            throws InvocationTargetException, InstantiationException, IllegalAccessException {
         PacketBuffer payload = (PacketBuffer) proxyPacket.payload();
-        var clazz = packetHandler.getPacketClass(payload.readVarInt());
-        IPacket packet = clazz.getConstructor().newInstance();
+        int packetId = payload.readVarInt();
+        IPacket packet = packetHandler.createPacket(packetId);
+        if (packet == null) {
+            GTLog.logger.error("NetworkHandler received a packet with unknown id {}, ignoring it", packetId);
+            return null;
+        }
+        Class<? extends IPacket> clazz = packet.getClass();
         packet.decode(payload);
 
         if (payload.readableBytes() != 0) {
             GTLog.logger.error(
                     "NetworkHandler failed to finish reading packet with class {} and {} bytes remaining",
-                    clazz.getName(), payload.readableBytes());
+                    clazz.getName(),
+                    payload.readableBytes());
         }
         return packet;
     }

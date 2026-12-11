@@ -1,5 +1,10 @@
 package gregtech.api.mui;
 
+import com.cleanroommc.modularui.api.IPanelHandler;
+import com.cleanroommc.modularui.factory.GuiManager;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.widgets.ButtonWidget;
 import gregtech.api.cover.Cover;
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -7,14 +12,7 @@ import gregtech.api.mui.factory.CoverGuiFactory;
 import gregtech.api.mui.factory.InventoryItemGuiFactory;
 import gregtech.api.mui.factory.MetaItemGuiFactory;
 import gregtech.api.mui.factory.MetaTileEntityGuiFactory;
-
 import net.minecraft.item.ItemStack;
-
-import com.cleanroommc.modularui.api.IPanelHandler;
-import com.cleanroommc.modularui.factory.GuiManager;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.widgets.ButtonWidget;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -75,22 +73,19 @@ public class GTGuis {
     }
 
     public static PopupPanel createPopupPanel(String name, int width, int height) {
-        return defaultPopupPanel(name)
-                .size(width, height);
+        return defaultPopupPanel(name).size(width, height);
     }
 
     public static PopupPanel createPopupPanel(String name, int width, int height, boolean deleteCachedPanel) {
-        return createPopupPanel(name, width, height)
-                .deleteCachedPanel(deleteCachedPanel);
+        return createPopupPanel(name, width, height).deleteCachedPanel(deleteCachedPanel);
     }
 
     public static PopupPanel defaultPopupPanel(String name) {
-        return new PopupPanel(name)
-                .size(DEFAULT_WIDTH, DEFAULT_HIEGHT);
+        return new PopupPanel(name).size(DEFAULT_WIDTH, DEFAULT_HIEGHT);
     }
 
-    public static PopupPanel defaultPopupPanel(String name, boolean disableBelow,
-                                               boolean closeOnOutsideClick, boolean deleteCachedPanel) {
+    public static PopupPanel defaultPopupPanel(
+            String name, boolean disableBelow, boolean closeOnOutsideClick, boolean deleteCachedPanel) {
         return defaultPopupPanel(name)
                 .disablePanelsBelow(disableBelow)
                 .closeOnOutOfBoundsClick(closeOnOutsideClick)
@@ -107,14 +102,13 @@ public class GTGuis {
             super(name);
             align(Alignment.Center);
             background(GTGuiTextures.BACKGROUND_POPUP);
-            child(ButtonWidget.panelCloseButton().top(5).right(5)
-                    .onMousePressed(mouseButton -> {
-                        if (mouseButton == 0 || mouseButton == 1) {
-                            this.closeIfOpen();
-                            return true;
-                        }
-                        return false;
-                    }));
+            child(ButtonWidget.panelCloseButton().top(5).right(5).onMousePressed(mouseButton -> {
+                if (mouseButton == 0 || mouseButton == 1) {
+                    this.closeIfOpen();
+                    return true;
+                }
+                return false;
+            }));
         }
 
         @Override

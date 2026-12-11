@@ -3,17 +3,16 @@ package gregtech.api.recipes.properties.impl;
 import gregtech.api.GregTechAPI;
 import gregtech.api.recipes.properties.RecipeProperty;
 import gregtech.api.worldgen.config.WorldGenRegistry;
-
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
+import it.unimi.dsi.fastutil.ints.IntLists;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntList;
 import org.jetbrains.annotations.NotNull;
 
 public final class DimensionProperty extends RecipeProperty<DimensionProperty.DimensionPropertyList> {
@@ -63,11 +62,20 @@ public final class DimensionProperty extends RecipeProperty<DimensionProperty.Di
         DimensionPropertyList list = castValue(value);
 
         if (list.whiteListDimensions.size() > 0)
-            minecraft.fontRenderer.drawString(I18n.format("gregtech.recipe.dimensions",
-                    getDimensionsForRecipe(castValue(value).whiteListDimensions)), x, y, color);
+            minecraft.fontRenderer.drawString(
+                    I18n.format(
+                            "gregtech.recipe.dimensions", getDimensionsForRecipe(castValue(value).whiteListDimensions)),
+                    x,
+                    y,
+                    color);
         if (list.blackListDimensions.size() > 0)
-            minecraft.fontRenderer.drawString(I18n.format("gregtech.recipe.dimensions_blocked",
-                    getDimensionsForRecipe(castValue(value).blackListDimensions)), x, y, color);
+            minecraft.fontRenderer.drawString(
+                    I18n.format(
+                            "gregtech.recipe.dimensions_blocked",
+                            getDimensionsForRecipe(castValue(value).blackListDimensions)),
+                    x,
+                    y,
+                    color);
     }
 
     private static String getDimensionsForRecipe(IntList value) {
@@ -75,8 +83,7 @@ public final class DimensionProperty extends RecipeProperty<DimensionProperty.Di
         StringBuilder builder = new StringBuilder();
         for (int i = 0; i < value.size(); i++) {
             builder.append(dimNames.getOrDefault(value.getInt(i), String.valueOf(value.getInt(i))));
-            if (i != value.size() - 1)
-                builder.append(", ");
+            if (i != value.size() - 1) builder.append(", ");
         }
         String str = builder.toString();
 
@@ -90,10 +97,21 @@ public final class DimensionProperty extends RecipeProperty<DimensionProperty.Di
     // a bit awkward to apply to the property in practice.
     public static class DimensionPropertyList {
 
-        public static DimensionPropertyList EMPTY_LIST = new DimensionPropertyList();
+        /** Shared default; its lists cannot be changed, so one caller cannot alter it for every builder. */
+        public static final DimensionPropertyList EMPTY_LIST =
+                new DimensionPropertyList(IntLists.EMPTY_LIST, IntLists.EMPTY_LIST);
 
-        public final IntList whiteListDimensions = new IntArrayList();
-        public final IntList blackListDimensions = new IntArrayList();
+        public final IntList whiteListDimensions;
+        public final IntList blackListDimensions;
+
+        public DimensionPropertyList() {
+            this(new IntArrayList(), new IntArrayList());
+        }
+
+        private DimensionPropertyList(IntList whiteListDimensions, IntList blackListDimensions) {
+            this.whiteListDimensions = whiteListDimensions;
+            this.blackListDimensions = blackListDimensions;
+        }
 
         public void add(int key, boolean toBlacklist) {
             if (toBlacklist) {

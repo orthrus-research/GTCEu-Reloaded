@@ -1,13 +1,5 @@
 package gregtech.common.mui.widget.workbench;
 
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.client.utils.RenderUtil;
-import gregtech.common.metatileentities.storage.CraftingRecipeMemory;
-
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.text.TextFormatting;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.integration.recipeviewer.RecipeViewerIngredientProvider;
@@ -16,6 +8,12 @@ import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.utils.MouseData;
 import com.cleanroommc.modularui.widget.Widget;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.client.utils.RenderUtil;
+import gregtech.common.metatileentities.storage.CraftingRecipeMemory;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.text.TextFormatting;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -76,8 +74,7 @@ public class RecipeMemorySlot extends Widget<RecipeMemorySlot> implements Intera
     @Override
     public Result onMousePressed(int mouseButton) {
         var recipe = memory.getRecipeAtIndex(this.index);
-        if (recipe == null)
-            return Result.IGNORE;
+        if (recipe == null) return Result.IGNORE;
 
         var data = MouseData.create(mouseButton);
         this.memory.syncToServer(CraftingRecipeMemory.MOUSE_CLICK, buffer -> {

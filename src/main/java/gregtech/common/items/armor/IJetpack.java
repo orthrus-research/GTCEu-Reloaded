@@ -2,11 +2,9 @@ package gregtech.common.items.armor;
 
 import gregtech.api.items.armor.ArmorUtils;
 import gregtech.api.util.input.KeyBind;
-
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumParticleTypes;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -67,8 +65,10 @@ public interface IJetpack {
 
         if (!player.isInWater() && !player.isInLava() && canUseEnergy(stack, getEnergyPerUse())) {
             if (flyKeyDown || hover && !player.onGround) {
-                drainEnergy(stack, (int) (player.isSprinting() ?
-                        Math.round(getEnergyPerUse() * getSprintEnergyModifier()) : getEnergyPerUse()));
+                drainEnergy(stack, (int)
+                        (player.isSprinting()
+                                ? Math.round(getEnergyPerUse() * getSprintEnergyModifier())
+                                : getEnergyPerUse()));
 
                 if (hasEnergy(stack)) {
                     if (flyKeyDown) {
@@ -84,10 +84,10 @@ public interface IJetpack {
                     } else {
                         player.motionY = Math.min(player.motionY + currentAccel, -getVerticalHoverSlowSpeed());
                     }
-                    float speedSideways = (float) (player.isSneaking() ? getSidewaysSpeed() * 0.5f :
-                            getSidewaysSpeed());
-                    float speedForward = (float) (player.isSprinting() ? speedSideways * getSprintSpeedModifier() :
-                            speedSideways);
+                    float speedSideways =
+                            (float) (player.isSneaking() ? getSidewaysSpeed() * 0.5f : getSidewaysSpeed());
+                    float speedForward =
+                            (float) (player.isSprinting() ? speedSideways * getSprintSpeedModifier() : speedSideways);
 
                     boolean anyKeyPressed = flyKeyDown || descendKeyDown;
                     if (KeyBind.VANILLA_FORWARD.isKeyDown(player)) {
@@ -117,7 +117,6 @@ public interface IJetpack {
                     if (!player.getEntityWorld().isRemote) {
                         player.fallDistance = 0;
                     }
-
                 }
                 ArmorUtils.spawnParticle(player.getEntityWorld(), player, getParticle(), -0.6D);
             }

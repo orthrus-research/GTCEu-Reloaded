@@ -7,8 +7,7 @@ public class GemProperty implements IMaterialProperty {
         properties.ensureSet(PropertyKey.DUST, true);
         if (properties.hasProperty(PropertyKey.INGOT)) {
             throw new IllegalStateException(
-                    "Material " + properties.getMaterial() +
-                            " has both Ingot and Gem Property, which is not allowed!");
+                    "Material " + properties.getMaterial() + " has both Ingot and Gem Property, which is not allowed!");
         }
     }
 }

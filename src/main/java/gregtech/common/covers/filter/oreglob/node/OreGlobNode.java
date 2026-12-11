@@ -10,6 +10,7 @@ public abstract class OreGlobNode {
 
     @Nullable
     private OreGlobNode next;
+
     private boolean negated;
 
     @Nullable

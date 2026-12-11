@@ -1,13 +1,12 @@
 package gregtech.client.renderer.fx;
 
+import codechicken.lib.vec.Vector3;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.vec.Vector3;
 
 @SideOnly(Side.CLIENT)
 public class LaserBeamRenderer {
@@ -30,8 +29,15 @@ public class LaserBeamRenderer {
      * @param alpha           alpha.
      * @param offset          offset of the UV texture.
      */
-    public static void renderRawBeam(int texture, int headTexture, Vector3 direction, Vector3 cameraDirection,
-                                     double beamHeight, double headWidth, float alpha, double offset) {
+    public static void renderRawBeam(
+            int texture,
+            int headTexture,
+            Vector3 direction,
+            Vector3 cameraDirection,
+            double beamHeight,
+            double headWidth,
+            float alpha,
+            double offset) {
         // TODO trick here. should be more strict in the future.
         if (direction.x == direction.z && direction.x == 0) {
             direction = direction.copy().add(0.001, 0, 0.001);
@@ -63,29 +69,74 @@ public class LaserBeamRenderer {
             GlStateManager.rotate(rowX, 1.0F, 0.0F, 0.0F);
             GlStateManager.glNormal3f(0.0F, 0.0F, 1);
             bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-            bufferbuilder.pos(distance, -beamHeight, 0).tex(offset + distance, 0).color(1.0f, 1.0f, 1.0f, alpha)
+            bufferbuilder
+                    .pos(distance, -beamHeight, 0)
+                    .tex(offset + distance, 0)
+                    .color(1.0f, 1.0f, 1.0f, alpha)
                     .endVertex();
-            bufferbuilder.pos(start, -beamHeight, 0).tex(offset, 0).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-            bufferbuilder.pos(start, beamHeight, 0).tex(offset, 1).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-            bufferbuilder.pos(distance, beamHeight, 0).tex(offset + distance, 1).color(1.0f, 1.0f, 1.0f, alpha)
+            bufferbuilder
+                    .pos(start, -beamHeight, 0)
+                    .tex(offset, 0)
+                    .color(1.0f, 1.0f, 1.0f, alpha)
+                    .endVertex();
+            bufferbuilder
+                    .pos(start, beamHeight, 0)
+                    .tex(offset, 1)
+                    .color(1.0f, 1.0f, 1.0f, alpha)
+                    .endVertex();
+            bufferbuilder
+                    .pos(distance, beamHeight, 0)
+                    .tex(offset + distance, 1)
+                    .color(1.0f, 1.0f, 1.0f, alpha)
                     .endVertex();
             tessellator.draw();
             if (headTexture != -1) { // head
                 GlStateManager.bindTexture(headTexture);
                 GlStateManager.glNormal3f(0.0F, 0.0F, 1);
                 bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-                bufferbuilder.pos(start, -beamHeight, 0).tex(1, 0).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                bufferbuilder.pos(0, -beamHeight, 0).tex(0, 0).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                bufferbuilder.pos(0, beamHeight, 0).tex(0, 1).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                bufferbuilder.pos(start, beamHeight, 0).tex(1, 1).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
+                bufferbuilder
+                        .pos(start, -beamHeight, 0)
+                        .tex(1, 0)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
+                        .endVertex();
+                bufferbuilder
+                        .pos(0, -beamHeight, 0)
+                        .tex(0, 0)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
+                        .endVertex();
+                bufferbuilder
+                        .pos(0, beamHeight, 0)
+                        .tex(0, 1)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
+                        .endVertex();
+                bufferbuilder
+                        .pos(start, beamHeight, 0)
+                        .tex(1, 1)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
+                        .endVertex();
                 tessellator.draw();
                 GlStateManager.glNormal3f(0.0F, 0.0F, 1);
                 bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-                bufferbuilder.pos(distance + start, -beamHeight, 0).tex(0, 0).color(1.0f, 1.0f, 1.0f, alpha)
+                bufferbuilder
+                        .pos(distance + start, -beamHeight, 0)
+                        .tex(0, 0)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
                         .endVertex();
-                bufferbuilder.pos(distance, -beamHeight, 0).tex(1, 0).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                bufferbuilder.pos(distance, beamHeight, 0).tex(1, 1).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                bufferbuilder.pos(distance + start, beamHeight, 0).tex(0, 1).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
+                bufferbuilder
+                        .pos(distance, -beamHeight, 0)
+                        .tex(1, 0)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
+                        .endVertex();
+                bufferbuilder
+                        .pos(distance, beamHeight, 0)
+                        .tex(1, 1)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
+                        .endVertex();
+                bufferbuilder
+                        .pos(distance + start, beamHeight, 0)
+                        .tex(0, 1)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
+                        .endVertex();
                 tessellator.draw();
             }
         } else {
@@ -93,11 +144,25 @@ public class LaserBeamRenderer {
                 GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
                 GlStateManager.glNormal3f(0.0F, 0.0F, 1);
                 bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-                bufferbuilder.pos(distance, -beamHeight, 0).tex(offset + distance, 0).color(1.0f, 1.0f, 1.0f, alpha)
+                bufferbuilder
+                        .pos(distance, -beamHeight, 0)
+                        .tex(offset + distance, 0)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
                         .endVertex();
-                bufferbuilder.pos(start, -beamHeight, 0).tex(offset, 0).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                bufferbuilder.pos(start, beamHeight, 0).tex(offset, 1).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                bufferbuilder.pos(distance, beamHeight, 0).tex(offset + distance, 1).color(1.0f, 1.0f, 1.0f, alpha)
+                bufferbuilder
+                        .pos(start, -beamHeight, 0)
+                        .tex(offset, 0)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
+                        .endVertex();
+                bufferbuilder
+                        .pos(start, beamHeight, 0)
+                        .tex(offset, 1)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
+                        .endVertex();
+                bufferbuilder
+                        .pos(distance, beamHeight, 0)
+                        .tex(offset + distance, 1)
+                        .color(1.0f, 1.0f, 1.0f, alpha)
                         .endVertex();
                 tessellator.draw();
             }
@@ -108,21 +173,51 @@ public class LaserBeamRenderer {
                     GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
                     GlStateManager.glNormal3f(0.0F, 0.0F, 1);
                     bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-                    bufferbuilder.pos(start, -beamHeight, 0).tex(1, 0).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                    bufferbuilder.pos(0, -beamHeight, 0).tex(0, 0).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                    bufferbuilder.pos(0, beamHeight, 0).tex(0, 1).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                    bufferbuilder.pos(start, beamHeight, 0).tex(1, 1).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
+                    bufferbuilder
+                            .pos(start, -beamHeight, 0)
+                            .tex(1, 0)
+                            .color(1.0f, 1.0f, 1.0f, alpha)
+                            .endVertex();
+                    bufferbuilder
+                            .pos(0, -beamHeight, 0)
+                            .tex(0, 0)
+                            .color(1.0f, 1.0f, 1.0f, alpha)
+                            .endVertex();
+                    bufferbuilder
+                            .pos(0, beamHeight, 0)
+                            .tex(0, 1)
+                            .color(1.0f, 1.0f, 1.0f, alpha)
+                            .endVertex();
+                    bufferbuilder
+                            .pos(start, beamHeight, 0)
+                            .tex(1, 1)
+                            .color(1.0f, 1.0f, 1.0f, alpha)
+                            .endVertex();
                     tessellator.draw();
                 }
                 for (int i = 0; i < 2; ++i) { // tail
                     GlStateManager.rotate(90.0F, 1.0F, 0.0F, 0.0F);
                     GlStateManager.glNormal3f(0.0F, 0.0F, 1);
                     bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-                    bufferbuilder.pos(distance + start, -beamHeight, 0).tex(0, 0).color(1.0f, 1.0f, 1.0f, alpha)
+                    bufferbuilder
+                            .pos(distance + start, -beamHeight, 0)
+                            .tex(0, 0)
+                            .color(1.0f, 1.0f, 1.0f, alpha)
                             .endVertex();
-                    bufferbuilder.pos(distance, -beamHeight, 0).tex(1, 0).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                    bufferbuilder.pos(distance, beamHeight, 0).tex(1, 1).color(1.0f, 1.0f, 1.0f, alpha).endVertex();
-                    bufferbuilder.pos(distance + start, beamHeight, 0).tex(0, 1).color(1.0f, 1.0f, 1.0f, alpha)
+                    bufferbuilder
+                            .pos(distance, -beamHeight, 0)
+                            .tex(1, 0)
+                            .color(1.0f, 1.0f, 1.0f, alpha)
+                            .endVertex();
+                    bufferbuilder
+                            .pos(distance, beamHeight, 0)
+                            .tex(1, 1)
+                            .color(1.0f, 1.0f, 1.0f, alpha)
+                            .endVertex();
+                    bufferbuilder
+                            .pos(distance + start, beamHeight, 0)
+                            .tex(0, 1)
+                            .color(1.0f, 1.0f, 1.0f, alpha)
                             .endVertex();
                     tessellator.draw();
                 }

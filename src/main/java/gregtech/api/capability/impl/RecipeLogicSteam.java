@@ -1,6 +1,5 @@
 package gregtech.api.capability.impl;
 
-import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IVentable;
 import gregtech.api.damagesources.DamageSources;
@@ -10,43 +9,38 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.logic.OCParams;
 import gregtech.api.recipes.logic.OCResult;
 import gregtech.api.recipes.logic.RecipeFailureReason;
-import gregtech.api.util.GTUtility;
-import gregtech.common.ConfigHolder;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.core.advancement.AdvancementTriggers;
-
-import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EntitySelectors;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumParticleTypes;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.WorldServer;
 import net.minecraftforge.fluids.IFluidTank;
-
 import org.jetbrains.annotations.NotNull;
 
 public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
 
     private final IFluidTank steamFluidTank;
     private final boolean isHighPressure;
-    private final double conversionRate; // energy units per millibucket
+    private final SteamAccounting steam;
 
     private boolean needsVenting;
     private boolean ventingStuck;
     private EnumFacing ventingSide;
 
-    public RecipeLogicSteam(MetaTileEntity tileEntity, RecipeMap<?> recipeMap, boolean isHighPressure,
-                            IFluidTank steamFluidTank, double conversionRate) {
+    public RecipeLogicSteam(
+            MetaTileEntity tileEntity,
+            RecipeMap<?> recipeMap,
+            boolean isHighPressure,
+            IFluidTank steamFluidTank,
+            double conversionRate) {
         super(tileEntity, recipeMap);
         this.steamFluidTank = steamFluidTank;
-        this.conversionRate = conversionRate;
+        this.steam = new SteamAccounting(conversionRate);
         this.isHighPressure = isHighPressure;
     }
 
@@ -82,8 +76,7 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
     @Override
     public void setNeedsVenting(boolean needsVenting) {
         this.needsVenting = needsVenting;
-        if (!needsVenting && ventingStuck)
-            setVentingStuck(false);
+        if (!needsVenting && ventingStuck) setVentingStuck(false);
         if (!metaTileEntity.getWorld().isRemote) {
             metaTileEntity.markDirty();
             writeCustomData(GregtechDataCodes.NEEDS_VENTING, buf -> buf.writeBoolean(needsVenting));
@@ -132,47 +125,33 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
         BlockPos machinePos = metaTileEntity.getPos();
         EnumFacing ventingSide = getVentingSide();
         BlockPos ventingBlockPos = machinePos.offset(ventingSide);
-        IBlockState blockOnPos = metaTileEntity.getWorld().getBlockState(ventingBlockPos);
-        if (blockOnPos.getCollisionBoundingBox(metaTileEntity.getWorld(), ventingBlockPos) == Block.NULL_AABB) {
-            performVentingAnimation(ventingBlockPos, machinePos);
-        } else if (GTUtility.tryBreakSnow(metaTileEntity.getWorld(), ventingBlockPos, blockOnPos, false)) {
-            performVentingAnimation(ventingBlockPos, machinePos);
+        // a vent into a part of the world that is not loaded is neither clear nor stuck: the steam waits
+        if (!LoadedWorld.isLoaded(metaTileEntity.getWorld(), ventingBlockPos)) return;
+        if (SteamVenting.clearVent(metaTileEntity.getWorld(), ventingBlockPos)) {
+            performVentingAnimation(ventingBlockPos, machinePos, ventingSide);
         } else if (!ventingStuck) {
             setVentingStuck(true);
         }
     }
 
-    private void performVentingAnimation(BlockPos ventingBlockPos, BlockPos machinePos) {
-        metaTileEntity.getWorld()
-                .getEntitiesWithinAABB(EntityLivingBase.class, new AxisAlignedBB(ventingBlockPos),
-                        EntitySelectors.CAN_AI_TARGET)
+    private void performVentingAnimation(BlockPos ventingBlockPos, BlockPos machinePos, EnumFacing ventingSide) {
+        metaTileEntity
+                .getWorld()
+                .getEntitiesWithinAABB(
+                        EntityLivingBase.class, new AxisAlignedBB(ventingBlockPos), EntitySelectors.CAN_AI_TARGET)
                 .forEach(entity -> {
                     entity.attackEntityFrom(DamageSources.getHeatDamage(), this.isHighPressure ? 12.0f : 6.0f);
                     if (entity instanceof EntityPlayerMP) {
                         AdvancementTriggers.STEAM_VENT_DEATH.trigger((EntityPlayerMP) entity);
                     }
                 });
-        WorldServer world = (WorldServer) metaTileEntity.getWorld();
-        double posX = machinePos.getX() + 0.5 + ventingSide.getXOffset() * 0.6;
-        double posY = machinePos.getY() + 0.5 + ventingSide.getYOffset() * 0.6;
-        double posZ = machinePos.getZ() + 0.5 + ventingSide.getZOffset() * 0.6;
-
-        world.spawnParticle(EnumParticleTypes.CLOUD, posX, posY, posZ,
-                7 + world.rand.nextInt(3),
-                ventingSide.getXOffset() / 2.0,
-                ventingSide.getYOffset() / 2.0,
-                ventingSide.getZOffset() / 2.0, 0.1);
-        if (ConfigHolder.machines.machineSounds && !metaTileEntity.isMuffled()) {
-            world.playSound(null, posX, posY, posZ, SoundEvents.BLOCK_LAVA_EXTINGUISH, SoundCategory.BLOCKS, 1.0f,
-                    1.0f);
-        }
+        SteamVenting.playEffects(metaTileEntity, machinePos, ventingSide);
         setNeedsVenting(false);
     }
 
     @Override
     public void update() {
-        if (getMetaTileEntity().getWorld().isRemote)
-            return;
+        if (getMetaTileEntity().getWorld().isRemote) return;
         if (this.needsVenting && metaTileEntity.getOffsetTimer() % 10 == 0) {
             tryDoVenting();
         }
@@ -186,18 +165,14 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
 
     @Override
     public boolean isRecipeEligible(@NotNull Recipe recipe) {
-        return !supportsRecipeCandidateEligibility() || (super.isRecipeEligible(recipe) &&
-                (!this.needsVenting || recordRecipeFailure(RecipeFailureReason.VENTING)));
+        return !supportsRecipeCandidateEligibility()
+                || (super.isRecipeEligible(recipe)
+                        && (!this.needsVenting || recordRecipeFailure(RecipeFailureReason.VENTING)));
     }
 
     @Override
     protected RecipeFailureReason getPowerFailureReason(long eut) {
         return RecipeFailureReason.NOT_ENOUGH_STEAM;
-    }
-
-    @Override
-    protected boolean supportsRecipeCandidateEligibility() {
-        return usesLegacyRecipeCheck(RecipeLogicSteam.class);
     }
 
     @Override
@@ -208,8 +183,7 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
     }
 
     @Override
-    protected void performOverclocking(@NotNull Recipe recipe, @NotNull OCParams ocParams,
-                                       @NotNull OCResult ocResult) {
+    protected void performOverclocking(@NotNull Recipe recipe, @NotNull OCParams ocParams, @NotNull OCResult ocResult) {
         if (isHighPressure) {
             ocResult.init(recipe.getEUt() * 2L, recipe.getDuration());
         } else {
@@ -224,41 +198,29 @@ public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
 
     @Override
     protected long getEnergyStored() {
-        return (long) Math.ceil(steamFluidTank.getFluidAmount() * conversionRate);
+        return steam.getEnergyStored(steamFluidTank.getFluidAmount());
     }
 
     @Override
     protected long getEnergyCapacity() {
-        return (long) Math.floor(steamFluidTank.getCapacity() * conversionRate);
+        return steam.getEnergyCapacity(steamFluidTank.getCapacity());
     }
 
     @Override
     protected boolean drawEnergy(long recipeEUt, boolean simulate) {
-        int resultDraw = GTUtility.safeCastLongToInt((long) Math.ceil(recipeEUt / conversionRate));
-        return resultDraw >= 0 && steamFluidTank.getFluidAmount() >= resultDraw &&
-                steamFluidTank.drain(resultDraw, !simulate) != null;
+        return steam.drawEnergy(recipeEUt, simulate, steamFluidTank.getFluidAmount(), steamFluidTank::drain);
     }
 
     @Override
     public long getMaxVoltage() {
-        return GTValues.V[GTValues.LV];
+        return SteamAccounting.MAX_VOLTAGE;
     }
 
     @Override
     protected boolean hasEnoughPower(long eut, int duration) {
-        long totalSteam = (long) (eut * duration / conversionRate);
-        if (totalSteam > 0) {
-            long steamStored = getEnergyStored();
-            long steamCapacity = getEnergyCapacity();
-            // if the required steam is larger than the full buffer, just require the full buffer
-            if (steamCapacity < totalSteam) {
-                return steamCapacity == steamStored;
-            }
-            // otherwise require the full amount of steam for the recipe
-            return steamStored >= totalSteam;
-        }
         // generation case unchanged
-        return super.hasEnoughPower(eut, duration);
+        if (!steam.consumesSteam(eut, duration)) return super.hasEnoughPower(eut, duration);
+        return steam.hasSteamForRecipe(eut, duration, steamFluidTank.getFluidAmount(), steamFluidTank.getCapacity());
     }
 
     @NotNull

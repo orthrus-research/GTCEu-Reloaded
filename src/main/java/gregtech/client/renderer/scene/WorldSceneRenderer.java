@@ -1,10 +1,18 @@
 package gregtech.client.renderer.scene;
 
+import codechicken.lib.vec.Vector3;
 import gregtech.api.util.Position;
 import gregtech.api.util.PositionedRect;
 import gregtech.api.util.Size;
 import gregtech.client.utils.RenderUtil;
-
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
+import java.util.Collection;
+import java.util.function.Consumer;
+import javax.vecmath.Vector3f;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -23,21 +31,9 @@ import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.vec.Vector3;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.glu.GLU;
-
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
-import java.util.Collection;
-import java.util.function.Consumer;
-
-import javax.vecmath.Vector3f;
 
 /**
  * Created with IntelliJ IDEA.
@@ -49,16 +45,16 @@ import javax.vecmath.Vector3f;
 @SideOnly(Side.CLIENT)
 public abstract class WorldSceneRenderer {
 
-    protected static final FloatBuffer MODELVIEW_MATRIX_BUFFER = ByteBuffer.allocateDirect(16 * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer();
-    protected static final FloatBuffer PROJECTION_MATRIX_BUFFER = ByteBuffer.allocateDirect(16 * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer();
-    protected static final IntBuffer VIEWPORT_BUFFER = ByteBuffer.allocateDirect(16 * 4).order(ByteOrder.nativeOrder())
-            .asIntBuffer();
-    protected static final FloatBuffer PIXEL_DEPTH_BUFFER = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder())
-            .asFloatBuffer();
-    protected static final FloatBuffer OBJECT_POS_BUFFER = ByteBuffer.allocateDirect(3 * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer();
+    protected static final FloatBuffer MODELVIEW_MATRIX_BUFFER =
+            ByteBuffer.allocateDirect(16 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+    protected static final FloatBuffer PROJECTION_MATRIX_BUFFER =
+            ByteBuffer.allocateDirect(16 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+    protected static final IntBuffer VIEWPORT_BUFFER =
+            ByteBuffer.allocateDirect(16 * 4).order(ByteOrder.nativeOrder()).asIntBuffer();
+    protected static final FloatBuffer PIXEL_DEPTH_BUFFER =
+            ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+    protected static final FloatBuffer OBJECT_POS_BUFFER =
+            ByteBuffer.allocateDirect(3 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
 
     public final World world;
     public final Collection<BlockPos> renderedBlocks = new ObjectOpenHashSet<>();
@@ -116,9 +112,11 @@ public abstract class WorldSceneRenderer {
         drawWorld();
         // check lookingAt
         this.lastTraceResult = null;
-        if (onLookingAt != null && mouseX > positionedRect.position.x &&
-                mouseX < positionedRect.position.x + positionedRect.size.width && mouseY > positionedRect.position.y &&
-                mouseY < positionedRect.position.y + positionedRect.size.height) {
+        if (onLookingAt != null
+                && mouseX > positionedRect.position.x
+                && mouseX < positionedRect.position.x + positionedRect.size.width
+                && mouseY > positionedRect.position.y
+                && mouseY < positionedRect.position.y + positionedRect.size.height) {
             Vector3f hitPos = unProject(mouseX, mouseY);
             RayTraceResult result = rayTrace(hitPos);
             if (result != null) {
@@ -320,8 +318,14 @@ public abstract class WorldSceneRenderer {
         VIEWPORT_BUFFER.rewind();
 
         // call gluProject with retrieved parameters
-        GLU.gluProject(pos.getX() + 0.5f, pos.getY() + 0.5f, pos.getZ() + 0.5f, MODELVIEW_MATRIX_BUFFER,
-                PROJECTION_MATRIX_BUFFER, VIEWPORT_BUFFER, OBJECT_POS_BUFFER);
+        GLU.gluProject(
+                pos.getX() + 0.5f,
+                pos.getY() + 0.5f,
+                pos.getZ() + 0.5f,
+                MODELVIEW_MATRIX_BUFFER,
+                PROJECTION_MATRIX_BUFFER,
+                VIEWPORT_BUFFER,
+                OBJECT_POS_BUFFER);
 
         // rewind buffers after read by gluProject
         VIEWPORT_BUFFER.rewind();
@@ -366,7 +370,13 @@ public abstract class WorldSceneRenderer {
         VIEWPORT_BUFFER.rewind();
 
         // call gluUnProject with retrieved parameters
-        GLU.gluUnProject(mouseX, mouseY, pixelDepth, MODELVIEW_MATRIX_BUFFER, PROJECTION_MATRIX_BUFFER, VIEWPORT_BUFFER,
+        GLU.gluUnProject(
+                mouseX,
+                mouseY,
+                pixelDepth,
+                MODELVIEW_MATRIX_BUFFER,
+                PROJECTION_MATRIX_BUFFER,
+                VIEWPORT_BUFFER,
                 OBJECT_POS_BUFFER);
 
         // rewind buffers after read by gluUnProject
@@ -391,7 +401,7 @@ public abstract class WorldSceneRenderer {
     /***
      * For better performance, You'd better handle the event {@link #setOnLookingAt(Consumer)} or
      * {@link #getLastTraceResult()}
-     * 
+     *
      * @param mouseX xPos in Texture
      * @param mouseY yPos in Texture
      * @return RayTraceResult Hit
@@ -413,7 +423,7 @@ public abstract class WorldSceneRenderer {
 
     /***
      * For better performance, You'd better do project in {@link #setAfterWorldRender(Consumer)}
-     * 
+     *
      * @param pos   BlockPos
      * @param depth should pass Depth Test
      * @return x, y, z

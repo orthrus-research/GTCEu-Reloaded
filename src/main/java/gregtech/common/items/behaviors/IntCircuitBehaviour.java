@@ -1,25 +1,5 @@
 package gregtech.common.items.behaviors;
 
-import gregtech.api.capability.IGhostSlotConfigurable;
-import gregtech.api.items.gui.ItemUIFactory;
-import gregtech.api.items.metaitem.stats.IItemBehaviour;
-import gregtech.api.items.metaitem.stats.IItemModelDispatcher;
-import gregtech.api.items.metaitem.stats.ISubItemHandler;
-import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.mui.GTGuiTextures;
-import gregtech.api.mui.GTGuis;
-import gregtech.api.mui.factory.MetaItemGuiFactory;
-import gregtech.api.recipes.ingredients.IntCircuitIngredient;
-import gregtech.api.util.GTUtility;
-
-import net.minecraft.client.resources.I18n;
-import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.*;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.api.widget.Interactable;
@@ -31,9 +11,26 @@ import com.cleanroommc.modularui.value.sync.InteractionSyncHandler;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.layout.Grid;
-
+import gregtech.api.capability.IGhostSlotConfigurable;
+import gregtech.api.items.gui.ItemUIFactory;
+import gregtech.api.items.metaitem.stats.IItemBehaviour;
+import gregtech.api.items.metaitem.stats.IItemModelDispatcher;
+import gregtech.api.items.metaitem.stats.ISubItemHandler;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.mui.factory.MetaItemGuiFactory;
+import gregtech.api.recipes.ingredients.IntCircuitIngredient;
+import gregtech.api.util.GTUtility;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.*;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 public class IntCircuitBehaviour implements IItemBehaviour, ItemUIFactory, ISubItemHandler, IItemModelDispatcher {
 
@@ -44,8 +41,15 @@ public class IntCircuitBehaviour implements IItemBehaviour, ItemUIFactory, ISubI
     }
 
     @Override
-    public ActionResult<ItemStack> onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand,
-                                             EnumFacing facing, float hitX, float hitY, float hitZ) {
+    public ActionResult<ItemStack> onItemUse(
+            EntityPlayer player,
+            World world,
+            BlockPos pos,
+            EnumHand hand,
+            EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         MetaTileEntity mte = GTUtility.getMetaTileEntity(world, pos);
         ItemStack stack = player.getHeldItem(hand);
 
@@ -72,8 +76,7 @@ public class IntCircuitBehaviour implements IItemBehaviour, ItemUIFactory, ISubI
         ItemDrawable circuitPreview = new ItemDrawable(guiData.getUsedItemStack());
         for (int i = 0; i <= 32; i++) {
             int finalI = i;
-            guiSyncManager.syncValue("config", i, new InteractionSyncHandler()
-                    .setOnMousePressed(b -> {
+            guiSyncManager.syncValue("config", i, new InteractionSyncHandler().setOnMousePressed(b -> {
                         ItemStack item = IntCircuitIngredient.getIntegratedCircuit(finalI);
                         item.setCount(guiData.getUsedItemStack().getCount());
                         circuitPreview.setItem(item);
@@ -88,23 +91,36 @@ public class IntCircuitBehaviour implements IItemBehaviour, ItemUIFactory, ISubI
             for (int j = 0; j < 9; j++) {
                 int index = i * 9 + j;
                 if (index > 32) break;
-                options.get(i).add(new ButtonWidget<>()
-                        .size(18)
-                        .background(GTGuiTextures.SLOT,
-                                new ItemDrawable(IntCircuitIngredient.getIntegratedCircuit(index)).asIcon().size(16))
-                        .disableHoverBackground()
-                        .syncHandler("config", index));
+                options.get(i)
+                        .add(new ButtonWidget<>()
+                                .size(18)
+                                .background(
+                                        GTGuiTextures.SLOT,
+                                        new ItemDrawable(IntCircuitIngredient.getIntegratedCircuit(index))
+                                                .asIcon()
+                                                .size(16))
+                                .disableHoverBackground()
+                                .syncHandler("config", index));
             }
         }
-        return panel.child(IKey.lang("metaitem.circuit.integrated.gui").asWidget().pos(5, 5))
-                .child(circuitPreview.asIcon().size(16).asWidget()
+        return panel.child(
+                        IKey.lang("metaitem.circuit.integrated.gui").asWidget().pos(5, 5))
+                .child(circuitPreview
+                        .asIcon()
+                        .size(16)
+                        .asWidget()
                         .size(18)
-                        .top(19).alignX(0.5f)
+                        .top(19)
+                        .alignX(0.5f)
                         .background(GTGuiTextures.SLOT))
                 .child(new Grid()
-                        .left(7).right(7).top(41).height(4 * 18)
+                        .left(7)
+                        .right(7)
+                        .top(41)
+                        .height(4 * 18)
                         .matrix(options)
-                        .minColWidth(18).minRowHeight(18)
+                        .minColWidth(18)
+                        .minRowHeight(18)
                         .minElementMargin(0, 0));
     }
 

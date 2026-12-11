@@ -7,15 +7,13 @@ import gregtech.api.util.oreglob.OreGlobCompiler;
 import gregtech.common.covers.filter.oreglob.impl.OreGlobParser;
 import gregtech.common.items.MetaItem1;
 import gregtech.common.items.MetaItems;
-
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 
 /** Scoped subitems: the shared test bootstrap does not run the production registry event. */
 public final class CompositeFilterTestSupport implements AutoCloseable {
@@ -25,9 +23,14 @@ public final class CompositeFilterTestSupport implements AutoCloseable {
 
     public CompositeFilterTestSupport() throws ReflectiveOperationException {
         Bootstrap.perform();
-        this.previous = new MetaItem<?>.MetaValueItem[] { MetaItems.ITEM_FILTER, MetaItems.FLUID_FILTER,
-                MetaItems.ORE_DICTIONARY_FILTER, MetaItems.SMART_FILTER,
-                MetaItems.COMPOSITE_ITEM_FILTER, MetaItems.COMPOSITE_FLUID_FILTER };
+        this.previous = new MetaItem<?>.MetaValueItem[] {
+            MetaItems.ITEM_FILTER,
+            MetaItems.FLUID_FILTER,
+            MetaItems.ORE_DICTIONARY_FILTER,
+            MetaItems.SMART_FILTER,
+            MetaItems.COMPOSITE_ITEM_FILTER,
+            MetaItems.COMPOSITE_FLUID_FILTER
+        };
         MetaItem<?> item = MetaItems.ITEMS.get(0);
         if (ForgeRegistries.ITEMS.getValue(item.getRegistryName()) != item) ForgeRegistries.ITEMS.register(item);
         MetaItems.ITEM_FILTER = leaf(item, 291, "item_filter", SimpleItemFilter::new);
@@ -82,8 +85,10 @@ public final class CompositeFilterTestSupport implements AutoCloseable {
     }
 
     public static CompositeFilter editable(IFilter.FilterType type, ItemStack... children) {
-        ItemStack parent = (type == IFilter.FilterType.ITEM ? MetaItems.COMPOSITE_ITEM_FILTER :
-                MetaItems.COMPOSITE_FLUID_FILTER).getStackForm();
+        ItemStack parent = (type == IFilter.FilterType.ITEM
+                        ? MetaItems.COMPOSITE_ITEM_FILTER
+                        : MetaItems.COMPOSITE_FLUID_FILTER)
+                .getStackForm();
         CompositeFilter filter = new CompositeFilter(parent, type);
         filter.getInventory().setOwner(() -> true);
         for (int i = 0; i < children.length; i++) filter.getInventory().insertItem(i, children[i], false);
@@ -91,8 +96,10 @@ public final class CompositeFilterTestSupport implements AutoCloseable {
     }
 
     public static ItemStack rawParent(IFilter.FilterType type, ItemStack... children) {
-        ItemStack parent = (type == IFilter.FilterType.ITEM ? MetaItems.COMPOSITE_ITEM_FILTER :
-                MetaItems.COMPOSITE_FLUID_FILTER).getStackForm();
+        ItemStack parent = (type == IFilter.FilterType.ITEM
+                        ? MetaItems.COMPOSITE_ITEM_FILTER
+                        : MetaItems.COMPOSITE_FLUID_FILTER)
+                .getStackForm();
         NBTTagList list = new NBTTagList();
         for (int i = 0; i < CompositeFilterInventory.SIZE; i++) {
             list.appendTag(i < children.length ? children[i].writeToNBT(new NBTTagCompound()) : new NBTTagCompound());

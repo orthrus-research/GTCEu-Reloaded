@@ -1,10 +1,12 @@
 package gregtech.common.items.tool;
 
+import com.google.common.collect.ImmutableSet;
 import gregtech.api.GTValues;
 import gregtech.api.items.toolitem.ToolHelper;
 import gregtech.api.items.toolitem.aoe.AoESymmetrical;
 import gregtech.api.items.toolitem.behavior.IToolBehavior;
-
+import java.util.List;
+import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockCrops;
 import net.minecraft.block.state.IBlockState;
@@ -20,25 +22,28 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
-
-import com.google.common.collect.ImmutableSet;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.Set;
 
 public class HarvestCropsBehavior implements IToolBehavior {
 
     public static final HarvestCropsBehavior INSTANCE = new HarvestCropsBehavior();
 
-    protected HarvestCropsBehavior() {/**/}
+    protected HarvestCropsBehavior() {
+        /**/
+    }
 
     @NotNull
     @Override
-    public EnumActionResult onItemUse(@NotNull EntityPlayer player, @NotNull World world, @NotNull BlockPos pos,
-                                      @NotNull EnumHand hand, @NotNull EnumFacing facing, float hitX, float hitY,
-                                      float hitZ) {
+    public EnumActionResult onItemUse(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         if (world.isRemote) {
             return EnumActionResult.PASS;
         }
@@ -58,8 +63,8 @@ public class HarvestCropsBehavior implements IToolBehavior {
             if (rayTraceResult.typeOfHit != RayTraceResult.Type.BLOCK) return EnumActionResult.PASS;
             if (rayTraceResult.sideHit == null) return EnumActionResult.PASS;
 
-            blocks = ToolHelper.iterateAoE(stack, aoeDefinition, player.world, player, rayTraceResult,
-                    HarvestCropsBehavior::isBlockCrops);
+            blocks = ToolHelper.iterateAoE(
+                    stack, aoeDefinition, player.world, player, rayTraceResult, HarvestCropsBehavior::isBlockCrops);
             if (isBlockCrops(stack, world, player, rayTraceResult.getBlockPos(), null)) {
                 blocks.add(rayTraceResult.getBlockPos());
             }
@@ -75,8 +80,8 @@ public class HarvestCropsBehavior implements IToolBehavior {
         return harvested ? EnumActionResult.SUCCESS : EnumActionResult.PASS;
     }
 
-    private static boolean isBlockCrops(ItemStack stack, World world, EntityPlayer player, BlockPos pos,
-                                        @Nullable BlockPos hitBlockPos) {
+    private static boolean isBlockCrops(
+            ItemStack stack, World world, EntityPlayer player, BlockPos pos, @Nullable BlockPos hitBlockPos) {
         if (world.isAirBlock(pos.up())) {
             Block block = world.getBlockState(pos).getBlock();
             return block instanceof BlockCrops;
@@ -109,16 +114,19 @@ public class HarvestCropsBehavior implements IToolBehavior {
             double offX = (GTValues.RNG.nextFloat() * f) + (1.0F - f) * 0.5D;
             double offY = (GTValues.RNG.nextFloat() * f) + (1.0F - f) * 0.5D;
             double offZ = (GTValues.RNG.nextFloat() * f) + (1.0F - f) * 0.5D;
-            EntityItem entityItem = new EntityItem(world, pos.getX() + offX, pos.getY() + offY, pos.getZ() + offZ,
-                    stack);
+            EntityItem entityItem =
+                    new EntityItem(world, pos.getX() + offX, pos.getY() + offY, pos.getZ() + offZ, stack);
             entityItem.setDefaultPickupDelay();
             world.spawnEntity(entityItem);
         }
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flag) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World world,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flag) {
         tooltip.add(I18n.format("item.gt.tool.behavior.crop_harvesting"));
     }
 }

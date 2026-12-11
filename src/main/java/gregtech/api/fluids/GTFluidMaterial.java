@@ -2,7 +2,6 @@ package gregtech.api.fluids;
 
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.MaterialLiquid;
-
 import org.jetbrains.annotations.NotNull;
 
 public class GTFluidMaterial extends MaterialLiquid {

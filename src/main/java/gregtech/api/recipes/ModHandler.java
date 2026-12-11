@@ -2,6 +2,7 @@ package gregtech.api.recipes;
 
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
+import gregtech.api.config.GTConfig;
 import gregtech.api.definition.SourceOrigin;
 import gregtech.api.items.metaitem.MetaItem;
 import gregtech.api.items.toolitem.IGTTool;
@@ -18,15 +19,23 @@ import gregtech.api.unification.stack.RecyclingData;
 import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.api.util.DummyContainer;
 import gregtech.api.util.GTLog;
+import gregtech.api.util.GTUtility;
 import gregtech.api.util.LocalizationUtils;
 import gregtech.api.util.world.DummyWorld;
-import gregtech.common.ConfigHolder;
 import gregtech.common.crafting.FluidReplaceRecipe;
 import gregtech.common.crafting.GTShapedOreRecipe;
 import gregtech.common.crafting.GTShapelessOreRecipe;
 import gregtech.common.crafting.ShapedOreEnergyTransferRecipe;
 import gregtech.datafix.RecipeBookMigrationTable;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Iterator;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import net.minecraft.block.Block;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
@@ -41,25 +50,15 @@ import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.IForgeRegistry;
-
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Objects;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
-
 public final class ModHandler {
 
-    public static final boolean ERROR_ON_INVALID_RECIPE = GTValues.isDeobfEnvironment() ||
-            !ConfigHolder.misc.ignoreErrorOrInvalidRecipes;
+    public static final boolean ERROR_ON_INVALID_RECIPE =
+            GTValues.isDeobfEnvironment() || !GTConfig.get().ignoreErrorOrInvalidRecipes();
     public static boolean hasInvalidRecipe = false;
 
     private ModHandler() {}
@@ -110,8 +109,7 @@ public final class ModHandler {
             remainderChance = 0.5f;
         } else {
             MaterialStack materialStack = OreDictUnifier.getMaterial(fuelStack);
-            if (materialStack == null)
-                return ItemStack.EMPTY;
+            if (materialStack == null) return ItemStack.EMPTY;
             else if (materialStack.material == Materials.Charcoal) {
                 remainder = OreDictUnifier.get(OrePrefix.dust, Materials.Ash);
                 remainderChance = 0.3f;
@@ -177,11 +175,15 @@ public final class ModHandler {
             // register only if there is no recipe with duplicate input
             recipes.addSmeltingRecipe(input, output, experience);
         } else {
-            logInvalidRecipe(String.format("Tried to register duplicate Furnace Recipe: %sx %s:%s -> %sx %s:%s, %sexp",
-                    input.getCount(), Objects.requireNonNull(input.getItem().getRegistryName()).getNamespace(),
+            logInvalidRecipe(String.format(
+                    "Tried to register duplicate Furnace Recipe: %sx %s:%s -> %sx %s:%s, %sexp",
+                    input.getCount(),
+                    Objects.requireNonNull(input.getItem().getRegistryName()).getNamespace(),
                     input.getDisplayName(),
-                    output.getCount(), Objects.requireNonNull(output.getItem().getRegistryName()).getNamespace(),
-                    output.getDisplayName(), experience));
+                    output.getCount(),
+                    Objects.requireNonNull(output.getItem().getRegistryName()).getNamespace(),
+                    output.getDisplayName(),
+                    experience));
         }
     }
 
@@ -258,8 +260,8 @@ public final class ModHandler {
      * @param withUnificationData whether to use unification data
      * @see ModHandler#addShapedRecipe(String, ItemStack, Object...)
      */
-    public static void addShapedRecipe(boolean withUnificationData, String regName, ItemStack result,
-                                       Object... recipe) {
+    public static void addShapedRecipe(
+            boolean withUnificationData, String regName, ItemStack result, Object... recipe) {
         addShapedRecipe(withUnificationData, regName, result, false, false, recipe);
     }
 
@@ -278,8 +280,13 @@ public final class ModHandler {
      * @param isMirrored          whether the recipe should be mirrored
      * @see ModHandler#addShapedRecipe(String, ItemStack, Object...)
      */
-    public static void addShapedRecipe(boolean withUnificationData, @NotNull String regName, @NotNull ItemStack result,
-                                       boolean isNBTClearing, boolean isMirrored, @NotNull Object... recipe) {
+    public static void addShapedRecipe(
+            boolean withUnificationData,
+            @NotNull String regName,
+            @NotNull ItemStack result,
+            boolean isNBTClearing,
+            boolean isMirrored,
+            @NotNull Object... recipe) {
         if (!validateRecipeWithOutput(regName, result, recipe)) return;
 
         Object[] finalized = finalizeShapedRecipeInput(recipe);
@@ -287,8 +294,8 @@ public final class ModHandler {
         RecyclingContribution contribution = null;
         if (withUnificationData) {
             if (GregTechAPI.RECYCLING_MANAGER.isNativeCaptureActive()) {
-                contribution = RecyclingContribution.shaped(new SourceOrigin("native", regName, 0, 0,
-                        regName, "crafting"), result, finalized);
+                contribution = RecyclingContribution.shaped(
+                        new SourceOrigin("native", regName, 0, 0, regName, "crafting"), result, finalized);
             }
             data = RecyclingHandler.getRecyclingIngredients(result.getCount(), finalized);
         }
@@ -305,16 +312,15 @@ public final class ModHandler {
     /**
      * @see ModHandler#addFluidReplaceRecipe(String, ItemStack, Object...)
      */
-    public static void addFluidReplaceRecipe(String regName, ItemStack result, boolean isNBTClearing,
-                                             Object... recipe) {
+    public static void addFluidReplaceRecipe(
+            String regName, ItemStack result, boolean isNBTClearing, Object... recipe) {
         if (!validateRecipeWithOutput(regName, result, recipe)) return;
 
-        IRecipe shapedOreRecipe = new FluidReplaceRecipe(isNBTClearing, null, result.copy(),
-                finalizeShapedRecipeInput(recipe))
-                .setMirrored(false) // make all recipes not mirrored by default
-                .setRegistryName(recipeLocation(regName));
+        IRecipe shapedOreRecipe = new FluidReplaceRecipe(
+                        isNBTClearing, null, result.copy(), finalizeShapedRecipeInput(recipe))
+                .setMirrored(false); // make all recipes not mirrored by default
 
-        registerRecipe(shapedOreRecipe);
+        registerRecipe(regName, shapedOreRecipe);
     }
 
     /**
@@ -323,41 +329,51 @@ public final class ModHandler {
      * @param transferMaxCharge whether to transfer all the potential charge
      * @see ModHandler#addShapedRecipe(String, ItemStack, Object...)
      */
-    public static void addShapedEnergyTransferRecipe(String regName, ItemStack result,
-                                                     Predicate<ItemStack> chargePredicate, boolean overrideCharge,
-                                                     boolean transferMaxCharge, Object... recipe) {
+    public static void addShapedEnergyTransferRecipe(
+            String regName,
+            ItemStack result,
+            Predicate<ItemStack> chargePredicate,
+            boolean overrideCharge,
+            boolean transferMaxCharge,
+            Object... recipe) {
         if (!validateRecipeWithOutput(regName, result, recipe)) return;
 
-        IRecipe shapedOreRecipe = new ShapedOreEnergyTransferRecipe(null, result.copy(), chargePredicate,
-                overrideCharge, transferMaxCharge, finalizeShapedRecipeInput(recipe))
-                .setMirrored(false)
-                .setRegistryName(recipeLocation(regName));
+        IRecipe shapedOreRecipe = new ShapedOreEnergyTransferRecipe(
+                        null,
+                        result.copy(),
+                        chargePredicate,
+                        overrideCharge,
+                        transferMaxCharge,
+                        finalizeShapedRecipeInput(recipe))
+                .setMirrored(false);
 
-        registerRecipe(shapedOreRecipe);
+        registerRecipe(regName, shapedOreRecipe);
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    private static boolean validateRecipeWithOutput(@NotNull String regName, @NotNull ItemStack result,
-                                                    @NotNull Object... recipe) {
+    private static boolean validateRecipeWithOutput(
+            @NotNull String regName, @NotNull ItemStack result, @NotNull Object... recipe) {
         if (result.isEmpty()) {
             if (setErroredInvalidRecipe("Recipe output cannot be an empty ItemStack. Recipe: " + regName)) return false;
         }
         return validateRecipe(regName, recipe);
     }
 
-    private static IRecipe addRecipe(@NotNull String regName, @NotNull ItemStack result, boolean isNBTClearing,
-                                     boolean isMirrored, @NotNull Object... recipe) {
-        IRecipe shapedOreRecipe = new GTShapedOreRecipe(isNBTClearing, null, result.copy(),
-                recipe)
-                .setMirrored(isMirrored)
-                .setRegistryName(recipeLocation(regName));
+    private static IRecipe addRecipe(
+            @NotNull String regName,
+            @NotNull ItemStack result,
+            boolean isNBTClearing,
+            boolean isMirrored,
+            @NotNull Object... recipe) {
+        IRecipe shapedOreRecipe =
+                new GTShapedOreRecipe(isNBTClearing, null, result.copy(), recipe).setMirrored(isMirrored);
 
-        registerRecipe(shapedOreRecipe);
+        registerRecipe(regName, shapedOreRecipe);
         return shapedOreRecipe;
     }
 
-    private static void registerRecipe(@NotNull IRecipe recipe) {
-        ForgeRegistries.RECIPES.register(recipe);
+    private static void registerRecipe(@NotNull String regName, @NotNull IRecipe recipe) {
+        ForgeRegistries.RECIPES.register(GTUtility.setOwnedRegistryName(recipe, recipeLocation(regName)));
     }
 
     /**
@@ -373,7 +389,7 @@ public final class ModHandler {
         } else if (Arrays.asList(recipe).contains(null) || Arrays.asList(recipe).contains(ItemStack.EMPTY)) {
             String recipeMessage = Arrays.stream(recipe)
                     .map(o -> o == null ? "NULL" : o)
-                    .map(o -> o == ItemStack.EMPTY ? "EMPTY STACK" : o)
+                    .map(o -> o instanceof ItemStack stack && stack.isEmpty() ? "EMPTY STACK" : o)
                     .map(Object::toString)
                     .map(s -> "\"" + s + "\"")
                     .collect(Collectors.joining(", "));
@@ -433,18 +449,25 @@ public final class ModHandler {
         } else if (ingredient instanceof OrePrefix orePrefix) {
             ingredient = orePrefix.name();
         } else if (ingredient instanceof UnificationEntry entry) {
-            if (ConfigHolder.misc.debug && entry.material != null && !entry.orePrefix.isIgnored(entry.material) &&
-                    !entry.orePrefix.doGenerateItem(entry.material)) {
+            if (GTConfig.get().debug()
+                    && entry.material != null
+                    && !entry.orePrefix.isIgnored(entry.material)
+                    && !entry.orePrefix.doGenerateItem(entry.material)) {
                 logInvalidRecipe("Attempted to create recipe for invalid/missing Unification Entry " + ingredient);
             }
-            ingredient = entry.material == null ? entry.toString() :
-                    new NativeCraftingIngredient(new GTRecipeOreInput(entry.orePrefix, entry.material));
-        } else if (!(ingredient instanceof ItemStack || ingredient instanceof Item || ingredient instanceof Block ||
-                ingredient instanceof String || ingredient instanceof Character || ingredient instanceof Boolean ||
-                ingredient instanceof Ingredient)) {
-                    throw new IllegalArgumentException(
-                            ingredient.getClass().getSimpleName() + " type is not suitable for crafting input.");
-                }
+            ingredient = entry.material == null
+                    ? entry.toString()
+                    : new NativeCraftingIngredient(new GTRecipeOreInput(entry.orePrefix, entry.material));
+        } else if (!(ingredient instanceof ItemStack
+                || ingredient instanceof Item
+                || ingredient instanceof Block
+                || ingredient instanceof String
+                || ingredient instanceof Character
+                || ingredient instanceof Boolean
+                || ingredient instanceof Ingredient)) {
+            throw new IllegalArgumentException(
+                    ingredient.getClass().getSimpleName() + " type is not suitable for crafting input.");
+        }
         return ingredient;
     }
 
@@ -455,8 +478,8 @@ public final class ModHandler {
      * @param result  the output of the recipe
      * @param recipe  the recipe to add
      */
-    public static void addShapelessRecipe(@NotNull String regName, @NotNull ItemStack result,
-                                          @NotNull Object... recipe) {
+    public static void addShapelessRecipe(
+            @NotNull String regName, @NotNull ItemStack result, @NotNull Object... recipe) {
         addShapelessRecipe(regName, result, false, recipe);
     }
 
@@ -465,8 +488,8 @@ public final class ModHandler {
      *
      * @see ModHandler#addShapelessRecipe(String, ItemStack, boolean, Object...)
      */
-    public static void addShapelessNBTClearingRecipe(@NotNull String regName, @NotNull ItemStack result,
-                                                     @NotNull Object... recipe) {
+    public static void addShapelessNBTClearingRecipe(
+            @NotNull String regName, @NotNull ItemStack result, @NotNull Object... recipe) {
         addShapelessRecipe(regName, result, true, recipe);
     }
 
@@ -493,10 +516,9 @@ public final class ModHandler {
             }
             finalized[i] = ingredient;
         }
-        IRecipe shapelessRecipe = new GTShapelessOreRecipe(isNBTClearing, null, result.copy(), finalized)
-                .setRegistryName(recipeLocation(regName));
+        IRecipe shapelessRecipe = new GTShapelessOreRecipe(isNBTClearing, null, result.copy(), finalized);
 
-        registerRecipe(shapelessRecipe);
+        registerRecipe(regName, shapelessRecipe);
     }
 
     // recipe removal
@@ -511,7 +533,7 @@ public final class ModHandler {
     public static boolean removeFurnaceSmelting(@NotNull UnificationEntry input) {
         boolean result = false;
         for (ItemStack inputStack : OreDictUnifier.getAll(input)) {
-            result = result || removeFurnaceSmelting(inputStack);
+            result |= removeFurnaceSmelting(inputStack);
         }
         return result;
     }
@@ -527,12 +549,14 @@ public final class ModHandler {
             if (setErroredInvalidRecipe("Cannot remove furnace recipe with empty input.")) return false;
         }
 
-        boolean wasRemoved = FurnaceRecipes.instance().getSmeltingList().keySet()
-                .removeIf(currentStack -> currentStack.getItem() == input.getItem() &&
-                        (currentStack.getMetadata() == GTValues.W ||
-                                currentStack.getMetadata() == input.getMetadata()));
+        boolean wasRemoved = FurnaceRecipes.instance()
+                .getSmeltingList()
+                .keySet()
+                .removeIf(currentStack -> currentStack.getItem() == input.getItem()
+                        && (currentStack.getMetadata() == GTValues.W
+                                || currentStack.getMetadata() == input.getMetadata()));
 
-        if (ConfigHolder.misc.debug) {
+        if (GTConfig.get().debug()) {
             if (wasRemoved) {
                 GTLog.logger.info("Removed Smelting Recipe for Input: {}", input.getDisplayName());
             } else {
@@ -551,10 +575,10 @@ public final class ModHandler {
      */
     @SuppressWarnings("UnusedReturnValue")
     public static int removeRecipeByOutput(@NotNull ItemStack output) {
-        int recipesRemoved = removeRecipeByOutput(
-                recipe -> ItemStack.areItemStacksEqual(recipe.getRecipeOutput(), output));
+        int recipesRemoved =
+                removeRecipeByOutput(recipe -> ItemStack.areItemStacksEqual(recipe.getRecipeOutput(), output));
 
-        if (ConfigHolder.misc.debug) {
+        if (GTConfig.get().debug()) {
             if (recipesRemoved != 0) {
                 GTLog.logger.info("Removed {} Recipe(s) with Output: {}", recipesRemoved, output.getDisplayName());
             } else {
@@ -599,7 +623,7 @@ public final class ModHandler {
      * @param location the ResourceLocation of the Recipe.
      */
     public static void removeRecipeByName(@NotNull ResourceLocation location) {
-        if (ConfigHolder.misc.debug) {
+        if (GTConfig.get().debug()) {
             String recipeName = location.toString();
             if (ForgeRegistries.RECIPES.containsKey(location)) {
                 GTLog.logger.info("Removed Recipe with Name: {}", recipeName);
@@ -642,7 +666,7 @@ public final class ModHandler {
     @SuppressWarnings("unused")
     public static void removeTieredRecipeByName(@NotNull String recipeName, int startTier, int endTier) {
         for (int i = startTier; i <= endTier; i++) {
-            removeRecipeByName(String.format("%s%s", recipeName, GTValues.VN[i].toLowerCase()));
+            removeRecipeByName(String.format("%s%s", recipeName, GTValues.VN[i].toLowerCase(Locale.ROOT)));
         }
     }
 
@@ -683,7 +707,8 @@ public final class ModHandler {
     public static void removeSmeltingEBFMetals() {
         Map<ItemStack, ItemStack> furnaceList = FurnaceRecipes.instance().getSmeltingList();
 
-        Iterator<Map.Entry<ItemStack, ItemStack>> recipeIterator = furnaceList.entrySet().iterator();
+        Iterator<Map.Entry<ItemStack, ItemStack>> recipeIterator =
+                furnaceList.entrySet().iterator();
 
         while (recipeIterator.hasNext()) {
             Map.Entry<ItemStack, ItemStack> recipe = recipeIterator.next();
@@ -701,8 +726,9 @@ public final class ModHandler {
                     if (ingot.isItemEqual(output) && dust.isItemEqual(input)) {
                         if (FurnaceRecipePolicy.isProtected(input, output)) continue;
                         recipeIterator.remove();
-                        if (ConfigHolder.misc.debug) {
-                            GTLog.logger.info("Removing Smelting Recipe for EBF material {}",
+                        if (GTConfig.get().debug()) {
+                            GTLog.logger.info(
+                                    "Removing Smelting Recipe for EBF material {}",
                                     LocalizationUtils.format(material.getUnlocalizedName()));
                         }
                     }

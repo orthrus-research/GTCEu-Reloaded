@@ -1,8 +1,8 @@
 package gregtech.api.util.virtualregistry;
 
+import java.util.Locale;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.util.INBTSerializable;
-
 import org.jetbrains.annotations.NotNull;
 
 public abstract class VirtualEntry implements INBTSerializable<NBTTagCompound> {
@@ -25,9 +25,20 @@ public abstract class VirtualEntry implements INBTSerializable<NBTTagCompound> {
         return this.color;
     }
 
+    /**
+     * @param color up to eight hex digits; anything else, which can come from damaged data or a client, is
+     *              ignored and the current colour kept
+     */
     public void setColor(String color) {
-        this.color = parseColor(color);
-        this.colorStr = color.toUpperCase();
+        if (color == null || color.isEmpty() || color.length() > 8) return;
+        int parsed;
+        try {
+            parsed = parseColor(color);
+        } catch (NumberFormatException e) {
+            return;
+        }
+        this.color = parsed;
+        this.colorStr = color.toUpperCase(Locale.ROOT);
     }
 
     public void setColor(int color) {
@@ -54,8 +65,13 @@ public abstract class VirtualEntry implements INBTSerializable<NBTTagCompound> {
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof VirtualEntry other)) return false;
-        return this.getType() == other.getType() &&
-                this.color == other.color;
+        return this.getType() == other.getType() && this.color == other.color;
+    }
+
+    /** Hashes the fields equals compares here; subclasses that compare more stay consistent with it. */
+    @Override
+    public int hashCode() {
+        return 31 * System.identityHashCode(getType()) + color;
     }
 
     @Override
@@ -63,8 +79,7 @@ public abstract class VirtualEntry implements INBTSerializable<NBTTagCompound> {
         var tag = new NBTTagCompound();
         tag.setString(COLOR_KEY, this.colorStr);
 
-        if (description != null && !description.isEmpty())
-            tag.setString(DESC_KEY, this.description);
+        if (description != null && !description.isEmpty()) tag.setString(DESC_KEY, this.description);
 
         return tag;
     }
@@ -73,7 +88,6 @@ public abstract class VirtualEntry implements INBTSerializable<NBTTagCompound> {
     public void deserializeNBT(NBTTagCompound nbt) {
         setColor(nbt.getString(COLOR_KEY));
 
-        if (nbt.hasKey(DESC_KEY))
-            setDescription(nbt.getString(DESC_KEY));
+        if (nbt.hasKey(DESC_KEY)) setDescription(nbt.getString(DESC_KEY));
     }
 }

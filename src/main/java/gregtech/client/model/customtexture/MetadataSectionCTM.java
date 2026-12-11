@@ -1,30 +1,38 @@
 package gregtech.client.model.customtexture;
 
+import com.google.gson.*;
+import java.lang.reflect.Type;
 import net.minecraft.client.resources.data.IMetadataSection;
 import net.minecraft.client.resources.data.IMetadataSectionSerializer;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.google.gson.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.lang.reflect.Type;
 
 @SideOnly(Side.CLIENT)
 public class MetadataSectionCTM implements IMetadataSection {
 
     public static final String SECTION_NAME = "ctm";
+    /**
+     * The layer name that puts a texture in GTCEu's emissive layer, which was once a game layer of this name. CTM
+     * reads the same section and knows no such layer, so GTCEu's own textures name the emissive layer's fallback.
+     */
+    public static final String EMISSIVE_LAYER = "BLOOM";
 
     public BlockRenderLayer layer = null;
+    /** Whether the texture is in GTCEu's emissive layer rather than in {@link #layer}. */
+    public boolean emissive;
+
     public int skyLight = -1;
     public int blockLight = -1;
 
     public static MetadataSectionCTM fromJson(JsonObject obj) throws JsonParseException {
         MetadataSectionCTM ret = new MetadataSectionCTM();
 
-        if (!obj.has("gregtech") || !obj.get("gregtech").isJsonPrimitive() || !obj.get("gregtech").getAsBoolean()) {
+        if (!obj.has("gregtech")
+                || !obj.get("gregtech").isJsonPrimitive()
+                || !obj.get("gregtech").getAsBoolean()) {
             return null;
         }
 
@@ -32,7 +40,11 @@ public class MetadataSectionCTM implements IMetadataSection {
             JsonElement layerEle = obj.get("layer");
             if (layerEle.isJsonPrimitive() && layerEle.getAsJsonPrimitive().isString()) {
                 try {
-                    ret.layer = BlockRenderLayer.valueOf(layerEle.getAsString());
+                    if (EMISSIVE_LAYER.equals(layerEle.getAsString())) {
+                        ret.emissive = true;
+                    } else {
+                        ret.layer = BlockRenderLayer.valueOf(layerEle.getAsString());
+                    }
                 } catch (IllegalArgumentException e) {
                     throw new JsonParseException("Invalid block layer given: " + layerEle, e);
                 }
@@ -50,13 +62,15 @@ public class MetadataSectionCTM implements IMetadataSection {
                     }
                 } else if (extraData.get("light").isJsonObject()) {
                     JsonObject light = extraData.getAsJsonObject("light");
-                    if (light.has("block") && light.get("block").isJsonPrimitive() &&
-                            light.getAsJsonPrimitive("block").isNumber()) {
+                    if (light.has("block")
+                            && light.get("block").isJsonPrimitive()
+                            && light.getAsJsonPrimitive("block").isNumber()) {
                         ret.blockLight = light.getAsJsonPrimitive("block").getAsInt();
                     }
-                    if (light.has("sky") && light.get("sky").isJsonPrimitive() &&
-                            light.getAsJsonPrimitive("sky").isNumber()) {
-                        ret.blockLight = light.getAsJsonPrimitive("sky").getAsInt();
+                    if (light.has("sky")
+                            && light.get("sky").isJsonPrimitive()
+                            && light.getAsJsonPrimitive("sky").isNumber()) {
+                        ret.skyLight = light.getAsJsonPrimitive("sky").getAsInt();
                     }
                 }
             }
@@ -68,8 +82,9 @@ public class MetadataSectionCTM implements IMetadataSection {
     public static class Serializer implements IMetadataSectionSerializer<MetadataSectionCTM> {
 
         @Override
-        public @Nullable MetadataSectionCTM deserialize(@Nullable JsonElement json, @Nullable Type typeOfT,
-                                                        @Nullable JsonDeserializationContext context) throws JsonParseException {
+        public @Nullable MetadataSectionCTM deserialize(
+                @Nullable JsonElement json, @Nullable Type typeOfT, @Nullable JsonDeserializationContext context)
+                throws JsonParseException {
             if (json != null && json.isJsonObject()) {
                 JsonObject obj = json.getAsJsonObject();
                 return MetadataSectionCTM.fromJson(obj);

@@ -1,5 +1,7 @@
 package gregtech.api.recipes.ingredients;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.GregTechAPI;
 import gregtech.api.definition.MaterialReplacement;
@@ -19,23 +21,18 @@ import gregtech.api.unification.material.registry.IMaterialRegistryManager;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.unification.stack.UnificationEntry;
 import gregtech.core.unification.material.internal.MaterialRegistryManager;
-
+import groovy.lang.Binding;
+import groovy.lang.GroovyShell;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.oredict.OreDictionary;
-
-import groovy.lang.Binding;
-import groovy.lang.GroovyShell;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class MaterialOreIdentityTest {
 
@@ -58,11 +55,15 @@ class MaterialOreIdentityTest {
         GregTechAPI.materialManager = manager;
         manager.unfreezeRegistries();
         String name = "ore_identity_" + IDS.incrementAndGet();
-        core = Material.builder(51, new ResourceLocation("gregtech", name)).dust().build();
-        previousPack = Material.builder(52, new ResourceLocation("susy", name)).dust().build();
-        pack = Material.builder(53, new ResourceLocation("susy", name)).dust().buildReplacing(
-                new MaterialReplacement(new SourceOrigin("java", "identity-test", 0, 0, "replace", "MaterialEvent"),
-                        previousPack));
+        core = Material.builder(51, new ResourceLocation("gregtech", name))
+                .dust()
+                .build();
+        previousPack =
+                Material.builder(52, new ResourceLocation("susy", name)).dust().build();
+        pack = Material.builder(53, new ResourceLocation("susy", name))
+                .dust()
+                .buildReplacing(new MaterialReplacement(
+                        new SourceOrigin("java", "identity-test", 0, 0, "replace", "MaterialEvent"), previousPack));
         manager.closeRegistries();
         manager.freezeRegistries();
         ore = new UnificationEntry(OrePrefix.dust, core).toString();
@@ -91,8 +92,14 @@ class MaterialOreIdentityTest {
         assertSame(pack, OreDictUnifier.getMaterial(packStack).material);
         assertEquals(Items.COAL, OreDictUnifier.get(OrePrefix.dust, core).getItem());
         assertEquals(Items.DIAMOND, OreDictUnifier.get(OrePrefix.dust, pack).getItem());
-        assertEquals(1, OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dust, core)).size());
-        assertEquals(1, OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dust, pack)).size());
+        assertEquals(
+                1,
+                OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dust, core))
+                        .size());
+        assertEquals(
+                1,
+                OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dust, pack))
+                        .size());
         assertEquals(2, OreDictUnifier.getAllWithOreDictionaryName(ore).size());
     }
 
@@ -132,12 +139,23 @@ class MaterialOreIdentityTest {
     void nativeIndexKeepsBothOwnersAndAcceptsLaterMembers() {
         register(new ItemStack(Items.COAL), core);
         register(new ItemStack(Items.DIAMOND), pack);
-        RecipeMap<?> map = new RecipeMapBuilder<>("material_ore_identity_" + IDS.incrementAndGet(),
-                new SimpleRecipeBuilder()).itemInputs(1).itemOutputs(1).build();
-        map.recipeBuilder().input(OrePrefix.dust, core, 2).outputs(new ItemStack(Items.APPLE))
-                .duration(40).EUt(8).buildAndRegister();
-        map.recipeBuilder().input(OrePrefix.dust, pack, 2).outputs(new ItemStack(Items.BREAD))
-                .duration(40).EUt(8).buildAndRegister();
+        RecipeMap<?> map = new RecipeMapBuilder<>(
+                        "material_ore_identity_" + IDS.incrementAndGet(), new SimpleRecipeBuilder())
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
+        map.recipeBuilder()
+                .input(OrePrefix.dust, core, 2)
+                .outputs(new ItemStack(Items.APPLE))
+                .duration(40)
+                .EUt(8)
+                .buildAndRegister();
+        map.recipeBuilder()
+                .input(OrePrefix.dust, pack, 2)
+                .outputs(new ItemStack(Items.BREAD))
+                .duration(40)
+                .EUt(8)
+                .buildAndRegister();
         assertEquals(2, map.getRecipeList().size());
         var coreRecipe = map.findRecipe(8, List.of(new ItemStack(Items.COAL, 2)), List.of(), true);
         var packRecipe = map.findRecipe(8, List.of(new ItemStack(Items.DIAMOND, 2)), List.of(), true);
@@ -163,7 +181,8 @@ class MaterialOreIdentityTest {
         assertFalse(decoded.acceptsStack(new ItemStack(Items.DIAMOND)));
         var tag = new NBTTagCompound();
         tag.setString("grade", "pure");
-        var copy = input.setNonConsumable().setNBTMatchingCondition(NbtPolicy.contains(tag).compile(), null)
+        var copy = input.setNonConsumable()
+                .setNBTMatchingCondition(NbtPolicy.contains(tag).compile(), null)
                 .copyWithAmount(4);
         var valid = new ItemStack(Items.COAL);
         assertFalse(copy.acceptsStack(valid));
@@ -183,8 +202,12 @@ class MaterialOreIdentityTest {
         OreDictUnifier.onItemRegistration(new OreDictionary.OreRegisterEvent(ore, stack));
         register(stack, core);
         assertSame(core, OreDictUnifier.getMaterial(stack).material);
-        assertEquals(1, OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dust, core)).size());
-        assertTrue(OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dust, pack)).isEmpty());
+        assertEquals(
+                1,
+                OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dust, core))
+                        .size());
+        assertTrue(OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dust, pack))
+                .isEmpty());
     }
 
     @Test
@@ -214,9 +237,16 @@ class MaterialOreIdentityTest {
         assertTrue(new GTRecipeOreInput(OrePrefix.dust, core).acceptsStack(stack));
         assertTrue(new GTRecipeOreInput(OrePrefix.dustSmall, core).acceptsStack(stack));
         assertFalse(new GTRecipeOreInput(OrePrefix.dustSmall, pack).acceptsStack(stack));
-        assertEquals(1, OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dust, core)).size());
-        assertEquals(1, OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dustSmall, core)).size());
-        assertTrue(OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dustSmall, pack)).isEmpty());
+        assertEquals(
+                1,
+                OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dust, core))
+                        .size());
+        assertEquals(
+                1,
+                OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dustSmall, core))
+                        .size());
+        assertTrue(OreDictUnifier.getAll(new UnificationEntry(OrePrefix.dustSmall, pack))
+                .isEmpty());
     }
 
     @Test
@@ -225,11 +255,20 @@ class MaterialOreIdentityTest {
         register(new ItemStack(Items.DIAMOND), pack);
         var tag = new NBTTagCompound();
         tag.setString("grade", "pure");
-        var input = new GTRecipeOreInput(OrePrefix.dust, core, 2).setNonConsumable()
+        var input = new GTRecipeOreInput(OrePrefix.dust, core, 2)
+                .setNonConsumable()
                 .setNBTMatchingCondition(NbtPolicy.contains(tag).compile(), null);
-        RecipeMap<?> map = new RecipeMapBuilder<>("material_wildcard_" + IDS.incrementAndGet(),
-                new SimpleRecipeBuilder()).itemInputs(1).itemOutputs(1).build();
-        map.recipeBuilder().inputs(input).outputs(new ItemStack(Items.APPLE)).duration(40).EUt(8).buildAndRegister();
+        RecipeMap<?> map = new RecipeMapBuilder<>(
+                        "material_wildcard_" + IDS.incrementAndGet(), new SimpleRecipeBuilder())
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
+        map.recipeBuilder()
+                .inputs(input)
+                .outputs(new ItemStack(Items.APPLE))
+                .duration(40)
+                .EUt(8)
+                .buildAndRegister();
         var stack = new ItemStack(Items.DYE, 2, 3);
         assertNull(map.findRecipe(8, List.of(stack), List.of(), true));
         stack.setTagCompound(tag);
@@ -245,15 +284,25 @@ class MaterialOreIdentityTest {
     @Test
     void typedJavaAndCheckedGroovyDescriptorsShareOwnedReplacementAndLateResolution() {
         var source = new SourceOrigin("java", "identity", 7, 1, "material_recipe", "postInit");
-        RecipeMap<?> map = new RecipeMapBuilder<>("material_descriptor_" + IDS.incrementAndGet(),
-                new SimpleRecipeBuilder()).itemInputs(1).itemOutputs(1).build();
+        RecipeMap<?> map = new RecipeMapBuilder<>(
+                        "material_descriptor_" + IDS.incrementAndGet(), new SimpleRecipeBuilder())
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
         var ingredient = new MaterialIngredient(OrePrefix.dust, core, 2, true, NbtPolicy.any());
-        var declaration = new RecipeDefinition(source, map.unlocalizedName, List.of(ingredient),
-                List.of(ItemValue.of(new ItemStack(Items.APPLE))), 40, 8, false);
+        var declaration = new RecipeDefinition(
+                source,
+                map.unlocalizedName,
+                List.of(ingredient),
+                List.of(ItemValue.of(new ItemStack(Items.APPLE))),
+                40,
+                8,
+                false);
         var registrar = new RecipeDefinitionRegistrar();
         var early = registrar.replace("material", List.of(declaration));
         assertTrue(early.value().isEmpty());
-        assertEquals("ingredient.material.unresolved", early.diagnostics().getFirst().code());
+        assertEquals(
+                "ingredient.material.unresolved", early.diagnostics().getFirst().code());
         assertFalse(OreDictionary.doesOreNameExist(ore));
         register(new ItemStack(Items.COAL), core);
         register(new ItemStack(Items.DIAMOND), pack);
@@ -261,18 +310,18 @@ class MaterialOreIdentityTest {
         binding.setVariable("prefix", OrePrefix.dust);
         binding.setVariable("material", core.getResourceLocation());
         var groovy = new GroovyShell(getClass().getClassLoader(), binding).evaluate("""
-                import groovy.transform.CompileStatic
-                import gregtech.api.recipes.definition.*
-                import gregtech.api.unification.ore.OrePrefix
-                import net.minecraft.util.ResourceLocation
-                @CompileStatic
-                class Author {
-                    static MaterialIngredient make(OrePrefix prefix, ResourceLocation material) {
-                        new MaterialIngredient(prefix, material, 2, true, NbtPolicy.any())
-                    }
+            import groovy.transform.CompileStatic
+            import gregtech.api.recipes.definition.*
+            import gregtech.api.unification.ore.OrePrefix
+            import net.minecraft.util.ResourceLocation
+            @CompileStatic
+            class Author {
+                static MaterialIngredient make(OrePrefix prefix, ResourceLocation material) {
+                    new MaterialIngredient(prefix, material, 2, true, NbtPolicy.any())
                 }
-                Author.make(prefix, material)
-                """);
+            }
+            Author.make(prefix, material)
+            """);
         assertEquals(ingredient, groovy);
         assertTrue(registrar.replace("material", List.of(declaration)).value().isPresent());
         assertNotNull(map.findRecipe(8, List.of(new ItemStack(Items.COAL, 2)), List.of(), true));

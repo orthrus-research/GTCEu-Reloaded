@@ -1,5 +1,9 @@
 package gregtech.common.metatileentities.multi.electric;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IControllable;
@@ -22,7 +26,8 @@ import gregtech.client.utils.TooltipHelper;
 import gregtech.common.blocks.BlockComputerCasing;
 import gregtech.common.blocks.BlockFusionCasing;
 import gregtech.common.blocks.MetaBlocks;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
@@ -35,16 +40,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class MetaTileEntityActiveTransformer extends MultiblockWithDisplayBase implements IControllable {
 
@@ -126,7 +123,8 @@ public class MetaTileEntityActiveTransformer extends MultiblockWithDisplayBase i
 
     private TraceabilityPredicate getHatchPredicates() {
         // preview could be revised
-        return abilities(MultiblockAbility.INPUT_ENERGY).setPreviewCount(1)
+        return abilities(MultiblockAbility.INPUT_ENERGY)
+                .setPreviewCount(1)
                 .or(abilities(MultiblockAbility.OUTPUT_ENERGY).setPreviewCount(2))
                 .or(abilities(MultiblockAbility.SUBSTATION_INPUT_ENERGY).setPreviewCount(1))
                 .or(abilities(MultiblockAbility.SUBSTATION_OUTPUT_ENERGY).setPreviewCount(1))
@@ -158,8 +156,9 @@ public class MetaTileEntityActiveTransformer extends MultiblockWithDisplayBase i
     @Override
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        getFrontOverlay().renderOrientedState(renderState, translation, pipeline, getFrontFacing(), this.isActive(),
-                this.isWorkingEnabled());
+        getFrontOverlay()
+                .renderOrientedState(
+                        renderState, translation, pipeline, getFrontFacing(), this.isActive(), this.isWorkingEnabled());
     }
 
     @Override
@@ -172,22 +171,31 @@ public class MetaTileEntityActiveTransformer extends MultiblockWithDisplayBase i
                 .addCustom((list, syncer) -> {
                     if (isStructureFormed()) {
                         // Max input line
-                        IKey maxInputFormatted = KeyUtil.number(TextFormatting.WHITE,
-                                syncer.syncLong(powerInput.getInputVoltage() * powerInput.getInputAmperage()), " EU/t");
-                        list.add(KeyUtil.lang(TextFormatting.GREEN, "gregtech.multiblock.active_transformer.max_in",
+                        IKey maxInputFormatted = KeyUtil.number(
+                                TextFormatting.WHITE,
+                                syncer.syncLong(powerInput.getInputVoltage() * powerInput.getInputAmperage()),
+                                " EU/t");
+                        list.add(KeyUtil.lang(
+                                TextFormatting.GREEN,
+                                "gregtech.multiblock.active_transformer.max_in",
                                 maxInputFormatted));
 
                         // Max output line
-                        IKey maxOutputFormatted = KeyUtil.number(TextFormatting.WHITE,
+                        IKey maxOutputFormatted = KeyUtil.number(
+                                TextFormatting.WHITE,
                                 syncer.syncLong(powerOutput.getOutputVoltage() * powerOutput.getOutputAmperage()),
                                 " EU/t");
-                        list.add(KeyUtil.lang(TextFormatting.RED, "gregtech.multiblock.active_transformer.max_out",
+                        list.add(KeyUtil.lang(
+                                TextFormatting.RED,
+                                "gregtech.multiblock.active_transformer.max_out",
                                 maxOutputFormatted));
 
                         // Average I/O line
-                        IKey avgIOFormatted = KeyUtil.number(TextFormatting.WHITE, syncer.syncLong(averageIOLastSec),
-                                " EU/t");
-                        list.add(KeyUtil.lang(TextFormatting.AQUA, "gregtech.multiblock.active_transformer.average_io",
+                        IKey avgIOFormatted =
+                                KeyUtil.number(TextFormatting.WHITE, syncer.syncLong(averageIOLastSec), " EU/t");
+                        list.add(KeyUtil.lang(
+                                TextFormatting.AQUA,
+                                "gregtech.multiblock.active_transformer.average_io",
                                 avgIOFormatted));
                     }
                 })
@@ -280,12 +288,13 @@ public class MetaTileEntityActiveTransformer extends MultiblockWithDisplayBase i
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         tooltip.add(I18n.format("gregtech.machine.active_transformer.tooltip1"));
         tooltip.add(I18n.format("gregtech.machine.active_transformer.tooltip2"));
-        tooltip.add(I18n.format("gregtech.machine.active_transformer.tooltip3") + TooltipHelper.RAINBOW_SLOW +
-                I18n.format("gregtech.machine.active_transformer.tooltip3.5"));
+        tooltip.add(I18n.format("gregtech.machine.active_transformer.tooltip3")
+                + TooltipHelper.RAINBOW_SLOW
+                + I18n.format("gregtech.machine.active_transformer.tooltip3.5"));
     }
 
     public long getAverageIOLastSec() {

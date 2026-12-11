@@ -2,12 +2,11 @@ package gregtech.api.definition;
 
 import gregtech.api.block.IHeatingCoilBlockStats;
 import gregtech.api.unification.material.Material;
-
 import java.util.Objects;
 
 /** Immutable native coil statistics, shared by Java and Groovy authoring. */
-public record HeatingCoilDefinition(SourceOrigin origin, String name, int temperature, int level,
-                                    int energyDiscount, int tier, Material material)
+public record HeatingCoilDefinition(
+        SourceOrigin origin, String name, int temperature, int level, int energyDiscount, int tier, Material material)
         implements IHeatingCoilBlockStats {
 
     public HeatingCoilDefinition {

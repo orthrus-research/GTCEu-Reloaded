@@ -4,12 +4,10 @@ import gregtech.api.cover.Cover;
 import gregtech.common.covers.CoverConveyor;
 import gregtech.common.covers.CoverConveyor.ConveyorMode;
 import gregtech.integration.opencomputers.InputValidator;
-
-import net.minecraft.util.EnumFacing;
-
 import li.cil.oc.api.machine.Arguments;
 import li.cil.oc.api.machine.Callback;
 import li.cil.oc.api.machine.Context;
+import net.minecraft.util.EnumFacing;
 
 public class ValueCoverConveyor extends ValueCoverBehavior {
 
@@ -34,7 +32,7 @@ public class ValueCoverConveyor extends ValueCoverBehavior {
             return NULL_COVER;
         }
 
-        return new Object[] { cover.tier };
+        return new Object[] {cover.tier};
     }
 
     @Callback(doc = "function():number --  Returns transfer rate.")
@@ -44,7 +42,7 @@ public class ValueCoverConveyor extends ValueCoverBehavior {
             return NULL_COVER;
         }
 
-        return new Object[] { cover.getTransferRate() };
+        return new Object[] {cover.getTransferRate()};
     }
 
     @Callback(doc = "function(number) --  Sets transfer rate.")
@@ -78,6 +76,6 @@ public class ValueCoverConveyor extends ValueCoverBehavior {
             return NULL_COVER;
         }
 
-        return new Object[] { cover.getConveyorMode().ordinal() };
+        return new Object[] {cover.getConveyorMode().ordinal()};
     }
 }

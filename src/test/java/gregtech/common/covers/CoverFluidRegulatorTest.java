@@ -1,24 +1,21 @@
 package gregtech.common.covers;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import gregtech.Bootstrap;
 import gregtech.api.capability.impl.FluidHandlerProxy;
 import gregtech.api.capability.impl.FluidTankList;
-
+import java.util.function.Predicate;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
-import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.function.Predicate;
-
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.CoreMatchers.notNullValue;
 
 public class CoverFluidRegulatorTest {
 
@@ -41,13 +38,13 @@ public class CoverFluidRegulatorTest {
         FluidStack water = new FluidStack(FluidRegistry.WATER, 1234);
 
         // Source consists of only an output tank containing a bit of water
-        IFluidHandler source = new FluidHandlerProxy(new FluidTankList(false),
-                new FluidTankList(false, new FluidTank(water.copy(), 64000)));
+        IFluidHandler source = new FluidHandlerProxy(
+                new FluidTankList(false), new FluidTankList(false, new FluidTank(water.copy(), 64000)));
 
         // Tell it to keep exact from a machine with an empty fluid tank and null target fluid tank
         int amountTransferred = cfr.doKeepExact(1000, source, null, isWater, 1000);
 
-        MatcherAssert.assertThat("Unexpectedly moved fluids, nothing is supposed to happen", amountTransferred, is(0));
+        assertEquals(0, amountTransferred, "Unexpectedly moved fluids, nothing is supposed to happen");
     }
 
     @Test
@@ -58,17 +55,17 @@ public class CoverFluidRegulatorTest {
 
         FluidStack water = new FluidStack(FluidRegistry.WATER, 1234);
 
-        IFluidHandler source = new FluidHandlerProxy(new FluidTankList(false),
-                new FluidTankList(false, new FluidTank(water.copy(), 64000)));
+        IFluidHandler source = new FluidHandlerProxy(
+                new FluidTankList(false), new FluidTankList(false, new FluidTank(water.copy(), 64000)));
 
         // Dest consists of one empty input tank
-        IFluidHandler dest = new FluidHandlerProxy(new FluidTankList(false, new FluidTank(64000)),
-                new FluidTankList(false));
+        IFluidHandler dest =
+                new FluidHandlerProxy(new FluidTankList(false, new FluidTank(64000)), new FluidTankList(false));
 
         // Tell it to keep exact from a machine with an empty fluid tank and no target fluid tank
         int amountTransferred = cfr.doKeepExact(1000, source, dest, isWater, 1000);
 
-        MatcherAssert.assertThat("Wrong fluid amount moved", amountTransferred, is(1000));
+        assertEquals(1000, amountTransferred, "Wrong fluid amount moved");
     }
 
     @Test
@@ -77,16 +74,16 @@ public class CoverFluidRegulatorTest {
         CoverFluidRegulator cfr = new CoverFluidRegulator(null, null, EnumFacing.UP, 0, 1000);
         cfr.transferMode = TransferMode.KEEP_EXACT;
 
-        IFluidHandler source = new FluidHandlerProxy(new FluidTankList(false),
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 1234), 64000)));
+        IFluidHandler source = new FluidHandlerProxy(
+                new FluidTankList(false),
+                new FluidTankList(false, new FluidTank(new FluidStack(FluidRegistry.WATER, 1234), 64000)));
 
-        IFluidHandler dest = new FluidHandlerProxy(new FluidTankList(false, new FluidTank(64000)),
-                new FluidTankList(false));
+        IFluidHandler dest =
+                new FluidHandlerProxy(new FluidTankList(false, new FluidTank(64000)), new FluidTankList(false));
 
         int amountTransferred = cfr.doKeepExact(10000, source, dest, isWater, 10000);
 
-        MatcherAssert.assertThat("Wrong fluid amount moved", amountTransferred, is(1234));
+        assertEquals(1234, amountTransferred, "Wrong fluid amount moved");
     }
 
     @Test
@@ -96,17 +93,15 @@ public class CoverFluidRegulatorTest {
 
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000)));
+                new FluidTankList(false, new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000)));
 
         IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000)),
+                new FluidTankList(false, new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000)),
                 new FluidTankList(false));
 
         int amountTransferred = cfr.doKeepExact(10000, source, dest, isWater, 144);
 
-        MatcherAssert.assertThat("Wrong fluid amount moved", amountTransferred, is(44));
+        assertEquals(44, amountTransferred, "Wrong fluid amount moved");
     }
 
     @Test
@@ -117,33 +112,31 @@ public class CoverFluidRegulatorTest {
 
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 64000), 64000)));
 
         // One tank with 100mB water, another with nothing
         IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000),
-                        new FluidTank(64000)),
+                new FluidTankList(
+                        false, new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000), new FluidTank(64000)),
                 new FluidTankList(false));
 
         // accept any fluid this time
         int amountTransferred = cfr.doKeepExact(10000, source, dest, fs -> true, 144);
 
         // expect that 44mB of water and 144mB of lava will be moved
-        MatcherAssert.assertThat("Wrong fluid amount moved", amountTransferred, is(44 + 144));
+        assertEquals(44 + 144, amountTransferred, "Wrong fluid amount moved");
 
         // verify final fluid quantities
-        MatcherAssert.assertThat(dest.getTankProperties().length, is(2));
+        assertEquals(2, dest.getTankProperties().length);
         IFluidTankProperties tank1 = dest.getTankProperties()[0];
         IFluidTankProperties tank2 = dest.getTankProperties()[1];
-        MatcherAssert.assertThat(tank1.getContents(), notNullValue());
-        MatcherAssert.assertThat(tank2.getContents(), notNullValue());
-        MatcherAssert.assertThat(tank1.getContents().isFluidStackIdentical(new FluidStack(FluidRegistry.WATER, 144)),
-                is(true));
-        MatcherAssert.assertThat(tank2.getContents().isFluidStackIdentical(new FluidStack(FluidRegistry.LAVA, 144)),
-                is(true));
+        assertNotNull(tank1.getContents());
+        assertNotNull(tank2.getContents());
+        assertTrue(tank1.getContents().isFluidStackIdentical(new FluidStack(FluidRegistry.WATER, 144)));
+        assertTrue(tank2.getContents().isFluidStackIdentical(new FluidStack(FluidRegistry.LAVA, 144)));
     }
 
     @Test
@@ -155,19 +148,17 @@ public class CoverFluidRegulatorTest {
         // One output tank full of water
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000)));
+                new FluidTankList(false, new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000)));
 
         // One input tank with nothing in it
-        IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false, new FluidTank(64000)),
-                new FluidTankList(false));
+        IFluidHandler dest =
+                new FluidHandlerProxy(new FluidTankList(false, new FluidTank(64000)), new FluidTankList(false));
 
         // accept any fluid this time
         int amountTransferred = cfr.doKeepExact(100, source, dest, fs -> true, 144);
 
         // expect that at most 100mB of fluids total will be moved this tick, as if possible it would do 144mB
-        MatcherAssert.assertThat("Wrong fluid amount moved", amountTransferred, is(100));
+        assertEquals(100, amountTransferred, "Wrong fluid amount moved");
     }
 
     @Test
@@ -178,22 +169,22 @@ public class CoverFluidRegulatorTest {
 
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 64000), 64000)));
 
         // One tank with 100mB water, another with nothing
         IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false,
-                        new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000),
-                        new FluidTank(64000)),
+                new FluidTankList(
+                        false, new FluidTank(new FluidStack(FluidRegistry.WATER, 100), 64000), new FluidTank(64000)),
                 new FluidTankList(false));
 
         // accept any fluid this time
         int amountTransferred = cfr.doKeepExact(100, source, dest, fs -> true, 144);
 
         // expect that at most 100mB of fluids total will be moved this tick, as if possible it would do 188mB
-        MatcherAssert.assertThat("Wrong fluid amount moved", amountTransferred, is(100));
+        assertEquals(100, amountTransferred, "Wrong fluid amount moved");
     }
 
     @Test
@@ -204,13 +195,15 @@ public class CoverFluidRegulatorTest {
 
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 64000), 64000)));
 
         // One tank with 144mB water, another with 144mB lava
         IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 144), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 144), 64000)),
                 new FluidTankList(false));
@@ -219,7 +212,7 @@ public class CoverFluidRegulatorTest {
         int amountTransferred = cfr.doKeepExact(10000, source, dest, fs -> true, 144);
 
         // expect that no fluids are moved because Keep Exact levels are already met
-        MatcherAssert.assertThat("Wrong fluid amount moved", amountTransferred, is(0));
+        assertEquals(0, amountTransferred, "Wrong fluid amount moved");
     }
 
     @Test
@@ -230,13 +223,15 @@ public class CoverFluidRegulatorTest {
 
         IFluidHandler source = new FluidHandlerProxy(
                 new FluidTankList(false),
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 64000), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 64000), 64000)));
 
         // One tank with 144mB water, another with 100mB lava
         IFluidHandler dest = new FluidHandlerProxy(
-                new FluidTankList(false,
+                new FluidTankList(
+                        false,
                         new FluidTank(new FluidStack(FluidRegistry.WATER, 144), 64000),
                         new FluidTank(new FluidStack(FluidRegistry.LAVA, 100), 64000)),
                 new FluidTankList(false));
@@ -245,6 +240,6 @@ public class CoverFluidRegulatorTest {
         int amountTransferred = cfr.doKeepExact(10000, source, dest, isWater, 144);
 
         // expect that no fluids are moved because already have enough water and lava isn't in the filter
-        MatcherAssert.assertThat("Wrong fluid amount moved", amountTransferred, is(0));
+        assertEquals(0, amountTransferred, "Wrong fluid amount moved");
     }
 }

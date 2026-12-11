@@ -1,9 +1,8 @@
 package gregtech.api.capability;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.util.Comparator;
 import java.util.function.Predicate;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Base type for generic filters. In addition to the predicate method, this interface provides priority primarily used
@@ -20,9 +19,8 @@ public interface IFilter<T> extends Predicate<T> {
     /**
      * Compare logic for filter instances.
      */
-    Comparator<IFilter<?>> FILTER_COMPARATOR = Comparator
-            .<IFilter<?>>comparingInt(IFilter::getPriority)
-            .reversed();
+    Comparator<IFilter<?>> FILTER_COMPARATOR =
+            Comparator.<IFilter<?>>comparingInt(IFilter::getPriority).reversed();
 
     /**
      * Test if this filter accepts the instance. If the parameter is {@code null}, then the behavior of this method is

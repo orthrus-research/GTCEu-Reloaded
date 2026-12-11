@@ -2,14 +2,13 @@ package gregtech.api.unification.stack;
 
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.ore.OrePrefix;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Objects;
+import org.jetbrains.annotations.Nullable;
 
 public class UnificationEntry {
 
     public final OrePrefix orePrefix;
+
     @Nullable
     public final Material material;
 

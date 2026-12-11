@@ -1,12 +1,10 @@
 package gregtech.mixins.minecraft;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import gregtech.api.damagesources.DamageSources;
-
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.DamageSource;
-
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

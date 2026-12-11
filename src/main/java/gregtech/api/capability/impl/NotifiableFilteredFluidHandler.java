@@ -2,7 +2,6 @@ package gregtech.api.capability.impl;
 
 import gregtech.api.capability.INotifiableHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
-
 import java.util.ArrayList;
 import java.util.List;
 

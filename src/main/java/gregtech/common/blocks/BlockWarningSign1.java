@@ -3,7 +3,6 @@ package gregtech.common.blocks;
 import gregtech.api.block.VariantBlock;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.common.creativetab.GTCreativeTabs;
-
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -11,7 +10,6 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
-
 import org.jetbrains.annotations.NotNull;
 
 public class BlockWarningSign1 extends VariantBlock<BlockWarningSign1.SignType> {
@@ -28,13 +26,15 @@ public class BlockWarningSign1 extends VariantBlock<BlockWarningSign1.SignType> 
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull EntityLiving.SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityLiving.SpawnPlacementType type) {
         return false;
     }
 
     public enum SignType implements IStringSerializable {
-
         MOB_SPAWNER_HAZARD("mob_spawner_hazard"),
         SPATIAL_STORAGE_HAZARD("spatial_storage_hazard"),
         LASER_HAZARD("laser_hazard"),

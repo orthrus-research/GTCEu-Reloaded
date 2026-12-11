@@ -1,5 +1,7 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.metatileentity.multiblock.CleanroomType;
 import gregtech.api.recipes.Recipe;
@@ -7,17 +9,13 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.RecipeMapBuilder;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.logic.RecipeFailureReason;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeFailureTest {
 
@@ -51,8 +49,11 @@ class RecipeFailureTest {
     @Test
     void itemAndFluidOutputFailuresComeFromTheActualOutputChecks() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe recipe = add(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .fluidOutputs(new FluidStack(FluidRegistry.WATER, 100)));
+        Recipe recipe = add(
+                map,
+                map.recipeBuilder()
+                        .inputs(new ItemStack(Items.IRON_INGOT))
+                        .fluidOutputs(new FluidStack(FluidRegistry.WATER, 100)));
         RecipeFailureTestMachine machine = populated();
         machine.getExportItems().setStackInSlot(0, new ItemStack(Items.STICK, 64));
         machine.getExportItems().setStackInSlot(1, new ItemStack(Items.STICK, 64));
@@ -112,8 +113,8 @@ class RecipeFailureTest {
     @Test
     void aSuccessfulAlternativeDiscardsTheRejectedCandidatesReason() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe blocked = add(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .cleanroom(CleanroomType.CLEANROOM));
+        Recipe blocked = add(
+                map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).cleanroom(CleanroomType.CLEANROOM));
         Recipe allowed = add(map, map.recipeBuilder().inputs(new ItemStack(Items.GOLD_INGOT)));
         RecipeFailureTestMachine machine = populated();
         RecipeFailureTestLogic logic = new RecipeFailureTestLogic(machine, map);
@@ -129,8 +130,8 @@ class RecipeFailureTest {
     @Test
     void allBlockedCandidatesKeepTheRetainedReasonAndRecoverOnBoundedRetry() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe cleanroom = add(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .cleanroom(CleanroomType.CLEANROOM));
+        Recipe cleanroom = add(
+                map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).cleanroom(CleanroomType.CLEANROOM));
         add(map, map.recipeBuilder().inputs(new ItemStack(Items.GOLD_INGOT)).dimension(123456));
         RecipeFailureTestMachine machine = populated();
         RecipeFailureTestLogic logic = new RecipeFailureTestLogic(machine, map);
@@ -155,19 +156,31 @@ class RecipeFailureTest {
     @Test
     void cleanroomAndDimensionReasonsRespectTheExistingShortCircuitOrder() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe recipe = add(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .cleanroom(CleanroomType.CLEANROOM).dimension(123456));
+        Recipe recipe = add(
+                map,
+                map.recipeBuilder()
+                        .inputs(new ItemStack(Items.IRON_INGOT))
+                        .cleanroom(CleanroomType.CLEANROOM)
+                        .dimension(123456));
         RecipeFailureTestMachine machine = populated();
         RecipeFailureTestLogic logic = new RecipeFailureTestLogic(machine, map);
-        assertEquals(RecipeFailureReason.CLEANROOM_MISSING, logic.evaluateRecipeEligibility(recipe).getReason());
+        assertEquals(
+                RecipeFailureReason.CLEANROOM_MISSING,
+                logic.evaluateRecipeEligibility(recipe).getReason());
         RecipeFailureCleanroom provider = new RecipeFailureCleanroom();
         machine.setCleanroom(provider);
-        assertEquals(RecipeFailureReason.CLEANROOM_DIRTY, logic.evaluateRecipeEligibility(recipe).getReason());
+        assertEquals(
+                RecipeFailureReason.CLEANROOM_DIRTY,
+                logic.evaluateRecipeEligibility(recipe).getReason());
         assertEquals(0, provider.typeChecks);
         provider.clean = true;
-        assertEquals(RecipeFailureReason.CLEANROOM_TYPE, logic.evaluateRecipeEligibility(recipe).getReason());
+        assertEquals(
+                RecipeFailureReason.CLEANROOM_TYPE,
+                logic.evaluateRecipeEligibility(recipe).getReason());
         provider.correctType = true;
-        assertEquals(RecipeFailureReason.DIMENSION, logic.evaluateRecipeEligibility(recipe).getReason());
+        assertEquals(
+                RecipeFailureReason.DIMENSION,
+                logic.evaluateRecipeEligibility(recipe).getReason());
         int cleanChecks = provider.cleanChecks;
         int typeChecks = provider.typeChecks;
         for (int i = 0; i < 100; i++) assertReason(logic, RecipeFailureReason.NONE);
@@ -179,7 +192,8 @@ class RecipeFailureTest {
     @Test
     void addonOverridesCanDiscardSuperFailuresWithoutPublishingThem() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe recipe = add(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).dimension(123456));
+        Recipe recipe = add(
+                map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).dimension(123456));
         AbstractRecipeLogic logic = new AbstractRecipeLogic(populated(), map) {
 
             @Override
@@ -187,8 +201,13 @@ class RecipeFailureTest {
                 assertFalse(super.checkRecipe(recipe));
                 return true;
             }
+
+            @Override
+            protected boolean supportsRecipeCandidateEligibility() {
+                return false;
+            }
         };
-        assertTrue(logic.isRecipeEligible(recipe), "Unknown legacy overrides remain selected-only");
+        assertTrue(logic.isRecipeEligible(recipe), "A declared custom check stays selected-only");
         assertTrue(logic.evaluateRecipeCheck(recipe).isEmpty());
         assertReason(logic, RecipeFailureReason.NONE);
         assertFalse(logic.recordRecipeFailure(RecipeFailureReason.DIMENSION));
@@ -198,8 +217,8 @@ class RecipeFailureTest {
     @Test
     void runningEnvironmentFailureDoesNotProbePowerAndRecoveryClearsStickyLegacyWarning() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe recipe = add(map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .cleanroom(CleanroomType.CLEANROOM));
+        Recipe recipe = add(
+                map, map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).cleanroom(CleanroomType.CLEANROOM));
         RecipeFailureTestMachine machine = populated();
         RecipeFailureTestLogic logic = new RecipeFailureTestLogic(machine, map);
         logic.previousRecipe = recipe;
@@ -281,21 +300,32 @@ class RecipeFailureTest {
     @Test
     void anExceptionalAddonCheckCannotLeakItsCaptureScope() {
         RecipeFailureTestLogic logic = new RecipeFailureTestLogic(populated(), map());
-        assertThrows(IllegalStateException.class, () -> logic.captureRecipeFailure(() -> {
-            logic.recordRecipeFailure(RecipeFailureReason.DIMENSION);
-            throw new IllegalStateException("addon check");
-        }, RecipeFailureReason.REQUIREMENTS));
+        assertThrows(
+                IllegalStateException.class,
+                () -> logic.captureRecipeFailure(
+                        () -> {
+                            logic.recordRecipeFailure(RecipeFailureReason.DIMENSION);
+                            throw new IllegalStateException("addon check");
+                        },
+                        RecipeFailureReason.REQUIREMENTS));
         assertFalse(logic.recordRecipeFailure(RecipeFailureReason.CLEANROOM_MISSING));
         assertReason(logic, RecipeFailureReason.NONE);
-        assertEquals(RecipeFailureReason.REQUIREMENTS,
-                logic.captureRecipeFailure(() -> false, RecipeFailureReason.REQUIREMENTS).getReason());
+        assertEquals(
+                RecipeFailureReason.REQUIREMENTS,
+                logic.captureRecipeFailure(() -> false, RecipeFailureReason.REQUIREMENTS)
+                        .getReason());
     }
 
     @Test
     void absentOrTooHighVoltageRecipesUseAnHonestCombinedLookupReason() {
         RecipeMap<SimpleRecipeBuilder> map = map();
-        Recipe tooHigh = map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT)).outputs(new ItemStack(Items.APPLE))
-                .EUt(128).duration(100).build().getResult();
+        Recipe tooHigh = map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.APPLE))
+                .EUt(128)
+                .duration(100)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(tooHigh));
         RecipeFailureTestLogic logic = new RecipeFailureTestLogic(populated(), map);
         logic.trySearchNewRecipe();
@@ -305,11 +335,18 @@ class RecipeFailureTest {
 
     static RecipeMap<SimpleRecipeBuilder> map() {
         return new RecipeMapBuilder<>("recipe_failure_" + nextId++, new SimpleRecipeBuilder())
-                .itemInputs(2).itemOutputs(2).fluidOutputs(1).build();
+                .itemInputs(2)
+                .itemOutputs(2)
+                .fluidOutputs(1)
+                .build();
     }
 
     static Recipe add(RecipeMap<SimpleRecipeBuilder> map, SimpleRecipeBuilder builder) {
-        Recipe recipe = builder.outputs(new ItemStack(Items.APPLE)).EUt(1).duration(100).build().getResult();
+        Recipe recipe = builder.outputs(new ItemStack(Items.APPLE))
+                .EUt(1)
+                .duration(100)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(recipe));
         return recipe;
     }

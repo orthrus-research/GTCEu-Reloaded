@@ -3,7 +3,6 @@ package gregtech.common.pipelike.itempipe;
 import gregtech.api.pipenet.block.material.IMaterialPipeType;
 import gregtech.api.unification.material.properties.ItemPipeProperties;
 import gregtech.api.unification.ore.OrePrefix;
-
 import org.jetbrains.annotations.NotNull;
 
 public enum ItemPipeType implements IMaterialPipeType<ItemPipeProperties> {
@@ -40,10 +39,8 @@ public enum ItemPipeType implements IMaterialPipeType<ItemPipeProperties> {
     }
 
     public String getSizeForTexture() {
-        if (!isRestrictive())
-            return name;
-        else
-            return name.substring(0, name.length() - 12);
+        if (!isRestrictive()) return name;
+        else return name.substring(0, name.length() - 12);
     }
 
     @Override
@@ -53,7 +50,8 @@ public enum ItemPipeType implements IMaterialPipeType<ItemPipeProperties> {
 
     @Override
     public ItemPipeProperties modifyProperties(ItemPipeProperties baseProperties) {
-        return new ItemPipeProperties((int) ((baseProperties.getPriority() * resistanceMultiplier) + 0.5),
+        return new ItemPipeProperties(
+                (int) ((baseProperties.getPriority() * resistanceMultiplier) + 0.5),
                 baseProperties.getTransferRate() * rateMultiplier);
     }
 

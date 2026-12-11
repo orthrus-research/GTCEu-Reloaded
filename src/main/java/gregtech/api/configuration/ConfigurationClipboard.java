@@ -2,7 +2,6 @@ package gregtech.api.configuration;
 
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverableView;
-
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumFacing;
 
@@ -10,7 +9,7 @@ import net.minecraft.util.EnumFacing;
 public final class ConfigurationClipboard {
 
     public static final String ITEM_KEY = "GTConfigurationCard";
-    private static final String[] SIDES = { "0", "1", "2", "3", "4", "5" };
+    private static final String[] SIDES = {"0", "1", "2", "3", "4", "5"};
 
     private ConfigurationClipboard() {}
 
@@ -27,7 +26,8 @@ public final class ConfigurationClipboard {
             if (cover != null) {
                 ConfigurationAdapter coverAdapter = cover.getConfigurationAdapter();
                 ConfigurationData.require(coverAdapter != null);
-                entry.setString("Id", cover.getDefinition().getResourceLocation().toString());
+                entry.setString(
+                        "Id", cover.getDefinition().getResourceLocation().toString());
                 entry.setString("Schema", coverAdapter.getSchema());
                 entry.setTag("Settings", coverAdapter.capture().copy());
             }
@@ -37,9 +37,13 @@ public final class ConfigurationClipboard {
         return clipboard;
     }
 
-    public static void prepare(NBTTagCompound clipboard, String kind, ConfigurationAdapter adapter,
-                               CoverableView holder, ConfigurationContext context,
-                               ConfigurationTransaction transaction) {
+    public static void prepare(
+            NBTTagCompound clipboard,
+            String kind,
+            ConfigurationAdapter adapter,
+            CoverableView holder,
+            ConfigurationContext context,
+            ConfigurationTransaction transaction) {
         ConfigurationData.keys(clipboard, "Version", "Kind", "Schema", "Settings", "Covers");
         ConfigurationData.integer(clipboard, "Version", 1, 1);
         ConfigurationData.require(kind.equals(ConfigurationData.string(clipboard, "Kind")));
@@ -58,11 +62,13 @@ public final class ConfigurationClipboard {
                 continue;
             }
             ConfigurationData.keys(entry, "Id", "Schema", "Settings");
-            ConfigurationData.require(cover.getDefinition().getResourceLocation().toString()
+            ConfigurationData.require(cover.getDefinition()
+                    .getResourceLocation()
+                    .toString()
                     .equals(ConfigurationData.string(entry, "Id")));
             ConfigurationAdapter coverAdapter = cover.getConfigurationAdapter();
-            ConfigurationData.require(coverAdapter != null &&
-                    coverAdapter.getSchema().equals(ConfigurationData.string(entry, "Schema")));
+            ConfigurationData.require(
+                    coverAdapter != null && coverAdapter.getSchema().equals(ConfigurationData.string(entry, "Schema")));
             coverAdapter.prepare(ConfigurationData.compound(entry, "Settings"), context, transaction);
         }
     }

@@ -1,5 +1,19 @@
 package gregtech.common.metatileentities.multi.multiblockpart;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.utils.Color;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.SyncHandlers;
+import com.cleanroommc.modularui.widgets.RichTextWidget;
+import com.cleanroommc.modularui.widgets.SlotGroupWidget;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IGhostSlotConfigurable;
 import gregtech.api.capability.impl.FilteredItemHandler;
@@ -18,7 +32,8 @@ import gregtech.api.mui.sync.GTFluidSyncHandler;
 import gregtech.api.mui.widget.GhostCircuitSlotWidget;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.mui.widget.GTFluidSlot;
-
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -35,30 +50,11 @@ import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
-import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.factory.PosGuiData;
-import com.cleanroommc.modularui.screen.ModularPanel;
-import com.cleanroommc.modularui.screen.UISettings;
-import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.utils.Color;
-import com.cleanroommc.modularui.value.sync.PanelSyncManager;
-import com.cleanroommc.modularui.value.sync.SyncHandlers;
-import com.cleanroommc.modularui.widgets.RichTextWidget;
-import com.cleanroommc.modularui.widgets.SlotGroupWidget;
-import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Arrays;
-import java.util.List;
-
 public class MetaTileEntityReservoirHatch extends MetaTileEntityMultiblockNotifiablePart
-                                          implements IMultiblockAbilityPart<IFluidTank>,
-                                          IGhostSlotConfigurable {
+        implements IMultiblockAbilityPart<IFluidTank>, IGhostSlotConfigurable {
 
     private static final int FLUID_AMOUNT = 2_000_000_000;
     private final InfiniteWaterTank fluidTank;
@@ -121,8 +117,9 @@ public class MetaTileEntityReservoirHatch extends MetaTileEntityMultiblockNotifi
 
     @Override
     protected IItemHandlerModifiable createImportItemHandler() {
-        return new FilteredItemHandler(this).setFillPredicate(
-                FilteredItemHandler.getCapabilityFilter(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY));
+        return new FilteredItemHandler(this)
+                .setFillPredicate(
+                        FilteredItemHandler.getCapabilityFilter(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY));
     }
 
     @Override
@@ -137,8 +134,7 @@ public class MetaTileEntityReservoirHatch extends MetaTileEntityMultiblockNotifi
 
     @Override
     public void registerAbilities(@NotNull AbilityInstances abilityInstances) {
-        if (abilityInstances.isKey(MultiblockAbility.IMPORT_FLUIDS))
-            abilityInstances.add(fluidTank);
+        if (abilityInstances.isKey(MultiblockAbility.IMPORT_FLUIDS)) abilityInstances.add(fluidTank);
         else if (abilityInstances.isKey(MultiblockAbility.IMPORT_ITEMS)) {
             abilityInstances.add(circuitInventory);
         }
@@ -153,20 +149,15 @@ public class MetaTileEntityReservoirHatch extends MetaTileEntityMultiblockNotifi
     public ModularPanel buildUI(PosGuiData guiData, PanelSyncManager guiSyncManager, UISettings settings) {
         guiSyncManager.registerSlotGroup("item_inv", 2);
 
-        GTFluidSyncHandler tankSyncHandler = GTFluidSlot.sync(this.fluidTank)
-                .showAmountOnSlot(false)
-                .accessibility(true, false);
+        GTFluidSyncHandler tankSyncHandler =
+                GTFluidSlot.sync(this.fluidTank).showAmountOnSlot(false).accessibility(true, false);
 
         // TODO: Change the position of the name when it's standardized.
         return GTGuis.createPanel(this, 176, 166)
                 .child(IKey.lang(getMetaFullName()).asWidget().pos(5, 5))
                 .child(SlotGroupWidget.playerInventory(false).left(7).bottom(7))
-                .child(GTGuiTextures.DISPLAY.asWidget()
-                        .left(7).top(16)
-                        .size(81, 55))
-                .child(GTGuiTextures.TANK_ICON.asWidget()
-                        .left(92).top(36)
-                        .size(14, 15))
+                .child(GTGuiTextures.DISPLAY.asWidget().left(7).top(16).size(81, 55))
+                .child(GTGuiTextures.TANK_ICON.asWidget().left(92).top(36).size(14, 15))
                 .child(new RichTextWidget()
                         .size(75, 47)
                         .pos(10, 20)
@@ -181,17 +172,20 @@ public class MetaTileEntityReservoirHatch extends MetaTileEntityMultiblockNotifi
                             richText.addLine(IKey.str(name));
                             richText.addLine(IKey.str(tankSyncHandler.getFormattedFluidAmount()));
                         }))
-                .child(new GTFluidSlot().syncHandler(tankSyncHandler)
+                .child(new GTFluidSlot()
+                        .syncHandler(tankSyncHandler)
                         .pos(69, 52)
                         .disableBackground())
-                .child(new ItemSlot().slot(SyncHandlers.itemSlot(this.importItems, 0)
-                        .slotGroup("item_inv")
-                        .filter(itemStack -> FluidUtil.getFluidHandler(itemStack) != null))
+                .child(new ItemSlot()
+                        .slot(SyncHandlers.itemSlot(this.importItems, 0)
+                                .slotGroup("item_inv")
+                                .filter(itemStack -> FluidUtil.getFluidHandler(itemStack) != null))
                         .background(GTGuiTextures.SLOT, GTGuiTextures.IN_SLOT_OVERLAY)
                         .pos(90, 16))
-                .child(new ItemSlot().slot(SyncHandlers.itemSlot(this.exportItems, 0)
-                        .slotGroup("item_inv")
-                        .accessibility(false, true))
+                .child(new ItemSlot()
+                        .slot(SyncHandlers.itemSlot(this.exportItems, 0)
+                                .slotGroup("item_inv")
+                                .accessibility(false, true))
                         .background(GTGuiTextures.SLOT, GTGuiTextures.OUT_SLOT_OVERLAY)
                         .pos(90, 53))
                 .child(new GhostCircuitSlotWidget()
@@ -201,8 +195,8 @@ public class MetaTileEntityReservoirHatch extends MetaTileEntityMultiblockNotifi
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World player, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World player, @NotNull List<String> tooltip, boolean advanced) {
         tooltip.add(I18n.format("gregtech.universal.tooltip.fluid_storage_capacity", getInventorySize()));
         tooltip.add(I18n.format("gregtech.universal.enabled"));
     }

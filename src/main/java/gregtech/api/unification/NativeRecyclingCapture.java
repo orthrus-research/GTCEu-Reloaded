@@ -4,10 +4,6 @@ import gregtech.api.recipes.NativeRecipeRegistration;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.RecyclingContribution;
-
-import net.minecraft.item.crafting.IRecipe;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -15,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 /** Optional registration-thread capture; no builder, script closure or per-tick observer is retained. */
 public final class NativeRecyclingCapture implements AutoCloseable {
@@ -40,8 +38,8 @@ public final class NativeRecyclingCapture implements AutoCloseable {
 
     void record(NativeRecipeRegistration registration, RecyclingContribution contribution) {
         requireOpenThread();
-        entries.add(new CapturedMachineRecycling(Objects.requireNonNull(registration),
-                Objects.requireNonNull(contribution)));
+        entries.add(new CapturedMachineRecycling(
+                Objects.requireNonNull(registration), Objects.requireNonNull(contribution)));
     }
 
     void record(IRecipe recipe, RecyclingContribution contribution) {
@@ -61,13 +59,18 @@ public final class NativeRecyclingCapture implements AutoCloseable {
         List<RecyclingContribution> result = new ArrayList<>();
         for (var entry : entries) {
             boolean present = switch (entry) {
-                case CapturedMachineRecycling machine -> accepted.computeIfAbsent(machine.registration().map(), map -> {
-                    Set<Recipe> recipes = Collections.newSetFromMap(new IdentityHashMap<>());
-                    recipes.addAll(map.getRecipeList());
-                    return recipes;
-                }).contains(machine.registration().recipe());
-                case CapturedCraftingRecycling crafting -> crafting.recipe().getRegistryName() != null &&
-                        ForgeRegistries.RECIPES.getValue(crafting.recipe().getRegistryName()) == crafting.recipe();
+                case CapturedMachineRecycling machine ->
+                    accepted.computeIfAbsent(machine.registration().map(), map -> {
+                                Set<Recipe> recipes = Collections.newSetFromMap(new IdentityHashMap<>());
+                                recipes.addAll(map.getRecipeList());
+                                return recipes;
+                            })
+                            .contains(machine.registration().recipe());
+                case CapturedCraftingRecycling crafting ->
+                    crafting.recipe().getRegistryName() != null
+                            && ForgeRegistries.RECIPES.getValue(
+                                            crafting.recipe().getRegistryName())
+                                    == crafting.recipe();
             };
             if (present) result.add(entry.contribution());
         }

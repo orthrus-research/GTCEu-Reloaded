@@ -1,14 +1,12 @@
 package gregtech.api.capability.impl;
 
+import com.google.common.collect.Lists;
+import java.util.Collections;
+import java.util.List;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
-
-import com.google.common.collect.Lists;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collections;
-import java.util.List;
 
 public class FluidHandlerProxy implements IFluidHandler {
 

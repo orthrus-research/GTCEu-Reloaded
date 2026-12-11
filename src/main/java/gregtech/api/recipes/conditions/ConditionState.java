@@ -2,7 +2,6 @@ package gregtech.api.recipes.conditions;
 
 /** Missing evidence is never made valid by inversion. */
 public enum ConditionState {
-
     PASS,
     FAIL,
     UNAVAILABLE;

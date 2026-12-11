@@ -1,12 +1,23 @@
 package gregtech.integration.jei.multiblock;
 
-import gregtech.api.gui.GuiTextures;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
+import gregtech.api.mui.GTGuiTextures;
 import gregtech.client.renderer.scene.ImmediateWorldSceneRenderer;
 import gregtech.client.renderer.scene.WorldSceneRenderer;
 import gregtech.client.utils.TrackedDummyWorld;
 import gregtech.common.ConfigHolder;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import javax.vecmath.Vector3f;
+import mezz.jei.api.IGuiHelper;
+import mezz.jei.api.gui.IDrawable;
+import mezz.jei.api.ingredients.IIngredients;
+import mezz.jei.api.ingredients.VanillaTypes;
+import mezz.jei.gui.recipes.RecipeLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -19,23 +30,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
-
-import mezz.jei.api.IGuiHelper;
-import mezz.jei.api.gui.IDrawable;
-import mezz.jei.api.ingredients.IIngredients;
-import mezz.jei.api.ingredients.VanillaTypes;
-import mezz.jei.gui.recipes.RecipeLayout;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.input.Mouse;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
-import javax.vecmath.Vector3f;
 
 final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrapper {
 
@@ -131,9 +127,11 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
     public void setRecipeLayout(RecipeLayout layout, IGuiHelper helper) {
         boolean refresh = this.layout != null;
         this.layout = layout;
-        this.slot = helper.drawableBuilder(GuiTextures.SLOT.imageLocation, 0, 0, 18, 18).setTextureSize(18, 18).build();
-        for (int i = 0; i < PARTS_PER_PAGE; i++) layout.getItemStacks().init(i, true, 7 + (i % 9) * 18,
-                SCENE_HEIGHT + (i / 9) * 18);
+        this.slot = helper.drawableBuilder(GTGuiTextures.SLOT.location, 0, 0, 18, 18)
+                .setTextureSize(18, 18)
+                .build();
+        for (int i = 0; i < PARTS_PER_PAGE; i++)
+            layout.getItemStacks().init(i, true, 7 + (i % 9) * 18, SCENE_HEIGHT + (i / 9) * 18);
         ensureRenderer();
         if (refresh && Mouse.getEventDWheel() != 0) {
             this.zoom = MathHelper.clamp(zoom + (Mouse.getEventDWheel() < 0 ? 0.5f : -0.5f), 3, 999);
@@ -249,8 +247,8 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
         nextExample.enabled = !editor.isGenerated() && editor.exampleIndex() + 1 < editor.exampleCount();
         previousExample.visible = nextExample.visible = editor.exampleCount() > 1;
         layerButton.displayString = "L:" + (layer == -1 ? "A" : layer + 1);
-        modeButton.displayString = I18n
-                .format("gregtech.multiblock.editor." + (editor.isGenerated() ? "generated" : "examples"));
+        modeButton.displayString =
+                I18n.format("gregtech.multiblock.editor." + (editor.isGenerated() ? "generated" : "examples"));
         modeButton.enabled = valid && !editor.variableAisles().isEmpty();
         resetButton.displayString = I18n.format("gregtech.multiblock.editor.reset_label");
         resetButton.enabled = valid;
@@ -282,13 +280,24 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
         TrackedDummyWorld world = (TrackedDummyWorld) renderer.world;
         Vector3f size = world.getSize();
         Vector3f min = world.getMinPos();
-        renderer.setCameraLookAt(new Vector3f(min.x + size.x / 2, min.y + size.y / 2, min.z + size.z / 2), zoom,
-                Math.toRadians(pitch), Math.toRadians(yaw));
-        renderer.render(layout.getPosX(), layout.getPosY(), width, SCENE_HEIGHT,
-                mouseX + layout.getPosX(), mouseY + layout.getPosY());
+        renderer.setCameraLookAt(
+                new Vector3f(min.x + size.x / 2, min.y + size.y / 2, min.z + size.z / 2),
+                zoom,
+                Math.toRadians(pitch),
+                Math.toRadians(yaw));
+        renderer.render(
+                layout.getPosX(),
+                layout.getPosY(),
+                width,
+                SCENE_HEIGHT,
+                mouseX + layout.getPosX(),
+                mouseY + layout.getPosY());
         GlStateManager.color(1, 1, 1, 1);
         String name = minecraft.fontRenderer.trimStringToWidth(I18n.format(prototype.getMetaFullName()), width - 10);
-        minecraft.fontRenderer.drawString(name, (width - minecraft.fontRenderer.getStringWidth(name)) / 2, 0,
+        minecraft.fontRenderer.drawString(
+                name,
+                (width - minecraft.fontRenderer.getStringWidth(name)) / 2,
+                0,
                 ConfigHolder.client.multiblockPreviewFontColor);
         GlStateManager.color(1, 1, 1, 1);
         for (int i = 0; i < PARTS_PER_PAGE; i++) slot.draw(minecraft, 7 + (i % 9) * 18, SCENE_HEIGHT + (i / 9) * 18);
@@ -308,8 +317,9 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
         GlStateManager.color(1, 1, 1, 1);
         for (GuiButton button : controls.keySet()) button.drawButton(minecraft, mouseX, mouseY, 0);
         minecraft.fontRenderer.drawString(Integer.toString(partsPage + 1), 156, 172, 0x404040);
-        if (!editor.isGenerated()) minecraft.fontRenderer
-                .drawString((editor.exampleIndex() + 1) + "/" + editor.exampleCount(), 107, 94, 0x404040);
+        if (!editor.isGenerated())
+            minecraft.fontRenderer.drawString(
+                    (editor.exampleIndex() + 1) + "/" + editor.exampleCount(), 107, 94, 0x404040);
         boolean view = inside(mouseX, mouseY, 0, 10, width, SCENE_HEIGHT - 10) && !overControl(mouseX, mouseY);
         if (!Mouse.isButtonDown(0)) dragging = false;
         if (!Mouse.isButtonDown(1)) zooming = false;
@@ -343,8 +353,9 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
         }
         if (inside(mouseX, mouseY, 5, 15, 72, 108) && !candidates.isEmpty()) {
             int index = candidatePage * CANDIDATES_PER_PAGE + (mouseY - 15) / 18 * 4 + (mouseX - 5) / 18;
-            if (mouseButton == 0 && index < candidates.size() &&
-                    editor.replace(selected, candidates.get(index), GuiScreen.isShiftKeyDown())) {
+            if (mouseButton == 0
+                    && index < candidates.size()
+                    && editor.replace(selected, candidates.get(index), GuiScreen.isShiftKeyDown())) {
                 changedLayout(false);
             }
             return true;
@@ -386,12 +397,16 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
         }
         if (!hovered.isEmpty()) {
             Minecraft minecraft = Minecraft.getMinecraft();
-            List<String> result = new ArrayList<>(hovered.getTooltip(minecraft.player,
+            List<String> result = new ArrayList<>(hovered.getTooltip(
+                    minecraft.player,
                     minecraft.gameSettings.advancedItemTooltips ? TooltipFlags.ADVANCED : TooltipFlags.NORMAL));
             if (inside(mouseX, mouseY, 5, 15, 72, 108)) {
                 int index = candidatePage * CANDIDATES_PER_PAGE + (mouseY - 15) / 18 * 4 + (mouseX - 5) / 18;
-                if (index < candidates.size()) result.addAll(
-                        candidates.get(index).predicate.getToolTips(editor.activate().predicates.get(selected)));
+                if (index < candidates.size())
+                    result.addAll(candidates
+                            .get(index)
+                            .predicate
+                            .getToolTips(editor.activate().predicates.get(selected)));
                 result.add(I18n.format("gregtech.multiblock.editor.apply"));
             }
             return result;

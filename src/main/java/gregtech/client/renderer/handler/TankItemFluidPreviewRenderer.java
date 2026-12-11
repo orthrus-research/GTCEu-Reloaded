@@ -3,7 +3,7 @@ package gregtech.client.renderer.handler;
 import gregtech.api.util.TankItemFluidPreview;
 import gregtech.client.utils.RenderUtil;
 import gregtech.common.ConfigHolder;
-
+import java.nio.FloatBuffer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -17,13 +17,10 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
-
-import java.nio.FloatBuffer;
 
 @SideOnly(Side.CLIENT)
 public final class TankItemFluidPreviewRenderer {
@@ -34,8 +31,8 @@ public final class TankItemFluidPreviewRenderer {
     private TankItemFluidPreviewRenderer() {}
 
     public static void render(ItemStack stack, int x, int y) {
-        FluidStack contents = TankItemFluidPreview.getFluid(stack, ConfigHolder.client.drumFluidBadges,
-                ConfigHolder.client.quantumTankFluidBadges);
+        FluidStack contents = TankItemFluidPreview.getFluid(
+                stack, ConfigHolder.client.drumFluidBadges, ConfigHolder.client.quantumTankFluidBadges);
         if (contents == null) return;
         ResourceLocation still = contents.getFluid().getStill(contents);
         if (still == null) return;
@@ -73,8 +70,8 @@ public final class TankItemFluidPreviewRenderer {
             GlStateManager.disableDepth();
             GlStateManager.disableAlpha();
             GlStateManager.enableBlend();
-            GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE,
-                    GL11.GL_ZERO);
+            GlStateManager.tryBlendFuncSeparate(
+                    GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
             Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
             drawQuad(sprite, tint, x, y);
@@ -102,10 +99,22 @@ public final class TankItemFluidPreviewRenderer {
         int alpha = (tint >>> 24) & 255;
         BufferBuilder buffer = Tessellator.getInstance().getBuffer();
         buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        buffer.pos(x, endY, 0).tex(sprite.getMinU(), sprite.getMaxV()).color(red, green, blue, alpha).endVertex();
-        buffer.pos(endX, endY, 0).tex(sprite.getMaxU(), sprite.getMaxV()).color(red, green, blue, alpha).endVertex();
-        buffer.pos(endX, y, 0).tex(sprite.getMaxU(), sprite.getMinV()).color(red, green, blue, alpha).endVertex();
-        buffer.pos(x, y, 0).tex(sprite.getMinU(), sprite.getMinV()).color(red, green, blue, alpha).endVertex();
+        buffer.pos(x, endY, 0)
+                .tex(sprite.getMinU(), sprite.getMaxV())
+                .color(red, green, blue, alpha)
+                .endVertex();
+        buffer.pos(endX, endY, 0)
+                .tex(sprite.getMaxU(), sprite.getMaxV())
+                .color(red, green, blue, alpha)
+                .endVertex();
+        buffer.pos(endX, y, 0)
+                .tex(sprite.getMaxU(), sprite.getMinV())
+                .color(red, green, blue, alpha)
+                .endVertex();
+        buffer.pos(x, y, 0)
+                .tex(sprite.getMinU(), sprite.getMinV())
+                .color(red, green, blue, alpha)
+                .endVertex();
         Tessellator.getInstance().draw();
     }
 }

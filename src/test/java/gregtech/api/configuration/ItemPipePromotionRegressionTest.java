@@ -1,5 +1,7 @@
 package gregtech.api.configuration;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.material.properties.ItemPipeProperties;
@@ -11,20 +13,15 @@ import gregtech.common.covers.ItemFilterMode;
 import gregtech.common.pipelike.itempipe.BlockItemPipe;
 import gregtech.common.pipelike.itempipe.ItemPipeType;
 import gregtech.common.pipelike.itempipe.net.ItemNetHandler;
-import gregtech.common.pipelike.itempipe.net.WorldItemPipeNet;
 import gregtech.common.pipelike.itempipe.tile.TileEntityItemPipe;
-
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 public class ItemPipePromotionRegressionTest {
 
@@ -41,18 +38,21 @@ public class ItemPipePromotionRegressionTest {
         TileEntityItemPipe original = new TileEntityItemPipe();
         world.put(ItemPipeTransportFixture.POS, original, block.getDefaultState());
         original.setPipeData(block, ItemPipeType.NORMAL, Materials.Tin);
-        WorldItemPipeNet.getWorldPipeNet(world).addNode(original.getPos(), original.getNodeData(), 0, 0, false);
         ItemStackHandler destination = new ItemStackHandler(1);
-        world.put(original.getPos().east(), new ItemPipeTransportFixture.Inventory(destination),
+        world.put(
+                original.getPos().east(),
+                new ItemPipeTransportFixture.Inventory(destination),
                 Blocks.CHEST.getDefaultState());
         original.setConnection(EnumFacing.WEST, true, false);
         original.setConnection(EnumFacing.EAST, true, false);
         original.setFaceBlocked(EnumFacing.UP, true);
         original.addTransferredItems(7);
-        CoverDefinition filterDefinition = new CoverDefinition(GTUtility.gregtechId("promotion_filter"),
-                (def, holder, side) -> new CoverItemFilter(def, holder, side, "test", null), ItemStack.EMPTY);
-        CoverItemFilter filter = (CoverItemFilter) filterDefinition.createCover(original.getCoverableImplementation(),
-                EnumFacing.WEST);
+        CoverDefinition filterDefinition = new CoverDefinition(
+                GTUtility.gregtechId("promotion_filter"),
+                (def, holder, side) -> new CoverItemFilter(def, holder, side, "test", null),
+                ItemStack.EMPTY);
+        CoverItemFilter filter =
+                (CoverItemFilter) filterDefinition.createCover(original.getCoverableImplementation(), EnumFacing.WEST);
         original.getCoverableImplementation().addCover(EnumFacing.WEST, filter);
         IItemHandler held = original.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.WEST);
         assertNotNull(held);
@@ -68,7 +68,8 @@ public class ItemPipePromotionRegressionTest {
         assertFalse(promoted.isPainted());
         assertEquals(7, promoted.getTransferredItems());
         filter.setFilterMode(ItemFilterMode.FILTER_EXTRACT);
-        assertEquals(1, held.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false).getCount());
+        assertEquals(
+                1, held.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false).getCount());
         filter.setFilterMode(ItemFilterMode.FILTER_INSERT);
         assertTrue(held.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false).isEmpty());
         assertEquals(1, destination.getStackInSlot(0).getCount());
@@ -79,20 +80,20 @@ public class ItemPipePromotionRegressionTest {
         ItemPipeTransportFixture fixture = new ItemPipeTransportFixture(64);
         fixture.arm.buffer(13);
         CoverDefinition definition = fixture.arm.getDefinition();
-        CoverRoboticArm copy = (CoverRoboticArm) definition.createCover(fixture.pipe.getCoverableImplementation(),
-                EnumFacing.EAST);
+        CoverRoboticArm copy =
+                (CoverRoboticArm) definition.createCover(fixture.pipe.getCoverableImplementation(), EnumFacing.EAST);
         copy.copyRuntimeStateFrom(fixture.arm);
         assertEquals(13, copy.getBuffer());
     }
 
     @Test
     void callbackPromotionSharesGuardUntilSuccessfulInsertionCompletes() {
-        for (boolean externalHandler : new boolean[] { true, false }) promotionDuringTransfer(externalHandler, false);
+        for (boolean externalHandler : new boolean[] {true, false}) promotionDuringTransfer(externalHandler, false);
     }
 
     @Test
     void callbackPromotionSharesGuardUntilThrowingInsertionUnwinds() {
-        for (boolean externalHandler : new boolean[] { true, false }) promotionDuringTransfer(externalHandler, true);
+        for (boolean externalHandler : new boolean[] {true, false}) promotionDuringTransfer(externalHandler, true);
     }
 
     private static void promotionDuringTransfer(boolean externalHandler, boolean throwAfterPromotion) {
@@ -102,12 +103,11 @@ public class ItemPipePromotionRegressionTest {
         TileEntityItemPipe original = new TileEntityItemPipe();
         world.put(ItemPipeTransportFixture.POS, original, block.getDefaultState());
         original.setPipeData(block, ItemPipeType.NORMAL, Materials.Tin);
-        WorldItemPipeNet.getWorldPipeNet(world).addNode(original.getPos(), original.getNodeData(), 0, 0, false);
         original.setConnection(EnumFacing.WEST, true, false);
         original.setConnection(EnumFacing.NORTH, true, false);
         original.setConnection(EnumFacing.EAST, true, false);
-        TileEntityItemPipe[] replacement = { null };
-        int[] nestedRemainder = { -1 };
+        TileEntityItemPipe[] replacement = {null};
+        int[] nestedRemainder = {-1};
         ItemStackHandler destination = new ItemStackHandler(1) {
 
             @Override
@@ -117,17 +117,21 @@ public class ItemPipePromotionRegressionTest {
                     IItemHandler otherFace = replacement[0].getCapability(
                             CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH);
                     assertNotNull(otherFace);
-                    nestedRemainder[0] = otherFace.insertItem(0, new ItemStack(Blocks.DIRT), false).getCount();
+                    nestedRemainder[0] = otherFace
+                            .insertItem(0, new ItemStack(Blocks.DIRT), false)
+                            .getCount();
                     if (throwAfterPromotion) throw new IllegalStateException("promotion endpoint failure");
                 }
                 return super.insertItem(slot, stack, simulate);
             }
         };
-        world.put(original.getPos().east(), new ItemPipeTransportFixture.Inventory(destination),
+        world.put(
+                original.getPos().east(),
+                new ItemPipeTransportFixture.Inventory(destination),
                 Blocks.CHEST.getDefaultState());
-        IItemHandler retained = externalHandler ?
-                new ItemNetHandler(original.getItemPipeNet(), original, EnumFacing.WEST) :
-                original.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.WEST);
+        IItemHandler retained = externalHandler
+                ? new ItemNetHandler(original, EnumFacing.WEST)
+                : original.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.WEST);
         assertNotNull(retained);
         assertEquals(32, original.getAvailableExactTransferItems(32, 64));
         ItemStack offered = new ItemStack(Blocks.COBBLESTONE, 8);
@@ -155,18 +159,24 @@ public class ItemPipePromotionRegressionTest {
         assertEquals(4, original.getTransferred().getInt(marker));
         original.resetTransferred();
         assertTrue(replacement[0].getTransferred().isEmpty());
-        IItemHandler fresh = replacement[0].getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY,
-                EnumFacing.WEST);
+        IItemHandler fresh =
+                replacement[0].getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.WEST);
         assertNotNull(fresh);
-        assertEquals(accepted, fresh.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 32), false).getCount(),
+        assertEquals(
+                accepted,
+                fresh.insertItem(0, new ItemStack(Blocks.COBBLESTONE, 32), false)
+                        .getCount(),
                 "Old and fresh handlers must share the source's remaining 32-item window");
         assertEquals(32, destination.getStackInSlot(0).getCount());
         assertEquals(32, original.getTransferredItems());
         assertEquals(32, replacement[0].getTransferredItems());
         assertEquals(0, original.getAvailableExactTransferItems(32, 64));
-        assertEquals(1, retained.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false).getCount());
+        assertEquals(
+                1,
+                retained.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false).getCount());
         world.setTotalWorldTime(20);
-        assertTrue(retained.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false).isEmpty(),
+        assertTrue(
+                retained.insertItem(0, new ItemStack(Blocks.COBBLESTONE), false).isEmpty(),
                 "Promotion must not leave the replacement ingress guard latched");
         assertEquals(33, destination.getStackInSlot(0).getCount());
         assertEquals(1, original.getTransferredItems());

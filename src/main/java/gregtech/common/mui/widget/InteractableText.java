@@ -1,9 +1,5 @@
 package gregtech.common.mui.widget;
 
-import gregtech.api.util.virtualregistry.VirtualEntry;
-
-import net.minecraft.network.PacketBuffer;
-
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.network.NetworkUtils;
@@ -11,9 +7,10 @@ import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.value.sync.SyncHandler;
 import com.cleanroommc.modularui.widgets.TextWidget;
-import org.jetbrains.annotations.NotNull;
-
+import gregtech.api.util.virtualregistry.VirtualEntry;
 import java.util.function.Predicate;
+import net.minecraft.network.PacketBuffer;
+import org.jetbrains.annotations.NotNull;
 
 public class InteractableText<T extends VirtualEntry> extends TextWidget<InteractableText<T>> implements Interactable {
 
@@ -21,9 +18,7 @@ public class InteractableText<T extends VirtualEntry> extends TextWidget<Interac
     private final EntryColorSH syncHandler;
 
     public InteractableText(T entry, Predicate<String> setter) {
-        super(IKey.str(entry.getColorStr())
-                .alignment(Alignment.CenterLeft)
-                .color(Color.WHITE.darker(1)));
+        super(IKey.str(entry.getColorStr()).alignment(Alignment.CenterLeft).color(Color.WHITE.darker(1)));
         this.entry = entry;
         this.syncHandler = new EntryColorSH(setter);
         setSyncHandler(this.syncHandler);

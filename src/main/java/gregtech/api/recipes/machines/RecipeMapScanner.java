@@ -5,24 +5,23 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.ui.RecipeMapUIFunction;
 import gregtech.core.sound.GTSoundEvents;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @ApiStatus.Internal
 public class RecipeMapScanner extends RecipeMap<SimpleRecipeBuilder> implements IScannerRecipeMap {
 
     private static final List<ICustomScannerLogic> CUSTOM_SCANNER_LOGICS = new ArrayList<>();
 
-    public RecipeMapScanner(@NotNull String unlocalizedName, @NotNull SimpleRecipeBuilder defaultRecipeBuilder,
-                            @NotNull RecipeMapUIFunction recipeMapUI) {
+    public RecipeMapScanner(
+            @NotNull String unlocalizedName,
+            @NotNull SimpleRecipeBuilder defaultRecipeBuilder,
+            @NotNull RecipeMapUIFunction recipeMapUI) {
         super(unlocalizedName, defaultRecipeBuilder, recipeMapUI, 2, 1, 1, 0);
         setSound(GTSoundEvents.ELECTROLYZER);
         getPrimaryRecipeCategory().jeiSortToBack(true);
@@ -49,9 +48,13 @@ public class RecipeMapScanner extends RecipeMap<SimpleRecipeBuilder> implements 
         CUSTOM_SCANNER_LOGICS.add(logic);
     }
 
+    /**
+     * This map only adds dynamic recipes to the registered lookup, so registered alternatives obey its rules.
+     * Subclasses inherit this; one that changes how registered recipes are found overrides this to return false.
+     */
     @Override
     protected boolean supportsRecipeCandidateFallback() {
-        return getClass() == RecipeMapScanner.class;
+        return true;
     }
 
     @Override

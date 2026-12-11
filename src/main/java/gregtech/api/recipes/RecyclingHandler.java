@@ -12,16 +12,7 @@ import gregtech.api.unification.stack.ItemAndMetadata;
 import gregtech.api.unification.stack.MaterialStack;
 import gregtech.api.unification.stack.RecyclingData;
 import gregtech.api.unification.stack.UnificationEntry;
-
-import net.minecraft.block.Block;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.Ingredient;
-
 import it.unimi.dsi.fastutil.chars.Char2IntOpenHashMap;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.math.BigInteger;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -30,12 +21,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import net.minecraft.block.Block;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.Ingredient;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class RecyclingHandler {
 
     public static @Nullable RecyclingData getRecyclingIngredients(int outputCount, @NotNull Object... recipe) {
-        return getRecyclingIngredients(shapedInputs(recipe), outputCount,
-                GregTechAPI.RECYCLING_MANAGER::getRecyclingData);
+        return getRecyclingIngredients(
+                shapedInputs(recipe), outputCount, GregTechAPI.RECYCLING_MANAGER::getRecyclingData);
     }
 
     /** Counts consumed crafting cells, skipping tool symbols; input stack size does not multiply a cell. */
@@ -100,8 +97,8 @@ public class RecyclingHandler {
     }
 
     /** Resolves existing material data from an isolated registration view when preparing a transaction. */
-    public static @Nullable RecyclingData getRecyclingIngredients(List<GTRecipeInput> inputs, int outputCount,
-                                                                  Function<ItemStack, RecyclingData> recycling) {
+    public static @Nullable RecyclingData getRecyclingIngredients(
+            List<GTRecipeInput> inputs, int outputCount, Function<ItemStack, RecyclingData> recycling) {
         requireOutputCount(outputCount);
         Map<Material, BigInteger> materialStacksExploded = new HashMap<>();
         for (GTRecipeInput input : inputs) {
@@ -114,12 +111,12 @@ public class RecyclingHandler {
     }
 
     /** Resolves a detached contribution without retaining builders, ingredients or frontend state. */
-    public static @Nullable RecyclingData getRecyclingIngredients(Map<ItemAndMetadata, Long> inputs, int outputCount,
-                                                                  Function<ItemStack, RecyclingData> recycling) {
+    public static @Nullable RecyclingData getRecyclingIngredients(
+            Map<ItemAndMetadata, Long> inputs, int outputCount, Function<ItemStack, RecyclingData> recycling) {
         requireOutputCount(outputCount);
         Map<Material, BigInteger> materialStacksExploded = new HashMap<>();
-        inputs.forEach((input, amount) -> addItemStackToMaterialStacks(input.toItemStack(),
-                materialStacksExploded, amount, recycling));
+        inputs.forEach((input, amount) ->
+                addItemStackToMaterialStacks(input.toItemStack(), materialStacksExploded, amount, recycling));
         return composition(materialStacksExploded, outputCount);
     }
 
@@ -129,13 +126,15 @@ public class RecyclingHandler {
         return totals;
     }
 
-    private static @Nullable RecyclingData composition(Map<Material, BigInteger> materialStacksExploded,
-                                                       int outputCount) {
+    private static @Nullable RecyclingData composition(
+            Map<Material, BigInteger> materialStacksExploded, int outputCount) {
         if (materialStacksExploded.isEmpty()) return null;
         BigInteger divisor = BigInteger.valueOf(outputCount);
         return new RecyclingData(materialStacksExploded.entrySet().stream()
-                .map(e -> new MaterialStack(e.getKey(), e.getValue().divide(divisor).longValueExact()))
-                .sorted(Comparator.<MaterialStack>comparingLong(m -> m.amount).reversed()
+                .map(e -> new MaterialStack(
+                        e.getKey(), e.getValue().divide(divisor).longValueExact()))
+                .sorted(Comparator.<MaterialStack>comparingLong(m -> m.amount)
+                        .reversed()
                         .thenComparing(m -> m.material.getRegistryName().toString()))
                 .collect(Collectors.toList()));
     }
@@ -144,16 +143,17 @@ public class RecyclingHandler {
         if (outputCount <= 0) throw new IllegalArgumentException("Recycling output count must be positive");
     }
 
-    private static void addItemStackToMaterialStacks(@NotNull ItemStack itemStack,
-                                                     @NotNull Map<Material, BigInteger> materialStacksExploded,
-                                                     int inputCount) {
-        addItemStackToMaterialStacks(itemStack, materialStacksExploded, inputCount,
-                GregTechAPI.RECYCLING_MANAGER::getRecyclingData);
+    private static void addItemStackToMaterialStacks(
+            @NotNull ItemStack itemStack, @NotNull Map<Material, BigInteger> materialStacksExploded, int inputCount) {
+        addItemStackToMaterialStacks(
+                itemStack, materialStacksExploded, inputCount, GregTechAPI.RECYCLING_MANAGER::getRecyclingData);
     }
 
-    private static void addItemStackToMaterialStacks(ItemStack itemStack,
-                                                     Map<Material, BigInteger> materialStacksExploded,
-                                                     long inputCount, Function<ItemStack, RecyclingData> recycling) {
+    private static void addItemStackToMaterialStacks(
+            ItemStack itemStack,
+            Map<Material, BigInteger> materialStacksExploded,
+            long inputCount,
+            Function<ItemStack, RecyclingData> recycling) {
         if (inputCount < 0) throw new ArithmeticException("Negative recycling input quantity");
         if (inputCount == 0 || itemStack.isEmpty()) return;
         // First try to get Recycling Data
@@ -191,8 +191,8 @@ public class RecyclingHandler {
      * @param inputCount             the number of items in the stack
      * @param ms                     the stack to add
      */
-    private static void addMaterialStack(@NotNull Map<Material, BigInteger> materialStacksExploded,
-                                         long inputCount, @NotNull MaterialStack ms) {
+    private static void addMaterialStack(
+            @NotNull Map<Material, BigInteger> materialStacksExploded, long inputCount, @NotNull MaterialStack ms) {
         if (ms.amount < 0) throw new ArithmeticException("Negative recycling material quantity");
         BigInteger amount = BigInteger.valueOf(ms.amount).multiply(BigInteger.valueOf(inputCount));
         materialStacksExploded.merge(ms.material, amount, BigInteger::add);

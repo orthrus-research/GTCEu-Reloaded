@@ -6,7 +6,6 @@ import gregtech.api.recipes.RecipeBuilder;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.EnumValidationResult;
 import gregtech.api.util.GTLog;
-
 import org.jetbrains.annotations.NotNull;
 
 public class CircuitAssemblerRecipeBuilder extends RecipeBuilder<CircuitAssemblerRecipeBuilder> {
@@ -34,8 +33,8 @@ public class CircuitAssemblerRecipeBuilder extends RecipeBuilder<CircuitAssemble
 
     public CircuitAssemblerRecipeBuilder solderMultiplier(int multiplier) {
         if (1 > GTValues.L * multiplier || GTValues.L * multiplier > 64000) {
-            GTLog.logger.error("Fluid multiplier cannot exceed 64000mb total. Multiplier: {}", multiplier,
-                    new Throwable());
+            GTLog.logger.error(
+                    "Fluid multiplier cannot exceed 64000mb total. Multiplier: {}", multiplier, new Throwable());
             recipeStatus = EnumValidationResult.INVALID;
         }
         this.solderMultiplier = multiplier;

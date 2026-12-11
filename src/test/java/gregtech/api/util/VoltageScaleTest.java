@@ -1,10 +1,9 @@
 package gregtech.api.util;
 
-import gregtech.api.GTValues;
-
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import gregtech.api.GTValues;
+import org.junit.jupiter.api.Test;
 
 public class VoltageScaleTest {
 

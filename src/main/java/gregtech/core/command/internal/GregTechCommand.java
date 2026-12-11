@@ -1,7 +1,8 @@
 package gregtech.core.command.internal;
 
+import com.google.common.collect.Lists;
 import gregtech.api.util.ClipboardUtil;
-
+import java.util.List;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -11,11 +12,7 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.server.command.CommandTreeBase;
-
-import com.google.common.collect.Lists;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 class GregTechCommand extends CommandTreeBase {
 
@@ -38,16 +35,15 @@ class GregTechCommand extends CommandTreeBase {
     }
 
     @Override
-    public void execute(@NotNull MinecraftServer server, @NotNull ICommandSender sender,
-                        String[] args) throws CommandException {
+    public void execute(@NotNull MinecraftServer server, @NotNull ICommandSender sender, String[] args)
+            throws CommandException {
         if (args.length > 0) {
             if (args[0].equals("copy")) {
                 StringBuilder message = new StringBuilder();
 
                 for (int i = 1; i < args.length; i++) {
                     message.append(args[i]);
-                    if (i != args.length - 1)
-                        message.append(" ");
+                    if (i != args.length - 1) message.append(" ");
                 }
 
                 if (sender.getCommandSenderEntity() instanceof EntityPlayerMP) {

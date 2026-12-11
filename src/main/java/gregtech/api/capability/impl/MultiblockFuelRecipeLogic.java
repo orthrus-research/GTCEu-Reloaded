@@ -11,14 +11,11 @@ import gregtech.api.recipes.logic.OCResult;
 import gregtech.api.recipes.properties.RecipePropertyStorage;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.TextFormattingUtil;
-
+import java.util.List;
 import net.minecraft.util.Tuple;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fluids.FluidStack;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
 
 public class MultiblockFuelRecipeLogic extends MultiblockRecipeLogic {
 
@@ -132,9 +129,11 @@ public class MultiblockFuelRecipeLogic extends MultiblockRecipeLogic {
         FluidStack requiredFluidInput = recipe.getFluidInputs().get(0).getInputFluidStack();
 
         int ocAmount = GTUtility.safeCastLongToInt(getMaxVoltage() / recipe.getEUt());
-        int neededAmount = ocAmount * requiredFluidInput.amount;
+        long neededAmount = (long) ocAmount * requiredFluidInput.amount;
         if (rotorHolder != null && rotorHolder.hasRotor()) {
-            neededAmount /= (int) (rotorHolder.getTotalEfficiency() / 100.0);
+            // divide by the efficiency as a fraction; truncating it first turned 190 % into 1
+            double efficiency = rotorHolder.getTotalEfficiency() / 100.0;
+            if (efficiency > 0) neededAmount = (long) Math.ceil(neededAmount / efficiency);
         } else if (rotorHolder != null && !rotorHolder.hasRotor()) {
             return null;
         }
@@ -151,9 +150,17 @@ public class MultiblockFuelRecipeLogic extends MultiblockRecipeLogic {
         if (previousRecipe == null) {
             Recipe recipe = findRecipe(Integer.MAX_VALUE, getInputInventory(), getInputTank());
 
-            return recipe == null ? null : getInputTank().drain(
-                    new FluidStack(recipe.getFluidInputs().get(0).getInputFluidStack().getFluid(), Integer.MAX_VALUE),
-                    false);
+            return recipe == null
+                    ? null
+                    : getInputTank()
+                            .drain(
+                                    new FluidStack(
+                                            recipe.getFluidInputs()
+                                                    .get(0)
+                                                    .getInputFluidStack()
+                                                    .getFluid(),
+                                            Integer.MAX_VALUE),
+                                    false);
         }
         FluidStack fuelStack = previousRecipe.getFluidInputs().get(0).getInputFluidStack();
         return getInputTank().drain(new FluidStack(fuelStack.getFluid(), Integer.MAX_VALUE), false);

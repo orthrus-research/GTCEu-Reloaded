@@ -1,11 +1,9 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
+import java.util.function.BiPredicate;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.BiPredicate;
 
 /** Private stores allow extraction only; shared/pattern stores validate every real and simulated insertion. */
 public final class PatternBufferItems extends ItemStackHandler {
@@ -15,8 +13,8 @@ public final class PatternBufferItems extends ItemStackHandler {
     private final int limit;
     private final boolean privateInputs;
 
-    public PatternBufferItems(int slots, int limit, boolean privateInputs, Runnable changed,
-                              BiPredicate<Integer, ItemStack> allowed) {
+    public PatternBufferItems(
+            int slots, int limit, boolean privateInputs, Runnable changed, BiPredicate<Integer, ItemStack> allowed) {
         super(slots);
         this.limit = limit;
         this.privateInputs = privateInputs;
@@ -45,8 +43,9 @@ public final class PatternBufferItems extends ItemStackHandler {
 
     @Override
     public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-        return !privateInputs && allowed.test(slot, stack) &&
-                PatternBufferCodec.fits(PatternBufferCodec.writeItem(stack), PatternBufferCodec.MAX_STACK_BYTES);
+        return !privateInputs
+                && allowed.test(slot, stack)
+                && PatternBufferCodec.fits(PatternBufferCodec.writeItem(stack), PatternBufferCodec.MAX_STACK_BYTES);
     }
 
     @Override
@@ -57,9 +56,9 @@ public final class PatternBufferItems extends ItemStackHandler {
 
     @Override
     public void setStackInSlot(int slot, @NotNull ItemStack stack) {
-        if (privateInputs || (!stack.isEmpty() && (!isItemValid(slot, stack) || stack.getCount() > limit)) ||
-                !allowed.test(slot, stack))
-            return;
+        if (privateInputs
+                || (!stack.isEmpty() && (!isItemValid(slot, stack) || stack.getCount() > limit))
+                || !allowed.test(slot, stack)) return;
         restore(slot, stack);
     }
 

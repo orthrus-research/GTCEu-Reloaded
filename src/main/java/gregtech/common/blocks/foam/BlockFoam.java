@@ -2,7 +2,7 @@ package gregtech.common.blocks.foam;
 
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.common.blocks.MetaBlocks;
-
+import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockColored;
 import net.minecraft.block.SoundType;
@@ -23,11 +23,8 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Random;
 
 public class BlockFoam extends BlockColored {
 
@@ -45,15 +42,21 @@ public class BlockFoam extends BlockColored {
     }
 
     @Override
-    public boolean onBlockActivated(@NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                    EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull EnumFacing facing,
-                                    float hitX, float hitY, float hitZ) {
+    public boolean onBlockActivated(
+            @NotNull World worldIn,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            EntityPlayer playerIn,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         ItemStack stackInHand = playerIn.getHeldItem(hand);
         if (!stackInHand.isEmpty() && OreDictUnifier.hasOreDictionary(stackInHand, "sand")) {
             worldIn.setBlockState(pos, getPetrifiedBlock(state));
             worldIn.playSound(playerIn, pos, SoundEvents.BLOCK_SAND_PLACE, SoundCategory.BLOCKS, 1.0f, 1.0f);
-            if (!playerIn.capabilities.isCreativeMode)
-                stackInHand.shrink(1);
+            if (!playerIn.capabilities.isCreativeMode) stackInHand.shrink(1);
             return true;
         }
         return false;
@@ -82,8 +85,8 @@ public class BlockFoam extends BlockColored {
     @Nullable
     @Override
     @SuppressWarnings("deprecation")
-    public AxisAlignedBB getCollisionBoundingBox(@NotNull IBlockState blockState, @NotNull IBlockAccess worldIn,
-                                                 @NotNull BlockPos pos) {
+    public AxisAlignedBB getCollisionBoundingBox(
+            @NotNull IBlockState blockState, @NotNull IBlockAccess worldIn, @NotNull BlockPos pos) {
         return null;
     }
 
@@ -114,8 +117,11 @@ public class BlockFoam extends BlockColored {
     @NotNull
     @Override
     @SuppressWarnings("deprecation")
-    public BlockFaceShape getBlockFaceShape(@NotNull IBlockAccess worldIn, @NotNull IBlockState state,
-                                            @NotNull BlockPos pos, @NotNull EnumFacing face) {
+    public BlockFaceShape getBlockFaceShape(
+            @NotNull IBlockAccess worldIn,
+            @NotNull IBlockState state,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing face) {
         return BlockFaceShape.UNDEFINED;
     }
 }

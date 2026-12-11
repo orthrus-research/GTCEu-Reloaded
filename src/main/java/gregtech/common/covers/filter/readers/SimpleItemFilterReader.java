@@ -1,36 +1,35 @@
 package gregtech.common.covers.filter.readers;
 
 import gregtech.api.util.GTUtility;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraftforge.items.ItemStackHandler;
-
 import org.jetbrains.annotations.NotNull;
 
 public class SimpleItemFilterReader extends BaseFilterReader implements IItemHandlerModifiable {
 
     public static final String COUNT = "Count";
-    protected static final String LEGACY_ITEM_KEY = "ItemFilter";
-    protected static final String LEGACY_STACK_SIZE = "BigStackSize";
     public static final String RESPECT_NBT = "IgnoreNBT";
     public static final String RESPECT_DAMAGE = "IgnoreDamage";
 
+    // decoded slot stacks, keyed by the identity of the slot's tag: every write replaces the tag, so a cached
+    // stack is never stale, and a filter test no longer decodes NBT for each of its slots
+    private final NBTTagCompound[] decodedTags;
+    private final ItemStack[] decodedStacks;
+
     public SimpleItemFilterReader(ItemStack container, int slots) {
         super(container, slots);
+        this.decodedTags = new NBTTagCompound[slots];
+        this.decodedStacks = new ItemStack[slots];
     }
 
     public void setIgnoreDamage(boolean ignoreDamage) {
-        if (!getStackTag().getBoolean(RESPECT_DAMAGE) == ignoreDamage)
-            return;
+        if (!getStackTag().getBoolean(RESPECT_DAMAGE) == ignoreDamage) return;
 
-        if (ignoreDamage)
-            getStackTag().removeTag(RESPECT_DAMAGE);
-        else
-            getStackTag().setBoolean(RESPECT_DAMAGE, true);
+        if (ignoreDamage) getStackTag().removeTag(RESPECT_DAMAGE);
+        else getStackTag().setBoolean(RESPECT_DAMAGE, true);
         markDirty();
     }
 
@@ -40,13 +39,10 @@ public class SimpleItemFilterReader extends BaseFilterReader implements IItemHan
     }
 
     public void setIgnoreNBT(boolean ignoreNBT) {
-        if (!getStackTag().getBoolean(RESPECT_NBT) == ignoreNBT)
-            return;
+        if (!getStackTag().getBoolean(RESPECT_NBT) == ignoreNBT) return;
 
-        if (ignoreNBT)
-            getStackTag().removeTag(RESPECT_NBT);
-        else
-            getStackTag().setBoolean(RESPECT_NBT, true);
+        if (ignoreNBT) getStackTag().removeTag(RESPECT_NBT);
+        else getStackTag().setBoolean(RESPECT_NBT, true);
         markDirty();
     }
 
@@ -68,7 +64,16 @@ public class SimpleItemFilterReader extends BaseFilterReader implements IItemHan
     public ItemStack getStackInSlot(int slot) {
         if (validateSlotIndex(slot)) {
             NBTTagCompound item = getTagAt(slot);
-            return item.isEmpty() ? ItemStack.EMPTY : new ItemStack(item);
+            if (item.isEmpty()) return ItemStack.EMPTY;
+            if (slot < decodedTags.length && decodedTags[slot] == item) {
+                return decodedStacks[slot].copy();
+            }
+            ItemStack decoded = new ItemStack(item);
+            if (slot < decodedTags.length) {
+                decodedTags[slot] = item;
+                decodedStacks[slot] = decoded.copy();
+            }
+            return decoded;
         }
         return ItemStack.EMPTY;
     }
@@ -94,8 +99,7 @@ public class SimpleItemFilterReader extends BaseFilterReader implements IItemHan
         int limit = getStackLimit(slot, stack);
 
         if (!existing.isEmpty()) {
-            if (!ItemHandlerHelper.canItemStacksStack(stack, existing))
-                return stack;
+            if (!ItemHandlerHelper.canItemStacksStack(stack, existing)) return stack;
 
             limit -= existing.getCount();
         }
@@ -159,36 +163,9 @@ public class SimpleItemFilterReader extends BaseFilterReader implements IItemHan
     public void deserializeNBT(NBTTagCompound nbt) {
         super.deserializeNBT(nbt);
 
-        if (nbt.hasKey(RESPECT_DAMAGE))
-            this.setIgnoreDamage(nbt.getBoolean(RESPECT_DAMAGE));
+        // the keys say that the filter respects damage and NBT, as serializeNBT writes them
+        if (nbt.hasKey(RESPECT_DAMAGE)) this.setIgnoreDamage(!nbt.getBoolean(RESPECT_DAMAGE));
 
-        if (nbt.hasKey(RESPECT_NBT))
-            this.setIgnoreNBT(nbt.getBoolean(RESPECT_NBT));
-    }
-
-    @Override
-    public void handleLegacyNBT(NBTTagCompound tag) {
-        super.handleLegacyNBT(tag);
-        NBTTagCompound legacyFilter = tag.getCompoundTag(KEY_LEGACY_FILTER);
-
-        if (legacyFilter.hasKey(LEGACY_ITEM_KEY)) {
-            var temp = new ItemStackHandler();
-            var legacyTag = legacyFilter.getCompoundTag(LEGACY_ITEM_KEY);
-            var stackSizes = legacyTag.getCompoundTag(LEGACY_STACK_SIZE);
-
-            temp.deserializeNBT(legacyTag);
-            for (int i = 0; i < temp.getSlots(); i++) {
-                var stack = temp.getStackInSlot(i);
-                if (stack.isEmpty())
-                    continue;
-
-                if (stackSizes.hasKey(String.valueOf(i)))
-                    stack.setCount(stackSizes.getInteger(String.valueOf(i)));
-
-                var stackTag = stack.serializeNBT();
-                stackTag.setInteger(COUNT, stack.getCount());
-                getInventoryNbt().set(i, stackTag);
-            }
-        }
+        if (nbt.hasKey(RESPECT_NBT)) this.setIgnoreNBT(!nbt.getBoolean(RESPECT_NBT));
     }
 }

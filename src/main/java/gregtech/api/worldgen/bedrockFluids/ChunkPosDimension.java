@@ -2,7 +2,6 @@ package gregtech.api.worldgen.bedrockFluids;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.ChunkPos;
-
 import org.jetbrains.annotations.NotNull;
 
 public class ChunkPosDimension extends ChunkPos {
@@ -16,11 +15,9 @@ public class ChunkPosDimension extends ChunkPos {
 
     @Override
     public boolean equals(Object object) {
-        if (this == object)
-            return true;
+        if (this == object) return true;
 
-        if (!(object instanceof ChunkPosDimension))
-            return false;
+        if (!(object instanceof ChunkPosDimension)) return false;
 
         ChunkPosDimension coordinatePair = (ChunkPosDimension) object;
         return this.dimension == coordinatePair.dimension && this.x == coordinatePair.x && this.z == coordinatePair.z;

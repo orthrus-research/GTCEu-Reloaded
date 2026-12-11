@@ -1,14 +1,13 @@
 package gregtech.api.recipes.conditions;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.network.PacketBuffer;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /** Bounded observed diagnostic data only. Reading never resolves adapters or evaluates conditions. */
 public final class ConditionDescriptionCodec {
@@ -62,13 +61,12 @@ public final class ConditionDescriptionCodec {
                 byte inverted = entry.getByte("Inverted");
                 if (inverted != 0 && inverted != 1) return Collections.emptyList();
                 NBTTagList arguments = (NBTTagList) entry.getTag("Arguments");
-                if (arguments.tagCount() > ConditionDescription.MAX_ARGUMENTS ||
-                        (arguments.tagCount() > 0 && arguments.getTagType() != 8))
-                    return Collections.emptyList();
+                if (arguments.tagCount() > ConditionDescription.MAX_ARGUMENTS
+                        || (arguments.tagCount() > 0 && arguments.getTagType() != 8)) return Collections.emptyList();
                 String[] values = new String[arguments.tagCount()];
                 for (int j = 0; j < values.length; j++) values[j] = arguments.getStringTagAt(j);
-                descriptions.add(new ConditionDescription(entry.getString("Type"), entry.getString("Key"),
-                        inverted == 1, values));
+                descriptions.add(new ConditionDescription(
+                        entry.getString("Type"), entry.getString("Key"), inverted == 1, values));
             }
             return Collections.unmodifiableList(descriptions);
         } catch (RuntimeException invalid) {

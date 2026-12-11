@@ -9,10 +9,6 @@ import gregtech.api.metatileentity.multiblock.IMultiblockPart;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockPart;
-
-import net.minecraftforge.fluids.IFluidTank;
-import net.minecraftforge.items.IItemHandlerModifiable;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -22,6 +18,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraftforge.fluids.IFluidTank;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 /** Formation-owned views. No material is moved, copied, reserved or persisted here. */
 public final class MultiblockRecipeInputs implements IRecipeInputViewProvider {
@@ -77,9 +75,11 @@ public final class MultiblockRecipeInputs implements IRecipeInputViewProvider {
         for (IRecipeInputViewProvider provider : providers) {
             for (RecipeInputView view : provider.getRecipeInputViews()) {
                 // A provider builds its complete private view; paint grouping must never append sources to it.
-                if (view != null && view.getProvider() == provider && view.hasPrivateInputs() &&
-                        provider.isRecipeInputViewValid(view) && privateKeys.add(view.getSelectionKey()))
-                    result.add(view);
+                if (view != null
+                        && view.getProvider() == provider
+                        && view.hasPrivateInputs()
+                        && provider.isRecipeInputViewValid(view)
+                        && privateKeys.add(view.getSelectionKey())) result.add(view);
             }
         }
         return Collections.unmodifiableList(result);
@@ -99,8 +99,9 @@ public final class MultiblockRecipeInputs implements IRecipeInputViewProvider {
     public boolean isRecipeInputViewValid(RecipeInputView view) {
         if (!isAvailable()) return false;
         if (view.getProvider() == this) return ordinaryViews.contains(view);
-        return providers.contains(view.getProvider()) && view.hasPrivateInputs() &&
-                view.getProvider().isRecipeInputViewValid(view);
+        return providers.contains(view.getProvider())
+                && view.hasPrivateInputs()
+                && view.getProvider().isRecipeInputViewValid(view);
     }
 
     public IItemHandlerModifiable outputItems(int color) {
@@ -110,7 +111,8 @@ public final class MultiblockRecipeInputs implements IRecipeInputViewProvider {
 
     public IMultipleTankHandler outputFluids(int color) {
         if (!isAvailable()) return new FluidTankList(true);
-        return FluidTankList.preservingTankOwners(controller.getOutputFluidInventory().allowSameFluidFill(),
+        return FluidTankList.preservingTankOwners(
+                controller.getOutputFluidInventory().allowSameFluidFill(),
                 selectPainted(controller.getAbilities(MultiblockAbility.EXPORT_FLUIDS), color));
     }
 
@@ -145,15 +147,26 @@ public final class MultiblockRecipeInputs implements IRecipeInputViewProvider {
                     controller.getInputFluidInventory().allowSameFluidFill(), select(shared, group));
             if (distinct && !groupItems.isEmpty()) {
                 for (IItemHandlerModifiable item : groupItems) {
-                    views.add(new RecipeInputView(this, Arrays.asList(group, item), item,
-                            MultiblockFluidInputs.extend(groupShared, Collections.singletonList(item)), group, false));
+                    views.add(new RecipeInputView(
+                            this,
+                            Arrays.asList(group, item),
+                            item,
+                            MultiblockFluidInputs.extend(groupShared, Collections.singletonList(item)),
+                            group,
+                            false));
                 }
                 // A standalone fluid group does not require an item bus of its own color.
-                if (groupShared.getTanks() > 0) views.add(new RecipeInputView(this, group,
-                        new ItemHandlerList(Collections.emptyList()), groupShared, group, false));
+                if (groupShared.getTanks() > 0)
+                    views.add(new RecipeInputView(
+                            this, group, new ItemHandlerList(Collections.emptyList()), groupShared, group, false));
             } else {
-                views.add(new RecipeInputView(this, group, new ItemHandlerList(groupItems),
-                        MultiblockFluidInputs.extend(groupShared, groupItems), group, false));
+                views.add(new RecipeInputView(
+                        this,
+                        group,
+                        new ItemHandlerList(groupItems),
+                        MultiblockFluidInputs.extend(groupShared, groupItems),
+                        group,
+                        false));
             }
         }
         this.ordinaryViews = Collections.unmodifiableList(views);
@@ -212,25 +225,45 @@ public final class MultiblockRecipeInputs implements IRecipeInputViewProvider {
     }
 
     private boolean ownersAttached() {
-        return controller.isStructureFormed() && attached(MultiblockAbility.IMPORT_ITEMS) &&
-                attached(MultiblockAbility.IMPORT_FLUIDS) && attached(MultiblockAbility.EXPORT_ITEMS) &&
-                attached(MultiblockAbility.EXPORT_FLUIDS);
+        return controller.isStructureFormed()
+                && attached(MultiblockAbility.IMPORT_ITEMS)
+                && attached(MultiblockAbility.IMPORT_FLUIDS)
+                && attached(MultiblockAbility.EXPORT_ITEMS)
+                && attached(MultiblockAbility.EXPORT_FLUIDS);
     }
 
     private <T> boolean attached(MultiblockAbility<T> ability) {
         for (T instance : controller.getAbilities(ability)) {
             IMultiblockPart owner = controller.getAbilityOwner(ability, instance);
-            if (!attached(owner) ||
-                    !java.util.Objects.equals(colors.get(instance), ((MetaTileEntity) owner).getPaintingColor()))
+            if (!attached(owner)
+                    || !java.util.Objects.equals(colors.get(instance), ((MetaTileEntity) owner).getPaintingColor()))
                 return false;
         }
         return true;
     }
 
     private boolean attached(IMultiblockPart owner) {
-        return owner instanceof MetaTileEntity part && part.isValid() && owner.isAttachedToMultiBlock() &&
-                (!(part instanceof MetaTileEntityMultiblockPart nativePart) ||
-                        nativePart.getController() == controller) &&
-                controller.getMultiblockParts().contains(owner);
+        return owner instanceof MetaTileEntity part
+                && part.isValid()
+                && owner.isAttachedToMultiBlock()
+                && (!(part instanceof MetaTileEntityMultiblockPart nativePart)
+                        || nativePart.getController() == controller)
+                && partSet().contains(owner);
+    }
+
+    // the controller's parts as an identity set, rebuilt when its structure changes: isAvailable runs several
+    // times per recipe search, and a list lookup per ability instance made it quadratic in part count
+    private Set<IMultiblockPart> partSet;
+    private int partSetRevision = -1;
+
+    private Set<IMultiblockPart> partSet() {
+        int revision = controller.getStructureRevision();
+        if (partSet == null || partSetRevision != revision) {
+            Set<IMultiblockPart> parts = Collections.newSetFromMap(new IdentityHashMap<>());
+            parts.addAll(controller.getMultiblockParts());
+            partSet = parts;
+            partSetRevision = revision;
+        }
+        return partSet;
     }
 }

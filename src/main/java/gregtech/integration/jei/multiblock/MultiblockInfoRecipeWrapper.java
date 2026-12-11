@@ -1,9 +1,14 @@
 package gregtech.integration.jei.multiblock;
 
-import gregtech.api.gui.GuiTextures;
+import codechicken.lib.render.BlockRenderer;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Translation;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
+import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.pattern.BlockWorldState;
 import gregtech.api.pattern.MultiblockShapeInfo;
 import gregtech.api.pattern.PatternMatchContext;
@@ -17,12 +22,25 @@ import gregtech.client.renderer.scene.WorldSceneRenderer;
 import gregtech.client.utils.RenderUtil;
 import gregtech.client.utils.TrackedDummyWorld;
 import gregtech.common.ConfigHolder;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
+import java.util.*;
+import java.util.Map.Entry;
+import java.util.stream.Collectors;
+import javax.vecmath.Vector3f;
+import mezz.jei.api.IGuiHelper;
+import mezz.jei.api.gui.IDrawable;
+import mezz.jei.api.gui.IGuiItemStackGroup;
+import mezz.jei.api.ingredients.IIngredients;
+import mezz.jei.api.ingredients.VanillaTypes;
+import mezz.jei.api.recipe.IRecipeWrapper;
+import mezz.jei.gui.recipes.RecipeLayout;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
@@ -43,30 +61,10 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import codechicken.lib.render.BlockRenderer;
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.ColourMultiplier;
-import codechicken.lib.vec.Cuboid6;
-import codechicken.lib.vec.Translation;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
-import mezz.jei.api.IGuiHelper;
-import mezz.jei.api.gui.IDrawable;
-import mezz.jei.api.gui.IGuiItemStackGroup;
-import mezz.jei.api.ingredients.IIngredients;
-import mezz.jei.api.ingredients.VanillaTypes;
-import mezz.jei.api.recipe.IRecipeWrapper;
-import mezz.jei.gui.recipes.RecipeLayout;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
-
-import java.util.*;
-import java.util.Map.Entry;
-import java.util.stream.Collectors;
-
-import javax.vecmath.Vector3f;
 
 public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
 
@@ -83,8 +81,10 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
         final List<ItemStack> parts;
         final Map<BlockPos, TraceabilityPredicate> predicateMap;
 
-        public MBPattern(final WorldSceneRenderer sceneRenderer, final List<ItemStack> parts,
-                         Map<BlockPos, TraceabilityPredicate> predicateMap) {
+        public MBPattern(
+                final WorldSceneRenderer sceneRenderer,
+                final List<ItemStack> parts,
+                Map<BlockPos, TraceabilityPredicate> predicateMap) {
             this.sceneRenderer = sceneRenderer;
             this.parts = parts;
             this.predicateMap = predicateMap;
@@ -115,6 +115,8 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
     private boolean drawInfoIcon;
     private static ItemStack tooltipBlockStack;
     private static long lastRender;
+    // the screen the hover belongs to: a stale hover from a closed screen must not be reported
+    private static @Nullable GuiScreen lastRenderScreen;
     private List<String> predicateTips;
 
     private BlockPos selected;
@@ -129,13 +131,15 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
     protected MultiblockInfoRecipeWrapper(@NotNull MultiblockControllerBase controller, boolean initializeLegacy) {
         this.controller = controller;
         Set<ItemStack> drops = new ObjectOpenCustomHashSet<>(ItemStackHashStrategy.comparingAllButCount());
-        this.patterns = initializeLegacy ? controller.getMatchingShapes().stream()
-                .map(it -> initializePattern(it, drops))
-                .toArray(MBPattern[]::new) : new MBPattern[0];
+        this.patterns = initializeLegacy
+                ? controller.getMatchingShapes().stream()
+                        .map(it -> initializePattern(it, drops))
+                        .toArray(MBPattern[]::new)
+                : new MBPattern[0];
         allItemStackInputs.addAll(drops);
         this.nextLayerButton = new GuiButton(0, 176 - (ICON_SIZE + RIGHT_PADDING), 70, ICON_SIZE, ICON_SIZE, "");
-        this.buttonPreviousPattern = new GuiButton(0, 176 - ((2 * ICON_SIZE) + RIGHT_PADDING + 1), 90, ICON_SIZE,
-                ICON_SIZE, "<");
+        this.buttonPreviousPattern =
+                new GuiButton(0, 176 - ((2 * ICON_SIZE) + RIGHT_PADDING + 1), 90, ICON_SIZE, ICON_SIZE, "<");
         this.buttonNextPattern = new GuiButton(0, 176 - (ICON_SIZE + RIGHT_PADDING), 90, ICON_SIZE, ICON_SIZE, ">");
         this.buttons.put(nextLayerButton, this::toggleNextLayer);
         this.buttons.put(buttonPreviousPattern, () -> switchRenderPage(-1));
@@ -157,10 +161,14 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
     public void setRecipeLayout(RecipeLayout layout, IGuiHelper guiHelper) {
         this.recipeLayout = layout;
 
-        this.slot = guiHelper.drawableBuilder(GuiTextures.SLOT.imageLocation, 0, 0, SLOT_SIZE, SLOT_SIZE)
-                .setTextureSize(SLOT_SIZE, SLOT_SIZE).build();
-        this.infoIcon = guiHelper.drawableBuilder(GuiTextures.INFO_ICON.imageLocation, 0, 0, ICON_SIZE, ICON_SIZE)
-                .setTextureSize(ICON_SIZE, ICON_SIZE).build();
+        this.slot = guiHelper
+                .drawableBuilder(GTGuiTextures.SLOT.location, 0, 0, SLOT_SIZE, SLOT_SIZE)
+                .setTextureSize(SLOT_SIZE, SLOT_SIZE)
+                .build();
+        this.infoIcon = guiHelper
+                .drawableBuilder(GTGuiTextures.INFO_ICON.location, 0, 0, ICON_SIZE, ICON_SIZE)
+                .setTextureSize(ICON_SIZE, ICON_SIZE)
+                .build();
 
         IDrawable border = layout.getRecipeCategory().getBackground();
         preparePlaceForParts(border.getHeight());
@@ -227,7 +235,8 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
             if (newLayer == -1) {
                 renderBlocks = world.renderedBlocks;
             } else {
-                renderBlocks = world.renderedBlocks.stream().filter(pos -> pos.getY() - minY == newLayer)
+                renderBlocks = world.renderedBlocks.stream()
+                        .filter(pos -> pos.getY() - minY == newLayer)
                         .collect(Collectors.toSet());
             }
             renderer.addRenderedBlocks(renderBlocks);
@@ -250,8 +259,8 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
             this.buttonPreviousPattern.enabled = newIndex > 0;
             setNextLayer(-1);
             updateParts();
-            getCurrentRenderer().setCameraLookAt(center, zoom, Math.toRadians(rotationPitch),
-                    Math.toRadians(rotationYaw));
+            getCurrentRenderer()
+                    .setCameraLookAt(center, zoom, Math.toRadians(rotationPitch), Math.toRadians(rotationYaw));
             if (this.selected != null) {
                 this.selected = null;
                 for (int i = 0; i < predicates.size(); i++) {
@@ -266,7 +275,9 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
     private void preparePlaceForParts(int recipeHeight) {
         IGuiItemStackGroup itemStackGroup = recipeLayout.getItemStacks();
         for (int i = 0; i < MAX_PARTS; ++i)
-            itemStackGroup.init(i, true,
+            itemStackGroup.init(
+                    i,
+                    true,
                     SLOT_SIZE * i - (SLOT_SIZE * SLOTS_PER_ROW) * (i / SLOTS_PER_ROW) + (SLOT_SIZE / 2) - 2,
                     recipeHeight - PARTS_HEIGHT + SLOT_SIZE * (i / SLOTS_PER_ROW));
     }
@@ -288,8 +299,13 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
         WorldSceneRenderer renderer = getCurrentRenderer();
         int sceneHeight = recipeHeight - PARTS_HEIGHT;
 
-        renderer.render(recipeLayout.getPosX(), recipeLayout.getPosY(), recipeWidth, sceneHeight,
-                mouseX + recipeLayout.getPosX(), mouseY + recipeLayout.getPosY());
+        renderer.render(
+                recipeLayout.getPosX(),
+                recipeLayout.getPosY(),
+                recipeWidth,
+                sceneHeight,
+                mouseX + recipeLayout.getPosX(),
+                mouseY + recipeLayout.getPosY());
         drawMultiblockName(recipeWidth);
 
         // reset colors (so any elements render after this point are not dark)
@@ -299,12 +315,13 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
         int iconY = 49;
         this.infoIcon.draw(minecraft, iconX, iconY);
 
-        this.drawInfoIcon = iconX <= mouseX && mouseX <= iconX + ICON_SIZE && iconY <= mouseY &&
-                mouseY <= iconY + ICON_SIZE;
+        this.drawInfoIcon =
+                iconX <= mouseX && mouseX <= iconX + ICON_SIZE && iconY <= mouseY && mouseY <= iconY + ICON_SIZE;
 
         // draw parts slots
         for (int i = 0; i < MAX_PARTS; ++i) {
-            this.slot.draw(minecraft,
+            this.slot.draw(
+                    minecraft,
                     SLOT_SIZE * i - (SLOTS_PER_ROW * SLOT_SIZE) * (i / SLOTS_PER_ROW) + (SLOT_SIZE / 2) - 2,
                     sceneHeight + SLOT_SIZE * (i / SLOTS_PER_ROW));
         }
@@ -322,8 +339,7 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
         tooltipBlockStack = null;
         this.predicateTips = null;
         RayTraceResult rayTraceResult = renderer.getLastTraceResult();
-        boolean insideView = mouseX >= 0 && mouseY >= 0 &&
-                mouseX < recipeWidth && mouseY < sceneHeight;
+        boolean insideView = mouseX >= 0 && mouseY >= 0 && mouseX < recipeWidth && mouseY < sceneHeight;
         boolean leftClickHeld = Mouse.isButtonDown(0);
         boolean rightClickHeld = Mouse.isButtonDown(1);
         if (insideView) {
@@ -348,17 +364,25 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
             renderer.setCameraLookAt(center, zoom, Math.toRadians(rotationPitch), Math.toRadians(rotationYaw));
         }
 
-        if (!(leftClickHeld || rightClickHeld) && rayTraceResult != null &&
-                !renderer.world.isAirBlock(rayTraceResult.getBlockPos())) {
+        if (!(leftClickHeld || rightClickHeld)
+                && rayTraceResult != null
+                && !renderer.world.isAirBlock(rayTraceResult.getBlockPos())) {
             IBlockState blockState = renderer.world.getBlockState(rayTraceResult.getBlockPos());
-            ItemStack itemStack = blockState.getBlock().getPickBlock(blockState, rayTraceResult, renderer.world,
-                    rayTraceResult.getBlockPos(), minecraft.player);
-            TraceabilityPredicate predicates = patterns[currentRendererPage].predicateMap
-                    .get(rayTraceResult.getBlockPos());
+            ItemStack itemStack = blockState
+                    .getBlock()
+                    .getPickBlock(
+                            blockState, rayTraceResult, renderer.world, rayTraceResult.getBlockPos(), minecraft.player);
+            TraceabilityPredicate predicates =
+                    patterns[currentRendererPage].predicateMap.get(rayTraceResult.getBlockPos());
             if (predicates != null) {
                 BlockWorldState worldState = new BlockWorldState();
-                worldState.update(renderer.world, rayTraceResult.getBlockPos(), new PatternMatchContext(),
-                        new HashMap<>(), new HashMap<>(), predicates);
+                worldState.update(
+                        renderer.world,
+                        rayTraceResult.getBlockPos(),
+                        new PatternMatchContext(),
+                        new HashMap<>(),
+                        new HashMap<>(),
+                        predicates);
                 for (TraceabilityPredicate.SimplePredicate common : predicates.common) {
                     if (common.test(worldState)) {
                         predicateTips = common.getToolTips(predicates);
@@ -380,6 +404,7 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
         }
 
         lastRender = System.currentTimeMillis();
+        lastRenderScreen = Minecraft.getMinecraft().currentScreen;
         this.lastMouseX = mouseX;
         this.lastMouseY = mouseY;
 
@@ -393,8 +418,11 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
         FontRenderer fontRenderer = Minecraft.getMinecraft().fontRenderer;
         List<String> lines = fontRenderer.listFormattedStringToWidth(localizedName, recipeWidth - 10);
         for (int i = 0; i < lines.size(); i++) {
-            fontRenderer.drawString(lines.get(i), (recipeWidth - fontRenderer.getStringWidth(lines.get(i))) / 2,
-                    fontRenderer.FONT_HEIGHT * i, ConfigHolder.client.multiblockPreviewFontColor);
+            fontRenderer.drawString(
+                    lines.get(i),
+                    (recipeWidth - fontRenderer.getStringWidth(lines.get(i))) / 2,
+                    fontRenderer.FONT_HEIGHT * i,
+                    ConfigHolder.client.multiblockPreviewFontColor);
         }
     }
 
@@ -460,14 +488,15 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
     @Override
     public List<String> getTooltipStrings(int mouseX, int mouseY) {
         if (drawInfoIcon) {
-            return Arrays.asList(I18n.format("gregtech.multiblock.preview.zoom"),
+            return Arrays.asList(
+                    I18n.format("gregtech.multiblock.preview.zoom"),
                     I18n.format("gregtech.multiblock.preview.rotate"),
                     I18n.format("gregtech.multiblock.preview.select"),
                     I18n.format("gregtech.multiblock.editor.read_only"));
         } else if (tooltipBlockStack != null && !tooltipBlockStack.isEmpty() && !Mouse.isButtonDown(0)) {
             Minecraft minecraft = Minecraft.getMinecraft();
-            ITooltipFlag flag = minecraft.gameSettings.advancedItemTooltips ? TooltipFlags.ADVANCED :
-                    TooltipFlags.NORMAL;
+            ITooltipFlag flag =
+                    minecraft.gameSettings.advancedItemTooltips ? TooltipFlags.ADVANCED : TooltipFlags.NORMAL;
             List<String> tooltip = tooltipBlockStack.getTooltip(minecraft.player, flag);
             EnumRarity rarity = tooltipBlockStack.getRarity();
             for (int k = 0; k < tooltip.size(); ++k) {
@@ -515,10 +544,10 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
     }
 
     @NotNull
-    private static Collection<PartInfo> gatherStructureBlocks(World world, @NotNull Map<BlockPos, BlockInfo> blocks,
-                                                              Set<ItemStack> parts) {
-        Map<ItemStack, PartInfo> partsMap = new Object2ObjectOpenCustomHashMap<>(
-                ItemStackHashStrategy.comparingAllButCount());
+    private static Collection<PartInfo> gatherStructureBlocks(
+            World world, @NotNull Map<BlockPos, BlockInfo> blocks, Set<ItemStack> parts) {
+        Map<ItemStack, PartInfo> partsMap =
+                new Object2ObjectOpenCustomHashMap<>(ItemStackHashStrategy.comparingAllButCount());
         for (Entry<BlockPos, BlockInfo> entry : blocks.entrySet()) {
             BlockPos pos = entry.getKey();
             IBlockState state = world.getBlockState(pos);
@@ -533,7 +562,11 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
             }
             if (stack.isEmpty()) {
                 // first, see what the block has to say for itself before forcing it to use a particular meta value
-                stack = block.getPickBlock(state, new RayTraceResult(Vec3d.ZERO, EnumFacing.UP, pos), world, pos,
+                stack = block.getPickBlock(
+                        state,
+                        new RayTraceResult(Vec3d.ZERO, EnumFacing.UP, pos),
+                        world,
+                        pos,
                         new GregFakePlayer(world));
             }
             if (stack.isEmpty()) {
@@ -578,11 +611,11 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
             for (int y = 0; y < aisle.length; y++) {
                 BlockInfo[] column = aisle[y];
                 for (int z = 0; z < column.length; z++) {
-                    if (column[z].getTileEntity() instanceof IGregTechTileEntity &&
-                            ((IGregTechTileEntity) column[z].getTileEntity())
-                                    .getMetaTileEntity() instanceof MultiblockControllerBase) {
-                        controllerBase = (MultiblockControllerBase) ((IGregTechTileEntity) column[z].getTileEntity())
-                                .getMetaTileEntity();
+                    if (column[z].getTileEntity() instanceof IGregTechTileEntity
+                            && ((IGregTechTileEntity) column[z].getTileEntity()).getMetaTileEntity()
+                                    instanceof MultiblockControllerBase) {
+                        controllerBase = (MultiblockControllerBase)
+                                ((IGregTechTileEntity) column[z].getTileEntity()).getMetaTileEntity();
                     }
                     blockMap.put(new BlockPos(x, y, z), column[z]);
                 }
@@ -602,8 +635,9 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
         worldSceneRenderer.setOnLookingAt(ray -> {});
 
         worldSceneRenderer.setAfterWorldRender(renderer -> {
-            BlockPos look = worldSceneRenderer.getLastTraceResult() == null ? null :
-                    worldSceneRenderer.getLastTraceResult().getBlockPos();
+            BlockPos look = worldSceneRenderer.getLastTraceResult() == null
+                    ? null
+                    : worldSceneRenderer.getLastTraceResult().getBlockPos();
             if (look != null && look.equals(selected)) {
                 renderBlockOverLay(selected, 200, 75, 75);
                 return;
@@ -620,8 +654,8 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
                 controllerBase.reinitializeStructurePattern();
             }
             if (controllerBase.structurePattern != null) {
-                controllerBase.structurePattern.cache.forEach((pos, blockInfo) -> predicateMap
-                        .put(BlockPos.fromLong(pos), (TraceabilityPredicate) blockInfo.getInfo()));
+                controllerBase.structurePattern.cache.forEach(
+                        (pos, blockInfo) -> predicateMap.put(pos, (TraceabilityPredicate) blockInfo.getInfo()));
             }
         }
 
@@ -633,7 +667,9 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
                     if (two.isTile && !one.isTile) return +1;
                     if (one.blockId != two.blockId) return two.blockId - one.blockId;
                     return two.amount - one.amount;
-                }).map(PartInfo::getItemStack).collect(Collectors.toList());
+                })
+                .map(PartInfo::getItemStack)
+                .collect(Collectors.toList());
 
         return new MBPattern(worldSceneRenderer, sortedParts, predicateMap);
     }
@@ -669,14 +705,20 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
     }
 
     public static ItemStack getHoveredItemStack() {
-        if (lastRender > System.currentTimeMillis() - 100) {
+        // drawn on the screen that is still open, recently enough to survive a slow frame
+        if (lastRenderScreen != null
+                && lastRenderScreen == Minecraft.getMinecraft().currentScreen
+                && lastRender > System.currentTimeMillis() - HOVER_VALID_MILLIS) {
             return tooltipBlockStack;
         }
         return null;
     }
 
+    private static final long HOVER_VALID_MILLIS = 1000;
+
     protected static void setHoveredItemStack(ItemStack stack) {
         tooltipBlockStack = stack;
         lastRender = System.currentTimeMillis();
+        lastRenderScreen = Minecraft.getMinecraft().currentScreen;
     }
 }

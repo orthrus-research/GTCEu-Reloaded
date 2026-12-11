@@ -1,7 +1,6 @@
 package gregtech.api.recipes;
 
 import gregtech.api.recipes.definition.FurnaceRecipeDefinition;
-
 import java.util.List;
 import java.util.function.Consumer;
 

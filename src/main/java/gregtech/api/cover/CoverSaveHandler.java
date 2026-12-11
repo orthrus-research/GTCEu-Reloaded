@@ -1,17 +1,15 @@
 package gregtech.api.cover;
 
 import gregtech.api.util.GTLog;
-
+import io.netty.buffer.Unpooled;
+import java.util.function.BiConsumer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.Constants;
-
 import org.jetbrains.annotations.NotNull;
-
-import java.util.function.BiConsumer;
 
 public final class CoverSaveHandler {
 
@@ -41,7 +39,11 @@ public final class CoverSaveHandler {
             Cover cover = covers[i];
             buf.writeByte(cover.getAttachedSide().ordinal());
             buf.writeVarInt(CoverDefinition.getNetworkIdForCover(cover.getDefinition()));
-            cover.writeInitialSyncData(buf);
+            // length-prefixed, so a reader that does not know the cover can skip its data
+            PacketBuffer coverData = new PacketBuffer(Unpooled.buffer());
+            cover.writeInitialSyncData(coverData);
+            buf.writeVarInt(coverData.readableBytes());
+            buf.writeBytes(coverData);
         }
     }
 
@@ -58,14 +60,15 @@ public final class CoverSaveHandler {
         for (int i = 0; i < count; i++) {
             EnumFacing facing = EnumFacing.VALUES[buf.readByte()];
             int id = buf.readVarInt();
+            PacketBuffer coverData = new PacketBuffer(buf.readSlice(buf.readVarInt()));
             CoverDefinition definition = CoverDefinition.getCoverByNetworkId(id);
 
             if (definition == null) {
-                GTLog.logger.warn("Unable to find CoverDefinition for Network ID {} at position {}", id,
-                        coverHolder.getPos());
+                GTLog.logger.warn(
+                        "Unable to find CoverDefinition for Network ID {} at position {}", id, coverHolder.getPos());
             } else {
                 Cover cover = definition.createCover(coverHolder, facing);
-                cover.readInitialSyncData(buf);
+                cover.readInitialSyncData(coverData);
                 coverHolder.addCover(facing, cover);
             }
         }
@@ -79,8 +82,8 @@ public final class CoverSaveHandler {
      * @param side          the side the cover is attached to
      * @param cover         the cover
      */
-    public static void writeCoverPlacement(@NotNull CoverHolder coverHolder, int discriminator,
-                                           @NotNull EnumFacing side, @NotNull Cover cover) {
+    public static void writeCoverPlacement(
+            @NotNull CoverHolder coverHolder, int discriminator, @NotNull EnumFacing side, @NotNull Cover cover) {
         coverHolder.writeCustomData(discriminator, buf -> {
             buf.writeByte(side.getIndex());
             buf.writeVarInt(CoverDefinition.getNetworkIdForCover(cover.getDefinition()));
@@ -100,8 +103,8 @@ public final class CoverSaveHandler {
         int id = buf.readVarInt();
         CoverDefinition coverDefinition = CoverDefinition.getCoverByNetworkId(id);
         if (coverDefinition == null) {
-            GTLog.logger.warn("Unable to find CoverDefinition for Network ID {} at position {}", id,
-                    coverHolder.getPos());
+            GTLog.logger.warn(
+                    "Unable to find CoverDefinition for Network ID {} at position {}", id, coverHolder.getPos());
         } else {
             Cover cover = coverDefinition.createCover(coverHolder, placementSide);
             coverHolder.addCover(placementSide, cover);
@@ -140,8 +143,10 @@ public final class CoverSaveHandler {
      * @param coverHolder        the CoverHolder to store the covers in
      * @param coverStoreFunction a function to directly store the cover field
      */
-    public static void readCoverNBT(@NotNull NBTTagCompound tagCompound, @NotNull CoverHolder coverHolder,
-                                    @NotNull BiConsumer<EnumFacing, Cover> coverStoreFunction) {
+    public static void readCoverNBT(
+            @NotNull NBTTagCompound tagCompound,
+            @NotNull CoverHolder coverHolder,
+            @NotNull BiConsumer<EnumFacing, Cover> coverStoreFunction) {
         NBTTagList coversList = tagCompound.getTagList("Covers", Constants.NBT.TAG_COMPOUND);
         for (int index = 0; index < coversList.tagCount(); index++) {
             NBTTagCompound tag = coversList.getCompoundTagAt(index);
@@ -150,8 +155,10 @@ public final class CoverSaveHandler {
                 ResourceLocation coverLocation = new ResourceLocation(tag.getString("CoverId"));
                 CoverDefinition coverDefinition = CoverDefinition.getCoverById(coverLocation);
                 if (coverDefinition == null) {
-                    GTLog.logger.warn("Unable to find CoverDefinition for ResourceLocation {} at position {}",
-                            coverLocation, coverHolder.getPos());
+                    GTLog.logger.warn(
+                            "Unable to find CoverDefinition for ResourceLocation {} at position {}",
+                            coverLocation,
+                            coverHolder.getPos());
                 } else {
                     Cover cover = coverDefinition.createCover(coverHolder, coverSide);
                     cover.readFromNBT(tag);

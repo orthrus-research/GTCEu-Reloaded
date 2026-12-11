@@ -1,11 +1,14 @@
 package gregtech.client.model.modelfactories;
 
+import com.google.common.collect.HashBasedTable;
+import com.google.common.collect.Table;
 import gregtech.api.GTValues;
 import gregtech.api.unification.material.info.MaterialIconSet;
 import gregtech.api.unification.material.info.MaterialIconType;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
-
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -18,12 +21,6 @@ import net.minecraftforge.client.model.ModelLoaderRegistry;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
-
-import com.google.common.collect.HashBasedTable;
-import com.google.common.collect.Table;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-
-import java.util.Map;
 
 @Mod.EventBusSubscriber(modid = GTValues.MODID, value = Side.CLIENT)
 public class MaterialBlockModelLoader {
@@ -58,8 +55,8 @@ public class MaterialBlockModelLoader {
         }
     }
 
-    private static void loadModel(TextureStitchEvent.Pre event, ResourceLocation modelLocation,
-                                  ModelResourceLocation modelId) {
+    private static void loadModel(
+            TextureStitchEvent.Pre event, ResourceLocation modelLocation, ModelResourceLocation modelId) {
         IModel model;
         try {
             model = ModelLoaderRegistry.getModel(modelLocation);
@@ -77,10 +74,11 @@ public class MaterialBlockModelLoader {
     @SubscribeEvent
     public static void onModelBake(ModelBakeEvent event) {
         for (Map.Entry<ModelResourceLocation, IModel> e : UNBAKED_MODEL_CACHE.entrySet()) {
-            IBakedModel baked = e.getValue().bake(
-                    e.getValue().getDefaultState(),
-                    DefaultVertexFormats.ITEM,
-                    t -> Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(t.toString()));
+            IBakedModel baked = e.getValue()
+                    .bake(
+                            e.getValue().getDefaultState(),
+                            DefaultVertexFormats.ITEM,
+                            t -> Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(t.toString()));
             event.getModelRegistry().putObject(e.getKey(), baked);
         }
         UNBAKED_MODEL_CACHE.clear();

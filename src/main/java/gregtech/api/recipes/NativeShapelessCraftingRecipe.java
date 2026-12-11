@@ -1,16 +1,13 @@
 package gregtech.api.recipes;
 
 import gregtech.api.recipes.definition.ShapelessCraftingDefinition;
-
-import net.minecraft.inventory.InventoryCrafting;
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.common.util.RecipeMatcher;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.common.util.RecipeMatcher;
+import org.jetbrains.annotations.Nullable;
 
 final class NativeShapelessCraftingRecipe extends NativeCraftingRecipe {
 

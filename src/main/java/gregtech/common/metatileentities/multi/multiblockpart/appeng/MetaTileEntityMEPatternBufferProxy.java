@@ -1,23 +1,34 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.value.sync.InteractionSyncHandler;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.value.sync.StringSyncValue;
+import com.cleanroommc.modularui.widgets.ButtonWidget;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IDataStickIntractable;
 import gregtech.api.capability.IRecipeInputViewProvider;
 import gregtech.api.capability.RecipeInputView;
-import gregtech.api.gui.GuiTextures;
-import gregtech.api.gui.ModularUI;
-import gregtech.api.gui.widgets.ClickButtonWidget;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.AbilityInstances;
 import gregtech.api.metatileentity.multiblock.IMultiblockAbilityPart;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
+import gregtech.api.mui.GTGuis;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockPart;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferLink;
-import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTextWidget;
-
+import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferUI;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -27,21 +38,12 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.items.ItemStackHandler;
-
-import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.vec.Matrix4;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
 /** A reference to loaded authoritative storage, never another copy of its materials. */
 public class MetaTileEntityMEPatternBufferProxy extends MetaTileEntityMultiblockPart
-                                                implements IMultiblockAbilityPart<Object>, IRecipeInputViewProvider,
-                                                IDataStickIntractable {
+        implements IMultiblockAbilityPart<Object>, IRecipeInputViewProvider, IDataStickIntractable {
 
     private final ItemStackHandler placeholderItems = new ItemStackHandler(0);
     private final FluidTank placeholderFluid = new FluidTank(0);
@@ -89,8 +91,9 @@ public class MetaTileEntityMEPatternBufferProxy extends MetaTileEntityMultiblock
     @Override
     public List<RecipeInputView> getRecipeInputViews() {
         MetaTileEntityMEPatternBuffer source = resolve();
-        return source == null || getController() == null ? Collections.emptyList() :
-                source.createViews(this, getPaintingColor());
+        return source == null || getController() == null
+                ? Collections.emptyList()
+                : source.createViews(this, getPaintingColor());
     }
 
     @Override
@@ -111,10 +114,16 @@ public class MetaTileEntityMEPatternBufferProxy extends MetaTileEntityMultiblock
     }
 
     public boolean canAccess(EntityPlayer player) {
-        return player != null && !detached && isValid() && getWorld() != null && player.world == getWorld() &&
-                getWorld().isBlockLoaded(getPos()) && getWorld().getTileEntity(getPos()) == getHolder() &&
-                getHolder().getMetaTileEntity() == this && getWorld().isBlockModifiable(player, getPos()) &&
-                (getOwner() == null || getOwner().equals(player.getUniqueID()) || player.canUseCommand(2, ""));
+        return player != null
+                && !detached
+                && isValid()
+                && getWorld() != null
+                && player.world == getWorld()
+                && getWorld().isBlockLoaded(getPos())
+                && getWorld().getTileEntity(getPos()) == getHolder()
+                && getHolder().getMetaTileEntity() == this
+                && getWorld().isBlockModifiable(player, getPos())
+                && (getOwner() == null || getOwner().equals(player.getUniqueID()) || player.canUseCommand(2, ""));
     }
 
     @Override
@@ -125,8 +134,8 @@ public class MetaTileEntityMEPatternBufferProxy extends MetaTileEntityMultiblock
         if (!stick.hasTagCompound() || !stick.getTagCompound().hasKey("PatternBufferLink", 10)) return false;
         if (getWorld().isRemote) return true;
         if (!canAccess(player)) return true;
-        PatternBufferLink candidate = PatternBufferLink
-                .read(stick.getTagCompound().getCompoundTag("PatternBufferLink"));
+        PatternBufferLink candidate =
+                PatternBufferLink.read(stick.getTagCompound().getCompoundTag("PatternBufferLink"));
         MetaTileEntityMEPatternBuffer source = candidate == null ? null : candidate.resolve(getWorld(), getOwner());
         if (source == null || !source.canAccess(player)) {
             player.sendStatusMessage(new TextComponentTranslation("gregtech.pattern_buffer.link_unavailable"), true);
@@ -151,15 +160,33 @@ public class MetaTileEntityMEPatternBufferProxy extends MetaTileEntityMultiblock
     }
 
     @Override
-    protected ModularUI createUI(EntityPlayer player) {
-        return ModularUI.builder(GuiTextures.BACKGROUND, 176, 164).label(7, 6, getMetaFullName())
-                .widget(new PatternBufferTextWidget(7, 24,
-                        () -> link == null ? "gregtech.pattern_buffer.status.no_link" : link.describe()))
-                .widget(new PatternBufferTextWidget(7, 38, () -> resolve() == null ?
-                        "gregtech.pattern_buffer.status.source_unavailable" :
-                        "gregtech.pattern_buffer.status.source_loaded"))
-                .widget(new ClickButtonWidget(7, 54, 80, 18, "gregtech.pattern_buffer.unlink", data -> unlink(player)))
-                .bindPlayerInventory(player.inventory, 82).build(getHolder(), player);
+    public boolean usesMui2() {
+        return true;
+    }
+
+    @Override
+    public ModularPanel buildUI(PosGuiData guiData, PanelSyncManager guiSyncManager, UISettings settings) {
+        StringSyncValue linked = new StringSyncValue(() ->
+                PatternBufferUI.bounded(link == null ? "gregtech.pattern_buffer.status.no_link" : link.describe()));
+        StringSyncValue source = new StringSyncValue(() -> resolve() == null
+                ? "gregtech.pattern_buffer.status.source_unavailable"
+                : "gregtech.pattern_buffer.status.source_loaded");
+        InteractionSyncHandler unlink = new InteractionSyncHandler().setOnMousePressed(mouse -> {
+            if (!mouse.isClient()) unlink(guiSyncManager.getPlayer());
+        });
+        guiSyncManager.syncValue("pattern_buffer_link", linked);
+        guiSyncManager.syncValue("pattern_buffer_source", source);
+        guiSyncManager.syncValue("pattern_buffer_unlink", unlink);
+        return GTGuis.createPanel(this, 176, 164)
+                .child(IKey.lang(getMetaFullName()).asWidget().pos(7, 6))
+                .child(PatternBufferUI.text(linked::getStringValue).pos(7, 24))
+                .child(PatternBufferUI.text(source::getStringValue).pos(7, 38))
+                .child(new ButtonWidget<>()
+                        .pos(7, 54)
+                        .size(80, 18)
+                        .overlay(IKey.lang("gregtech.pattern_buffer.unlink"))
+                        .syncHandler(unlink))
+                .bindPlayerInventory();
     }
 
     @Override
@@ -170,8 +197,8 @@ public class MetaTileEntityMEPatternBufferProxy extends MetaTileEntityMultiblock
     }
 
     @Override
-    public void addInformation(ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               boolean advanced) {
+    public void addInformation(
+            ItemStack stack, @Nullable World world, @NotNull List<String> tooltip, boolean advanced) {
         super.addInformation(stack, world, tooltip, advanced);
         tooltip.add(I18n.format("gregtech.pattern_buffer.tooltip.proxy"));
         tooltip.add(I18n.format("gregtech.pattern_buffer.tooltip.link"));
@@ -226,10 +253,12 @@ public class MetaTileEntityMEPatternBufferProxy extends MetaTileEntityMultiblock
 
     private void readLink(NBTTagCompound tag) {
         detachSource();
-        this.link = tag.hasKey("PatternBufferLink", 10) ?
-                PatternBufferLink.read(tag.getCompoundTag("PatternBufferLink")) : null;
-        this.invalidLink = link == null && tag.hasKey("PatternBufferLink", 10) ?
-                tag.getCompoundTag("PatternBufferLink").copy() : null;
+        this.link = tag.hasKey("PatternBufferLink", 10)
+                ? PatternBufferLink.read(tag.getCompoundTag("PatternBufferLink"))
+                : null;
+        this.invalidLink = link == null && tag.hasKey("PatternBufferLink", 10)
+                ? tag.getCompoundTag("PatternBufferLink").copy()
+                : null;
         sourceChanged();
     }
 

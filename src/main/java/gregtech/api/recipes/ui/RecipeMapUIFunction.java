@@ -1,7 +1,6 @@
 package gregtech.api.recipes.ui;
 
 import gregtech.api.recipes.RecipeMap;
-
 import org.jetbrains.annotations.NotNull;
 
 @FunctionalInterface

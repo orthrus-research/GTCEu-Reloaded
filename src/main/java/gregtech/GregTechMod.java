@@ -4,14 +4,11 @@ import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.modules.ModuleContainerRegistryEvent;
 import gregtech.api.persistence.PersistentData;
-import gregtech.client.utils.BloomEffectUtil;
 import gregtech.common.covers.TransferMode;
 import gregtech.modules.GregTechModules;
 import gregtech.modules.ModuleManager;
-
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fluids.FluidRegistry;
-import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.Mod.EventHandler;
@@ -27,16 +24,23 @@ import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppingEvent;
 
-@Mod(modid = GTValues.MODID,
-     name = GTInternalTags.MOD_NAME,
-     acceptedMinecraftVersions = "[1.12.2,1.13)",
-     version = GTInternalTags.VERSION,
-     dependencies = "required:cleanroom@[0.7.14-alpha,);" + "required-after:codechickenlib@[3.3.10];" +
-             "required-after:modularui@[" + GTInternalTags.MODULAR_UI_VERSION + "];" +
-             "after:appliedenergistics2;" +
-             "after:forestry;" + "after:extrabees;" + "after:extratrees;" + "after:genetics;" + "after:magicbees;" +
-             "after:jei@[4.15.0,);" + "after:groovyscript@[1.5.0,);" +
-             "after:theoneprobe;" + "after:hwyla;")
+@Mod(
+        modid = GTValues.MODID,
+        name = GTInternalTags.MOD_NAME,
+        acceptedMinecraftVersions = "[1.12.2,1.13)",
+        version = GTInternalTags.VERSION,
+        dependencies = "required:cleanroom@[0.7.14-alpha,);" + "required-after:codechickenlib@[3.3.10];"
+                + "required-after:modularui@["
+                + GTInternalTags.MODULAR_UI_VERSION + "];" + "required-after:orthlib@["
+                + GTInternalTags.ORTHLIB_VERSION + ",);"
+                // The first Cubature whose cubes keep their blocks as the game holds them, which the data fixers read.
+                + "after:cubicchunks@[1.12.2-0.1.5.0,);"
+                + "after:appliedenergistics2;"
+                + "after:forestry;"
+                + "after:extrabees;" + "after:extratrees;" + "after:genetics;" + "after:magicbees;"
+                + "after:jei@[4.36.1,);"
+                + "after:groovyscript@[1.5.0,);" + "after:theoneprobe;"
+                + "after:waila;")
 public class GregTechMod {
 
     // Hold this so that we can reference non-interface methods without
@@ -46,9 +50,6 @@ public class GregTechMod {
     public GregTechMod() {
         GregTechAPI.instance = this;
         FluidRegistry.enableUniversalBucket();
-        if (FMLCommonHandler.instance().getSide().isClient()) {
-            BloomEffectUtil.init();
-        }
     }
 
     @EventHandler

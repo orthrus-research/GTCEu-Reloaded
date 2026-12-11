@@ -9,11 +9,6 @@ import gregtech.api.recipes.properties.impl.ResearchProperty;
 import gregtech.api.recipes.properties.impl.ResearchPropertyData;
 import gregtech.api.recipes.ui.RecipeMapUIFunction;
 import gregtech.core.sound.GTSoundEvents;
-
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -22,21 +17,26 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 @ApiStatus.Internal
 public class RecipeMapAssemblyLine<R extends RecipeBuilder<R>> extends RecipeMap<R> implements IResearchRecipeMap {
 
-    private final RecipeRegistrationState<Map<String, List<Recipe>>> researchEntries = registrationState(Map.of(),
-            RecipeMapAssemblyLine::prepareResearch);
+    private final RecipeRegistrationState<Map<String, List<Recipe>>> researchEntries =
+            registrationState(Map.of(), RecipeMapAssemblyLine::prepareResearch);
 
-    public RecipeMapAssemblyLine(@NotNull String unlocalizedName, @NotNull R defaultRecipeBuilder,
-                                 @NotNull RecipeMapUIFunction recipeMapUI) {
+    public RecipeMapAssemblyLine(
+            @NotNull String unlocalizedName,
+            @NotNull R defaultRecipeBuilder,
+            @NotNull RecipeMapUIFunction recipeMapUI) {
         super(unlocalizedName, defaultRecipeBuilder, recipeMapUI, 16, 1, 4, 0);
         setSound(GTSoundEvents.ASSEMBLER);
     }
 
-    private static Map<String, List<Recipe>> prepareResearch(Map<String, List<Recipe>> current,
-                                                             RecipeRegistrationChange change) {
+    private static Map<String, List<Recipe>> prepareResearch(
+            Map<String, List<Recipe>> current, RecipeRegistrationChange change) {
         if (change.clear()) return Map.of();
         Set<Recipe> removed = Collections.newSetFromMap(new IdentityHashMap<>());
         removed.addAll(change.removed());
@@ -51,7 +51,8 @@ public class RecipeMapAssemblyLine<R extends RecipeBuilder<R>> extends RecipeMap
         }
         Map<String, List<Recipe>> staged = new LinkedHashMap<>();
         current.forEach((id, recipes) -> {
-            var retained = recipes.stream().filter(recipe -> !removed.contains(recipe)).toList();
+            var retained =
+                    recipes.stream().filter(recipe -> !removed.contains(recipe)).toList();
             if (!retained.isEmpty()) staged.put(id, retained);
         });
         for (Recipe recipe : change.added()) {
@@ -94,13 +95,15 @@ public class RecipeMapAssemblyLine<R extends RecipeBuilder<R>> extends RecipeMap
     @Override
     public boolean removeDataStickEntry(@NotNull String researchId, @NotNull Recipe recipe) {
         var keys = researchKeys(researchId);
-        if (keys.stream().noneMatch(key -> researchEntries.value().getOrDefault(key, List.of()).stream()
-                .anyMatch(value -> value == recipe)))
-            return false;
+        if (keys.stream()
+                .noneMatch(key -> researchEntries.value().getOrDefault(key, List.of()).stream()
+                        .anyMatch(value -> value == recipe))) return false;
         researchEntries.update(current -> {
             var staged = new LinkedHashMap<>(current);
             for (String key : keys) {
-                var retained = current.getOrDefault(key, List.of()).stream().filter(value -> value != recipe).toList();
+                var retained = current.getOrDefault(key, List.of()).stream()
+                        .filter(value -> value != recipe)
+                        .toList();
                 if (retained.isEmpty()) staged.remove(key);
                 else staged.put(key, retained);
             }

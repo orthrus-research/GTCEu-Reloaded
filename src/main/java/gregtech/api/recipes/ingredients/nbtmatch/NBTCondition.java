@@ -1,10 +1,8 @@
 package gregtech.api.recipes.ingredients.nbtmatch;
 
 import gregtech.api.util.GTLog;
-
-import org.jetbrains.annotations.Nullable;
-
 import java.util.Objects;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * This class is used to check if a NBT tag matches a condition, not necessarily matching the original item tag
@@ -22,6 +20,7 @@ public class NBTCondition {
 
     @Nullable
     public final NBTTagType tagType;
+
     public final String nbtKey;
     public final Object value;
 

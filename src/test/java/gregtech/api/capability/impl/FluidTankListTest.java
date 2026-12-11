@@ -1,24 +1,21 @@
 package gregtech.api.capability.impl;
 
+import static net.minecraftforge.fluids.FluidRegistry.LAVA;
+import static net.minecraftforge.fluids.FluidRegistry.WATER;
+
 import gregtech.Bootstrap;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.util.OverlayedFluidHandler;
-
+import java.util.Arrays;
+import java.util.stream.Collectors;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.IFluidTank;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-import java.util.stream.Collectors;
-
-import static net.minecraftforge.fluids.FluidRegistry.LAVA;
-import static net.minecraftforge.fluids.FluidRegistry.WATER;
 
 public class FluidTankListTest {
 
@@ -29,14 +26,12 @@ public class FluidTankListTest {
 
     @Test
     public void testSimpleFills() {
-        new FluidHandlerTester(false,
-                new FluidTank(1000))
+        new FluidHandlerTester(false, new FluidTank(1000))
                 .beginSimulation()
                 .fill(WATER, 1000)
                 .expectContents(new FluidStack(WATER, 1000));
 
-        new FluidHandlerTester(false,
-                new FluidTank(1000))
+        new FluidHandlerTester(false, new FluidTank(1000))
                 .beginSimulation()
                 .fill(WATER, 333)
                 .expectContents(new FluidStack(WATER, 333))
@@ -47,9 +42,7 @@ public class FluidTankListTest {
                 .fill(WATER, 333)
                 .expectContents(new FluidStack(WATER, 1000));
 
-        new FluidHandlerTester(false,
-                new FluidTank(1000),
-                new FluidTank(1000))
+        new FluidHandlerTester(false, new FluidTank(1000), new FluidTank(1000))
                 .beginSimulation()
                 .fill(WATER, 333)
                 .expectContents(new FluidStack(WATER, 333), null)
@@ -60,9 +53,7 @@ public class FluidTankListTest {
                 .fill(WATER, 333)
                 .expectContents(new FluidStack(WATER, 1000), null);
 
-        new FluidHandlerTester(true,
-                new FluidTank(1000),
-                new FluidTank(1000))
+        new FluidHandlerTester(true, new FluidTank(1000), new FluidTank(1000))
                 .beginSimulation()
                 .fill(WATER, 333)
                 .expectContents(new FluidStack(WATER, 333), null)
@@ -73,16 +64,12 @@ public class FluidTankListTest {
                 .fill(WATER, 333)
                 .expectContents(new FluidStack(WATER, 1000), new FluidStack(WATER, 332));
 
-        new FluidHandlerTester(false,
-                new FluidTank(1000),
-                new FluidTank(1000))
+        new FluidHandlerTester(false, new FluidTank(1000), new FluidTank(1000))
                 .beginSimulation()
                 .fill(WATER, 1500)
                 .expectContents(new FluidStack(WATER, 1000), null);
 
-        new FluidHandlerTester(true,
-                new FluidTank(1000),
-                new FluidTank(1000))
+        new FluidHandlerTester(true, new FluidTank(1000), new FluidTank(1000))
                 .beginSimulation()
                 .fill(WATER, 1500)
                 .expectContents(new FluidStack(WATER, 1000), new FluidStack(WATER, 500));
@@ -90,223 +77,135 @@ public class FluidTankListTest {
 
     @Test
     public void testMultipleFluidFills() {
-        new FluidHandlerTester(false,
-                new FluidTank(1000),
-                new FluidTank(1000),
-                new FluidTank(1000))
+        new FluidHandlerTester(false, new FluidTank(1000), new FluidTank(1000), new FluidTank(1000))
                 .fill(WATER, 800)
                 .fill(WATER, 800)
                 .fill(LAVA, 800)
-                .expectContents(
-                        new FluidStack(WATER, 1000),
-                        new FluidStack(LAVA, 800),
-                        null)
+                .expectContents(new FluidStack(WATER, 1000), new FluidStack(LAVA, 800), null)
                 .drain(WATER, 1000)
-                .expectContents(
-                        null,
-                        new FluidStack(LAVA, 800),
-                        null)
+                .expectContents(null, new FluidStack(LAVA, 800), null)
                 .fill(LAVA, 800)
-                .expectContents(
-                        null,
-                        new FluidStack(LAVA, 1000),
-                        null)
+                .expectContents(null, new FluidStack(LAVA, 1000), null)
                 .fill(LAVA, 800)
-                .expectContents(
-                        null,
-                        new FluidStack(LAVA, 1000),
-                        null);
+                .expectContents(null, new FluidStack(LAVA, 1000), null);
 
-        new FluidHandlerTester(true,
-                new FluidTank(1000),
-                new FluidTank(1000),
-                new FluidTank(1000))
+        new FluidHandlerTester(true, new FluidTank(1000), new FluidTank(1000), new FluidTank(1000))
                 .fill(WATER, 800)
                 .fill(WATER, 800)
                 .fill(LAVA, 800)
-                .expectContents(
-                        new FluidStack(WATER, 1000),
-                        new FluidStack(WATER, 600),
-                        new FluidStack(LAVA, 800))
+                .expectContents(new FluidStack(WATER, 1000), new FluidStack(WATER, 600), new FluidStack(LAVA, 800))
                 .drain(WATER, 1600)
-                .expectContents(
-                        null,
-                        null,
-                        new FluidStack(LAVA, 800))
+                .expectContents(null, null, new FluidStack(LAVA, 800))
                 .fill(LAVA, 800)
-                .expectContents(
-                        new FluidStack(LAVA, 600),
-                        null,
-                        new FluidStack(LAVA, 1000))
+                .expectContents(new FluidStack(LAVA, 600), null, new FluidStack(LAVA, 1000))
                 .fill(LAVA, 800)
-                .expectContents(
-                        new FluidStack(LAVA, 1000),
-                        new FluidStack(LAVA, 400),
-                        new FluidStack(LAVA, 1000))
+                .expectContents(new FluidStack(LAVA, 1000), new FluidStack(LAVA, 400), new FluidStack(LAVA, 1000))
                 .fill(WATER, 69420)
-                .expectContents(
-                        new FluidStack(LAVA, 1000),
-                        new FluidStack(LAVA, 400),
-                        new FluidStack(LAVA, 1000));
+                .expectContents(new FluidStack(LAVA, 1000), new FluidStack(LAVA, 400), new FluidStack(LAVA, 1000));
     }
 
     @Test
     public void testMixedSameFluidFill() {
-        new FluidHandlerTester(new FluidTankList(true,
-                new FluidTankList(false,
+        new FluidHandlerTester(new FluidTankList(
+                        true,
+                        new FluidTankList(false, new FluidTank(1000), new FluidTank(1000)),
                         new FluidTank(1000),
-                        new FluidTank(1000)),
-                new FluidTank(1000),
-                new FluidTank(1000))) // distinct slots first
+                        new FluidTank(1000))) // distinct slots first
                 .beginSimulation()
                 .fill(WATER, 800)
                 .fill(WATER, 800)
                 .fill(WATER, 800)
                 .expectContents(
-                        new FluidStack(WATER, 1000),
-                        null,
-                        new FluidStack(WATER, 1000),
-                        new FluidStack(WATER, 400));
+                        new FluidStack(WATER, 1000), null, new FluidStack(WATER, 1000), new FluidStack(WATER, 400));
 
-        new FluidHandlerTester(new FluidTankList(false,
-                new FluidTankList(true,
+        new FluidHandlerTester(new FluidTankList(
+                        false,
+                        new FluidTankList(true, new FluidTank(1000), new FluidTank(1000)),
                         new FluidTank(1000),
-                        new FluidTank(1000)),
-                new FluidTank(1000),
-                new FluidTank(1000))) // non-distinct slots first
+                        new FluidTank(1000))) // non-distinct slots first
                 .beginSimulation()
                 .fill(WATER, 800)
                 .fill(WATER, 800)
                 .fill(WATER, 800)
                 .expectContents(
-                        new FluidStack(WATER, 1000),
-                        new FluidStack(WATER, 1000),
-                        new FluidStack(WATER, 400),
-                        null);
+                        new FluidStack(WATER, 1000), new FluidStack(WATER, 1000), new FluidStack(WATER, 400), null);
     }
 
     @Test
     public void testDrain() {
-        new FluidHandlerTester(true,
-                new FluidTank(1000),
-                new FluidTank(1000),
-                new FluidTank(1000))
+        new FluidHandlerTester(true, new FluidTank(1000), new FluidTank(1000), new FluidTank(1000))
                 .fill(WATER, 1500)
                 .fill(LAVA, 500)
-                .expectContents(
-                        new FluidStack(WATER, 1000),
-                        new FluidStack(WATER, 500),
-                        new FluidStack(LAVA, 500))
+                .expectContents(new FluidStack(WATER, 1000), new FluidStack(WATER, 500), new FluidStack(LAVA, 500))
                 .drain(1000)
-                .expectContents(
-                        null,
-                        new FluidStack(WATER, 500),
-                        new FluidStack(LAVA, 500))
+                .expectContents(null, new FluidStack(WATER, 500), new FluidStack(LAVA, 500))
                 .drain(1000)
-                .expectContents(
-                        null,
-                        null,
-                        new FluidStack(LAVA, 500))
+                .expectContents(null, null, new FluidStack(LAVA, 500))
                 .drain(1000)
-                .expectContents(
-                        null,
-                        null,
-                        null)
+                .expectContents(null, null, null)
                 .fill(LAVA, 500)
                 .fill(WATER, 1500)
-                .expectContents(
-                        new FluidStack(LAVA, 500),
-                        new FluidStack(WATER, 1000),
-                        new FluidStack(WATER, 500))
+                .expectContents(new FluidStack(LAVA, 500), new FluidStack(WATER, 1000), new FluidStack(WATER, 500))
                 .drain(1000)
-                .expectContents(
-                        null,
-                        new FluidStack(WATER, 1000),
-                        new FluidStack(WATER, 500))
+                .expectContents(null, new FluidStack(WATER, 1000), new FluidStack(WATER, 500))
                 .drain(500)
-                .expectContents(
-                        null,
-                        new FluidStack(WATER, 500),
-                        new FluidStack(WATER, 500))
+                .expectContents(null, new FluidStack(WATER, 500), new FluidStack(WATER, 500))
                 .drain(1000)
-                .expectContents(
-                        null,
-                        null,
-                        null);
+                .expectContents(null, null, null);
     }
 
     @Test
     public void testFilterOrdering() {
         SingleFluidFilter waterFilter = new SingleFluidFilter(new FluidStack(WATER, 1), false);
         SingleFluidFilter lavaFilter = new SingleFluidFilter(new FluidStack(LAVA, 1), false);
-        SingleFluidFilter creosoteFilter = new SingleFluidFilter(new FluidStack(Materials.Creosote.getFluid(), 1),
-                false);
+        SingleFluidFilter creosoteFilter =
+                new SingleFluidFilter(new FluidStack(Materials.Creosote.getFluid(), 1), false);
 
-        new FluidHandlerTester(false,
-                new FilteredFluidHandler(1000).setFilter(waterFilter),
-                new FilteredFluidHandler(1000).setFilter(lavaFilter),
-                new FilteredFluidHandler(1000).setFilter(creosoteFilter))
+        new FluidHandlerTester(
+                        false,
+                        new FilteredFluidHandler(1000).setFilter(waterFilter),
+                        new FilteredFluidHandler(1000).setFilter(lavaFilter),
+                        new FilteredFluidHandler(1000).setFilter(creosoteFilter))
                 .beginSimulation()
                 .fill(WATER, 800)
                 .fill(LAVA, 800)
                 .fill(WATER, 800)
-                .expectContents(
-                        new FluidStack(WATER, 1000),
-                        new FluidStack(LAVA, 800),
-                        null);
+                .expectContents(new FluidStack(WATER, 1000), new FluidStack(LAVA, 800), null);
 
-        new FluidHandlerTester(true,
-                new FilteredFluidHandler(1000).setFilter(waterFilter),
-                new FilteredFluidHandler(1000).setFilter(lavaFilter),
-                new FilteredFluidHandler(1000).setFilter(creosoteFilter))
+        new FluidHandlerTester(
+                        true,
+                        new FilteredFluidHandler(1000).setFilter(waterFilter),
+                        new FilteredFluidHandler(1000).setFilter(lavaFilter),
+                        new FilteredFluidHandler(1000).setFilter(creosoteFilter))
                 .beginSimulation()
                 .fill(WATER, 800)
                 .fill(LAVA, 800)
                 .fill(WATER, 800)
-                .expectContents(
-                        new FluidStack(WATER, 1000),
-                        new FluidStack(LAVA, 800),
-                        null);
+                .expectContents(new FluidStack(WATER, 1000), new FluidStack(LAVA, 800), null);
 
-        new FluidHandlerTester(true,
-                new FilteredFluidHandler(1000).setFilter(waterFilter),
-                new FluidTank(1000))
+        new FluidHandlerTester(true, new FilteredFluidHandler(1000).setFilter(waterFilter), new FluidTank(1000))
                 .beginSimulation()
                 .fill(WATER, 800)
                 .fill(LAVA, 800)
-                .expectContents(
-                        new FluidStack(WATER, 800),
-                        new FluidStack(LAVA, 800));
+                .expectContents(new FluidStack(WATER, 800), new FluidStack(LAVA, 800));
 
-        new FluidHandlerTester(true,
-                new FilteredFluidHandler(1000).setFilter(waterFilter),
-                new FluidTank(1000))
+        new FluidHandlerTester(true, new FilteredFluidHandler(1000).setFilter(waterFilter), new FluidTank(1000))
                 .beginSimulation()
                 .fill(LAVA, 800)
                 .fill(WATER, 800)
-                .expectContents(
-                        new FluidStack(WATER, 800),
-                        new FluidStack(LAVA, 800));
+                .expectContents(new FluidStack(WATER, 800), new FluidStack(LAVA, 800));
 
-        new FluidHandlerTester(true,
-                new FluidTank(1000),
-                new FilteredFluidHandler(1000).setFilter(waterFilter))
+        new FluidHandlerTester(true, new FluidTank(1000), new FilteredFluidHandler(1000).setFilter(waterFilter))
                 .beginSimulation()
                 .fill(WATER, 800)
                 .fill(LAVA, 800)
-                .expectContents(
-                        new FluidStack(LAVA, 800),
-                        new FluidStack(WATER, 800));
+                .expectContents(new FluidStack(LAVA, 800), new FluidStack(WATER, 800));
 
-        new FluidHandlerTester(true,
-                new FluidTank(1000),
-                new FilteredFluidHandler(1000).setFilter(waterFilter))
+        new FluidHandlerTester(true, new FluidTank(1000), new FilteredFluidHandler(1000).setFilter(waterFilter))
                 .beginSimulation()
                 .fill(LAVA, 800)
                 .fill(WATER, 800)
-                .expectContents(
-                        new FluidStack(LAVA, 800),
-                        new FluidStack(WATER, 800));
+                .expectContents(new FluidStack(LAVA, 800), new FluidStack(WATER, 800));
     }
 
     private static final class FluidHandlerTester {
@@ -339,17 +238,18 @@ public class FluidTankListTest {
                 int ofhSim = this.overlayedFluidHandler.insertFluid(fluidStack, fluidStack.amount);
 
                 if (tankFillSim != ofhSim) {
-                    throw new AssertionError("Result of simulation fill from tank and OFH differ.\n" +
-                            "Tank Simulation: " + tankFillSim + ", OFH simulation: " + ofhSim + "\n" +
-                            "Tank: " + tankString + "\n" +
-                            "OFH: " + overlayString);
+                    throw new AssertionError(
+                            "Result of simulation fill from tank and OFH differ.\n" + "Tank Simulation: "
+                                    + tankFillSim + ", OFH simulation: " + ofhSim + "\n" + "Tank: "
+                                    + tankString + "\n" + "OFH: "
+                                    + overlayString);
                 }
             }
             int actualFill = this.tank.fill(fluidStack, true);
             if (tankFillSim != actualFill) {
-                throw new AssertionError("Simulation fill to tank and actual fill differ.\n" +
-                        "Simulated Fill: " + tankFillSim + ", Actual Fill: " + actualFill + "\n" +
-                        "Tank: " + tankString);
+                throw new AssertionError("Simulation fill to tank and actual fill differ.\n" + "Simulated Fill: "
+                        + tankFillSim + ", Actual Fill: " + actualFill + "\n" + "Tank: "
+                        + tankString);
             }
             return this;
         }
@@ -369,9 +269,9 @@ public class FluidTankListTest {
             FluidStack actualDrain = this.tank.drain(fluidStack, true);
 
             if (!eq(drainSim, actualDrain)) {
-                throw new AssertionError("Simulation drain from tank and actual drain differ.\n" +
-                        "Simulated Drain: " + ftos(drainSim) + ", Actual Drain: " + ftos(actualDrain) + "\n" +
-                        "Tank: " + tankString);
+                throw new AssertionError("Simulation drain from tank and actual drain differ.\n" + "Simulated Drain: "
+                        + ftos(drainSim) + ", Actual Drain: " + ftos(actualDrain) + "\n" + "Tank: "
+                        + tankString);
             }
             return this;
         }
@@ -387,9 +287,9 @@ public class FluidTankListTest {
             FluidStack actualDrain = this.tank.drain(amount, true);
 
             if (!eq(drainSim, actualDrain)) {
-                throw new AssertionError("Simulation drain from tank and actual drain differ.\n" +
-                        "Simulated Drain: " + ftos(drainSim) + ", Actual Drain: " + ftos(actualDrain) + "\n" +
-                        "Tank: " + tankString);
+                throw new AssertionError("Simulation drain from tank and actual drain differ.\n" + "Simulated Drain: "
+                        + ftos(drainSim) + ", Actual Drain: " + ftos(actualDrain) + "\n" + "Tank: "
+                        + tankString);
             }
             return this;
         }
@@ -404,18 +304,19 @@ public class FluidTankListTest {
 
         FluidHandlerTester expectContents(@NotNull FluidStack... optionalFluidStacks) {
             if (optionalFluidStacks.length != this.tank.getTanks()) {
-                throw new IllegalArgumentException("Wrong number of fluids to compare; " +
-                        "expected: " + this.tank.getTanks() + ", provided: " + optionalFluidStacks.length);
+                throw new IllegalArgumentException("Wrong number of fluids to compare; " + "expected: "
+                        + this.tank.getTanks() + ", provided: " + optionalFluidStacks.length);
             }
             for (int i = 0; i < optionalFluidStacks.length; i++) {
                 var tank = this.tank.getTankAt(i);
                 if (!eq(tank.getFluid(), optionalFluidStacks[i])) {
-                    throw new AssertionError("Contents of the tank don't match expected state.\n" +
-                            "Expected: [\n  " + Arrays.stream(optionalFluidStacks)
+                    throw new AssertionError("Contents of the tank don't match expected state.\n" + "Expected: [\n  "
+                            + Arrays.stream(optionalFluidStacks)
                                     .map(FluidHandlerTester::ftos)
-                                    .collect(Collectors.joining(",\n  ")) +
-                            "\n]\n" +
-                            "Tank: " + this.tank.toString(true));
+                                    .collect(Collectors.joining(",\n  "))
+                            + "\n]\n"
+                            + "Tank: "
+                            + this.tank.toString(true));
                 }
             }
             return this;

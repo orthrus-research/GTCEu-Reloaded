@@ -2,20 +2,22 @@ package gregtech.api.configuration;
 
 import gregtech.api.metatileentity.NeighborCacheTileEntityBase;
 import gregtech.api.util.world.DummyWorld;
-
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.storage.MapStorage;
 import net.minecraft.world.storage.WorldSavedData;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-
-/** In-memory world storage; actual machines, pipe setters and WorldPipeNet implementations run unchanged. */
+/**
+ * In-memory world storage; actual machines and pipe tiles run unchanged. The world keeps data, as a server's does, so
+ * that its pipes are in graphs.
+ */
 final class ConfigurationTestWorld extends DummyWorld {
 
     private final Map<BlockPos, TileEntity> tiles = new HashMap<>();
@@ -23,8 +25,14 @@ final class ConfigurationTestWorld extends DummyWorld {
     private final Map<String, WorldSavedData> savedData = new HashMap<>();
     final Set<BlockPos> unloaded = new HashSet<>();
 
+    ConfigurationTestWorld() {
+        this.mapStorage = new MapStorage(null);
+    }
+
+    /** Puts a tile at a position; a tile it takes the place of is invalidated, as a chunk does with one. */
     void put(BlockPos pos, TileEntity tile, IBlockState state) {
-        tiles.put(pos, tile);
+        TileEntity before = tiles.put(pos, tile);
+        if (before != null && before != tile) before.invalidate();
         states.put(pos, state);
         tile.setWorld(this);
         tile.setPos(pos);
@@ -37,6 +45,11 @@ final class ConfigurationTestWorld extends DummyWorld {
     @Override
     public void setTileEntity(BlockPos pos, TileEntity tile) {
         put(pos, tile, getBlockState(pos));
+    }
+
+    @Override
+    public void removeTileEntity(BlockPos pos) {
+        tiles.remove(pos);
     }
 
     @Override

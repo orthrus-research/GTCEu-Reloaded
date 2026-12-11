@@ -1,10 +1,15 @@
 package gregtech.api.metatileentity;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IElectricItem;
 import gregtech.api.capability.impl.ElectricItem;
 import gregtech.api.util.GTUtility;
-
+import gregtech.common.metatileentities.electric.SimpleMachineMetaTileEntityResizable;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -16,19 +21,12 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class AutoOutputSchedulingTest {
 
@@ -42,7 +40,7 @@ class AutoOutputSchedulingTest {
         AutoOutputTestMachine admitted = new AutoOutputTestMachine();
         AutoOutputTestMachine excluded = new AutoOutputTestMachine();
         excluded.scheduling = false;
-        for (AutoOutputTestMachine machine : new AutoOutputTestMachine[] { admitted, excluded }) {
+        for (AutoOutputTestMachine machine : new AutoOutputTestMachine[] {admitted, excluded}) {
             machine.setAutoOutputItems(true);
             machine.setAutoOutputFluids(true);
             machine.ticks(1, 100);
@@ -70,7 +68,7 @@ class AutoOutputSchedulingTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = { 0, 1, 7, 19 })
+    @ValueSource(ints = {0, 1, 7, 19})
     void notificationWakeUsesTheNextOriginalFiveTickPhase(int start) {
         AutoOutputTestMachine machine = new AutoOutputTestMachine();
         machine.setAutoOutputItems(true);
@@ -271,9 +269,9 @@ class AutoOutputSchedulingTest {
         AutoOutputTestMachine admitted = new AutoOutputTestMachine();
         AutoOutputTestMachine continuous = new AutoOutputTestMachine();
         continuous.scheduling = false;
-        ItemStackHandler[] targets = { new ItemStackHandler(2), new ItemStackHandler(2) };
-        FluidTank[] tanks = { new FluidTank(4000), new FluidTank(4000) };
-        AutoOutputTestMachine[] machines = { admitted, continuous };
+        ItemStackHandler[] targets = {new ItemStackHandler(2), new ItemStackHandler(2)};
+        FluidTank[] tanks = {new FluidTank(4000), new FluidTank(4000)};
+        AutoOutputTestMachine[] machines = {admitted, continuous};
         for (int i = 0; i < machines.length; i++) {
             AutoOutputTestNeighbor neighbor = new AutoOutputTestNeighbor();
             neighbor.items = targets[i];
@@ -297,7 +295,9 @@ class AutoOutputSchedulingTest {
             }
             assertEquals(targets[1].serializeNBT(), targets[0].serializeNBT(), "tick " + tick);
             assertEquals(tanks[1].getFluidAmount(), tanks[0].getFluidAmount(), "tick " + tick);
-            assertEquals(continuous.writeToNBT(new NBTTagCompound()), admitted.writeToNBT(new NBTTagCompound()),
+            assertEquals(
+                    continuous.writeToNBT(new NBTTagCompound()),
+                    admitted.writeToNBT(new NBTTagCompound()),
                     "tick " + tick);
         }
         assertEquals(6, targets[0].getStackInSlot(0).getCount());
@@ -334,8 +334,8 @@ class AutoOutputSchedulingTest {
         Item batteryItem = new Item() {
 
             @Override
-            public @Nullable ICapabilityProvider initCapabilities(@NotNull ItemStack stack,
-                                                                  @Nullable NBTTagCompound nbt) {
+            public @Nullable ICapabilityProvider initCapabilities(
+                    @NotNull ItemStack stack, @Nullable NBTTagCompound nbt) {
                 return new ElectricItem(stack, 128, 1, true, true);
             }
         };
@@ -354,13 +354,29 @@ class AutoOutputSchedulingTest {
     }
 
     @Test
-    void defaultAdmissionRequiresTheExactMachine() {
-        SimpleMachineMetaTileEntity ordinary = new SimpleMachineMetaTileEntity(GTUtility.gregtechId("ordinary_output"),
-                AutoOutputTestMachine.map(), null, 1, true);
-        SimpleMachineMetaTileEntity unknown = new SimpleMachineMetaTileEntity(GTUtility.gregtechId("unknown_output"),
-                AutoOutputTestMachine.map(), null, 1, true) {};
+    void subclassesInheritAdmissionUnlessTheyOptOut() {
+        SimpleMachineMetaTileEntity ordinary = new SimpleMachineMetaTileEntity(
+                GTUtility.gregtechId("ordinary_output"), AutoOutputTestMachine.map(), null, 1, true);
+        SimpleMachineMetaTileEntity subclass = new SimpleMachineMetaTileEntity(
+                GTUtility.gregtechId("subclass_output"), AutoOutputTestMachine.map(), null, 1, true) {};
+        SimpleMachineMetaTileEntity customPush =
+                new SimpleMachineMetaTileEntity(
+                        GTUtility.gregtechId("custom_push_output"), AutoOutputTestMachine.map(), null, 1, true) {
+
+                    @Override
+                    public void pushItemsIntoNearbyHandlers(EnumFacing... allowedFaces) {}
+
+                    @Override
+                    protected boolean supportsAutoOutputScheduling() {
+                        return false;
+                    }
+                };
         assertTrue(ordinary.supportsAutoOutputScheduling());
-        assertFalse(unknown.supportsAutoOutputScheduling());
+        assertTrue(subclass.supportsAutoOutputScheduling());
+        assertFalse(customPush.supportsAutoOutputScheduling());
+        SimpleMachineMetaTileEntity resizable = new SimpleMachineMetaTileEntityResizable(
+                GTUtility.gregtechId("resizable_output"), AutoOutputTestMachine.map(), 2, 2, null, 1);
+        assertFalse(resizable.supportsAutoOutputScheduling());
     }
 
     static AutoOutputTestMachine stocked() {

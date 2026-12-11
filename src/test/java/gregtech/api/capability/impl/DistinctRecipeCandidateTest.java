@@ -1,20 +1,17 @@
 package gregtech.api.capability.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.Bootstrap;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.builders.SimpleRecipeBuilder;
-
+import java.util.Arrays;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class DistinctRecipeCandidateTest {
 
@@ -28,8 +25,13 @@ class DistinctRecipeCandidateTest {
         var map = RecipeCandidateSelectionTest.map();
         map.setMaxInputs(2);
         var shorter = RecipeCandidateSelectionTest.add(map, Items.IRON_INGOT);
-        var longer = map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.COAL))
-                .outputs(new ItemStack(Items.EMERALD)).duration(20).EUt(8).build().getResult();
+        var longer = map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.COAL))
+                .outputs(new ItemStack(Items.EMERALD))
+                .duration(20)
+                .EUt(8)
+                .build()
+                .getResult();
         assertTrue(map.compileRecipe(longer));
         var controller = new RecipeCandidateTestController(map);
         var bus = new ItemStackHandler(2);
@@ -80,8 +82,8 @@ class DistinctRecipeCandidateTest {
         controller.eligibility = candidate -> false;
         ItemStackHandler empty = new ItemStackHandler(1);
         ItemStackHandler stocked = bus(new ItemStack(Items.IRON_INGOT, 8));
-        RecipeCandidateDistinctLogic logic = new RecipeCandidateDistinctLogic(controller,
-                Arrays.asList(empty, stocked));
+        RecipeCandidateDistinctLogic logic =
+                new RecipeCandidateDistinctLogic(controller, Arrays.asList(empty, stocked));
         logic.runWhenReady();
         assertEquals(Arrays.asList(empty), logic.invalidatedInputList);
         assertSame(recipe, logic.previousRecipe);

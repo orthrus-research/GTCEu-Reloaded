@@ -15,7 +15,7 @@ import gregtech.client.model.modelfactories.MaterialBlockModelLoader;
 import gregtech.common.ConfigHolder;
 import gregtech.common.blocks.properties.PropertyMaterial;
 import gregtech.common.creativetab.GTCreativeTabs;
-
+import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.EnumPushReaction;
@@ -41,11 +41,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 public abstract class BlockFrame extends BlockMaterialBase {
 
@@ -82,8 +79,8 @@ public abstract class BlockFrame extends BlockMaterialBase {
 
     @NotNull
     @Override
-    public SoundType getSoundType(@NotNull IBlockState state, @NotNull World world, @NotNull BlockPos pos,
-                                  @Nullable Entity entity) {
+    public SoundType getSoundType(
+            @NotNull IBlockState state, @NotNull World world, @NotNull BlockPos pos, @Nullable Entity entity) {
         Material material = getGtMaterial(state);
         if (ModHandler.isMaterialWood(material)) {
             return SoundType.WOOD;
@@ -116,14 +113,22 @@ public abstract class BlockFrame extends BlockMaterialBase {
     }
 
     @Override
-    public boolean canCreatureSpawn(@NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                    @NotNull SpawnPlacementType type) {
+    public boolean canCreatureSpawn(
+            @NotNull IBlockState state,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull SpawnPlacementType type) {
         return false;
     }
 
-    public boolean replaceWithFramedPipe(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn,
-                                         ItemStack stackInHand, EnumFacing facing) {
-        BlockPipe<?, ?, ?> blockPipe = (BlockPipe<?, ?, ?>) ((ItemBlockPipe<?, ?>) stackInHand.getItem()).getBlock();
+    public boolean replaceWithFramedPipe(
+            World worldIn,
+            BlockPos pos,
+            IBlockState state,
+            EntityPlayer playerIn,
+            ItemStack stackInHand,
+            EnumFacing facing) {
+        BlockPipe<?, ?> blockPipe = (BlockPipe<?, ?>) ((ItemBlockPipe<?, ?>) stackInHand.getItem()).getBlock();
         if (blockPipe.getItemPipeType(stackInHand).getThickness() < 1) {
             ItemBlock itemBlock = (ItemBlock) stackInHand.getItem();
             IBlockState pipeState = blockPipe.getDefaultState();
@@ -137,8 +142,13 @@ public abstract class BlockFrame extends BlockMaterialBase {
                 return false;
             }
             SoundType type = blockPipe.getSoundType(state, worldIn, pos, playerIn);
-            worldIn.playSound(playerIn, pos, type.getPlaceSound(), SoundCategory.BLOCKS,
-                    (type.getVolume() + 1.0F) / 2.0F, type.getPitch() * 0.8F);
+            worldIn.playSound(
+                    playerIn,
+                    pos,
+                    type.getPlaceSound(),
+                    SoundCategory.BLOCKS,
+                    (type.getVolume() + 1.0F) / 2.0F,
+                    type.getPitch() * 0.8F);
             if (!playerIn.capabilities.isCreativeMode) {
                 stackInHand.shrink(1);
             }
@@ -164,9 +174,16 @@ public abstract class BlockFrame extends BlockMaterialBase {
     }
 
     @Override
-    public boolean onBlockActivated(@NotNull World world, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                    @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull EnumFacing facing,
-                                    float hitX, float hitY, float hitZ) {
+    public boolean onBlockActivated(
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            @NotNull EntityPlayer player,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         ItemStack stack = player.getHeldItem(hand);
         if (stack.isEmpty()) {
             return false;
@@ -196,10 +213,15 @@ public abstract class BlockFrame extends BlockMaterialBase {
                 continue;
             }
             if (canPlaceBlockAt(world, blockPos)) {
-                world.setBlockState(blockPos,
-                        frameBlock.getStateFromMeta(stack.getItem().getMetadata(stack.getItemDamage())));
+                world.setBlockState(
+                        blockPos, frameBlock.getStateFromMeta(stack.getItem().getMetadata(stack.getItemDamage())));
                 SoundType type = getSoundType(stack);
-                world.playSound(null, pos, type.getPlaceSound(), SoundCategory.BLOCKS, (type.getVolume() + 1.0F) / 2.0F,
+                world.playSound(
+                        null,
+                        pos,
+                        type.getPlaceSound(),
+                        SoundCategory.BLOCKS,
+                        (type.getVolume() + 1.0F) / 2.0F,
                         type.getPitch() * 0.8F);
                 if (!player.capabilities.isCreativeMode) {
                     stack.shrink(1);
@@ -209,7 +231,12 @@ public abstract class BlockFrame extends BlockMaterialBase {
             } else if (te instanceof TileEntityPipeBase && ((TileEntityPipeBase<?, ?>) te).getFrameMaterial() == null) {
                 ((TileEntityPipeBase<?, ?>) te).setFrameMaterial(frameBlock.getGtMaterial(stack));
                 SoundType type = getSoundType(stack);
-                world.playSound(null, pos, type.getPlaceSound(), SoundCategory.BLOCKS, (type.getVolume() + 1.0F) / 2.0F,
+                world.playSound(
+                        null,
+                        pos,
+                        type.getPlaceSound(),
+                        SoundCategory.BLOCKS,
+                        (type.getVolume() + 1.0F) / 2.0F,
                         type.getPitch() * 0.8F);
                 if (!player.capabilities.isCreativeMode) {
                     stack.shrink(1);
@@ -226,8 +253,8 @@ public abstract class BlockFrame extends BlockMaterialBase {
     }
 
     @Override
-    public void onEntityCollision(@NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state,
-                                  Entity entityIn) {
+    public void onEntityCollision(
+            @NotNull World worldIn, @NotNull BlockPos pos, @NotNull IBlockState state, Entity entityIn) {
         entityIn.motionX = MathHelper.clamp(entityIn.motionX, -0.15, 0.15);
         entityIn.motionZ = MathHelper.clamp(entityIn.motionZ, -0.15, 0.15);
         entityIn.fallDistance = 0.0F;
@@ -251,8 +278,8 @@ public abstract class BlockFrame extends BlockMaterialBase {
 
     @Override
     @SuppressWarnings("deprecation")
-    public AxisAlignedBB getCollisionBoundingBox(@NotNull IBlockState blockState, @NotNull IBlockAccess worldIn,
-                                                 @NotNull BlockPos pos) {
+    public AxisAlignedBB getCollisionBoundingBox(
+            @NotNull IBlockState blockState, @NotNull IBlockAccess worldIn, @NotNull BlockPos pos) {
         return COLLISION_BOX;
     }
 
@@ -271,14 +298,20 @@ public abstract class BlockFrame extends BlockMaterialBase {
     @NotNull
     @Override
     @SuppressWarnings("deprecation")
-    public BlockFaceShape getBlockFaceShape(@NotNull IBlockAccess worldIn, @NotNull IBlockState state,
-                                            @NotNull BlockPos pos, @NotNull EnumFacing face) {
+    public BlockFaceShape getBlockFaceShape(
+            @NotNull IBlockAccess worldIn,
+            @NotNull IBlockState state,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing face) {
         return BlockFaceShape.UNDEFINED;
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flag) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World world,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flag) {
         if (ConfigHolder.misc.debug) {
             tooltip.add("MetaItem Id: frame" + getGtMaterial(stack).toCamelCaseString());
         }
@@ -286,13 +319,16 @@ public abstract class BlockFrame extends BlockMaterialBase {
 
     @SideOnly(Side.CLIENT)
     public void onModelRegister() {
-        ModelLoader.setCustomStateMapper(this, new MaterialStateMapper(
-                MaterialIconType.frameGt, s -> getGtMaterial(s).getMaterialIconSet()));
+        ModelLoader.setCustomStateMapper(
+                this,
+                new MaterialStateMapper(
+                        MaterialIconType.frameGt, s -> getGtMaterial(s).getMaterialIconSet()));
         for (IBlockState state : this.getBlockState().getValidStates()) {
-            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(this), this.getMetaFromState(state),
+            ModelLoader.setCustomModelResourceLocation(
+                    Item.getItemFromBlock(this),
+                    this.getMetaFromState(state),
                     MaterialBlockModelLoader.registerItemModel(
-                            MaterialIconType.frameGt,
-                            getGtMaterial(state).getMaterialIconSet()));
+                            MaterialIconType.frameGt, getGtMaterial(state).getMaterialIconSet()));
         }
     }
 

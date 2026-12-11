@@ -3,26 +3,21 @@ package gregtech.api.metatileentity;
 import gregtech.api.block.BlockStateTileEntity;
 import gregtech.api.metatileentity.interfaces.ISyncedTileEntity;
 import gregtech.api.network.PacketDataList;
-
+import gregtech.api.util.world.LoadedWorld;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.util.Arrays;
+import java.util.function.Consumer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
-import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.Constants;
-
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Arrays;
-import java.util.function.Consumer;
 
 public abstract class SyncedTileEntityBase extends BlockStateTileEntity implements ISyncedTileEntity {
 
@@ -66,16 +61,10 @@ public abstract class SyncedTileEntityBase extends BlockStateTileEntity implemen
 
     private boolean canNotifyWorld() {
         // short circuit with packet size to avoid too many hash lookups and instanceof casts
-        if (updates.size() > SIZE_THRESHOLD && getWorld() instanceof WorldServer server) {
-            int x = getPos().getX() >> 4;
-            int z = getPos().getZ() >> 4;
-            if (server.getPlayerChunkMap().contains(x, z)) {
-                return true;
-            } else {
-                // cannot send, so clear
-                updates.clear();
-                return false;
-            }
+        if (updates.size() > SIZE_THRESHOLD && getWorld() != null && !LoadedWorld.isWatched(getWorld(), getPos())) {
+            // nobody has this in view to take what is queued, and whoever comes to see it is sent it whole
+            updates.clear();
+            return false;
         }
         // assume we can send data regardless
         return true;
@@ -86,25 +75,27 @@ public abstract class SyncedTileEntityBase extends BlockStateTileEntity implemen
         if (this.updates.isEmpty()) {
             return null;
         }
+        // one binary list instead of a compound per update keyed by its discriminator as a decimal string
         NBTTagCompound updateTag = new NBTTagCompound();
-        updateTag.setTag("d", this.updates.dumpToNbt());
+        updateTag.setByteArray("d", this.updates.dumpToBytes());
         return new SPacketUpdateTileEntity(getPos(), 0, updateTag);
     }
 
     @Override
     public final void onDataPacket(@NotNull NetworkManager net, @NotNull SPacketUpdateTileEntity pkt) {
         NBTTagCompound updateTag = pkt.getNbtCompound();
-        NBTTagList listTag = updateTag.getTagList("d", Constants.NBT.TAG_COMPOUND);
-        for (NBTBase entryBase : listTag) {
-            NBTTagCompound entryTag = (NBTTagCompound) entryBase;
-            for (String discriminatorKey : entryTag.getKeySet()) {
-                ByteBuf backedBuffer = Unpooled.copiedBuffer(entryTag.getByteArray(discriminatorKey));
-                int dataId = Integer.parseInt(discriminatorKey);
-                ISyncedTileEntity.addCode(dataId, this);
-                receiveCustomData(dataId, new PacketBuffer(backedBuffer));
-                ISyncedTileEntity.checkData(backedBuffer);
-            }
+        // another mod may send this tile's update tag, which getUpdateTag marks as a tile's, or a tag without our data
+        if (updateTag.hasKey("id", Constants.NBT.TAG_STRING)) {
+            handleUpdateTag(updateTag);
+            return;
         }
+        byte[] updates = updateTag.getByteArray("d");
+        if (updates.length == 0) return;
+        PacketDataList.forEachEncoded(updates, (dataId, data) -> {
+            ISyncedTileEntity.addCode(dataId, this);
+            receiveCustomData(dataId, data);
+            ISyncedTileEntity.checkData(data);
+        });
     }
 
     @Override

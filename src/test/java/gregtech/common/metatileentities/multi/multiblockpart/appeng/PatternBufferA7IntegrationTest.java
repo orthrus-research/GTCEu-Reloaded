@@ -1,5 +1,9 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
+import static gregtech.api.util.GTUtility.gregtechId;
+import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import gregtech.api.GTValues;
 import gregtech.api.capability.RecipeInputView;
 import gregtech.api.recipes.RecipeMap;
@@ -9,18 +13,12 @@ import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityItemBus;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferLink;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferStorage;
-
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.BlockPos;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-
-import static gregtech.api.util.GTUtility.gregtechId;
-import static gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern.PatternBufferTestSupport.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class PatternBufferA7IntegrationTest {
 
@@ -33,25 +31,33 @@ class PatternBufferA7IntegrationTest {
 
     @Test
     void realA6ProviderFeedsA7WithPaintOffAndOnInBothDistinctModes() {
-        for (boolean paint : new boolean[] { false, true }) for (boolean distinct : new boolean[] { false, true }) {
-            PatternBufferTestWorld world = new PatternBufferTestWorld();
-            PatternBufferTestPart buffer = buffer(world);
-            buffer.setPaintingColor(0xFF0000);
-            MetaTileEntityItemBus output = output(world);
-            output.setPaintingColor(0xFF0000);
-            RecipeMap<SimpleRecipeBuilder> map = map();
-            addRecipe(map);
-            PatternBufferIntegrationController controller = new PatternBufferIntegrationController(map, world, buffer,
-                    output);
-            controller.setDistinct(distinct);
-            controller.setPaintGroupingEnabled(paint);
-            controller.logic().search();
-            assertEquals(1, controller.logic().getProgress());
-            assertEquals(paint ? 0xFF0000 : -3, controller.logic().getActiveOutputColor());
-            assertEquals(2, buffer.getPatternStorage().getBatches().get(0).getItems().getStackInSlot(0).getCount());
-            controller.logic().finish();
-            assertEquals(1, output.getExportItems().getStackInSlot(0).getCount());
-        }
+        for (boolean paint : new boolean[] {false, true})
+            for (boolean distinct : new boolean[] {false, true}) {
+                PatternBufferTestWorld world = new PatternBufferTestWorld();
+                PatternBufferTestPart buffer = buffer(world);
+                buffer.setPaintingColor(0xFF0000);
+                MetaTileEntityItemBus output = output(world);
+                output.setPaintingColor(0xFF0000);
+                RecipeMap<SimpleRecipeBuilder> map = map();
+                addRecipe(map);
+                PatternBufferIntegrationController controller =
+                        new PatternBufferIntegrationController(map, world, buffer, output);
+                controller.setDistinct(distinct);
+                controller.setPaintGroupingEnabled(paint);
+                controller.logic().search();
+                assertEquals(1, controller.logic().getProgress());
+                assertEquals(paint ? 0xFF0000 : -3, controller.logic().getActiveOutputColor());
+                assertEquals(
+                        2,
+                        buffer.getPatternStorage()
+                                .getBatches()
+                                .get(0)
+                                .getItems()
+                                .getStackInSlot(0)
+                                .getCount());
+                controller.logic().finish();
+                assertEquals(1, output.getExportItems().getStackInSlot(0).getCount());
+            }
     }
 
     @Test
@@ -61,22 +67,38 @@ class PatternBufferA7IntegrationTest {
         PatternBufferTestProxy proxy = proxy(world, buffer);
         RecipeMap<SimpleRecipeBuilder> map = map();
         addRecipe(map);
-        PatternBufferIntegrationController controller = new PatternBufferIntegrationController(map, world, proxy,
-                output(world));
+        PatternBufferIntegrationController controller =
+                new PatternBufferIntegrationController(map, world, proxy, output(world));
         RecipeInputView oldView = proxy.getRecipeInputViews().get(0);
-        controller.beforeStart = () -> buffer.getPatternStorage().getSharedItems().insertItem(0,
-                new ItemStack(Items.STICK), false);
+        controller.beforeStart =
+                () -> buffer.getPatternStorage().getSharedItems().insertItem(0, new ItemStack(Items.STICK), false);
         controller.logic().search();
         assertEquals(0, controller.logic().getProgress());
-        assertEquals(RecipeFailureReason.INPUT_CHANGED, controller.logic().getRecipeFailure().getReason());
-        assertEquals(3, buffer.getPatternStorage().getBatches().get(0).getItems().getStackInSlot(0).getCount());
+        assertEquals(
+                RecipeFailureReason.INPUT_CHANGED,
+                controller.logic().getRecipeFailure().getReason());
+        assertEquals(
+                3,
+                buffer.getPatternStorage()
+                        .getBatches()
+                        .get(0)
+                        .getItems()
+                        .getStackInSlot(0)
+                        .getCount());
         assertFalse(proxy.isRecipeInputViewValid(oldView));
         // A forced retry enumerates a fresh descriptor without waiting for the automatic wake poll.
         RecipeInputView fresh = proxy.getRecipeInputViews().get(0);
         assertTrue(proxy.isRecipeInputViewValid(fresh));
         controller.logic().search();
         assertEquals(1, controller.logic().getProgress());
-        assertEquals(2, buffer.getPatternStorage().getBatches().get(0).getItems().getStackInSlot(0).getCount());
+        assertEquals(
+                2,
+                buffer.getPatternStorage()
+                        .getBatches()
+                        .get(0)
+                        .getItems()
+                        .getStackInSlot(0)
+                        .getCount());
     }
 
     @Test
@@ -85,8 +107,8 @@ class PatternBufferA7IntegrationTest {
         PatternBufferTestPart original = buffer(world);
         PatternBufferTestProxy proxy = proxy(world, original);
         RecipeMap<SimpleRecipeBuilder> map = map();
-        PatternBufferIntegrationController controller = new PatternBufferIntegrationController(map, world, proxy,
-                output(world));
+        PatternBufferIntegrationController controller =
+                new PatternBufferIntegrationController(map, world, proxy, output(world));
         assertTrue(controller.logic().maySearch());
         controller.logic().search();
         controller.getNotifiedItemInputList().clear();
@@ -121,8 +143,22 @@ class PatternBufferA7IntegrationTest {
         assertTrue(controller.logic().maySearch());
         controller.logic().search();
         assertEquals(1, controller.logic().getProgress());
-        assertEquals(2, loaded.getPatternStorage().getBatches().get(0).getItems().getStackInSlot(0).getCount());
-        assertEquals(3, original.getPatternStorage().getBatches().get(0).getItems().getStackInSlot(0).getCount());
+        assertEquals(
+                2,
+                loaded.getPatternStorage()
+                        .getBatches()
+                        .get(0)
+                        .getItems()
+                        .getStackInSlot(0)
+                        .getCount());
+        assertEquals(
+                3,
+                original.getPatternStorage()
+                        .getBatches()
+                        .get(0)
+                        .getItems()
+                        .getStackInSlot(0)
+                        .getCount());
     }
 
     private static PatternBufferTestPart buffer(PatternBufferTestWorld world) {
@@ -145,19 +181,26 @@ class PatternBufferA7IntegrationTest {
     }
 
     private static MetaTileEntityItemBus output(PatternBufferTestWorld world) {
-        MetaTileEntityItemBus output = new MetaTileEntityItemBus(gregtechId("pattern_integration_output"), GTValues.IV,
-                true);
+        MetaTileEntityItemBus output =
+                new MetaTileEntityItemBus(gregtechId("pattern_integration_output"), GTValues.IV, true);
         world.put(BlockPos.ORIGIN.north(), output);
         return output;
     }
 
     private static RecipeMap<SimpleRecipeBuilder> map() {
         return new RecipeMapBuilder<>("pattern_integration_" + nextMap++, new SimpleRecipeBuilder())
-                .itemInputs(1).itemOutputs(1).build();
+                .itemInputs(1)
+                .itemOutputs(1)
+                .build();
     }
 
     private static void addRecipe(RecipeMap<SimpleRecipeBuilder> map) {
-        assertTrue(map.compileRecipe(map.recipeBuilder().inputs(new ItemStack(Items.IRON_INGOT))
-                .outputs(new ItemStack(Items.GOLD_INGOT)).duration(2).EUt(1).build().getResult()));
+        assertTrue(map.compileRecipe(map.recipeBuilder()
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .outputs(new ItemStack(Items.GOLD_INGOT))
+                .duration(2)
+                .EUt(1)
+                .build()
+                .getResult()));
     }
 }

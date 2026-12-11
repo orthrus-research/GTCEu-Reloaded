@@ -1,16 +1,14 @@
 package gregtech.api.recipes.chance.output;
 
+import com.google.common.collect.ImmutableList;
 import gregtech.api.GTValues;
 import gregtech.api.recipes.chance.boost.BoostableChanceEntry;
 import gregtech.api.recipes.chance.boost.ChanceBoostFunction;
-
-import com.google.common.collect.ImmutableList;
+import java.util.Collections;
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
-
-import java.util.Collections;
-import java.util.List;
 
 /**
  * Logic for determining which chanced outputs should be produced from a list
@@ -23,10 +21,11 @@ public interface ChancedOutputLogic {
     ChancedOutputLogic OR = new ChancedOutputLogic() {
 
         @Override
-        public @Nullable @Unmodifiable <I,
-                T extends ChancedOutput<I>> List<@NotNull T> roll(@NotNull @Unmodifiable List<@NotNull T> chancedEntries,
-                                                                  @NotNull ChanceBoostFunction boostFunction,
-                                                                  int baseTier, int machineTier) {
+        public @Nullable @Unmodifiable <I, T extends ChancedOutput<I>> List<@NotNull T> roll(
+                @NotNull @Unmodifiable List<@NotNull T> chancedEntries,
+                @NotNull ChanceBoostFunction boostFunction,
+                int baseTier,
+                int machineTier) {
             ImmutableList.Builder<T> builder = null;
             for (T entry : chancedEntries) {
                 if (passesChance(getChance(entry, boostFunction, baseTier, machineTier))) {
@@ -54,10 +53,11 @@ public interface ChancedOutputLogic {
     ChancedOutputLogic AND = new ChancedOutputLogic() {
 
         @Override
-        public @Nullable @Unmodifiable <I,
-                T extends ChancedOutput<I>> List<@NotNull T> roll(@NotNull @Unmodifiable List<@NotNull T> chancedEntries,
-                                                                  @NotNull ChanceBoostFunction boostFunction,
-                                                                  int baseTier, int machineTier) {
+        public @Nullable @Unmodifiable <I, T extends ChancedOutput<I>> List<@NotNull T> roll(
+                @NotNull @Unmodifiable List<@NotNull T> chancedEntries,
+                @NotNull ChanceBoostFunction boostFunction,
+                int baseTier,
+                int machineTier) {
             for (T entry : chancedEntries) {
                 if (!passesChance(getChance(entry, boostFunction, baseTier, machineTier))) {
                     return null;
@@ -83,10 +83,11 @@ public interface ChancedOutputLogic {
     ChancedOutputLogic XOR = new ChancedOutputLogic() {
 
         @Override
-        public @Nullable @Unmodifiable <I,
-                T extends ChancedOutput<I>> List<@NotNull T> roll(@NotNull @Unmodifiable List<@NotNull T> chancedEntries,
-                                                                  @NotNull ChanceBoostFunction boostFunction,
-                                                                  int baseTier, int machineTier) {
+        public @Nullable @Unmodifiable <I, T extends ChancedOutput<I>> List<@NotNull T> roll(
+                @NotNull @Unmodifiable List<@NotNull T> chancedEntries,
+                @NotNull ChanceBoostFunction boostFunction,
+                int baseTier,
+                int machineTier) {
             for (T entry : chancedEntries) {
                 if (passesChance(getChance(entry, boostFunction, baseTier, machineTier))) {
                     return Collections.singletonList(entry);
@@ -112,10 +113,11 @@ public interface ChancedOutputLogic {
     ChancedOutputLogic NONE = new ChancedOutputLogic() {
 
         @Override
-        public @Nullable @Unmodifiable <I,
-                T extends ChancedOutput<I>> List<@NotNull T> roll(@NotNull @Unmodifiable List<@NotNull T> chancedEntries,
-                                                                  @NotNull ChanceBoostFunction boostFunction,
-                                                                  int baseTier, int machineTier) {
+        public @Nullable @Unmodifiable <I, T extends ChancedOutput<I>> List<@NotNull T> roll(
+                @NotNull @Unmodifiable List<@NotNull T> chancedEntries,
+                @NotNull ChanceBoostFunction boostFunction,
+                int baseTier,
+                int machineTier) {
             return null;
         }
 
@@ -137,8 +139,11 @@ public interface ChancedOutputLogic {
      * @param machineTier   the tier the recipe is run at
      * @return the total chance for the entry
      */
-    static int getChance(@NotNull ChancedOutput<?> entry, @NotNull ChanceBoostFunction boostFunction, int baseTier,
-                         int machineTier) {
+    static int getChance(
+            @NotNull ChancedOutput<?> entry,
+            @NotNull ChanceBoostFunction boostFunction,
+            int baseTier,
+            int machineTier) {
         if (entry instanceof BoostableChanceEntry<?> boostableChanceEntry) {
             return boostFunction.getBoostedChance(boostableChanceEntry, baseTier, machineTier);
         }
@@ -150,7 +155,7 @@ public interface ChancedOutputLogic {
      * @return if the roll with the chance is successful
      */
     static boolean passesChance(int chance) {
-        return chance > 0 && GTValues.RNG.nextInt(getMaxChancedValue()) <= chance;
+        return chance > 0 && GTValues.RNG.nextInt(getMaxChancedValue()) < chance;
     }
 
     /**
@@ -170,9 +175,10 @@ public interface ChancedOutputLogic {
      * @return a list of the produced outputs
      */
     <I, T extends ChancedOutput<I>> @Nullable @Unmodifiable List<@NotNull T> roll(
-                                                                                  @NotNull @Unmodifiable List<@NotNull T> chancedEntries,
-                                                                                  @NotNull ChanceBoostFunction boostFunction,
-                                                                                  int baseTier, int machineTier);
+            @NotNull @Unmodifiable List<@NotNull T> chancedEntries,
+            @NotNull ChanceBoostFunction boostFunction,
+            int baseTier,
+            int machineTier);
 
     @NotNull
     String getTranslationKey();

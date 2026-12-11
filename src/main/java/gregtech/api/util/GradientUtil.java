@@ -1,8 +1,7 @@
 package gregtech.api.util;
 
-import org.apache.commons.lang3.tuple.Pair;
-
 import java.awt.*;
+import org.apache.commons.lang3.tuple.Pair;
 
 public class GradientUtil {
 
@@ -63,7 +62,7 @@ public class GradientUtil {
             s = (max - min) / (2 - max - min);
         }
 
-        return new float[] { h, s * 100, l * 100 };
+        return new float[] {h, s * 100, l * 100};
     }
 
     public static Color toRGB(float[] hsv) {

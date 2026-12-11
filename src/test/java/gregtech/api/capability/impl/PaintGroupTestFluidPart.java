@@ -1,7 +1,6 @@
 package gregtech.api.capability.impl;
 
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
-
 import java.util.Collections;
 import java.util.List;
 

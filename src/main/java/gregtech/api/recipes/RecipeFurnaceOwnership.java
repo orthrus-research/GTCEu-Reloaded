@@ -1,15 +1,13 @@
 package gregtech.api.recipes;
 
 import gregtech.api.GTValues;
-
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.FurnaceRecipes;
-
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.FurnaceRecipes;
 
 /** Owns furnace effects of machine-recipe groups. It never runs while a furnace or machine is ticking. */
 final class RecipeFurnaceOwnership {
@@ -18,7 +16,8 @@ final class RecipeFurnaceOwnership {
     private List<OwnedFurnaceExperience> ownedExperience = List.of();
 
     Change prepare(String group, List<OwnedRecipeDefinition> recipes, boolean clear) {
-        if (groups.isEmpty() && recipes.stream().allMatch(recipe -> recipe.furnace().isEmpty())) {
+        if (groups.isEmpty()
+                && recipes.stream().allMatch(recipe -> recipe.furnace().isEmpty())) {
             return new Change(null, null, null, groups, ownedExperience);
         }
         FurnaceRecipes nativeRecipes = FurnaceRecipes.instance();
@@ -39,7 +38,9 @@ final class RecipeFurnaceOwnership {
             try {
                 value.verify(snapshot.experience);
             } catch (RuntimeException conflict) {
-                var source = previous.stream().filter(recipe -> overlaps(recipe.output(), value.snapshot().stack()))
+                var source = previous.stream()
+                        .filter(recipe ->
+                                overlaps(recipe.output(), value.snapshot().stack()))
                         .findFirst();
                 throw new FurnaceOwnershipException(source.orElseThrow().origin(), conflict);
             }
@@ -49,8 +50,10 @@ final class RecipeFurnaceOwnership {
         Map<String, List<OwnedFurnaceRecipe>> nextGroups = new LinkedHashMap<>(groups);
         if (clear) nextGroups.clear();
         else nextGroups.remove(group);
-        var added = recipes.stream().flatMap(recipe -> recipe.furnace().stream()
-                .map(effect -> new OwnedFurnaceRecipe(effect, recipe.origin()))).toList();
+        var added = recipes.stream()
+                .flatMap(recipe ->
+                        recipe.furnace().stream().map(effect -> new OwnedFurnaceRecipe(effect, recipe.origin())))
+                .toList();
         if (!added.isEmpty()) nextGroups.put(group, added);
         var pending = nextGroups.values().stream().flatMap(List::stream).toList();
         // Foreign recipes may have started using our XP entry after registration. A replacement must not change their
@@ -64,13 +67,20 @@ final class RecipeFurnaceOwnership {
                     continue;
                 }
                 float before = effectiveExperience(output, snapshot.experience);
-                var replacement = pending.stream().filter(recipe -> overlaps(output, recipe.output())).findFirst();
-                float after = replacement.isPresent() ? replacement.orElseThrow().definition().experience() :
-                        effectiveExperience(output, nextExperience);
+                var replacement = pending.stream()
+                        .filter(recipe -> overlaps(output, recipe.output()))
+                        .findFirst();
+                float after = replacement.isPresent()
+                        ? replacement.orElseThrow().definition().experience()
+                        : effectiveExperience(output, nextExperience);
                 if (Float.compare(before, after) != 0) {
-                    var source = previous.stream().filter(recipe -> overlaps(recipe.output(), xp.key())).findFirst();
-                    throw new FurnaceOwnershipException(source.orElseThrow().origin(), new IllegalStateException(
-                            "Removing furnace ownership would change an outside recipe's XP"));
+                    var source = previous.stream()
+                            .filter(recipe -> overlaps(recipe.output(), xp.key()))
+                            .findFirst();
+                    throw new FurnaceOwnershipException(
+                            source.orElseThrow().origin(),
+                            new IllegalStateException(
+                                    "Removing furnace ownership would change an outside recipe's XP"));
                 }
                 // A replacement re-declares the same value: keep our entry in place so the foreign producer never
                 // sees it disappear. The pending loop below re-claims it.
@@ -82,14 +92,15 @@ final class RecipeFurnaceOwnership {
         for (var recipe : pending) {
             try {
                 if (nextRecipes.keySet().stream().anyMatch(key -> overlaps(key, recipe.input()))) {
-                    throw new IllegalStateException("Furnace input conflicts with an existing recipe: " +
-                            recipe.input().getItem().getRegistryName() + ':' + recipe.input().getMetadata());
+                    throw new IllegalStateException("Furnace input conflicts with an existing recipe: "
+                            + recipe.input().getItem().getRegistryName() + ':'
+                            + recipe.input().getMetadata());
                 }
                 float desired = recipe.definition().experience();
                 // Adding XP to a shared output must not alter unrelated producers.
                 for (ItemStack output : nextRecipes.values()) {
-                    if (overlaps(output, recipe.output()) &&
-                            Float.compare(effectiveExperience(output, nextExperience), desired) != 0) {
+                    if (overlaps(output, recipe.output())
+                            && Float.compare(effectiveExperience(output, nextExperience), desired) != 0) {
                         throw new IllegalStateException(
                                 "Furnace experience conflicts with another producer of this output");
                     }
@@ -97,13 +108,20 @@ final class RecipeFurnaceOwnership {
                 boolean hasEntry = verifyExperience(recipe.output(), desired, nextExperience, false);
                 if (hasEntry) {
                     // An owned entry that is still in the next table was kept for this replacement; stay its owner.
-                    ownedExperience.stream().filter(value -> nextExperience.containsKey(value.key()) &&
-                            overlaps(value.key(), recipe.output()) && Float.compare(value.amount(), desired) == 0 &&
-                            !nextOwnedExperience.contains(value)).findFirst().ifPresent(nextOwnedExperience::add);
+                    ownedExperience.stream()
+                            .filter(value -> nextExperience.containsKey(value.key())
+                                    && overlaps(value.key(), recipe.output())
+                                    && Float.compare(value.amount(), desired) == 0
+                                    && !nextOwnedExperience.contains(value))
+                            .findFirst()
+                            .ifPresent(nextOwnedExperience::add);
                 } else {
-                    var xp = ownedExperience.stream().filter(value -> overlaps(value.key(), recipe.output()) &&
-                            Float.compare(value.amount(), desired) == 0).findFirst()
-                            .orElseGet(() -> new OwnedFurnaceExperience(recipe.output().copy(), desired));
+                    var xp = ownedExperience.stream()
+                            .filter(value -> overlaps(value.key(), recipe.output())
+                                    && Float.compare(value.amount(), desired) == 0)
+                            .findFirst()
+                            .orElseGet(() ->
+                                    new OwnedFurnaceExperience(recipe.output().copy(), desired));
                     nextExperience.put(xp.key(), desired);
                     nextOwnedExperience.add(xp);
                 }
@@ -116,12 +134,14 @@ final class RecipeFurnaceOwnership {
     }
 
     static boolean overlaps(ItemStack left, ItemStack right) {
-        return left.getItem() == right.getItem() && (left.getMetadata() == right.getMetadata() ||
-                left.getMetadata() == GTValues.W || right.getMetadata() == GTValues.W);
+        return left.getItem() == right.getItem()
+                && (left.getMetadata() == right.getMetadata()
+                        || left.getMetadata() == GTValues.W
+                        || right.getMetadata() == GTValues.W);
     }
 
-    private static boolean verifyExperience(ItemStack output, float desired, Map<ItemStack, Float> table,
-                                            boolean requireExisting) {
+    private static boolean verifyExperience(
+            ItemStack output, float desired, Map<ItemStack, Float> table, boolean requireExisting) {
         float itemOverride = output.getItem().getSmeltingExperience(output);
         if (Float.compare(itemOverride, -1) != 0 && Float.compare(itemOverride, desired) != 0) {
             throw new IllegalStateException("The output item overrides the declared furnace experience");
@@ -162,9 +182,12 @@ final class RecipeFurnaceOwnership {
         private final Map<String, List<OwnedFurnaceRecipe>> nextGroups;
         private final List<OwnedFurnaceExperience> nextOwnedExperience;
 
-        private Change(FurnaceRegistrySnapshot snapshot, Map<ItemStack, ItemStack> nextRecipes,
-                       Map<ItemStack, Float> nextExperience, Map<String, List<OwnedFurnaceRecipe>> nextGroups,
-                       List<OwnedFurnaceExperience> nextOwnedExperience) {
+        private Change(
+                FurnaceRegistrySnapshot snapshot,
+                Map<ItemStack, ItemStack> nextRecipes,
+                Map<ItemStack, Float> nextExperience,
+                Map<String, List<OwnedFurnaceRecipe>> nextGroups,
+                List<OwnedFurnaceExperience> nextOwnedExperience) {
             this.snapshot = snapshot;
             this.nextRecipes = nextRecipes;
             this.nextExperience = nextExperience;

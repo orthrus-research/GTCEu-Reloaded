@@ -1,7 +1,6 @@
 package gregtech.common.covers.filter.oreglob.impl;
 
 import gregtech.api.util.LocalizationUtils;
-
 import java.util.Locale;
 
 interface OreGlobMessages {
@@ -109,7 +108,8 @@ interface OreGlobMessages {
 
     static String compileErrorInvalidChar(int codepoint) {
         // Invalid character U+%s('%s')
-        return LocalizationUtils.format(COMPILE_ERROR_PREFIX + "invalid_char",
+        return LocalizationUtils.format(
+                COMPILE_ERROR_PREFIX + "invalid_char",
                 Integer.toHexString(codepoint).toUpperCase(Locale.ROOT),
                 new StringBuilder().appendCodePoint(codepoint).toString());
     }

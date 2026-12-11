@@ -1,6 +1,8 @@
 package gregtech.api.capability.impl;
 
-import gregtech.Bootstrap;
+import static org.junit.jupiter.api.Assertions.*;
+
+import gregtech.GameStateExtension;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.machines.BlockMachine;
 import gregtech.api.block.machines.MachineItemBlock;
@@ -11,28 +13,19 @@ import gregtech.api.recipes.builders.SimpleRecipeBuilder;
 import gregtech.api.recipes.logic.RecipeFailureReason;
 import gregtech.api.recipes.modifiers.RecipeModification;
 import gregtech.common.metatileentities.multi.electric.generator.LargeTurbineWorkableHandler;
-
+import java.lang.reflect.Field;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
-
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.lang.reflect.Field;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.junit.jupiter.api.Assertions.*;
-
+@ExtendWith(GameStateExtension.class)
 class RecipeModifierSpecialTest {
-
-    @BeforeAll
-    static void bootstrap() {
-        Bootstrap.perform();
-    }
 
     @Test
     void turbineIdleFuelGettersNeverConsultProviderAndStartupUsesAdjustedFuelParallel() throws Exception {
@@ -41,7 +34,8 @@ class RecipeModifierSpecialTest {
         assertTrue(map.compileRecipe(source));
         ModifierTurbineController controller = turbine(map);
         AtomicInteger calls = new AtomicInteger();
-        controller.modifiers = RecipeModifierRuntimeTest.pipeline(calls,
+        controller.modifiers = RecipeModifierRuntimeTest.pipeline(
+                calls,
                 RecipeModification.builder().energy(2, 0).fluidInputs(2, 0).build());
         LargeTurbineWorkableHandler logic = (LargeTurbineWorkableHandler) controller.getRecipeMapWorkable();
         for (int i = 0; i < 40; i++) {
@@ -71,8 +65,8 @@ class RecipeModifierSpecialTest {
         Recipe source = fuelRecipe(map, 10);
         ModifierTurbineController controller = turbine(map);
         AtomicInteger calls = new AtomicInteger();
-        controller.modifiers = RecipeModifierRuntimeTest.pipeline(calls,
-                RecipeModification.builder().energy(2, 0).build());
+        controller.modifiers = RecipeModifierRuntimeTest.pipeline(
+                calls, RecipeModification.builder().energy(2, 0).build());
         controller.products.setStackInSlot(0, new ItemStack(Blocks.BEDROCK, 64));
         LargeTurbineWorkableHandler logic = (LargeTurbineWorkableHandler) controller.getRecipeMapWorkable();
         assertFalse(logic.prepareRecipe(source));
@@ -115,23 +109,30 @@ class RecipeModifierSpecialTest {
     void actualProcessingArrayDiscoveryExplicitlyRejectsInstalledProvidersWithoutCallingThem() {
         RecipeMap<SimpleRecipeBuilder> map = RecipeModifierRuntimeTest.map();
         MTERegistry registry = GregTechAPI.mteManager.createRegistry("modifier_array_test");
+        registry.unfreeze();
         BlockMachine block = new BlockMachine();
         block.setRegistryName("modifier_array_test", "machine");
         registry.setBlock(block);
-        ModifierInstalledMachine prototype = new ModifierInstalledMachine(
-                new ResourceLocation("modifier_array_test", "installed"), map);
+        ModifierInstalledMachine prototype =
+                new ModifierInstalledMachine(new ResourceLocation("modifier_array_test", "installed"), map);
         registry.register(0, prototype.metaTileEntityId, prototype);
         MachineItemBlock item = new MachineItemBlock(block);
         item.setRegistryName("modifier_array_test", "machine");
         ConditionProcessingArray array = new ConditionProcessingArray();
         array.machineSlot.setStackInSlot(0, new ItemStack(item, 1, 0));
         array.discoverInstalledMachine();
-        Recipe recipe = RecipeModifierRuntimeTest.recipe(map).inputs(new ItemStack(Items.IRON_INGOT)).build()
+        Recipe recipe = RecipeModifierRuntimeTest.recipe(map)
+                .inputs(new ItemStack(Items.IRON_INGOT))
+                .build()
                 .getResult();
         AbstractRecipeLogic logic = array.getRecipeMapWorkable();
         for (int i = 0; i < 20; i++) {
-            assertEquals(RecipeFailureReason.MODIFIER_UNSUPPORTED, logic.evaluateRecipeEligibility(recipe).getReason());
-            assertEquals(RecipeFailureReason.MODIFIER_UNSUPPORTED, logic.evaluateRecipeCheck(recipe).getReason());
+            assertEquals(
+                    RecipeFailureReason.MODIFIER_UNSUPPORTED,
+                    logic.evaluateRecipeEligibility(recipe).getReason());
+            assertEquals(
+                    RecipeFailureReason.MODIFIER_UNSUPPORTED,
+                    logic.evaluateRecipeCheck(recipe).getReason());
         }
         assertEquals(1, array.machineSlot.getStackInSlot(0).getCount());
         assertEquals(0, logic.getProgress());
@@ -145,8 +146,13 @@ class RecipeModifierSpecialTest {
     }
 
     private static Recipe fuelRecipe(RecipeMap<SimpleRecipeBuilder> map, int eut) {
-        return map.recipeBuilder().fluidInputs(new FluidStack(FluidRegistry.WATER, 1))
-                .outputs(new ItemStack(Items.GOLD_NUGGET)).duration(4).EUt(eut).build().getResult();
+        return map.recipeBuilder()
+                .fluidInputs(new FluidStack(FluidRegistry.WATER, 1))
+                .outputs(new ItemStack(Items.GOLD_NUGGET))
+                .duration(4)
+                .EUt(eut)
+                .build()
+                .getResult();
     }
 
     private static long excess(LargeTurbineWorkableHandler logic) throws Exception {

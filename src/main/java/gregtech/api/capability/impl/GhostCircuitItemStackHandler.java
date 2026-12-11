@@ -4,20 +4,17 @@ import gregtech.api.capability.INotifiableHandler;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.recipes.ingredients.IntCircuitIngredient;
-
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.items.IItemHandlerModifiable;
-
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class GhostCircuitItemStackHandler extends GTItemStackHandler
-                                          implements IItemHandlerModifiable, INotifiableHandler {
+        implements IItemHandlerModifiable, INotifiableHandler {
 
     /**
      * Special circuit value indicating no circuit value is set.
@@ -88,8 +85,10 @@ public class GhostCircuitItemStackHandler extends GTItemStackHandler
      * @param stack Item stack to read circuit value from
      */
     public void setCircuitValueFromStack(@NotNull ItemStack stack) {
-        setCircuitValue(!stack.isEmpty() && IntCircuitIngredient.isIntegratedCircuit(stack) ?
-                IntCircuitIngredient.getCircuitConfiguration(stack) : NO_CONFIG);
+        setCircuitValue(
+                !stack.isEmpty() && IntCircuitIngredient.isIntegratedCircuit(stack)
+                        ? IntCircuitIngredient.getCircuitConfiguration(stack)
+                        : NO_CONFIG);
     }
 
     /**
@@ -100,8 +99,10 @@ public class GhostCircuitItemStackHandler extends GTItemStackHandler
      */
     public void addCircuitValue(int configDelta) {
         if (hasCircuitValue()) {
-            setCircuitValue(MathHelper.clamp(getCircuitValue() + configDelta,
-                    IntCircuitIngredient.CIRCUIT_MIN, IntCircuitIngredient.CIRCUIT_MAX));
+            setCircuitValue(MathHelper.clamp(
+                    getCircuitValue() + configDelta,
+                    IntCircuitIngredient.CIRCUIT_MIN,
+                    IntCircuitIngredient.CIRCUIT_MAX));
         }
     }
 
@@ -169,8 +170,8 @@ public class GhostCircuitItemStackHandler extends GTItemStackHandler
     }
 
     public void read(@NotNull NBTTagCompound tag) {
-        int circuitValue = tag.hasKey("GhostCircuit", Constants.NBT.TAG_ANY_NUMERIC) ? tag.getInteger("GhostCircuit") :
-                NO_CONFIG;
+        int circuitValue =
+                tag.hasKey("GhostCircuit", Constants.NBT.TAG_ANY_NUMERIC) ? tag.getInteger("GhostCircuit") : NO_CONFIG;
         if (circuitValue < IntCircuitIngredient.CIRCUIT_MIN || circuitValue > IntCircuitIngredient.CIRCUIT_MAX)
             circuitValue = NO_CONFIG;
         setCircuitValue(circuitValue);

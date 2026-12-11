@@ -1,8 +1,12 @@
 package gregtech.api.items.toolitem;
 
+import com.google.common.collect.Multimap;
 import gregtech.api.util.LocalizationUtils;
 import gregtech.common.creativetab.GTCreativeTabs;
-
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.creativetab.CreativeTabs;
@@ -26,15 +30,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import com.google.common.collect.Multimap;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Supplier;
 
 public class ItemGTSword extends ItemSword implements IGTTool {
 
@@ -51,9 +48,17 @@ public class ItemGTSword extends ItemSword implements IGTTool {
     private final List<String> secondaryOreDicts;
     private final Supplier<ItemStack> markerItem;
 
-    protected ItemGTSword(String domain, String id, int tier, IGTToolDefinition toolStats, SoundEvent sound,
-                          boolean playSoundOnBlockDestroy, Set<String> toolClasses, String oreDict,
-                          List<String> secondaryOreDicts, Supplier<ItemStack> markerItem) {
+    protected ItemGTSword(
+            String domain,
+            String id,
+            int tier,
+            IGTToolDefinition toolStats,
+            SoundEvent sound,
+            boolean playSoundOnBlockDestroy,
+            Set<String> toolClasses,
+            String oreDict,
+            List<String> secondaryOreDicts,
+            Supplier<ItemStack> markerItem) {
         super(ToolMaterial.STONE);
         this.domain = domain;
         this.id = id;
@@ -84,7 +89,8 @@ public class ItemGTSword extends ItemSword implements IGTTool {
     @NotNull
     @Override
     public String getItemStackDisplayName(@NotNull ItemStack stack) {
-        return LocalizationUtils.format(getTranslationKey(), getToolMaterial(stack).getLocalizedName());
+        return LocalizationUtils.format(
+                getTranslationKey(), getToolMaterial(stack).getLocalizedName());
     }
 
     @Override
@@ -142,20 +148,24 @@ public class ItemGTSword extends ItemSword implements IGTTool {
     }
 
     @Override
-    public boolean hitEntity(@NotNull ItemStack stack, @NotNull EntityLivingBase target,
-                             @NotNull EntityLivingBase attacker) {
+    public boolean hitEntity(
+            @NotNull ItemStack stack, @NotNull EntityLivingBase target, @NotNull EntityLivingBase attacker) {
         return definition$hitEntity(stack, target, attacker);
     }
 
     @Override
-    public boolean onBlockStartBreak(@NotNull ItemStack itemstack, @NotNull BlockPos pos,
-                                     @NotNull EntityPlayer player) {
+    public boolean onBlockStartBreak(
+            @NotNull ItemStack itemstack, @NotNull BlockPos pos, @NotNull EntityPlayer player) {
         return definition$onBlockStartBreak(itemstack, pos, player);
     }
 
     @Override
-    public boolean onBlockDestroyed(@NotNull ItemStack stack, @NotNull World worldIn, @NotNull IBlockState state,
-                                    @NotNull BlockPos pos, @NotNull EntityLivingBase entityLiving) {
+    public boolean onBlockDestroyed(
+            @NotNull ItemStack stack,
+            @NotNull World worldIn,
+            @NotNull IBlockState state,
+            @NotNull BlockPos pos,
+            @NotNull EntityLivingBase entityLiving) {
         return definition$onBlockDestroyed(stack, worldIn, state, pos, entityLiving);
     }
 
@@ -175,21 +185,25 @@ public class ItemGTSword extends ItemSword implements IGTTool {
     }
 
     @Override
-    public boolean canDestroyBlockInCreative(@NotNull World world, @NotNull BlockPos pos, @NotNull ItemStack stack,
-                                             @NotNull EntityPlayer player) {
+    public boolean canDestroyBlockInCreative(
+            @NotNull World world, @NotNull BlockPos pos, @NotNull ItemStack stack, @NotNull EntityPlayer player) {
+        // as with vanilla swords, players in creative mode do not break blocks with one
         return false;
     }
 
     @NotNull
     @Override
-    public Multimap<String, AttributeModifier> getAttributeModifiers(@NotNull EntityEquipmentSlot slot,
-                                                                     @NotNull ItemStack stack) {
+    public Multimap<String, AttributeModifier> getAttributeModifiers(
+            @NotNull EntityEquipmentSlot slot, @NotNull ItemStack stack) {
         return definition$getAttributeModifiers(slot, stack);
     }
 
     @Override
-    public int getHarvestLevel(@NotNull ItemStack stack, @NotNull String toolClass, @Nullable EntityPlayer player,
-                               @Nullable IBlockState blockState) {
+    public int getHarvestLevel(
+            @NotNull ItemStack stack,
+            @NotNull String toolClass,
+            @Nullable EntityPlayer player,
+            @Nullable IBlockState blockState) {
         return definition$getHarvestLevel(stack, toolClass, player, blockState);
     }
 
@@ -200,14 +214,20 @@ public class ItemGTSword extends ItemSword implements IGTTool {
     }
 
     @Override
-    public boolean canDisableShield(@NotNull ItemStack stack, @NotNull ItemStack shield,
-                                    @NotNull EntityLivingBase entity, @NotNull EntityLivingBase attacker) {
+    public boolean canDisableShield(
+            @NotNull ItemStack stack,
+            @NotNull ItemStack shield,
+            @NotNull EntityLivingBase entity,
+            @NotNull EntityLivingBase attacker) {
         return definition$canDisableShield(stack, shield, entity, attacker);
     }
 
     @Override
-    public boolean doesSneakBypassUse(@NotNull ItemStack stack, @NotNull IBlockAccess world, @NotNull BlockPos pos,
-                                      @NotNull EntityPlayer player) {
+    public boolean doesSneakBypassUse(
+            @NotNull ItemStack stack,
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull EntityPlayer player) {
         return definition$doesSneakBypassUse(stack, world, pos, player);
     }
 
@@ -233,8 +253,8 @@ public class ItemGTSword extends ItemSword implements IGTTool {
     }
 
     @Override
-    public boolean shouldCauseReequipAnimation(@NotNull ItemStack oldStack, @NotNull ItemStack newStack,
-                                               boolean slotChanged) {
+    public boolean shouldCauseReequipAnimation(
+            @NotNull ItemStack oldStack, @NotNull ItemStack newStack, boolean slotChanged) {
         return definition$shouldCauseReequipAnimation(oldStack, newStack, slotChanged);
     }
 
@@ -276,24 +296,47 @@ public class ItemGTSword extends ItemSword implements IGTTool {
 
     @NotNull
     @Override
-    public EnumActionResult onItemUse(@NotNull EntityPlayer player, @NotNull World world, @NotNull BlockPos pos,
-                                      @NotNull EnumHand hand, @NotNull EnumFacing facing, float hitX, float hitY,
-                                      float hitZ) {
+    public EnumActionResult onItemUseFirst(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumFacing side,
+            float hitX,
+            float hitY,
+            float hitZ,
+            @NotNull EnumHand hand) {
+        return definition$onItemUseFirst(player, world, pos, side, hitX, hitY, hitZ, hand);
+    }
+
+    @NotNull
+    @Override
+    public EnumActionResult onItemUse(
+            @NotNull EntityPlayer player,
+            @NotNull World world,
+            @NotNull BlockPos pos,
+            @NotNull EnumHand hand,
+            @NotNull EnumFacing facing,
+            float hitX,
+            float hitY,
+            float hitZ) {
         return definition$onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ);
     }
 
     @NotNull
     @Override
-    public ActionResult<ItemStack> onItemRightClick(@NotNull World world, @NotNull EntityPlayer player,
-                                                    @NotNull EnumHand hand) {
+    public ActionResult<ItemStack> onItemRightClick(
+            @NotNull World world, @NotNull EntityPlayer player, @NotNull EnumHand hand) {
         // do not utilize IGTTool method to prevent a config gui from appearing
         return new ActionResult<>(EnumActionResult.PASS, player.getHeldItem(hand));
     }
 
     @Override
     @SideOnly(Side.CLIENT)
-    public void addInformation(@NotNull ItemStack stack, @Nullable World world, @NotNull List<String> tooltip,
-                               @NotNull ITooltipFlag flag) {
+    public void addInformation(
+            @NotNull ItemStack stack,
+            @Nullable World world,
+            @NotNull List<String> tooltip,
+            @NotNull ITooltipFlag flag) {
         definition$addInformation(stack, world, tooltip, flag);
     }
 
@@ -320,8 +363,17 @@ public class ItemGTSword extends ItemSword implements IGTTool {
 
         @Override
         public Supplier<ItemGTSword> supply() {
-            return () -> new ItemGTSword(domain, id, tier, toolStats, sound, playSoundOnBlockDestroy, toolClasses,
-                    oreDict, secondaryOreDicts, markerItem);
+            return () -> new ItemGTSword(
+                    domain,
+                    id,
+                    tier,
+                    toolStats,
+                    sound,
+                    playSoundOnBlockDestroy,
+                    toolClasses,
+                    oreDict,
+                    secondaryOreDicts,
+                    markerItem);
         }
     }
 }

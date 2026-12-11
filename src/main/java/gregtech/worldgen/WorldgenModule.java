@@ -1,12 +1,18 @@
 package gregtech.worldgen;
 
+import static net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.*;
+
 import gregtech.api.GTValues;
 import gregtech.api.modules.GregTechModule;
 import gregtech.common.ConfigHolder;
 import gregtech.modules.BaseGregTechModule;
 import gregtech.modules.GregTechModules;
 import gregtech.worldgen.impl.WorldGenRubberTree;
-
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
@@ -17,30 +23,21 @@ import net.minecraftforge.event.terraingen.OreGenEvent;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Collections;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Random;
-import java.util.Set;
-
-import static net.minecraftforge.event.terraingen.OreGenEvent.GenerateMinable.EventType.*;
-
 @GregTechModule(
-                moduleID = GregTechModules.MODULE_WORLDGEN,
-                containerID = GTValues.MODID,
-                name = "GregTech Worldgen",
-                description = "GregTech Worldgen Module.")
+        moduleID = GregTechModules.MODULE_WORLDGEN,
+        containerID = GTValues.MODID,
+        name = "GregTech Worldgen",
+        description = "GregTech Worldgen Module.")
 public class WorldgenModule extends BaseGregTechModule {
 
     public static final Logger LOGGER = LogManager.getLogger("GregTech Worldgen");
 
-    private static final Set<OreGenEvent.GenerateMinable.EventType> VANILLA_ORE_GEN_EVENT_TYPES = EnumSet.of(
-            COAL, DIAMOND, GOLD, IRON, LAPIS, REDSTONE, QUARTZ, EMERALD);
+    private static final Set<OreGenEvent.GenerateMinable.EventType> VANILLA_ORE_GEN_EVENT_TYPES =
+            EnumSet.of(COAL, DIAMOND, GOLD, IRON, LAPIS, REDSTONE, QUARTZ, EMERALD);
 
     @Override
     public @NotNull Logger getLogger() {
@@ -86,8 +83,8 @@ public class WorldgenModule extends BaseGregTechModule {
      * @param random   the random number generator to use
      * @return if trees were generated
      */
-    private static boolean generateRubberTrees(@NotNull World world, @NotNull ChunkPos chunkPos,
-                                               @NotNull Random random) {
+    private static boolean generateRubberTrees(
+            @NotNull World world, @NotNull ChunkPos chunkPos, @NotNull Random random) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         final int chunkX = chunkPos.x * 16;
@@ -99,8 +96,8 @@ public class WorldgenModule extends BaseGregTechModule {
         if (BiomeDictionary.hasType(biome, BiomeDictionary.Type.SWAMP)) {
             amount += random.nextInt(10) + 5;
         }
-        if (BiomeDictionary.hasType(biome, BiomeDictionary.Type.FOREST) ||
-                BiomeDictionary.hasType(biome, BiomeDictionary.Type.JUNGLE)) {
+        if (BiomeDictionary.hasType(biome, BiomeDictionary.Type.FOREST)
+                || BiomeDictionary.hasType(biome, BiomeDictionary.Type.JUNGLE)) {
             amount += random.nextInt(5) + 1;
         }
 
