@@ -4,6 +4,12 @@ Changes for players, pack makers and addon developers. GTCEu's history up to the
 [upstream changelog](https://github.com/GregTechCEu/GregTech/blob/master/CHANGELOG.md) and
 [upstream releases](https://github.com/GregTechCEu/GregTech/releases).
 
+## Unreleased
+
+| Area | Change |
+| --- | --- |
+| Armor | Night vision goggles, nano helmets and quark helmets no longer give free night vision when out of power |
+
 ## 3.0.0-reloaded.1-alpha.1 (2026-12-07)
 
 ### 3.0 authoring overhaul (alpha)

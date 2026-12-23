@@ -60,10 +60,14 @@ public class NightvisionGoggles extends ArmorLogicSuite {
                 }
             }
 
-            if (nightvision && !world.isRemote && item.getCharge() >= energyPerUse) {
-                player.removePotionEffect(MobEffects.BLINDNESS);
-                player.addPotionEffect(new PotionEffect(MobEffects.NIGHT_VISION, 999999, 0, true, false));
-                item.discharge((energyPerUse), this.tier, true, false, false);
+            if (nightvision && !world.isRemote) {
+                if (item.getCharge() >= energyPerUse) {
+                    player.removePotionEffect(MobEffects.BLINDNESS);
+                    player.addPotionEffect(new PotionEffect(MobEffects.NIGHT_VISION, 999999, 0, true, false));
+                    item.discharge((energyPerUse), this.tier, true, false, false);
+                } else {
+                    disableNightVision(world, player, false);
+                }
             }
 
             if (toggleTimer > 0) --toggleTimer;
