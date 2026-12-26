@@ -1,0 +1,155 @@
+package gregtech.api.util;
+
+import static gregtech.api.fluids.FluidConstants.CRYOGENIC_FLUID_THRESHOLD;
+
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.screen.RichTooltip;
+import gregtech.api.GTValues;
+import gregtech.api.fluids.FluidState;
+import gregtech.api.fluids.GTFluid;
+import gregtech.api.unification.material.Material;
+import gregtech.api.util.input.ModifierKeys;
+import java.util.*;
+import java.util.function.Supplier;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+public class FluidTooltipUtil {
+
+    /**
+     * Registry Mapping of <Fluid, Tooltip>
+     */
+    private static final Map<Fluid, List<Supplier<List<String>>>> tooltips = new HashMap<>();
+
+    /**
+     * Used to register a tooltip to a Fluid.
+     *
+     * @param fluid   The fluid to register a tooltip for.
+     * @param tooltip The tooltip.
+     */
+    public static void registerTooltip(@NotNull Fluid fluid, @NotNull Supplier<List<String>> tooltip) {
+        List<Supplier<List<String>>> list = tooltips.computeIfAbsent(fluid, $ -> new ArrayList<>(1));
+        list.add(tooltip);
+    }
+
+    /**
+     * Used to get a Fluid's tooltip.
+     *
+     * @param fluid The Fluid to get the tooltip of.
+     * @return The tooltip.
+     */
+    public static @NotNull List<String> getFluidTooltip(@Nullable Fluid fluid) {
+        if (fluid == null) {
+            return Collections.emptyList();
+        }
+
+        var list = tooltips.get(fluid);
+        if (list == null) return Collections.emptyList();
+        List<String> tooltip = new ArrayList<>();
+        for (var supplier : list) {
+            tooltip.addAll(supplier.get());
+        }
+        return tooltip;
+    }
+
+    public static void handleFluidTooltip(@NotNull RichTooltip tooltip, @Nullable Fluid fluid) {
+        if (fluid == null) return;
+
+        var tooltipList = tooltips.get(fluid);
+        if (tooltipList == null) return;
+
+        for (var subList : tooltipList) {
+            for (String tooltipStr : subList.get()) {
+                tooltip.addLine(IKey.str(tooltipStr));
+            }
+        }
+    }
+
+    /**
+     * Used to get a Fluid's tooltip.
+     *
+     * @param stack A FluidStack, containing the Fluid to get the tooltip of.
+     * @return The tooltip.
+     */
+    public static @NotNull List<String> getFluidTooltip(@Nullable FluidStack stack) {
+        if (stack == null) {
+            return Collections.emptyList();
+        }
+
+        return getFluidTooltip(stack.getFluid());
+    }
+
+    public static void handleFluidTooltip(@NotNull RichTooltip tooltip, @Nullable FluidStack stack) {
+        if (stack == null) return;
+        handleFluidTooltip(tooltip, stack.getFluid());
+    }
+
+    /**
+     * Used to get a Fluid's tooltip.
+     *
+     * @param fluidName A String representing a Fluid to get the tooltip of.
+     * @return The tooltip.
+     */
+    public static @NotNull List<String> getFluidTooltip(@Nullable String fluidName) {
+        if (fluidName == null || fluidName.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return getFluidTooltip(FluidRegistry.getFluid(fluidName));
+    }
+
+    public static Supplier<List<String>> createGTFluidTooltip(@NotNull GTFluid fluid) {
+        Material material = fluid instanceof GTFluid.GTMaterialFluid matFluid ? matFluid.getMaterial() : null;
+        return createFluidTooltip(material, fluid, fluid.getState());
+    }
+
+    public static Supplier<List<String>> createFluidTooltip(
+            @Nullable Material material, @NotNull Fluid fluid, @NotNull FluidState fluidState) {
+        return () -> {
+            List<String> tooltip = new ArrayList<>();
+            if (material != null && !material.getChemicalFormula().isEmpty()) {
+                tooltip.add(TextFormatting.YELLOW + material.getChemicalFormula());
+            }
+
+            tooltip.add(I18n.format("gregtech.fluid.temperature", fluid.getTemperature()));
+            tooltip.add(I18n.format(fluidState.getTranslationKey()));
+            if (fluid instanceof GTFluid gtFluid) {
+                gtFluid.getAttributes().forEach(a -> a.appendFluidTooltips(tooltip));
+            }
+
+            if (fluid.getTemperature() < CRYOGENIC_FLUID_THRESHOLD) {
+                tooltip.add(I18n.format("gregtech.fluid.temperature.cryogenic"));
+            }
+
+            return tooltip;
+        };
+    }
+
+    public static void addIngotMolFluidTooltip(@NotNull RichTooltip tooltip, @NotNull FluidStack fluidStack) {
+        String line = ingotMolLine(fluidStack);
+        if (line != null) tooltip.addLine(line);
+    }
+
+    /** Adds the line {@link #addIngotMolFluidTooltip(RichTooltip, FluidStack)} adds to a plain tooltip. */
+    public static void addIngotMolFluidTooltip(@NotNull List<String> tooltip, @NotNull FluidStack fluidStack) {
+        String line = ingotMolLine(fluidStack);
+        if (line != null) tooltip.add(line);
+    }
+
+    /** How many "ingot moles" (increments of 144 L) the fluid is, while shift is held and it is more than one. */
+    private static @Nullable String ingotMolLine(@NotNull FluidStack fluidStack) {
+        if (!ModifierKeys.isShiftDown() || fluidStack.amount <= GTValues.L) return null;
+        int numIngots = fluidStack.amount / GTValues.L;
+        int extra = fluidStack.amount % GTValues.L;
+        String fluidAmount = String.format(" %,d L = %,d * %d L", fluidStack.amount, numIngots, GTValues.L);
+        if (extra != 0) {
+            fluidAmount += String.format(" + %d L", extra);
+        }
+        return TextFormatting.GRAY + LocalizationUtils.format("gregtech.gui.amount_raw") + fluidAmount;
+    }
+}

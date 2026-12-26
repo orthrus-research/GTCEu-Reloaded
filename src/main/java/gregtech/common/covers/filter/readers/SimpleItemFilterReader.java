@@ -1,0 +1,171 @@
+package gregtech.common.covers.filter.readers;
+
+import gregtech.api.util.GTUtility;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemHandlerHelper;
+import org.jetbrains.annotations.NotNull;
+
+public class SimpleItemFilterReader extends BaseFilterReader implements IItemHandlerModifiable {
+
+    public static final String COUNT = "Count";
+    public static final String RESPECT_NBT = "IgnoreNBT";
+    public static final String RESPECT_DAMAGE = "IgnoreDamage";
+
+    // decoded slot stacks, keyed by the identity of the slot's tag: every write replaces the tag, so a cached
+    // stack is never stale, and a filter test no longer decodes NBT for each of its slots
+    private final NBTTagCompound[] decodedTags;
+    private final ItemStack[] decodedStacks;
+
+    public SimpleItemFilterReader(ItemStack container, int slots) {
+        super(container, slots);
+        this.decodedTags = new NBTTagCompound[slots];
+        this.decodedStacks = new ItemStack[slots];
+    }
+
+    public void setIgnoreDamage(boolean ignoreDamage) {
+        if (!getStackTag().getBoolean(RESPECT_DAMAGE) == ignoreDamage) return;
+
+        if (ignoreDamage) getStackTag().removeTag(RESPECT_DAMAGE);
+        else getStackTag().setBoolean(RESPECT_DAMAGE, true);
+        markDirty();
+    }
+
+    @Override
+    public int getSlots() {
+        return getSize();
+    }
+
+    public void setIgnoreNBT(boolean ignoreNBT) {
+        if (!getStackTag().getBoolean(RESPECT_NBT) == ignoreNBT) return;
+
+        if (ignoreNBT) getStackTag().removeTag(RESPECT_NBT);
+        else getStackTag().setBoolean(RESPECT_NBT, true);
+        markDirty();
+    }
+
+    public boolean isIgnoreDamage() {
+        return !getStackTag().getBoolean(RESPECT_DAMAGE);
+    }
+
+    public boolean isIgnoreNBT() {
+        return !getStackTag().getBoolean(RESPECT_NBT);
+    }
+
+    @Override
+    public int getSlotLimit(int slot) {
+        return getMaxTransferRate();
+    }
+
+    @NotNull
+    @Override
+    public ItemStack getStackInSlot(int slot) {
+        if (validateSlotIndex(slot)) {
+            NBTTagCompound item = getTagAt(slot);
+            if (item.isEmpty()) return ItemStack.EMPTY;
+            if (slot < decodedTags.length && decodedTags[slot] == item) {
+                return decodedStacks[slot].copy();
+            }
+            ItemStack decoded = new ItemStack(item);
+            if (slot < decodedTags.length) {
+                decodedTags[slot] = item;
+                decodedStacks[slot] = decoded.copy();
+            }
+            return decoded;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    @Override
+    public void setStackInSlot(int slot, ItemStack stack) {
+        if (validateSlotIndex(slot)) {
+            if (!stack.isEmpty()) {
+                stack.setCount(Math.min(stack.getCount(), isBlacklistFilter() ? 1 : getMaxTransferRate()));
+            }
+            NBTTagList list = getInventoryNbt();
+            list.set(slot, stack.isEmpty() ? new NBTTagCompound() : stack.serializeNBT());
+            markDirty();
+        }
+    }
+
+    @NotNull
+    @Override
+    public ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
+        if (stack.isEmpty()) return stack;
+        ItemStack existing = getStackInSlot(slot);
+
+        int limit = getStackLimit(slot, stack);
+
+        if (!existing.isEmpty()) {
+            if (!ItemHandlerHelper.canItemStacksStack(stack, existing)) return stack;
+
+            limit -= existing.getCount();
+        }
+
+        if (limit <= 0) return stack;
+
+        boolean reachedLimit = stack.getCount() > limit;
+
+        if (!simulate) {
+            if (existing.isEmpty()) {
+                setStackInSlot(slot, reachedLimit ? ItemHandlerHelper.copyStackWithSize(stack, limit) : stack);
+            } else {
+                existing.grow(reachedLimit ? limit : stack.getCount());
+                setStackInSlot(slot, existing);
+            }
+        }
+
+        return reachedLimit ? GTUtility.copy(stack.getCount() - limit, stack) : ItemStack.EMPTY;
+    }
+
+    @NotNull
+    @Override
+    public ItemStack extractItem(int slot, int amount, boolean simulate) {
+        if (amount == 0) return ItemStack.EMPTY;
+
+        ItemStack existing = getStackInSlot(slot);
+        if (existing.isEmpty()) return ItemStack.EMPTY;
+
+        int toExtract = Math.min(amount, existing.getMaxStackSize());
+
+        if (existing.getCount() <= toExtract) {
+            if (!simulate) {
+                setStackInSlot(slot, ItemStack.EMPTY);
+            }
+            return existing;
+        } else {
+            if (!simulate) {
+                setStackInSlot(slot, ItemHandlerHelper.copyStackWithSize(existing, existing.getCount() - toExtract));
+            }
+
+            return GTUtility.copy(toExtract, existing);
+        }
+    }
+
+    protected int getStackLimit(int slot, @NotNull ItemStack stack) {
+        return Math.min(getSlotLimit(slot), stack.getMaxStackSize());
+    }
+
+    @Override
+    public void onTransferRateChange() {
+        for (int i = 0; i < getSlots(); i++) {
+            ItemStack itemStack = getStackInSlot(i);
+            if (!itemStack.isEmpty()) {
+                itemStack.setCount(Math.min(itemStack.getCount(), isBlacklistFilter() ? 1 : getMaxTransferRate()));
+                setStackInSlot(i, itemStack);
+            }
+        }
+    }
+
+    @Override
+    public void deserializeNBT(NBTTagCompound nbt) {
+        super.deserializeNBT(nbt);
+
+        // the keys say that the filter respects damage and NBT, as serializeNBT writes them
+        if (nbt.hasKey(RESPECT_DAMAGE)) this.setIgnoreDamage(!nbt.getBoolean(RESPECT_DAMAGE));
+
+        if (nbt.hasKey(RESPECT_NBT)) this.setIgnoreNBT(!nbt.getBoolean(RESPECT_NBT));
+    }
+}

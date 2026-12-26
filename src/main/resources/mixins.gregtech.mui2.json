@@ -1,0 +1,16 @@
+{
+  "package": "gregtech.mixins.mui2",
+  "refmap": "mixins.gregtech.refmap.json",
+  "target": "@env(DEFAULT)",
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 1,
+    "maxShiftBy": 10
+  },
+  "mixins": [],
+  "client": [
+    "LangKeyMixin"
+  ],
+  "server": []
+}

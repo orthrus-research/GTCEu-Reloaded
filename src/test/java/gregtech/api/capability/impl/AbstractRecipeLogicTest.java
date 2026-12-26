@@ -1,0 +1,229 @@
+package gregtech.api.capability.impl;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import gregtech.GameStateExtension;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.MetaTileEntityHolder;
+import gregtech.api.metatileentity.SimpleMachineMetaTileEntity;
+import gregtech.api.recipes.GTRecipeHandler;
+import gregtech.api.recipes.Recipe;
+import gregtech.api.recipes.RecipeMap;
+import gregtech.api.recipes.RecipeMapBuilder;
+import gregtech.api.recipes.builders.SimpleRecipeBuilder;
+import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.DummyWorld;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.World;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+@ExtendWith(GameStateExtension.class)
+public class AbstractRecipeLogicTest {
+
+    @Test
+    public void trySearchNewRecipe() {
+        AbstractRecipeLogic arl = createTestLogic(1, 1);
+        arl.trySearchNewRecipe();
+
+        // no recipe found
+        assertTrue(arl.invalidInputsForRecipes);
+        assertFalse(arl.isActive);
+        assertNull(arl.previousRecipe);
+
+        queryTestRecipe(arl);
+        assertFalse(arl.invalidInputsForRecipes);
+        assertNotNull(arl.previousRecipe);
+        assertTrue(arl.isActive);
+        assertEquals(15, arl.getInputInventory().getStackInSlot(0).getCount());
+
+        // Save a reference to the old recipe so we can make sure it's getting reused
+        Recipe prev = arl.previousRecipe;
+
+        // Finish the recipe, the output should generate, and the next iteration should begin
+        arl.update();
+        assertEquals(prev, arl.previousRecipe);
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                arl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
+        assertTrue(arl.isActive);
+
+        // Complete the second iteration, but the machine stops because its output is now full
+        arl.getOutputInventory().setStackInSlot(0, new ItemStack(Blocks.STONE, 63));
+        arl.getOutputInventory().setStackInSlot(1, new ItemStack(Blocks.STONE, 64));
+        arl.update();
+        assertFalse(arl.isActive);
+        assertTrue(arl.isOutputsFull);
+
+        // Try to process again and get failed out because of full buffer.
+        arl.update();
+        assertFalse(arl.isActive);
+        assertTrue(arl.isOutputsFull);
+
+        // Some room is freed in the output bus, so we can continue now.
+        arl.getOutputInventory().setStackInSlot(1, ItemStack.EMPTY);
+        arl.update();
+        assertTrue(arl.isActive);
+        assertFalse(arl.isOutputsFull);
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                arl.getOutputInventory().getStackInSlot(0), new ItemStack(Blocks.STONE, 1)));
+    }
+
+    @Test
+    public void euAndSpeedBonus() {
+        final int initialEUt = 30;
+        final int initialDuration = 100;
+
+        AbstractRecipeLogic arl = createTestLogic(initialEUt, initialDuration);
+        arl.setEUDiscount(0.75); // 75% EU cost required
+        arl.setSpeedBonus(0.2); // 20% faster than normal
+
+        queryTestRecipe(arl);
+        assertEquals(Math.round(initialEUt * 0.75), arl.recipeEUt);
+        assertEquals((int) Math.round(initialDuration * 0.2), arl.maxProgressTime);
+    }
+
+    @Test
+    public void euAndSpeedBonusParallel() {
+        final int initialEUt = 30;
+        final int initialDuration = 100;
+
+        AbstractRecipeLogic arl = createTestLogic(initialEUt, initialDuration);
+        arl.setEUDiscount(0.5); // 50% EU cost required
+        arl.setSpeedBonus(0.2); // 20% faster than normal
+        arl.setParallelLimit(4); // Allow parallels
+
+        queryTestRecipe(arl);
+
+        // The EU discount should drop the EU/t of this recipe to 15 EU/t. As a result, this should now
+        // be able to parallel 2 times.
+        assertEquals(2, arl.parallelRecipesPerformed);
+        // Because of the parallel, now the paralleled recipe EU/t should be back to 30 EU/t.
+        assertEquals(30L, arl.recipeEUt);
+        // Duration should be static regardless of parallels.
+        assertEquals((int) Math.round(initialDuration * 0.2), arl.maxProgressTime);
+    }
+
+    private static int TEST_ID = 190;
+
+    @Test
+    void prefixSelectionAndRegistryChangesInvalidateTheUnscheduledMachineCache() {
+        var logic = createTestLogic(1, 1);
+        queryTestRecipe(logic);
+        Recipe shorter = logic.previousRecipe;
+        var map = logic.getRecipeMap();
+        var longer = map.recipeBuilder()
+                .inputs(new ItemStack(Blocks.COBBLESTONE), new ItemStack(Items.COAL))
+                .outputs(new ItemStack(Items.DIAMOND))
+                .EUt(1)
+                .duration(1)
+                .build()
+                .getResult();
+        assertFalse(logic.supportsIdleRecipeScheduling());
+        assertTrue(map.compileRecipe(longer));
+        logic.getInputInventory().setStackInSlot(1, new ItemStack(Items.COAL, 4));
+        logic.update();
+        assertSame(longer, logic.previousRecipe);
+        assertEquals(3, logic.getInputInventory().getStackInSlot(1).getCount());
+        assertTrue(map.removeRecipe(longer));
+        logic.update();
+        assertSame(shorter, logic.previousRecipe);
+        assertEquals(3, logic.getInputInventory().getStackInSlot(1).getCount());
+        GTRecipeHandler.removeAllRecipes(map);
+        int remaining = logic.getInputInventory().getStackInSlot(0).getCount();
+        logic.update();
+        assertEquals(remaining, logic.getInputInventory().getStackInSlot(0).getCount());
+        assertFalse(logic.isActive());
+    }
+
+    @Test
+    void aResumedRecipeKeepsItsOutputsThroughAWorldLoad() {
+        AbstractRecipeLogic running = createTestLogic(1, 10);
+        queryTestRecipe(running);
+        assertTrue(running.isActive);
+        NBTTagCompound saved = running.serializeNBT();
+
+        // a world load builds the machine afresh and reads its saved recipe logic
+        AbstractRecipeLogic loaded = createTestLogic(1, 10);
+        loaded.deserializeNBT(saved);
+
+        // the recipe itself is not saved, so the displays read the outputs saved with it
+        assertNull(loaded.getPreviousRecipe());
+        assertEquals(10, loaded.getMaxProgress());
+        assertEquals(1, loaded.getCurrentItemOutputs().size());
+        assertTrue(AbstractRecipeLogic.areItemStacksEqual(
+                loaded.getCurrentItemOutputs().get(0), new ItemStack(Blocks.STONE, 1)));
+        assertTrue(loaded.getCurrentFluidOutputs().isEmpty());
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> loaded.getCurrentItemOutputs().add(ItemStack.EMPTY));
+    }
+
+    private static AbstractRecipeLogic createTestLogic(int testRecipeEUt, int testRecipeDuration) {
+        World world = DummyWorld.INSTANCE;
+
+        // Create an empty recipe map to work with
+        RecipeMap<SimpleRecipeBuilder> map = new RecipeMapBuilder<>(
+                        "test_reactor_" + TEST_ID, new SimpleRecipeBuilder().EUt(30))
+                .itemInputs(2)
+                .itemOutputs(2)
+                .fluidInputs(3)
+                .fluidOutputs(2)
+                .build();
+
+        // a machine instance is enough: registering it would take a real machine's id in the shared registry
+        MetaTileEntity at = new SimpleMachineMetaTileEntity(
+                GTUtility.gregtechId("chemical_reactor.lv_" + TEST_ID), map, null, 1, false);
+        MetaTileEntity atte = new MetaTileEntityHolder().setMetaTileEntity(at);
+        ((MetaTileEntityHolder) atte.getHolder()).setWorld(world);
+        map.recipeBuilder()
+                .inputs(new ItemStack(Blocks.COBBLESTONE))
+                .outputs(new ItemStack(Blocks.STONE))
+                .EUt(testRecipeEUt)
+                .duration(testRecipeDuration)
+                .buildAndRegister();
+
+        TEST_ID++;
+
+        AbstractRecipeLogic arl = new AbstractRecipeLogic(atte, map) {
+
+            @Override
+            protected long getEnergyInputPerSecond() {
+                return Long.MAX_VALUE;
+            }
+
+            @Override
+            protected long getEnergyStored() {
+                return Long.MAX_VALUE;
+            }
+
+            @Override
+            protected long getEnergyCapacity() {
+                return Long.MAX_VALUE;
+            }
+
+            @Override
+            protected boolean drawEnergy(long recipeEUt, boolean simulate) {
+                return true;
+            }
+
+            @Override
+            public long getMaxVoltage() {
+                return 32;
+            }
+        };
+
+        arl.isOutputsFull = false;
+        arl.invalidInputsForRecipes = false;
+        return arl;
+    }
+
+    private static void queryTestRecipe(AbstractRecipeLogic arl) {
+        // put an item in the inventory that will trigger recipe recheck
+        arl.getInputInventory().insertItem(0, new ItemStack(Blocks.COBBLESTONE, 16), false);
+        assertTrue(arl.hasNotifiedInputs());
+        arl.trySearchNewRecipe();
+    }
+}

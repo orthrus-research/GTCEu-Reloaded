@@ -1,0 +1,65 @@
+package gregtech.core.network.packets;
+
+import gregtech.api.network.IPacket;
+import gregtech.api.network.IServerExecutor;
+import gregtech.api.util.input.KeyBind;
+import java.util.List;
+import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.network.PacketBuffer;
+import org.jetbrains.annotations.NotNull;
+
+public class PacketKeysPressed implements IPacket, IServerExecutor {
+
+    private List<KeyBind> clientKeysUpdated;
+    private int[] serverKeysUpdated;
+    private boolean[] serverKeysPressed;
+    private boolean[] serverKeysDown;
+
+    @SuppressWarnings("unused")
+    public PacketKeysPressed() {}
+
+    public PacketKeysPressed(@NotNull List<KeyBind> clientKeysUpdated) {
+        this.clientKeysUpdated = clientKeysUpdated;
+    }
+
+    @Override
+    public void encode(@NotNull PacketBuffer buf) {
+        buf.writeVarInt(clientKeysUpdated.size());
+        for (KeyBind keyBind : clientKeysUpdated) {
+            buf.writeByte(keyBind.ordinal());
+            buf.writeBoolean(keyBind.isPressed());
+            buf.writeBoolean(keyBind.isKeyDown());
+        }
+    }
+
+    @Override
+    public void decode(@NotNull PacketBuffer buf) {
+        int size = buf.readVarInt();
+        // the size comes from the client: no more entries than there are key binds
+        if (size < 0 || size > KeyBind.VALUES.length) {
+            buf.skipBytes(buf.readableBytes());
+            size = 0;
+        }
+        this.serverKeysUpdated = new int[size];
+        this.serverKeysPressed = new boolean[size];
+        this.serverKeysDown = new boolean[size];
+        for (int i = 0; i < size; i++) {
+            serverKeysUpdated[i] = buf.readByte();
+            serverKeysPressed[i] = buf.readBoolean();
+            serverKeysDown[i] = buf.readBoolean();
+        }
+    }
+
+    @Override
+    public void executeServer(NetHandlerPlayServer handler) {
+        if (serverKeysUpdated == null) {
+            throw new IllegalStateException("PacketKeysPressed called executeServer() before decode()");
+        }
+
+        for (int i = 0; i < serverKeysUpdated.length; i++) {
+            int ordinal = serverKeysUpdated[i];
+            if (ordinal < 0 || ordinal >= KeyBind.VALUES.length) continue;
+            KeyBind.VALUES[ordinal].updateServerState(handler.player, serverKeysPressed[i], serverKeysDown[i]);
+        }
+    }
+}

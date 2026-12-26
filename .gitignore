@@ -1,0 +1,31 @@
+# Build output
+.gradle/
+/build/
+/tools/dependency-patches/hei-async/build/
+
+# Jars dropped in locally for a development run
+/libs/
+
+# IDE project files (Eclipse, IntelliJ IDEA, VS Code)
+/bin/
+/out/
+.classpath
+.factorypath
+.project
+.settings/
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Game runs and JVM crash logs
+/run/
+/logs/
+hs_err_pid*
+
+# Workbench's local folder (launch files, evidence)
+.local/
+
+# Python bytecode of the tools
+__pycache__/

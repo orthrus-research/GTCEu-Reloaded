@@ -1,0 +1,178 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'com.cleanroommc.cleanroomgradle'
+    id 'set.cleanroom'
+    id 'com.diffplug.spotless' version '8.12.0'
+    id 'com.palantir.java-format' version '2.103.0'
+}
+group = 'gregtech'
+version = modVersion
+base.archivesName = modArchivesBaseName
+// The platform (the JDK, Cleanroom) comes from the set; set.cleanroom sets cleanroom_version from it.
+def targetJavaFeature = set.platform().java as int
+// OrthLib's oldest version this mod runs with: its own floor, the version it declares to the loader.
+def orthlibFloor = '0.5.0'
+set.since('orthlib', orthlibFloor)
+def modularUiVersion = set.thirdVersion('modularui')
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(targetJavaFeature)
+    withSourcesJar()
+}
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    maven {
+        url = 'https://maven.cleanroommc.com'
+        content { includeGroup 'mezz' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://www.cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+    // AE2 Unofficial Extended Life is published only to GTCEu's Maven.
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.gtceu.com' } }
+        filter { includeGroup 'appeng' }
+    }
+}
+// Local game/tooling inputs are not dependencies of the published mod. Neither is the loader with Minecraft, but an
+// addon's own build supplies it, so the consumer check below compiles against it too.
+configurations {
+    loader
+    developmentOnly
+    [compileClasspath, runtimeClasspath, testCompileClasspath, testRuntimeClasspath].each {
+        it.extendsFrom loader, developmentOnly
+    }
+}
+dependencies {
+    // Optional integrations may embed older Mixin classes; compile against the loader's API first.
+    compileOnly 'com.cleanroommc:cleanmix:0.9.0'
+    loader cleanroom.userdev(cleanroom_version) {
+        accessTransformers.from('src/main/resources/META-INF/gregtech_at.cfg')
+    }
+    compileOnlyApi 'org.jetbrains:annotations:24.1.0'
+    developmentOnly 'org.apache.groovy:groovy:4.0.30'
+    compileOnly 'org.eclipse.lsp4j:org.eclipse.lsp4j:0.20.1'
+    developmentOnly('mezz:jei:4.36.1:dev') { transitive = false }
+    compileOnly deobf('curse.maven:top-245211:2667280')
+    testImplementation 'org.junit.jupiter:junit-jupiter:6.0.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+apply from: 'dependencies.gradle'
+// OrthLib carries the render interface through which emissive textures and emissive contributions reach a renderer
+// (docs/emissive-rendering.md): the production JAR is compiled against, the development (-mcp) JAR runs the
+// development client and the tests. Both are the files the set names, from the Store by SHA-256 (or a stand-in).
+dependencies {
+    compileOnly set.jar('orthlib')
+    runtimeOnly set.jar('orthlib', 'mcp')
+    testCompileOnly set.jar('orthlib', 'mcp')
+}
+// Cubature makes worlds cubic: they load and unload in cubes, and tell of each on the event bus. The listener
+// for that (gregtech.integration.cubicchunks) compiles against the mod file the set names and is never bundled.
+dependencies {
+    compileOnly files({ set.jar('cubature') })
+}
+// Optional-mod interfaces are compile fixtures, never bundled implementations.
+sourceSets {
+    api {
+        compileClasspath += sourceSets.main.compileClasspath
+    }
+    main {
+        compileClasspath += sourceSets.api.output
+    }
+    test {
+        compileClasspath += sourceSets.api.output
+        runtimeClasspath += sourceSets.api.output
+    }
+}
+def constantsDirectory = layout.buildDirectory.dir('generated/sources/reloaded')
+tasks.register('generateModConstants') {
+    inputs.properties(modName: modName, modVersion: project.version, javaVersion: targetJavaFeature, modularUiVersion: modularUiVersion,
+        orthlibVersion: orthlibFloor)
+    outputs.dir(constantsDirectory)
+    doLast {
+        def destination = constantsDirectory.get().file('gregtech/GTInternalTags.java').asFile
+        destination.parentFile.mkdirs()
+        destination.setText("""package gregtech;
+public final class GTInternalTags {
+    public static final String MOD_NAME = "${modName}";
+    public static final String VERSION = "${project.version}";
+    public static final int JAVA_VERSION = ${targetJavaFeature};
+    public static final String MODULAR_UI_VERSION = "${modularUiVersion}";
+    public static final String ORTHLIB_VERSION = "${orthlibFloor}";
+    private GTInternalTags() {}
+}
+""", 'UTF-8')
+    }
+}
+sourceSets.main.java.srcDir(constantsDirectory)
+tasks.named('compileJava') { dependsOn 'generateModConstants' }
+tasks.named('sourcesJar') { dependsOn 'generateModConstants' }
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = targetJavaFeature
+}
+// CleanMix's shadow/overwrite member mappings, merged by the convention's compile options, join the loader mappings
+// so the production JAR uses both sets.
+def mixinMappings = set.mixinMappings()
+tasks.named('reobfJar') {
+    dependsOn tasks.compileJava
+    map.setFrom(mixinMappings)
+}
+processResources {
+    def values = [modid: modId, modname: modName, version: project.version, mcversion: minecraftVersion]
+    inputs.properties(values)
+    filesMatching('mcmod.info') { expand(values) }
+}
+jar {
+    manifest.attributes('ModType': 'CRL', 'FMLAT': 'gregtech_at.cfg',
+        'MixinConnector': 'gregtech.mixins.GregTechMixinConnector',
+        'Implementation-Title': modName, 'Implementation-Version': project.version)
+    from(['LICENSE', 'NOTICE.md']) { into 'META-INF' }
+}
+test {
+    useJUnitPlatform()
+    systemProperty 'crl.dev.extrapath', sourceSets.main.output.classesDirs.asPath
+    doFirst {
+        def ioDirectory = new File(temporaryDir, 'io')
+        ioDirectory.mkdirs()
+        systemProperty 'java.io.tmpdir', ioDirectory.absolutePath
+    }
+    classpath += configurations._cleanroomUserdevNatives
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    testLogging { events 'failed', 'skipped'; exceptionFormat = 'full' }
+    // The opt-in pipe scale experiments (PipeScaleExperiments) time networks the usual test heap cannot hold, and are
+    // never up to date: they measure.
+    if (System.getenv('GTCEUR_PIPE_SCALE') == '1') {
+        maxHeapSize = '6g'
+        outputs.upToDateWhen { false }
+    }
+}
+spotless {
+    // com.palantir.java-format adds palantir-java-format to this target; it lays out the code, orders the imports and
+    // removes unused ones. On the build's JDK 26 it runs in-process, parsing with that JDK's javac.
+    java {
+        target 'src/main/java/**/*.java', 'src/test/java/**/*.java'
+        toggleOffOn()
+    }
+}
+// Default consumers must receive production (SRG) names. The MCP archive is an explicit development classifier.
+['apiElements', 'runtimeElements'].each { name ->
+    configurations[name].outgoing.artifacts.clear()
+    configurations[name].outgoing.artifact(tasks.reobfJar) { classifier = null }
+}
+publishing {
+    publications {
+        mod(MavenPublication) {
+            artifactId = modArchivesBaseName
+            from components.java
+            artifact(tasks.jar) { classifier = 'mcp' }
+        }
+    }
+}
+
+apply from: 'gradle/checks.gradle'
+apply from: 'gradle/runtime-baseline.gradle'

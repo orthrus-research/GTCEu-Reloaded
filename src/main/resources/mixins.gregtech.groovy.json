@@ -1,0 +1,11 @@
+{
+  "package": "gregtech.mixins.groovy",
+  "refmap": "mixins.gregtech.refmap.json",
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_25",
+  "required": true,
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": ["CompiledClassAccessor", "ScriptCacheMixin", "ScriptStageCacheMixin", "ReloadableRegistryManagerMixin"]
+}

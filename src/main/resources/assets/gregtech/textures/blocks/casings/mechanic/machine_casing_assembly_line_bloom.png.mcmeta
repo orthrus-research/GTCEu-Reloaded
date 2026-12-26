@@ -1,0 +1,12 @@
+{
+    "ctm": {
+        "ctm_version": 1,
+        "type": "normal",
+        "layer": "CUTOUT",
+        "gregtech": true,
+        "textures": [],
+        "extra": {
+            "light": 15
+        }
+    }
+}

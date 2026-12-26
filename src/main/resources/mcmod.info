@@ -1,0 +1,16 @@
+[{
+  "modid": "${modid}",
+  "name": "${modname}",
+  "description": "A continuation of GregTech CE Unofficial for Minecraft 1.12.2 by Orthrus Research. It replaces GTCEu: install one or the other, never both.",
+  "version": "${version}",
+  "mcversion": "${mcversion}",
+  "logoFile": "assets/gregtech/textures/gtceu_reloaded_logo.png",
+  "url": "https://github.com/orthrus-research/GTCEu-Reloaded",
+  "authorList": [
+    "Orthrus Research"
+  ],
+  "credits": "Built on GregTech CE Unofficial by the GregTechCEu team (serenibyss, TechLord22, KilaBash, Exidex, BloodAsp, Muramasa and its contributors) and on GregTech Community Edition by Archengius. GregoriusT for making GregTech and its textures, the GT5u authors and maintainers for the original code, and the community.",
+  "dependencies": [
+    "codechickenlib"
+  ]
+}]

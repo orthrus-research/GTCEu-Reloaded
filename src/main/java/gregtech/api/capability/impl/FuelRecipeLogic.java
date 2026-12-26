@@ -1,0 +1,64 @@
+package gregtech.api.capability.impl;
+
+import static gregtech.api.recipes.logic.OverclockingLogic.standardOC;
+
+import gregtech.api.capability.IEnergyContainer;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.multiblock.ParallelLogicType;
+import gregtech.api.recipes.RecipeMap;
+import gregtech.api.recipes.logic.OCParams;
+import gregtech.api.recipes.logic.OCResult;
+import gregtech.api.recipes.properties.RecipePropertyStorage;
+import java.util.function.Supplier;
+import org.jetbrains.annotations.NotNull;
+
+public class FuelRecipeLogic extends RecipeLogicEnergy {
+
+    public FuelRecipeLogic(
+            MetaTileEntity tileEntity, RecipeMap<?> recipeMap, Supplier<IEnergyContainer> energyContainer) {
+        super(tileEntity, recipeMap, energyContainer);
+    }
+
+    /** Generators keep ticking their recipe logic while idle, as before. */
+    @Override
+    protected boolean supportsIdleRecipeScheduling() {
+        return false;
+    }
+
+    @NotNull
+    @Override
+    public ParallelLogicType getParallelLogicType() {
+        return ParallelLogicType.MULTIPLY; // TODO APPEND_FLUIDS
+    }
+
+    @Override
+    public boolean consumesEnergy() {
+        return false;
+    }
+
+    @Override
+    protected boolean hasEnoughPower(long eut, int duration) {
+        // generators always have enough power to run recipes
+        return true;
+    }
+
+    @Override
+    protected void runOverclockingLogic(
+            @NotNull OCParams ocParams,
+            @NotNull OCResult ocResult,
+            @NotNull RecipePropertyStorage propertyStorage,
+            long maxVoltage) {
+        standardOC(ocParams, ocResult, maxVoltage, getOverclockingDurationFactor(), getOverclockingVoltageFactor());
+    }
+
+    @Override
+    public int getParallelLimit() {
+        // parallel is limited by voltage
+        return Integer.MAX_VALUE;
+    }
+
+    @Override
+    public boolean isAllowOverclocking() {
+        return false;
+    }
+}

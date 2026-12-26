@@ -1,0 +1,243 @@
+package gregtech.api.capability.impl;
+
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.capability.IVentable;
+import gregtech.api.damagesources.DamageSources;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.recipes.Recipe;
+import gregtech.api.recipes.RecipeMap;
+import gregtech.api.recipes.logic.OCParams;
+import gregtech.api.recipes.logic.OCResult;
+import gregtech.api.recipes.logic.RecipeFailureReason;
+import gregtech.api.util.world.LoadedWorld;
+import gregtech.core.advancement.AdvancementTriggers;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EntitySelectors;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.fluids.IFluidTank;
+import org.jetbrains.annotations.NotNull;
+
+public class RecipeLogicSteam extends AbstractRecipeLogic implements IVentable {
+
+    private final IFluidTank steamFluidTank;
+    private final boolean isHighPressure;
+    private final SteamAccounting steam;
+
+    private boolean needsVenting;
+    private boolean ventingStuck;
+    private EnumFacing ventingSide;
+
+    public RecipeLogicSteam(
+            MetaTileEntity tileEntity,
+            RecipeMap<?> recipeMap,
+            boolean isHighPressure,
+            IFluidTank steamFluidTank,
+            double conversionRate) {
+        super(tileEntity, recipeMap);
+        this.steamFluidTank = steamFluidTank;
+        this.steam = new SteamAccounting(conversionRate);
+        this.isHighPressure = isHighPressure;
+    }
+
+    @Override
+    public boolean isVentingStuck() {
+        return needsVenting && ventingStuck;
+    }
+
+    @Override
+    public boolean isNeedsVenting() {
+        return needsVenting;
+    }
+
+    @Override
+    public void onFrontFacingSet(EnumFacing newFrontFacing) {
+        if (ventingSide == null) {
+            setVentingSide(newFrontFacing.getOpposite());
+        }
+    }
+
+    public EnumFacing getVentingSide() {
+        return ventingSide == null ? EnumFacing.SOUTH : ventingSide;
+    }
+
+    public void setVentingStuck(boolean ventingStuck) {
+        this.ventingStuck = ventingStuck;
+        if (!metaTileEntity.getWorld().isRemote) {
+            metaTileEntity.markDirty();
+            writeCustomData(GregtechDataCodes.VENTING_STUCK, buf -> buf.writeBoolean(ventingStuck));
+        }
+    }
+
+    @Override
+    public void setNeedsVenting(boolean needsVenting) {
+        this.needsVenting = needsVenting;
+        if (!needsVenting && ventingStuck) setVentingStuck(false);
+        if (!metaTileEntity.getWorld().isRemote) {
+            metaTileEntity.markDirty();
+            writeCustomData(GregtechDataCodes.NEEDS_VENTING, buf -> buf.writeBoolean(needsVenting));
+        }
+    }
+
+    public void setVentingSide(EnumFacing ventingSide) {
+        this.ventingSide = ventingSide;
+        if (!metaTileEntity.getWorld().isRemote) {
+            metaTileEntity.markDirty();
+            writeCustomData(GregtechDataCodes.VENTING_SIDE, buf -> buf.writeByte(ventingSide.getIndex()));
+        }
+    }
+
+    @Override
+    public void receiveCustomData(int dataId, @NotNull PacketBuffer buf) {
+        super.receiveCustomData(dataId, buf);
+        if (dataId == GregtechDataCodes.NEEDS_VENTING) {
+            this.needsVenting = buf.readBoolean();
+        } else if (dataId == GregtechDataCodes.VENTING_SIDE) {
+            this.ventingSide = EnumFacing.VALUES[buf.readByte()];
+            getMetaTileEntity().scheduleRenderUpdate();
+        } else if (dataId == GregtechDataCodes.VENTING_STUCK) {
+            this.ventingStuck = buf.readBoolean();
+        }
+    }
+
+    @Override
+    public void writeInitialSyncData(@NotNull PacketBuffer buf) {
+        super.writeInitialSyncData(buf);
+        buf.writeByte(getVentingSide().getIndex());
+        buf.writeBoolean(needsVenting);
+        buf.writeBoolean(ventingStuck);
+    }
+
+    @Override
+    public void receiveInitialSyncData(@NotNull PacketBuffer buf) {
+        super.receiveInitialSyncData(buf);
+        this.ventingSide = EnumFacing.VALUES[buf.readByte()];
+        this.needsVenting = buf.readBoolean();
+        this.ventingStuck = buf.readBoolean();
+    }
+
+    @Override
+    public void tryDoVenting() {
+        BlockPos machinePos = metaTileEntity.getPos();
+        EnumFacing ventingSide = getVentingSide();
+        BlockPos ventingBlockPos = machinePos.offset(ventingSide);
+        // a vent into a part of the world that is not loaded is neither clear nor stuck: the steam waits
+        if (!LoadedWorld.isLoaded(metaTileEntity.getWorld(), ventingBlockPos)) return;
+        if (SteamVenting.clearVent(metaTileEntity.getWorld(), ventingBlockPos)) {
+            performVentingAnimation(ventingBlockPos, machinePos, ventingSide);
+        } else if (!ventingStuck) {
+            setVentingStuck(true);
+        }
+    }
+
+    private void performVentingAnimation(BlockPos ventingBlockPos, BlockPos machinePos, EnumFacing ventingSide) {
+        metaTileEntity
+                .getWorld()
+                .getEntitiesWithinAABB(
+                        EntityLivingBase.class, new AxisAlignedBB(ventingBlockPos), EntitySelectors.CAN_AI_TARGET)
+                .forEach(entity -> {
+                    entity.attackEntityFrom(DamageSources.getHeatDamage(), this.isHighPressure ? 12.0f : 6.0f);
+                    if (entity instanceof EntityPlayerMP) {
+                        AdvancementTriggers.STEAM_VENT_DEATH.trigger((EntityPlayerMP) entity);
+                    }
+                });
+        SteamVenting.playEffects(metaTileEntity, machinePos, ventingSide);
+        setNeedsVenting(false);
+    }
+
+    @Override
+    public void update() {
+        if (getMetaTileEntity().getWorld().isRemote) return;
+        if (this.needsVenting && metaTileEntity.getOffsetTimer() % 10 == 0) {
+            tryDoVenting();
+        }
+        super.update();
+    }
+
+    @Override
+    public boolean checkRecipe(@NotNull Recipe recipe) {
+        return super.checkRecipe(recipe) && (!this.needsVenting || recordRecipeFailure(RecipeFailureReason.VENTING));
+    }
+
+    @Override
+    public boolean isRecipeEligible(@NotNull Recipe recipe) {
+        return !supportsRecipeCandidateEligibility()
+                || (super.isRecipeEligible(recipe)
+                        && (!this.needsVenting || recordRecipeFailure(RecipeFailureReason.VENTING)));
+    }
+
+    @Override
+    protected RecipeFailureReason getPowerFailureReason(long eut) {
+        return RecipeFailureReason.NOT_ENOUGH_STEAM;
+    }
+
+    @Override
+    protected void completeRecipe() {
+        super.completeRecipe();
+        setNeedsVenting(true);
+        tryDoVenting();
+    }
+
+    @Override
+    protected void performOverclocking(@NotNull Recipe recipe, @NotNull OCParams ocParams, @NotNull OCResult ocResult) {
+        if (isHighPressure) {
+            ocResult.init(recipe.getEUt() * 2L, recipe.getDuration());
+        } else {
+            ocResult.init(recipe.getEUt(), recipe.getDuration() * 2);
+        }
+    }
+
+    @Override
+    protected long getEnergyInputPerSecond() {
+        return 0;
+    }
+
+    @Override
+    protected long getEnergyStored() {
+        return steam.getEnergyStored(steamFluidTank.getFluidAmount());
+    }
+
+    @Override
+    protected long getEnergyCapacity() {
+        return steam.getEnergyCapacity(steamFluidTank.getCapacity());
+    }
+
+    @Override
+    protected boolean drawEnergy(long recipeEUt, boolean simulate) {
+        return steam.drawEnergy(recipeEUt, simulate, steamFluidTank.getFluidAmount(), steamFluidTank::drain);
+    }
+
+    @Override
+    public long getMaxVoltage() {
+        return SteamAccounting.MAX_VOLTAGE;
+    }
+
+    @Override
+    protected boolean hasEnoughPower(long eut, int duration) {
+        // generation case unchanged
+        if (!steam.consumesSteam(eut, duration)) return super.hasEnoughPower(eut, duration);
+        return steam.hasSteamForRecipe(eut, duration, steamFluidTank.getFluidAmount(), steamFluidTank.getCapacity());
+    }
+
+    @NotNull
+    @Override
+    public NBTTagCompound serializeNBT() {
+        NBTTagCompound compound = super.serializeNBT();
+        compound.setInteger("VentingSide", getVentingSide().getIndex());
+        compound.setBoolean("NeedsVenting", needsVenting);
+        compound.setBoolean("VentingStuck", ventingStuck);
+        return compound;
+    }
+
+    @Override
+    public void deserializeNBT(@NotNull NBTTagCompound compound) {
+        super.deserializeNBT(compound);
+        this.ventingSide = EnumFacing.VALUES[compound.getInteger("VentingSide")];
+        this.needsVenting = compound.getBoolean("NeedsVenting");
+        this.ventingStuck = compound.getBoolean("VentingStuck");
+    }
+}

@@ -1,0 +1,435 @@
+package gregtech.common.metatileentities.electric;
+
+import static gregtech.api.capability.GregtechDataCodes.PUMP_HEAD_LEVEL;
+
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.pipeline.ColourMultiplier;
+import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Matrix4;
+import com.cleanroommc.modularui.api.drawable.IKey;
+import com.cleanroommc.modularui.factory.PosGuiData;
+import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.UISettings;
+import com.cleanroommc.modularui.utils.Alignment;
+import com.cleanroommc.modularui.utils.Color;
+import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
+import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import com.cleanroommc.modularui.widgets.RichTextWidget;
+import com.cleanroommc.modularui.widgets.ToggleButton;
+import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import com.cleanroommc.modularui.widgets.slot.ModularSlot;
+import gregtech.api.GTValues;
+import gregtech.api.capability.impl.FluidTankList;
+import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.metatileentity.MetaTileEntity;
+import gregtech.api.metatileentity.TieredMetaTileEntity;
+import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.mui.GTGuiTextures;
+import gregtech.api.mui.GTGuis;
+import gregtech.api.mui.sync.GTFluidSyncHandler;
+import gregtech.api.util.GTUtility;
+import gregtech.api.util.world.LoadedWorld;
+import gregtech.client.renderer.texture.Textures;
+import gregtech.common.mui.widget.GTFluidSlot;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.EnumFacing.Axis;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.World;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidTank;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.IFluidBlock;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import org.apache.commons.lang3.ArrayUtils;
+import org.jetbrains.annotations.Nullable;
+
+public class MetaTileEntityPump extends TieredMetaTileEntity {
+
+    private static final int BASE_PUMP_RANGE = 32;
+    private static final int EXTRA_PUMP_RANGE = 8;
+    private static final int PUMP_SPEED_BASE = 80;
+
+    private final Deque<BlockPos> fluidSourceBlocks = new ArrayDeque<>();
+    private final Deque<BlockPos> blocksToCheck = new ArrayDeque<>();
+    private boolean initializedQueue = false;
+    private int pumpHeadY;
+
+    @Nullable
+    private FluidStack lockedFluid;
+
+    private boolean locked;
+
+    public MetaTileEntityPump(ResourceLocation metaTileEntityId, int tier) {
+        super(metaTileEntityId, tier);
+        this.locked = false;
+    }
+
+    @Override
+    public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
+        return new MetaTileEntityPump(metaTileEntityId, getTier());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
+        super.renderMetaTileEntity(renderState, translation, pipeline);
+        ColourMultiplier multiplier =
+                new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()));
+        IVertexOperation[] coloredPipeline = ArrayUtils.add(pipeline, multiplier);
+        for (EnumFacing renderSide : EnumFacing.HORIZONTALS) {
+            if (renderSide == getFrontFacing()) {
+                Textures.PIPE_OUT_OVERLAY.renderSided(renderSide, renderState, translation, pipeline);
+            } else {
+                Textures.ADV_PUMP_OVERLAY.renderSided(renderSide, renderState, translation, coloredPipeline);
+            }
+        }
+        Textures.SCREEN.renderSided(EnumFacing.UP, renderState, translation, pipeline);
+        Textures.PIPE_IN_OVERLAY.renderSided(EnumFacing.DOWN, renderState, translation, pipeline);
+    }
+
+    @Override
+    public void writeInitialSyncData(PacketBuffer buf) {
+        super.writeInitialSyncData(buf);
+        buf.writeVarInt(pumpHeadY);
+        buf.writeBoolean(locked);
+    }
+
+    @Override
+    public void receiveInitialSyncData(PacketBuffer buf) {
+        super.receiveInitialSyncData(buf);
+        this.pumpHeadY = buf.readVarInt();
+        this.locked = buf.readBoolean();
+    }
+
+    @Override
+    public void receiveCustomData(int dataId, PacketBuffer buf) {
+        super.receiveCustomData(dataId, buf);
+        if (dataId == PUMP_HEAD_LEVEL) {
+            this.pumpHeadY = buf.readVarInt();
+            scheduleRenderUpdate();
+        }
+    }
+
+    @Override
+    protected FluidTankList createExportFluidHandler() {
+        return new FluidTankList(false, new FluidTank(16000 * Math.max(1, getTier())));
+    }
+
+    @Override
+    protected IItemHandlerModifiable createImportItemHandler() {
+        return new GTItemStackHandler(this, 1);
+    }
+
+    @Override
+    protected IItemHandlerModifiable createExportItemHandler() {
+        return new GTItemStackHandler(this, 1);
+    }
+
+    @Override
+    public <T> T getCapability(Capability<T> capability, EnumFacing side) {
+        return (side == null || side.getAxis() != Axis.Y) ? super.getCapability(capability, side) : null;
+    }
+
+    @Override
+    public boolean usesMui2() {
+        return true;
+    }
+
+    @Override
+    public ModularPanel buildUI(PosGuiData guiData, PanelSyncManager guiSyncManager, UISettings settings) {
+        GTFluidSyncHandler tank = GTFluidSlot.sync(exportFluids.getTankAt(0))
+                .showAmountOnSlot(false)
+                .accessibility(true, false)
+                .handleLocking(() -> this.lockedFluid, this::lockFluid, this::setLocked, this::isLocked);
+        guiSyncManager.syncValue("pump_tank", tank);
+
+        return GTGuis.createPanel(this, 176, 166)
+                .child(IKey.lang(getMetaFullName()).asWidget().pos(6, 6))
+                .child(new RichTextWidget()
+                        .size(81 - 6, 46 - 8)
+                        .background(GTGuiTextures.DISPLAY.asIcon().size(81, 46))
+                        .pos(7 + 3, 16 + 4)
+                        .textColor(Color.WHITE.main)
+                        .alignment(Alignment.TopLeft)
+                        .autoUpdate(true)
+                        .textBuilder(richText -> {
+                            richText.addLine(IKey.lang("gregtech.gui.fluid_amount"));
+                            // an empty tank names the fluid it is locked to
+                            IKey name = tank.getFluidNameKey();
+                            if (name == IKey.EMPTY) return;
+                            richText.addLine(name);
+                            richText.addLine(IKey.str(tank.getFormattedFluidAmount()));
+                        }))
+                .child(new GTFluidSlot()
+                        .disableBackground()
+                        .pos(67, 41)
+                        .size(18)
+                        .syncHandler(tank))
+                .child(new ItemSlot()
+                        .pos(90, 16)
+                        .background(GTGuiTextures.SLOT, GTGuiTextures.IN_SLOT_OVERLAY)
+                        .slot(new ModularSlot(importItems, 0)
+                                .singletonSlotGroup()
+                                .filter(stack -> FluidUtil.getFluidHandler(stack) != null)))
+                .child(new ItemSlot()
+                        .pos(90, 44)
+                        .background(GTGuiTextures.SLOT, GTGuiTextures.OUT_SLOT_OVERLAY)
+                        .slot(new ModularSlot(exportItems, 0).accessibility(false, true)))
+                .child(new ToggleButton()
+                        .pos(7, 64)
+                        .overlay(GTGuiTextures.BUTTON_LOCK)
+                        .value(new BooleanSyncValue(this::isLocked, tank::lockFluid))
+                        .addTooltip(true, IKey.lang("gregtech.gui.fluid_lock.tooltip.enabled"))
+                        .addTooltip(false, IKey.lang("gregtech.gui.fluid_lock.tooltip.disabled")))
+                .bindPlayerInventory();
+    }
+
+    /** Locks to a fluid named on the screen, which the server takes only while the tank is empty. */
+    private void lockFluid(@Nullable FluidStack fluid) {
+        if (getWorld() != null
+                && !getWorld().isRemote
+                && this.exportFluids.getTankAt(0).getFluidAmount() != 0) {
+            return;
+        }
+        if (fluid == null) {
+            setLocked(false);
+            this.lockedFluid = null;
+        } else {
+            setLocked(true);
+            this.lockedFluid = fluid.copy();
+            this.lockedFluid.amount = 1;
+        }
+    }
+
+    private int getMaxPumpRange() {
+        return BASE_PUMP_RANGE + EXTRA_PUMP_RANGE * getTier();
+    }
+
+    private boolean isStraightInPumpRange(BlockPos checkPos) {
+        BlockPos pos = getPos();
+        return checkPos.getX() == pos.getX()
+                && checkPos.getZ() == pos.getZ()
+                && pos.getY() < checkPos.getY()
+                && pos.getY() + pumpHeadY >= checkPos.getY();
+    }
+
+    private void updateQueueState(int blocksToCheckAmount) {
+        BlockPos selfPos = getPos().down(pumpHeadY);
+
+        for (int i = 0; i < blocksToCheckAmount; i++) {
+            BlockPos checkPos = null;
+            int amountIterated = 0;
+            do {
+                if (checkPos != null) {
+                    // re-queue an unloaded position behind the others so the next poll moves on
+                    blocksToCheck.addLast(checkPos);
+                    amountIterated++;
+                }
+                checkPos = blocksToCheck.poll();
+
+            } while (checkPos != null && !getWorld().isBlockLoaded(checkPos) && amountIterated < blocksToCheck.size());
+            if (checkPos != null) {
+                checkFluidBlockAt(selfPos, checkPos);
+            } else break;
+        }
+
+        if (fluidSourceBlocks.isEmpty()) {
+            if (getOffsetTimer() % 20 == 0) {
+                BlockPos downPos = selfPos.down(1);
+                // the head stays where it is at the floor of the world and above a part that is not loaded
+                if (!getWorld().isOutsideBuildHeight(downPos) && getWorld().isBlockLoaded(downPos)) {
+                    IBlockState downBlock = getWorld().getBlockState(downPos);
+                    if (downBlock.getBlock() instanceof BlockLiquid
+                            || downBlock.getBlock() instanceof IFluidBlock
+                            || !downBlock.isSideSolid(getWorld(), downPos, EnumFacing.UP)) {
+                        this.pumpHeadY++;
+                    }
+                }
+
+                // Always recheck next time
+                writeCustomData(PUMP_HEAD_LEVEL, b -> b.writeVarInt(pumpHeadY));
+                markDirty();
+                // schedule queue rebuild because we changed our position and no fluid is available
+                this.initializedQueue = false;
+            }
+
+            if (!initializedQueue || getOffsetTimer() % 6000 == 0 || isFirstTick()) {
+                this.initializedQueue = true;
+                // just add ourselves to check list and see how this will go
+                this.blocksToCheck.add(selfPos);
+            }
+        }
+    }
+
+    private void checkFluidBlockAt(BlockPos pumpHeadPos, BlockPos checkPos) {
+        IBlockState blockHere = getWorld().getBlockState(checkPos);
+        boolean shouldCheckNeighbours = isStraightInPumpRange(checkPos);
+
+        if (blockHere.getBlock() instanceof BlockLiquid || blockHere.getBlock() instanceof IFluidBlock) {
+            IFluidHandler fluidHandler = FluidUtil.getFluidHandler(getWorld(), checkPos, null);
+            if (fluidHandler == null) {
+                return;
+            }
+            FluidStack drainStack = fluidHandler.drain(Integer.MAX_VALUE, false);
+            if (drainStack != null && drainStack.amount > 0) {
+                if (lockedFluid == null || drainStack.isFluidEqual(lockedFluid)) {
+                    this.fluidSourceBlocks.add(checkPos);
+                }
+            }
+            shouldCheckNeighbours = true;
+        }
+
+        if (shouldCheckNeighbours) {
+            int maxPumpRange = getMaxPumpRange();
+            for (EnumFacing facing : EnumFacing.VALUES) {
+                BlockPos offsetPos = checkPos.offset(facing);
+                if (offsetPos.distanceSq(pumpHeadPos) > maxPumpRange * maxPumpRange)
+                    continue; // do not add blocks outside bounds
+                if (!fluidSourceBlocks.contains(offsetPos) && !blocksToCheck.contains(offsetPos)) {
+                    this.blocksToCheck.add(offsetPos);
+                }
+            }
+        }
+    }
+
+    private void tryPumpFirstBlock() {
+        BlockPos fluidBlockPos = fluidSourceBlocks.poll();
+        if (fluidBlockPos == null) return;
+        if (!LoadedWorld.isLoaded(getWorld(), fluidBlockPos)) {
+            // a source in a part of the world that is not loaded is tried again after the other known sources
+            this.fluidSourceBlocks.addLast(fluidBlockPos);
+            return;
+        }
+        IBlockState blockHere = getWorld().getBlockState(fluidBlockPos);
+        if (blockHere.getBlock() instanceof BlockLiquid || blockHere.getBlock() instanceof IFluidBlock) {
+            IFluidHandler fluidHandler = FluidUtil.getFluidHandler(getWorld(), fluidBlockPos, null);
+            if (fluidHandler == null) {
+                return;
+            }
+            FluidStack drainStack = fluidHandler.drain(Integer.MAX_VALUE, false);
+            if (drainStack != null && exportFluids.fill(drainStack, false) != drainStack.amount) {
+                // the tank cannot take the whole block yet: try it again after the other known sources,
+                // so a block the tank never accepts does not hold up the rest
+                this.fluidSourceBlocks.addLast(fluidBlockPos);
+                return;
+            }
+            if (drainStack != null) {
+                if (locked && lockedFluid == null) {
+                    lockedFluid = drainStack.copy();
+                    lockedFluid.amount = 1;
+                }
+
+                if (lockedFluid == null || drainStack.isFluidEqual(lockedFluid)) {
+                    exportFluids.fill(drainStack, true);
+                    fluidHandler.drain(drainStack.amount, true);
+                    energyContainer.changeEnergy(-GTValues.V[getTier()] * 2);
+                }
+            }
+        }
+    }
+
+    private boolean isLocked() {
+        return this.locked;
+    }
+
+    private void setLocked(boolean locked) {
+        if (this.locked == locked) return;
+        this.locked = locked;
+        FluidStack fs = exportFluids.getTankAt(0).getFluid();
+        if (!getWorld().isRemote) {
+            markDirty();
+        }
+        if (locked && fs != null) {
+            this.lockedFluid = fs.copy();
+            this.lockedFluid.amount = 1;
+            return;
+        }
+        this.lockedFluid = null;
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        if (getWorld().isRemote) {
+            return;
+        }
+        pushFluidsIntoNearbyHandlers(getFrontFacing());
+        fillContainerFromInternalTank();
+
+        // do not do anything without enough energy supplied
+        if (energyContainer.getEnergyStored() < GTValues.V[getTier()] * 2) {
+            return;
+        }
+        updateQueueState(getTier());
+        if (getOffsetTimer() % getPumpingCycleLength() == 0 && !fluidSourceBlocks.isEmpty()) {
+            tryPumpFirstBlock();
+        }
+    }
+
+    private int getPumpingCycleLength() {
+        return PUMP_SPEED_BASE / (1 << (getTier() - 1));
+    }
+
+    @Override
+    public NBTTagCompound writeToNBT(NBTTagCompound data) {
+        super.writeToNBT(data);
+        data.setInteger("PumpHeadDepth", pumpHeadY);
+        data.setBoolean("IsLocked", locked);
+        if (locked && lockedFluid != null) {
+            data.setTag("LockedFluid", lockedFluid.writeToNBT(new NBTTagCompound()));
+        }
+        return data;
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound data) {
+        super.readFromNBT(data);
+        this.pumpHeadY = data.getInteger("PumpHeadDepth");
+        this.locked = data.getBoolean("IsLocked");
+        this.lockedFluid = this.locked ? FluidStack.loadFluidStackFromNBT(data.getCompoundTag("LockedFluid")) : null;
+    }
+
+    @Override
+    public void addInformation(ItemStack stack, @Nullable World player, List<String> tooltip, boolean advanced) {
+        super.addInformation(stack, player, tooltip, advanced);
+        tooltip.add(I18n.format("gregtech.machine.pump.tooltip"));
+        tooltip.add(
+                I18n.format("gregtech.universal.tooltip.uses_per_op", GTValues.V[getTier()] * 2) + TextFormatting.GRAY
+                        + ", " + I18n.format("gregtech.machine.pump.tooltip_buckets", getPumpingCycleLength()));
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.voltage_in", energyContainer.getInputVoltage(), GTValues.VNF[getTier()]));
+        tooltip.add(
+                I18n.format("gregtech.universal.tooltip.energy_storage_capacity", energyContainer.getEnergyCapacity()));
+        tooltip.add(I18n.format(
+                "gregtech.universal.tooltip.fluid_storage_capacity",
+                exportFluids.getTankAt(0).getCapacity()));
+        tooltip.add(I18n.format("gregtech.universal.tooltip.working_area", getMaxPumpRange(), getMaxPumpRange()));
+    }
+
+    @Override
+    public void addToolUsages(ItemStack stack, @Nullable World world, List<String> tooltip, boolean advanced) {
+        tooltip.add(I18n.format("gregtech.tool_action.screwdriver.access_covers"));
+        tooltip.add(I18n.format("gregtech.tool_action.wrench.set_facing"));
+        super.addToolUsages(stack, world, tooltip, advanced);
+    }
+
+    @Override
+    public boolean getIsWeatherOrTerrainResistant() {
+        return true;
+    }
+}

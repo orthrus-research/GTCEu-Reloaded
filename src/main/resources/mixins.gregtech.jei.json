@@ -1,0 +1,20 @@
+{
+  "package": "gregtech.mixins.jei",
+  "refmap": "mixins.gregtech.refmap.json",
+  "target": "@env(DEFAULT)",
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_25",
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "BasicRecipeTransferHandlerServerMixin",
+    "StackHelperMixin"
+  ],
+  "client": [
+    "IngredientGridMixin",
+    "JEITooltipMixin",
+    "ModRegistryMixin"
+  ],
+  "server": []
+}
