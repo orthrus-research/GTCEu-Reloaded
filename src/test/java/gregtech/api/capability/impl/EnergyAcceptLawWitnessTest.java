@@ -22,9 +22,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Witness for the law {@code ech_accepted} of GTCEuR-Laws: runs
+ * Witness for the law {@code ech_accepted} of the project's formal laws: runs
  * {@link EnergyContainerHandler#acceptEnergyFromNetwork} against the vectors its model emits
- * ({@code vectors/energy_accept.csv} in GTCEuR-Laws, copied byte for byte to {@code gregtech/laws/energy_accept.csv}).
+ * ({@code vectors/energy_accept.csv} there, copied byte for byte to {@code gregtech/laws/energy_accept.csv}).
  *
  * <p>Each row is one call with {@code side == null} and {@code voltage <= inputVoltage} (the over-voltage branch is
  * outside the model). Rows with a non-zero shift reach longs near {@link Long#MAX_VALUE}: the model computed the small
