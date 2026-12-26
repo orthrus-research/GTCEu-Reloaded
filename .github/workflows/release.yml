@@ -1,0 +1,92 @@
+# Publishes a release when someone starts it (Actions, release, Run workflow); no push, tag or pull request does.
+# Nothing is built here. The files are the ones orthrus-set names for this project at the commit released, the bytes
+# its checks passed, taken from the public store and checked by SHA-256. "Check only" does all of it but the release.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: What to say above the file list (optional)
+        type: string
+        default: ''
+      check_only:
+        description: Check only, publish nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Release the files the Set names
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          NOTES: ${{ inputs.notes }}
+          CHECK_ONLY: ${{ inputs.check_only }}
+          TITLE: "GTCEu: Reloaded"
+          PROJECT: gtceur
+          # The Set's names of the files to release. The first one's file name, less this prefix and .jar, is the version.
+          ARTIFACTS: mod mcp sources
+          PREFIX: gtceu-reloaded-
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ] || fail "Releases are made from $DEFAULT_BRANCH only."
+
+          # A commit here is a snapshot; Source-Commit names the commit it was taken from, which is what the Set names.
+          source=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA" --jq .commit.message | sed -n 's/^Source-Commit: \([0-9a-f]\{40\}\)$/\1/p')
+          [ -n "$source" ] || fail "Commit $GITHUB_SHA has no Source-Commit line."
+          set_repo=${GITHUB_REPOSITORY_OWNER}/orthrus-set
+          set_commit=$(gh api "repos/$set_repo/commits/main" --jq .sha)
+          gh api -H "Accept: application/vnd.github.raw+json" "repos/$set_repo/contents/set.json?ref=$set_commit" > "$RUNNER_TEMP/set.json"
+          line=$(jq -c --arg p "$PROJECT" '.projects[$p] // {}' "$RUNNER_TEMP/set.json")
+          named=$(jq -r '.commit // "nothing"' <<< "$line")
+          [ "$named" = "$source" ] || fail "The Set names $named for $PROJECT, and this commit is $source."
+
+          files="$RUNNER_TEMP/files"
+          mkdir "$files"
+          version=
+          for artifact in $ARTIFACTS; do
+            file=$(jq -r --arg a "$artifact" '.artifacts[$a].file // empty' <<< "$line")
+            sha=$(jq -r --arg a "$artifact" '.artifacts[$a].sha256 // empty' <<< "$line")
+            [ -n "$file" ] && [ -n "$sha" ] || fail "The Set names no $artifact for $PROJECT."
+            if [ -z "$version" ]; then
+              version=${file#"$PREFIX"}
+              version=${version%.jar}
+              [ "$PREFIX$version.jar" = "$file" ] || fail "$file does not start with $PREFIX."
+            fi
+            curl -fsS --retry 3 -o "$files/$file" "https://maven.orthrus.cc/store/files/$sha/$file" || fail "The public store does not hold $file."
+            echo "$sha  $file" >> "$RUNNER_TEMP/SHA256SUMS"
+          done
+          (cd "$files" && sha256sum --check --strict "$RUNNER_TEMP/SHA256SUMS") || fail "A file is not the one the Set names."
+
+          existing=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$version" --jq ".[] | select(.ref == \"refs/tags/$version\") | .ref")
+          [ -z "$existing" ] || fail "$version is already tagged. Raise the version and land it before the next release."
+
+          {
+            if [ -n "$NOTES" ]; then printf '%s\n\n' "$NOTES"; fi
+            echo "The files are the ones [orthrus-set](https://github.com/$set_repo/blob/$set_commit/set.json) names for this version."
+            printf '\n| File | SHA-256 |\n| --- | --- |\n'
+            # shellcheck disable=SC2016  # the backticks are Markdown
+            sed 's/^\([0-9a-f]*\)  \(.*\)$/| `\2` | `\1` |/' "$RUNNER_TEMP/SHA256SUMS"
+          } > "$RUNNER_TEMP/notes.md"
+          { echo "## $TITLE $version"; echo; cat "$RUNNER_TEMP/notes.md"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$CHECK_ONLY" = true ]; then
+            echo "Checked $TITLE $version. Nothing was published."
+            exit 0
+          fi
+
+          kind=--latest
+          case "$version" in *-alpha* | *-beta* | *-dev* | *-DEV*) kind=--prerelease ;; esac
+          gh release create "$version" "$files"/* --target "$GITHUB_SHA" --title "$TITLE $version" --notes-file "$RUNNER_TEMP/notes.md" "$kind"

@@ -171,8 +171,8 @@ recipe replacement/disable/re-enable, and restoration ordering.
 | `build` | `./gradlew build` |
 | `tools` | `python3 -B -m unittest discover -s tools -p 'test_*.py'` |
 
-[.github/workflows/ci.yml](.github/workflows/ci.yml) runs `spotlessCheck` and `build` on Linux and Windows with JDK 26,
-on every push and on pull requests from forks. It does not run `tools`.
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs `spotlessCheck` and `build` on Linux and Windows with JDK 26
+when someone starts it. It does not run `tools`.
 
 `./gradlew spotlessApply` applies the formatting. Follow [CODESTYLE.md](CODESTYLE.md) and
 `.editorconfig`. A change to machines, pipes, recipes or saves also needs a check in a game that exercises it,

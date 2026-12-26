@@ -1,11 +1,11 @@
-# Builds and tests every push and every pull request from a fork without Workbench or secrets, on Linux and Windows. The
-# set comes from set.pin, and the files it names from the public mirror, each checked by its SHA-256. Workbench's gate
-# remains the record of what lands; this is the same two checks, run where anyone can see them.
+# Builds and tests without Workbench or secrets, on Linux and Windows, when someone starts it (Actions, CI, Run
+# workflow), and keeps the Linux JARs with the run. The set comes from set.pin, and the files it names from the public
+# mirror, each checked by its SHA-256. Workbench's gate remains the record of what lands; this is the same two checks,
+# run where anyone can see them.
 name: CI
 
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,8 +17,6 @@ concurrency:
 jobs:
   check:
     name: Check (${{ matrix.os }})
-    # A pull request from a branch of this repository was already checked by its push.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       fail-fast: false
       matrix:
@@ -45,3 +43,11 @@ jobs:
 
       - name: Build and test
         run: ./gradlew build --console=plain
+
+      - name: Keep the JARs
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: jars
+          path: build/libs/*.jar
+          if-no-files-found: error
