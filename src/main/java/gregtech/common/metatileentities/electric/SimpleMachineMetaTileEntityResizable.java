@@ -1,12 +1,12 @@
 package gregtech.common.metatileentities.electric;
 
 import gregtech.api.capability.impl.NotifiableItemStackHandler;
+import gregtech.api.look.LookKey;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.SimpleMachineMetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.client.particle.IMachineParticleEffect;
-import gregtech.client.renderer.ICubeRenderer;
 import java.util.function.Function;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.items.IItemHandlerModifiable;
@@ -31,9 +31,9 @@ public class SimpleMachineMetaTileEntityResizable extends SimpleMachineMetaTileE
             RecipeMap<?> recipeMap,
             int inputAmount,
             int outputAmount,
-            ICubeRenderer renderer,
+            LookKey look,
             int tier) {
-        super(metaTileEntityId, recipeMap, renderer, tier, true);
+        super(metaTileEntityId, recipeMap, look, tier, true);
         this.inputAmount = inputAmount;
         this.outputAmount = outputAmount;
         initializeInventory();
@@ -50,11 +50,11 @@ public class SimpleMachineMetaTileEntityResizable extends SimpleMachineMetaTileE
             RecipeMap<?> recipeMap,
             int inputAmount,
             int outputAmount,
-            ICubeRenderer renderer,
+            LookKey look,
             int tier,
             boolean hasFrontFacing,
             Function<Integer, Integer> tankScalingFunction) {
-        super(metaTileEntityId, recipeMap, renderer, tier, hasFrontFacing, tankScalingFunction);
+        super(metaTileEntityId, recipeMap, look, tier, hasFrontFacing, tankScalingFunction);
         this.inputAmount = inputAmount;
         this.outputAmount = outputAmount;
         initializeInventory();
@@ -65,7 +65,7 @@ public class SimpleMachineMetaTileEntityResizable extends SimpleMachineMetaTileE
             RecipeMap<?> recipeMap,
             int inputAmount,
             int outputAmount,
-            ICubeRenderer renderer,
+            LookKey look,
             int tier,
             boolean hasFrontFacing,
             Function<Integer, Integer> tankScalingFunction,
@@ -74,7 +74,7 @@ public class SimpleMachineMetaTileEntityResizable extends SimpleMachineMetaTileE
         super(
                 metaTileEntityId,
                 recipeMap,
-                renderer,
+                look,
                 tier,
                 hasFrontFacing,
                 tankScalingFunction,
@@ -103,17 +103,17 @@ public class SimpleMachineMetaTileEntityResizable extends SimpleMachineMetaTileE
 
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
-        return new SimpleMachineMetaTileEntityResizable(
+        return withSameMesh(new SimpleMachineMetaTileEntityResizable(
                 metaTileEntityId,
                 workable.getRecipeMap(),
                 inputAmount,
                 outputAmount,
-                renderer,
+                look,
                 getTier(),
                 hasFrontFacing(),
                 getTankScalingFunction(),
                 tickingParticle,
-                randomParticle);
+                randomParticle));
     }
 
     @Override

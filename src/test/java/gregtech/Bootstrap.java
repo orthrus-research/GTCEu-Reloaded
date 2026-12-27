@@ -6,6 +6,7 @@ import gregtech.api.GregTechAPI;
 import gregtech.api.GregTechAPIInternal;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.GregtechTileCapabilities;
+import gregtech.api.metatileentity.multiblock.MultimeshUse;
 import gregtech.api.persistence.PersistentData;
 import gregtech.api.recipes.GTRecipeInputCache;
 import gregtech.api.util.GTLog;
@@ -172,6 +173,9 @@ public final class Bootstrap {
 
         // the content registration of the core module's pre-initialization, after the high-tier switch it reads
         GregTechAPIInternal.preInit();
+        // the tests cover the multiblock models, which the game leaves off until a server says otherwise
+        MultimeshUse.setOnServer(true);
+        MultimeshUse.setOnClient(true);
         ContentRegistration.register();
 
         // the block and item registry events, through GregTech's own handlers in the order Forge calls them: ore

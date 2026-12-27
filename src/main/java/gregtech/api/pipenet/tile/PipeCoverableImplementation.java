@@ -6,6 +6,7 @@ import gregtech.api.config.GTConfig;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverHolder;
 import gregtech.api.cover.CoverSaveHandler;
+import gregtech.api.cover.ShownFaces;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.util.GTUtility;
 import java.util.EnumMap;
@@ -42,6 +43,7 @@ public class PipeCoverableImplementation implements CoverHolder {
             newCover.readFromNBT(tagCompound);
             destImpl.covers.put(side, newCover);
         }
+        destImpl.publishShownFaces();
     }
 
     /** Keeps live cover and wrapper identity when the same pipe is promoted to a ticking tile. */
@@ -50,6 +52,12 @@ public class PipeCoverableImplementation implements CoverHolder {
         destImpl.covers = this.covers;
         destImpl.sidedRedstoneInput = this.sidedRedstoneInput;
         this.holder = destImpl.holder;
+        destImpl.publishShownFaces();
+    }
+
+    @Override
+    public void publishShownFaces() {
+        if (holder instanceof TileEntityPipeBase<?, ?> tile) tile.publishShownFaces(ShownFaces.of(this));
     }
 
     @Override
@@ -62,6 +70,7 @@ public class PipeCoverableImplementation implements CoverHolder {
         }
         // we checked before if the side already has a cover
         this.covers.put(side, cover);
+        publishShownFaces();
         if (!getWorld().isRemote) {
             // do not sync or handle logic on client side
             CoverSaveHandler.writeCoverPlacement(this, COVER_ATTACHED_PIPE, side, cover);
@@ -82,6 +91,7 @@ public class PipeCoverableImplementation implements CoverHolder {
 
         dropCover(side);
         covers.remove(side);
+        publishShownFaces();
         writeCustomData(COVER_REMOVED_PIPE, buffer -> buffer.writeByte(side.getIndex()));
         if (cover.shouldAutoConnectToPipes()) {
             holder.setConnection(side, false, false);
@@ -233,6 +243,7 @@ public class PipeCoverableImplementation implements CoverHolder {
      */
     public void forgetCovers() {
         this.covers.clear();
+        publishShownFaces();
     }
 
     public void readInitialSyncData(PacketBuffer buf) {
@@ -251,6 +262,7 @@ public class PipeCoverableImplementation implements CoverHolder {
             // cover removed event
             EnumFacing placementSide = EnumFacing.VALUES[buf.readByte()];
             this.covers.remove(placementSide);
+            publishShownFaces();
             holder.scheduleChunkForRenderUpdate();
         } else if (dataId == UPDATE_COVER_DATA_PIPE) {
             // cover custom data received
@@ -269,6 +281,7 @@ public class PipeCoverableImplementation implements CoverHolder {
 
     public void readFromNBT(NBTTagCompound data) {
         CoverSaveHandler.readCoverNBT(data, this, covers::put);
+        publishShownFaces();
     }
 
     @Override

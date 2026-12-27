@@ -9,6 +9,8 @@ import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.capability.impl.EnergyContainerHandler;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.AbilityInstances;
@@ -26,6 +28,8 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.Optional;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -52,6 +56,14 @@ public class MetaTileEntityHull extends MetaTileEntityMultiblockPart
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        look.colour(1, GTValues.VC[getTier()]).add(Looks.ENERGY_OUT, getFrontFacing(), false, false, 1);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         Textures.ENERGY_OUT.renderSided(

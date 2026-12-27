@@ -5,6 +5,8 @@ import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IMufflerHatch;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.ITieredMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -23,6 +25,8 @@ import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -115,6 +119,16 @@ public class MetaTileEntityMufflerHatch extends MetaTileEntityMultiblockPart
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        if (shouldRenderOverlay()) {
+            look.add(Looks.MUFFLER_OVERLAY, getFrontFacing(), false, false);
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         if (shouldRenderOverlay()) {

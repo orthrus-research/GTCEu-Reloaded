@@ -7,6 +7,7 @@ import codechicken.lib.vec.Matrix4;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.cover.CoverBase;
 import gregtech.api.cover.CoverDefinition;
+import gregtech.api.cover.CoverHolder;
 import gregtech.api.cover.CoverableView;
 import gregtech.api.cover.IFacadeCover;
 import gregtech.api.util.GTLog;
@@ -28,6 +29,8 @@ import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -61,10 +64,13 @@ public class CoverFacade extends CoverBase implements IFacadeCover {
             @Nullable EntityPlayer player,
             @NotNull ItemStack itemStack) {
         super.onAttachment(coverableView, side, player, itemStack);
-        setFacadeStack(FacadeItem.getFacadeStack(itemStack));
+        // not sent: the client has no cover to read it until the placement is sent, which carries the item
+        this.facadeStack = FacadeItem.getFacadeStack(itemStack).copy();
+        updateFacadeState();
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void renderCover(
             @NotNull CCRenderState renderState,
             @NotNull Matrix4 translation,
@@ -155,9 +161,9 @@ public class CoverFacade extends CoverBase implements IFacadeCover {
             } catch (IOException e) {
                 GTLog.logger.error("Error reading facade stack from network", e);
                 this.facadeStack = new ItemStack(Objects.requireNonNull(Blocks.STONE));
-                return;
             }
             updateFacadeState();
+            scheduleRenderUpdate();
         }
     }
 
@@ -168,6 +174,7 @@ public class CoverFacade extends CoverBase implements IFacadeCover {
 
     private void updateFacadeState() {
         this.facadeState = FacadeHelper.lookupBlockForItem(facadeStack);
+        if (getCoverableView() instanceof CoverHolder holder) holder.publishShownFaces();
         // called during world load, where world can be null
         if (getWorld() != null && !getWorld().isRemote) {
             scheduleRenderUpdate();
@@ -185,6 +192,7 @@ public class CoverFacade extends CoverBase implements IFacadeCover {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void renderCoverPlate(
             @NotNull CCRenderState renderState,
             @NotNull Matrix4 translation,

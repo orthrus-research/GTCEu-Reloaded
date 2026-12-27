@@ -1,10 +1,10 @@
 package gregtech.api.cover;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Matrix4;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.configuration.ConfigurationAdapter;
 import gregtech.api.items.toolitem.ToolAction;
 import java.util.Collections;
@@ -164,7 +164,7 @@ public interface Cover {
      * @param hitResult the HitResult of the click
      * @return the action's result
      */
-    default boolean onLeftClick(@NotNull EntityPlayer player, @NotNull CuboidRayTraceResult hitResult) {
+    default boolean onLeftClick(@NotNull EntityPlayer player, @NotNull BlockHit hitResult) {
         return false;
     }
 
@@ -175,7 +175,7 @@ public interface Cover {
      * @return the action's result
      */
     default @NotNull EnumActionResult onRightClick(
-            @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
+            @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull BlockHit hitResult) {
         return EnumActionResult.PASS;
     }
 
@@ -186,7 +186,7 @@ public interface Cover {
      * @return the action's result
      */
     default @NotNull EnumActionResult onScrewdriverClick(
-            @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
+            @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull BlockHit hitResult) {
         return EnumActionResult.PASS;
     }
 
@@ -197,7 +197,7 @@ public interface Cover {
      * @return the action's result
      */
     default @NotNull EnumActionResult onSoftMalletClick(
-            @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
+            @NotNull EntityPlayer player, @NotNull EnumHand hand, @NotNull BlockHit hitResult) {
         return EnumActionResult.PASS;
     }
 

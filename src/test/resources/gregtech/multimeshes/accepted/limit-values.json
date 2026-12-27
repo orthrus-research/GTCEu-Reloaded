@@ -1,0 +1,216 @@
+{
+ "format": "orthrus:multimesh/1",
+ "front": "north",
+ "names": {
+  "values": ["v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27", "v28", "v29", "v30", "v31"],
+  "places": [],
+  "classes": [],
+  "tanks": [],
+  "points": []
+ },
+ "materials": {},
+ "pieces": {
+  "all": {
+   "cells": {"own": [[0, 0, 0]], "slice": [[1, 0, 0]], "air": [[0, 1, 0]]},
+   "body": [],
+   "moving": [
+    {
+     "name": "v0",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v0"}},
+     "groups": []
+    },
+    {
+     "name": "v1",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v1"}},
+     "groups": []
+    },
+    {
+     "name": "v2",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v2"}},
+     "groups": []
+    },
+    {
+     "name": "v3",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v3"}},
+     "groups": []
+    },
+    {
+     "name": "v4",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v4"}},
+     "groups": []
+    },
+    {
+     "name": "v5",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v5"}},
+     "groups": []
+    },
+    {
+     "name": "v6",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v6"}},
+     "groups": []
+    },
+    {
+     "name": "v7",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v7"}},
+     "groups": []
+    },
+    {
+     "name": "v8",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v8"}},
+     "groups": []
+    },
+    {
+     "name": "v9",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v9"}},
+     "groups": []
+    },
+    {
+     "name": "v10",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v10"}},
+     "groups": []
+    },
+    {
+     "name": "v11",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v11"}},
+     "groups": []
+    },
+    {
+     "name": "v12",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v12"}},
+     "groups": []
+    },
+    {
+     "name": "v13",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v13"}},
+     "groups": []
+    },
+    {
+     "name": "v14",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v14"}},
+     "groups": []
+    },
+    {
+     "name": "v15",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v15"}},
+     "groups": []
+    },
+    {
+     "name": "v16",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v16"}},
+     "groups": []
+    },
+    {
+     "name": "v17",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v17"}},
+     "groups": []
+    },
+    {
+     "name": "v18",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v18"}},
+     "groups": []
+    },
+    {
+     "name": "v19",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v19"}},
+     "groups": []
+    },
+    {
+     "name": "v20",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v20"}},
+     "groups": []
+    },
+    {
+     "name": "v21",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v21"}},
+     "groups": []
+    },
+    {
+     "name": "v22",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v22"}},
+     "groups": []
+    },
+    {
+     "name": "v23",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v23"}},
+     "groups": []
+    },
+    {
+     "name": "v24",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v24"}},
+     "groups": []
+    },
+    {
+     "name": "v25",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v25"}},
+     "groups": []
+    },
+    {
+     "name": "v26",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v26"}},
+     "groups": []
+    },
+    {
+     "name": "v27",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v27"}},
+     "groups": []
+    },
+    {
+     "name": "v28",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v28"}},
+     "groups": []
+    },
+    {
+     "name": "v29",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v29"}},
+     "groups": []
+    },
+    {
+     "name": "v30",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v30"}},
+     "groups": []
+    },
+    {
+     "name": "v31",
+     "light": [0, 1, 0],
+     "motion": {"kind": "slide", "amount": [0, 64, 0], "driver": {"kind": "value", "name": "v31"}},
+     "groups": []
+    }
+   ],
+   "points": []
+  }
+ },
+ "sizes": [
+  {"count": [1, 1], "pieces": ["all"]}
+ ]
+}

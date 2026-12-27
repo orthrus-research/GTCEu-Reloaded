@@ -27,6 +27,8 @@ import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.capability.impl.GhostCircuitItemStackHandler;
 import gregtech.api.capability.impl.NotifiableFluidTank;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.AbilityInstances;
@@ -55,6 +57,8 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -215,6 +219,21 @@ public class MetaTileEntityFluidHatch extends MetaTileEntityMultiblockNotifiable
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        if (shouldRenderOverlay()) {
+            look.add(isExportHatch ? Looks.PIPE_OUT_OVERLAY : Looks.PIPE_IN_OVERLAY, getFrontFacing(), false, false);
+            look.add(
+                    isExportHatch ? Looks.FLUID_HATCH_OUTPUT_OVERLAY : Looks.FLUID_HATCH_INPUT_OVERLAY,
+                    getFrontFacing(),
+                    false,
+                    false);
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         if (shouldRenderOverlay()) {

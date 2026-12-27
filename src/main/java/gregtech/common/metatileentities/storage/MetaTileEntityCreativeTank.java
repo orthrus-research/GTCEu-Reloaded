@@ -12,6 +12,8 @@ import com.cleanroommc.modularui.value.BoolValue;
 import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.GTValues;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.mui.GTGuis;
@@ -35,6 +37,8 @@ import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.FluidTankPropertiesWrapper;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,6 +61,21 @@ public class MetaTileEntityCreativeTank extends MetaTileEntityQuantumTank {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        describeFrame(look, getTier());
+        look.add(Looks.CREATIVE_CONTAINER_OVERLAY, EnumFacing.UP, false, false);
+        if (this.getOutputFacing() != null) {
+            look.add(Looks.PIPE_OUT_OVERLAY, this.getOutputFacing(), false, false);
+            if (!isConnected() && active) {
+                look.add(Looks.FLUID_OUTPUT_OVERLAY, this.getOutputFacing(), false, false);
+            }
+        }
+        describeIndicator(look);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         Textures.QUANTUM_STORAGE_RENDERER.renderMachine(
                 renderState,
@@ -72,9 +91,21 @@ public class MetaTileEntityCreativeTank extends MetaTileEntityQuantumTank {
                 Textures.FLUID_OUTPUT_OVERLAY.renderSided(this.getOutputFacing(), renderState, translation, pipeline);
             }
         }
-        QuantumStorageRenderer.renderTankFluid(
-                renderState, translation, pipeline, this.fluidTank, getWorld(), getPos(), getFrontFacing());
         renderIndicatorOverlay(renderState, translation, pipeline);
+    }
+
+    /** Draws the fluid in the tank with the tile's special renderer. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void renderMetaTileEntityFast(CCRenderState renderState, Matrix4 translation, float partialTicks) {
+        QuantumStorageRenderer.renderTankFluid(
+                renderState,
+                translation,
+                new IVertexOperation[0],
+                this.fluidTank,
+                getWorld(),
+                getPos(),
+                getFrontFacing());
     }
 
     @Override
@@ -262,5 +293,11 @@ public class MetaTileEntityCreativeTank extends MetaTileEntityQuantumTank {
             this.internal.readFromNBT(nbt);
             return this;
         }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean bakesItemDrawing() {
+        return true;
     }
 }

@@ -1,6 +1,7 @@
 package gregtech.integration.cubicchunks;
 
 import gregtech.api.metatileentity.LoadedBorders;
+import gregtech.api.metatileentity.multiblock.StructureRegister;
 import io.github.opencubicchunks.cubicchunks.api.world.CubeEvent;
 import io.github.opencubicchunks.cubicchunks.api.world.ICube;
 import io.github.opencubicchunks.cubicchunks.api.world.ICubeProvider;
@@ -36,6 +37,12 @@ public final class CubeBorderEvents {
         if (world == null) return;
         ICubeProvider cubes = ((ICubicWorld) world).getCubeCache();
         ICube cube = event.getCube();
+        if (loaded) {
+            StructureRegister register = StructureRegister.get(world);
+            if (register != null) {
+                register.cubeLoaded(cube.getX(), cube.getY(), cube.getZ(), cube.getTileEntityMap()::get);
+            }
+        }
         if (!loaded) LoadedBorders.unloading(cube.getTileEntityMap().values());
         LoadedBorders.cubeChanged(
                 (x, y, z) -> {

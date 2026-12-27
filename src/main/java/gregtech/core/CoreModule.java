@@ -7,6 +7,7 @@ import gregtech.api.GregTechAPI;
 import gregtech.api.GregTechAPIInternal;
 import gregtech.api.block.IHeatingCoilBlockStats;
 import gregtech.api.cover.CoverDefinition;
+import gregtech.api.metatileentity.multiblock.MultimeshUse;
 import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.modules.GregTechModule;
 import gregtech.api.modules.IGregTechModule;
@@ -47,6 +48,8 @@ import gregtech.core.network.packets.PacketClipboardNBTUpdate;
 import gregtech.core.network.packets.PacketClipboardUIWidgetUpdate;
 import gregtech.core.network.packets.PacketFluidVeinList;
 import gregtech.core.network.packets.PacketKeysPressed;
+import gregtech.core.network.packets.PacketMultimeshUse;
+import gregtech.core.network.packets.PacketMultimeshes;
 import gregtech.core.network.packets.PacketNotifyCapeChange;
 import gregtech.core.network.packets.PacketPluginSynced;
 import gregtech.core.network.packets.PacketRecoverMTE;
@@ -70,6 +73,7 @@ import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartedEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
@@ -164,6 +168,8 @@ public class CoreModule implements IGregTechModule {
         register.accept(PacketClipboardNBTUpdate.class);
         register.accept(PacketToolbeltSelectionChange.Server.class);
         register.accept(PacketToolbeltSelectionChange.Client.class);
+        register.accept(PacketMultimeshes.class);
+        register.accept(PacketMultimeshUse.class);
     }
 
     @Override
@@ -227,6 +233,12 @@ public class CoreModule implements IGregTechModule {
     @Override
     public void loadComplete(FMLLoadCompleteEvent event) {
         proxy.onLoadComplete();
+    }
+
+    @Override
+    public void serverAboutToStart(FMLServerAboutToStartEvent event) {
+        // the setting can change in the options while a world runs, and counts from the next start
+        MultimeshUse.setOnServer(ConfigHolder.machines.enableMultiblockModels);
     }
 
     @Override

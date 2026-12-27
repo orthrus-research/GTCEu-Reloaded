@@ -5,6 +5,8 @@ import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.pattern.MultiblockShapeInfo;
 import gregtech.api.util.BlockInfo;
+import gregtech.client.renderer.look.MultimeshPreview;
+import gregtech.client.renderer.look.MultimeshPreviewAccess;
 import gregtech.client.utils.TrackedDummyWorld;
 import java.util.HashMap;
 import java.util.List;
@@ -21,7 +23,6 @@ import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.WorldType;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.client.ForgeHooksClient;
@@ -33,6 +34,12 @@ import org.lwjgl.opengl.GL11;
 
 @SideOnly(Side.CLIENT)
 public class MultiblockPreviewRenderer {
+
+    /**
+     * Whether the preview of a whole structure shows the model its controller names, instead of the blocks to place. Off,
+     * since a model covers the blocks a player has to tell apart while building.
+     */
+    private static final boolean SHOW_MODEL_IN_WORLD = false;
 
     private static BlockPos mbpPos;
     private static long mbpEndTime;
@@ -168,6 +175,10 @@ public class MultiblockPreviewRenderer {
 
         if (mte != null) {
             mte.checkStructurePattern();
+            // a single layer says which blocks to place, which a slice of a model does not
+            if (SHOW_MODEL_IN_WORLD && finalMaxY == 0) {
+                world.setMultimeshPreview(MultimeshPreview.of(mte, world.renderedBlocks));
+            }
         }
 
         BlockRenderLayer oldLayer = MinecraftForgeClient.getRenderLayer();
@@ -198,18 +209,28 @@ public class MultiblockPreviewRenderer {
     }
 
     @SideOnly(Side.CLIENT)
-    private static class TargetBlockAccess implements IBlockAccess {
+    private static class TargetBlockAccess implements MultimeshPreviewAccess {
 
-        private final IBlockAccess delegate;
+        private final TrackedDummyWorld delegate;
         private BlockPos targetPos;
 
-        public TargetBlockAccess(IBlockAccess delegate, BlockPos pos) {
+        public TargetBlockAccess(TrackedDummyWorld delegate, BlockPos pos) {
             this.delegate = delegate;
             this.targetPos = pos;
         }
 
         public void setPos(BlockPos pos) {
             targetPos = pos;
+        }
+
+        @Override
+        public MultimeshPreview multimeshPreview() {
+            return delegate.multimeshPreview();
+        }
+
+        @Override
+        public BlockPos previewPosition(BlockPos pos) {
+            return pos.equals(BlockPos.ORIGIN) ? targetPos : pos;
         }
 
         @Override

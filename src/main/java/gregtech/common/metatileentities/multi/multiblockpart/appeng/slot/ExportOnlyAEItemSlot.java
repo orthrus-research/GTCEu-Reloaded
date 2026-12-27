@@ -1,6 +1,7 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.slot;
 
 import appeng.api.storage.data.IAEItemStack;
+import gregtech.api.capability.IStockedItemHandler;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedItemStack;
 import java.util.function.Consumer;
 import net.minecraft.item.ItemStack;
@@ -8,7 +9,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 
-public class ExportOnlyAEItemSlot extends ExportOnlyAESlot<IAEItemStack> implements IItemHandlerModifiable {
+public class ExportOnlyAEItemSlot extends ExportOnlyAESlot<IAEItemStack>
+        implements IItemHandlerModifiable, IStockedItemHandler {
 
     protected Consumer<Integer> trigger;
 
@@ -82,6 +84,17 @@ public class ExportOnlyAEItemSlot extends ExportOnlyAESlot<IAEItemStack> impleme
             return result;
         }
         return ItemStack.EMPTY;
+    }
+
+    @Override
+    public boolean isStocked(int slot) {
+        return false;
+    }
+
+    @Override
+    public boolean returnStock(int slot, @NotNull ItemStack stack) {
+        addStack(WrappedItemStack.fromItemStack(stack));
+        return true;
     }
 
     @Override

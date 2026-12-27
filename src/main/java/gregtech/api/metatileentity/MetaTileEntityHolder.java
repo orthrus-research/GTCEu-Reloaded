@@ -14,7 +14,10 @@ import gregtech.api.GregTechAPI;
 import gregtech.api.block.machines.BlockMachine;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.cover.Cover;
+import gregtech.api.cover.ShownFaces;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
+import gregtech.api.metatileentity.multiblock.MultimeshMovingParts;
 import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.Mods;
@@ -48,6 +51,7 @@ import net.minecraftforge.fml.common.Optional.InterfaceList;
 import net.minecraftforge.fml.common.Optional.Method;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -66,6 +70,9 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
         implements IGregTechTileEntity, IWorldNameable, IActionHost, IGridProxyable {
 
     MetaTileEntity metaTileEntity;
+    /** What the machine's facades show, for renderers on any thread; the machine itself is only the world's thread's. */
+    private volatile @NotNull ShownFaces shownFaces = ShownFaces.NONE;
+
     private boolean needToUpdateLightning = false;
     private static final int RECOVER_REQUEST_INTERVAL = 20;
     /** Ticks until a client holder without a meta tile entity asks the server for it again. */
@@ -76,6 +83,9 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
     @SideOnly(Side.CLIENT)
     private GTNameTagParticle nameTagParticle;
 
+    /** The last box of moving parts joined with a box of the machine's own, kept so that asking makes none. */
+    private AxisAlignedBB joinedOwn, joinedParts, joined;
+
     public static final int TRACKED_TICKS = 20;
     private final int[] timeStatistics = new int[TRACKED_TICKS];
     private int timeStatisticsIndex = 0;
@@ -84,6 +94,15 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
 
     public MetaTileEntity getMetaTileEntity() {
         return metaTileEntity;
+    }
+
+    /** What the machine's facades show, as last published. Any thread. */
+    public final @NotNull ShownFaces getShownFaces() {
+        return shownFaces;
+    }
+
+    final void publishShownFaces(@NotNull MetaTileEntity machine) {
+        if (machine == metaTileEntity) shownFaces = ShownFaces.of(machine);
     }
 
     /**
@@ -100,12 +119,7 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
         if (tagCompound != null && !tagCompound.isEmpty()) getMetaTileEntity().readFromNBT(tagCompound);
         if (hasWorld() && !getWorld().isRemote) {
             updateBlockOpacity();
-            writeCustomData(INITIALIZE_MTE, buffer -> {
-                buffer.writeVarInt(sampleMetaTileEntity.getRegistry().getNetworkId());
-                buffer.writeVarInt(
-                        sampleMetaTileEntity.getRegistry().getIdByObjectName(getMetaTileEntity().metaTileEntityId));
-                getMetaTileEntity().writeInitialSyncData(buffer);
-            });
+            queueMetaTileEntity();
             // just to update neighbours so cables and other things will work properly
             this.needToUpdateLightning = true;
             world.neighborChanged(getPos(), getBlockType(), getPos());
@@ -114,10 +128,20 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
         return metaTileEntity;
     }
 
+    /** Queues the whole machine for the clients, so that what it queues after this reaches a client that has it. */
+    private void queueMetaTileEntity() {
+        writeCustomData(INITIALIZE_MTE, buffer -> {
+            buffer.writeVarInt(metaTileEntity.getRegistry().getNetworkId());
+            buffer.writeVarInt(metaTileEntity.getRegistry().getIdByObjectName(metaTileEntity.metaTileEntityId));
+            metaTileEntity.writeInitialSyncData(buffer);
+        });
+    }
+
     protected void setRawMetaTileEntity(MetaTileEntity metaTileEntity) {
         this.metaTileEntity = metaTileEntity;
         this.metaTileEntity.holder = this;
         this.metaTileEntity.tanksMarkTheMachine();
+        publishShownFaces(metaTileEntity);
     }
 
     private void updateBlockOpacity() {
@@ -156,6 +180,10 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
             if (Mods.AppliedEnergistics2.isModLoaded()) {
                 readFromNBT_AENetwork(compound);
             }
+            // A tile that loads has no world yet, and is sent whole with its chunk. One read where it already
+            // stands, as /setblock and structure placers do, is an empty holder to the clients: without the
+            // machine first, they would drop what it tells them as it forms and starts.
+            if (sampleMetaTileEntity != null && hasWorld() && !getWorld().isRemote) queueMetaTileEntity();
         }
     }
 
@@ -459,6 +487,16 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
 
     @Override
     public boolean shouldRenderInPass(int pass) {
+        if (world != null && world.isRemote) {
+            MultimeshMovingParts moving = movingParts();
+            if (moving != null && moving.draws(pass)) return true;
+        }
+        return drawsItsOwn(pass);
+    }
+
+    /** @return whether the machine or a cover draws something itself in a render pass, apart from moving parts */
+    @ApiStatus.Internal
+    public boolean drawsItsOwn(int pass) {
         if (metaTileEntity == null) return false;
         for (EnumFacing side : EnumFacing.VALUES) {
             Cover cover = metaTileEntity.getCoverAtSide(side);
@@ -475,10 +513,36 @@ public class MetaTileEntityHolder extends TickableTileEntityBase
     @NotNull
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
-        if (metaTileEntity instanceof IFastRenderMetaTileEntity) {
-            return ((IFastRenderMetaTileEntity) metaTileEntity).getRenderBoundingBox();
+        AxisAlignedBB own = metaTileEntity instanceof IFastRenderMetaTileEntity fastRender
+                ? fastRender.getRenderBoundingBox()
+                : new AxisAlignedBB(getPos());
+        MultimeshMovingParts moving = world != null && world.isRemote ? movingParts() : null;
+        AxisAlignedBB parts = moving == null ? null : moving.box();
+        if (parts == null) return own;
+        // the parts' box holds the controller's cube, so a machine with no box of its own needs no union
+        if (!(metaTileEntity instanceof IFastRenderMetaTileEntity)) return parts;
+        // asked at least once a frame: joined again only when one of the two is another box
+        if (parts != joinedParts || !own.equals(joinedOwn)) {
+            joinedOwn = own;
+            joinedParts = parts;
+            joined = own.union(parts);
         }
-        return new AxisAlignedBB(getPos());
+        return joined;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public double getMaxRenderDistanceSquared() {
+        MultimeshMovingParts moving = movingParts();
+        return moving == null ? super.getMaxRenderDistanceSquared() : moving.viewDistanceSquared();
+    }
+
+    /** @return on a client, what draws the moving parts of the machine's model now, or {@code null} */
+    @ApiStatus.Internal
+    @SideOnly(Side.CLIENT)
+    @Nullable
+    public MultimeshMovingParts movingParts() {
+        return metaTileEntity instanceof MultiblockControllerBase controller ? controller.getMovingParts() : null;
     }
 
     @Override

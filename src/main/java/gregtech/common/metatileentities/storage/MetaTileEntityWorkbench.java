@@ -30,6 +30,8 @@ import com.google.common.base.Preconditions;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.impl.ItemHandlerList;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.mui.GTGuiTextures;
@@ -125,6 +127,13 @@ public class MetaTileEntityWorkbench extends MetaTileEntity {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        look.add(Looks.CRAFTING_TABLE, getFrontFacing(), false, false, MachineLook.PAINT);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         int paintingColor = getPaintingColorForRendering();
         pipeline = ArrayUtils.add(pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(paintingColor)));

@@ -24,6 +24,8 @@ final class ConfigurationTestWorld extends DummyWorld {
     private final Map<BlockPos, IBlockState> states = new HashMap<>();
     private final Map<String, WorldSavedData> savedData = new HashMap<>();
     final Set<BlockPos> unloaded = new HashSet<>();
+    /** Run when a redraw is asked for. */
+    Runnable onRedraw = () -> {};
 
     ConfigurationTestWorld() {
         this.mapStorage = new MapStorage(null);
@@ -66,6 +68,11 @@ final class ConfigurationTestWorld extends DummyWorld {
     @Override
     public IBlockState getBlockState(BlockPos pos) {
         return states == null ? Blocks.AIR.getDefaultState() : states.getOrDefault(pos, Blocks.AIR.getDefaultState());
+    }
+
+    @Override
+    public void markBlockRangeForRenderUpdate(int x1, int y1, int z1, int x2, int y2, int z2) {
+        onRedraw.run();
     }
 
     @Override

@@ -2,15 +2,16 @@ package gregtech.core.network.packets;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import codechicken.lib.vec.Vector3;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import gregtech.BootstrapExtension;
+import gregtech.api.metatileentity.multiblock.MultimeshUse;
 import gregtech.api.network.IPacket;
 import gregtech.api.worldgen.bedrockFluids.BedrockFluidVeinHandler;
 import gregtech.api.worldgen.bedrockFluids.BedrockFluidVeinHandler.FluidVeinWorldEntry;
 import gregtech.api.worldgen.config.BedrockFluidDepositDefinition;
 import gregtech.common.mui.widget.prospector.ProspectorMode;
+import gregtech.common.multimesh.MultimeshRecord;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import java.io.IOException;
@@ -32,8 +33,10 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Named;
@@ -74,7 +77,7 @@ class PacketRoundTripTest {
         return Stream.of(
                 packet(
                         "block particle",
-                        () -> new PacketBlockParticle(new BlockPos(12, -3, 400), new Vector3(1.5, 64.25, -7.75), 12)),
+                        () -> new PacketBlockParticle(new BlockPos(12, -3, 400), new Vec3d(1.5, 64.25, -7.75), 12)),
                 packet("clipboard", () -> new PacketClipboard("line one\nline two, é and ✓")),
                 packet(
                         "clipboard NBT update",
@@ -82,6 +85,23 @@ class PacketRoundTripTest {
                 packet(
                         "clipboard widget update",
                         () -> new PacketClipboardUIWidgetUpdate(1, new BlockPos(-30, 4, 8), 2, buffer(9, 2, 6))),
+                packet(
+                        "multimeshes",
+                        () -> new PacketMultimeshes(
+                                -1,
+                                List.of(
+                                        new PacketMultimeshes.Change(4, null),
+                                        new PacketMultimeshes.Change(
+                                                5,
+                                                new MultimeshRecord(
+                                                        new BlockPos(-20, 300, 5),
+                                                        EnumFacing.EAST,
+                                                        EnumFacing.NORTH,
+                                                        true,
+                                                        3,
+                                                        "gregtech:multimesh/test",
+                                                        Map.of("left", "coil"),
+                                                        Set.of(new BlockPos(-2, 18, 0))))))),
                 packet("fluid vein list", () -> {
                     HashMap<FluidVeinWorldEntry, Integer> veins = new HashMap<>();
                     veins.put(new FluidVeinWorldEntry(oil, 120, 99_000), 30);
@@ -99,8 +119,28 @@ class PacketRoundTripTest {
                         () -> new PacketPluginSynced(0, new BlockPos(100, 1, 100), 3, buffer(0, 127, 255))),
                 packet("recover machine", () -> new PacketRecoverMTE(-1, new BlockPos(-1, 255, 1))),
                 packet("reload shaders", PacketReloadShaders::new),
+                packet("models used", () -> new PacketMultimeshUse(true)),
                 packet("toolbelt selection to the server", () -> new PacketToolbeltSelectionChange.Server(5)),
                 packet("toolbelt selection to the client", () -> new PacketToolbeltSelectionChange.Client(3, 40)));
+    }
+
+    /** What the server uses is what the client that joins it takes over, each time anew. */
+    @Test
+    void aClientThatIsToldFollowsTheServer() {
+        try {
+            for (boolean used : new boolean[] {false, true, false}) {
+                MultimeshUse.setOnServer(used);
+                PacketBuffer wire = new PacketBuffer(Unpooled.buffer());
+                new PacketMultimeshUse(MultimeshUse.onServer()).encode(wire);
+                PacketMultimeshUse received = new PacketMultimeshUse();
+                received.decode(wire);
+                received.executeClient(null);
+                assertEquals(used, MultimeshUse.onClient());
+            }
+        } finally {
+            MultimeshUse.setOnServer(true);
+            MultimeshUse.setOnClient(true);
+        }
     }
 
     @ParameterizedTest(name = "{0}")
@@ -202,8 +242,8 @@ class PacketRoundTripTest {
             assertEquals(expected, actual, path);
         } else if (expected instanceof PacketBuffer buffer) {
             assertArrayEquals(bytes(buffer), bytes((PacketBuffer) actual), path);
-        } else if (expected instanceof Vector3 vector) {
-            Vector3 other = (Vector3) actual;
+        } else if (expected instanceof Vec3d vector) {
+            Vec3d other = (Vec3d) actual;
             assertArrayEquals(
                     new double[] {vector.x, vector.y, vector.z}, new double[] {other.x, other.y, other.z}, path);
         } else if (expected instanceof List<?> list) {

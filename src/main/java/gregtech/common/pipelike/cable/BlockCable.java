@@ -4,7 +4,10 @@ import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.damagesources.DamageSources;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.items.toolitem.ToolHelper;
+import gregtech.api.look.PipeLookKeys;
+import gregtech.api.look.PipeLookState;
 import gregtech.api.pipenet.block.material.BlockMaterialPipe;
+import gregtech.api.pipenet.block.material.TileEntityMaterialPipeBase;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.unification.material.Material;
@@ -27,7 +30,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -36,6 +38,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class BlockCable extends BlockMaterialPipe<Insulation, WireProperties> implements ITileEntityProvider {
 
@@ -145,12 +148,41 @@ public class BlockCable extends BlockMaterialPipe<Insulation, WireProperties> im
         }
     }
 
-    @NotNull
+    /**
+     * Wire in the material's colour, or in the paint where the cable is painted; insulation in the paint, which stands
+     * at the insulation's dark grey by default.
+     */
     @Override
     @SideOnly(Side.CLIENT)
-    @SuppressWarnings("deprecation")
-    public EnumBlockRenderType getRenderType(@NotNull IBlockState state) {
-        return CableRenderer.INSTANCE.getBlockRenderType();
+    protected void describeLook(
+            @NotNull IPipeTile<Insulation, WireProperties> pipeTile, PipeLookState.@NotNull Look look) {
+        Material material = pipeTile instanceof TileEntityMaterialPipeBase<?, ?> materialPipe
+                ? materialPipe.getPipeMaterial()
+                : null;
+        if (material == null) return;
+        int paint = pipeTile.getPaintingColor();
+        describe(
+                pipeTile.getPipeType(),
+                paint != pipeTile.getDefaultPaintingColor() ? paint : material.getMaterialRGB(),
+                paint,
+                look);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    protected void describeItemLook(
+            @NotNull ItemStack stack,
+            @NotNull Insulation type,
+            @Nullable Material material,
+            PipeLookState.@NotNull Look look) {
+        if (material == null) return;
+        describe(type, material.getMaterialRGB(), TileEntityCable.INSULATION_COLOUR, look);
+    }
+
+    private static void describe(Insulation type, int wire, int insulation, PipeLookState.Look look) {
+        look.key(PipeLookKeys.cable(type.name))
+                .colour(PipeLookState.COLOUR, wire)
+                .colour(PipeLookState.INSULATION, insulation);
     }
 
     @Override

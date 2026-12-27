@@ -5,8 +5,8 @@ import static gregtech.common.blocks.BlockFireboxCasing.FireboxCasingType.*;
 import static gregtech.common.blocks.BlockMetalCasing.MetalCasingType.*;
 import static gregtech.common.blocks.MetaBlocks.*;
 
-import gregtech.client.renderer.ICubeRenderer;
-import gregtech.client.renderer.texture.Textures;
+import gregtech.api.look.LookKey;
+import gregtech.api.look.Looks;
 import net.minecraft.block.state.IBlockState;
 
 public enum BoilerType {
@@ -16,10 +16,10 @@ public enum BoilerType {
             METAL_CASING.getState(BRONZE_BRICKS),
             BOILER_FIREBOX_CASING.getState(BRONZE_FIREBOX),
             BOILER_CASING.getState(BRONZE_PIPE),
-            Textures.BRONZE_PLATED_BRICKS,
-            Textures.BRONZE_FIREBOX,
-            Textures.BRONZE_FIREBOX_ACTIVE,
-            Textures.LARGE_BRONZE_BOILER),
+            Looks.BRONZE_PLATED_BRICKS,
+            Looks.BRONZE_FIREBOX,
+            Looks.BRONZE_FIREBOX_ACTIVE,
+            Looks.LARGE_BRONZE_BOILER),
 
     STEEL(
             1800,
@@ -27,10 +27,10 @@ public enum BoilerType {
             METAL_CASING.getState(STEEL_SOLID),
             BOILER_FIREBOX_CASING.getState(STEEL_FIREBOX),
             BOILER_CASING.getState(STEEL_PIPE),
-            Textures.SOLID_STEEL_CASING,
-            Textures.STEEL_FIREBOX,
-            Textures.STEEL_FIREBOX_ACTIVE,
-            Textures.LARGE_STEEL_BOILER),
+            Looks.SOLID_STEEL_CASING,
+            Looks.STEEL_FIREBOX,
+            Looks.STEEL_FIREBOX_ACTIVE,
+            Looks.LARGE_STEEL_BOILER),
 
     TITANIUM(
             3200,
@@ -38,10 +38,10 @@ public enum BoilerType {
             METAL_CASING.getState(TITANIUM_STABLE),
             BOILER_FIREBOX_CASING.getState(TITANIUM_FIREBOX),
             BOILER_CASING.getState(TITANIUM_PIPE),
-            Textures.STABLE_TITANIUM_CASING,
-            Textures.TITANIUM_FIREBOX,
-            Textures.TITANIUM_FIREBOX_ACTIVE,
-            Textures.LARGE_TITANIUM_BOILER),
+            Looks.STABLE_TITANIUM_CASING,
+            Looks.TITANIUM_FIREBOX,
+            Looks.TITANIUM_FIREBOX_ACTIVE,
+            Looks.LARGE_TITANIUM_BOILER),
 
     TUNGSTENSTEEL(
             6400,
@@ -49,10 +49,10 @@ public enum BoilerType {
             METAL_CASING.getState(TUNGSTENSTEEL_ROBUST),
             BOILER_FIREBOX_CASING.getState(TUNGSTENSTEEL_FIREBOX),
             BOILER_CASING.getState(TUNGSTENSTEEL_PIPE),
-            Textures.ROBUST_TUNGSTENSTEEL_CASING,
-            Textures.TUNGSTENSTEEL_FIREBOX,
-            Textures.TUNGSTENSTEEL_FIREBOX_ACTIVE,
-            Textures.LARGE_TUNGSTENSTEEL_BOILER);
+            Looks.ROBUST_TUNGSTENSTEEL_CASING,
+            Looks.TUNGSTENSTEEL_FIREBOX,
+            Looks.TUNGSTENSTEEL_FIREBOX_ACTIVE,
+            Looks.LARGE_TUNGSTENSTEEL_BOILER);
 
     // Workable Data
     private final int steamPerTick;
@@ -64,10 +64,10 @@ public enum BoilerType {
     public final IBlockState pipeState;
 
     // Rendering Data
-    public final ICubeRenderer casingRenderer;
-    public final ICubeRenderer fireboxIdleRenderer;
-    public final ICubeRenderer fireboxActiveRenderer;
-    public final ICubeRenderer frontOverlay;
+    public final LookKey casingRenderer;
+    public final LookKey fireboxIdleRenderer;
+    public final LookKey fireboxActiveRenderer;
+    public final LookKey frontOverlay;
 
     BoilerType(
             int steamPerTick,
@@ -75,10 +75,10 @@ public enum BoilerType {
             IBlockState casingState,
             IBlockState fireboxState,
             IBlockState pipeState,
-            ICubeRenderer casingRenderer,
-            ICubeRenderer fireboxIdleRenderer,
-            ICubeRenderer fireboxActiveRenderer,
-            ICubeRenderer frontOverlay) {
+            LookKey casingRenderer,
+            LookKey fireboxIdleRenderer,
+            LookKey fireboxActiveRenderer,
+            LookKey frontOverlay) {
         this.steamPerTick = steamPerTick;
         this.ticksToBoiling = ticksToBoiling;
 

@@ -92,11 +92,34 @@ public class PacketDataList {
     }
 
     /**
-     * Writes all discriminator - data pairs to a nbt list.
-     * Also removes all data packets from this list.
+     * Removes some of the data packets, closing the gap.
      *
-     * @return nbt list with discriminators and data
+     * @param from  the first to remove
+     * @param count how many to remove
      */
+    public void remove(int from, int count) {
+        if (count == 0) return;
+        System.arraycopy(this.discriminators, from + count, this.discriminators, from, this.size - from - count);
+        System.arraycopy(this.data, from + count, this.data, from, this.size - from - count);
+        Arrays.fill(this.data, this.size - count, this.size, null);
+        this.size -= count;
+    }
+
+    /**
+     * Write the oldest updates as one binary list, discriminator and length before each, and keep them.
+     *
+     * @param buffer where to write
+     * @param count  how many to write
+     */
+    public void write(@NotNull PacketBuffer buffer, int count) {
+        buffer.writeVarInt(count);
+        for (int i = 0; i < count; i++) {
+            buffer.writeVarInt(this.discriminators[i]);
+            buffer.writeVarInt(this.data[i].length);
+            buffer.writeBytes(this.data[i]);
+        }
+    }
+
     /**
      * Write the updates as one binary list, discriminator and length before each, and clear the list.
      *
@@ -104,14 +127,8 @@ public class PacketDataList {
      */
     public byte @NotNull [] dumpToBytes() {
         PacketBuffer buffer = new PacketBuffer(Unpooled.buffer());
-        buffer.writeVarInt(this.size);
-        for (int i = 0; i < this.size; i++) {
-            buffer.writeVarInt(this.discriminators[i]);
-            buffer.writeVarInt(this.data[i].length);
-            buffer.writeBytes(this.data[i]);
-            this.data[i] = null;
-        }
-        this.size = 0;
+        write(buffer, this.size);
+        clear();
         return Arrays.copyOfRange(buffer.array(), 0, buffer.writerIndex());
     }
 

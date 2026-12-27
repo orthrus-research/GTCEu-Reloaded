@@ -16,7 +16,7 @@ import appeng.me.helpers.AENetworkProxy;
 import appeng.me.helpers.BaseActionSource;
 import appeng.me.helpers.IGridProxyable;
 import appeng.me.helpers.MachineSource;
-import codechicken.lib.raytracer.CuboidRayTraceResult;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.IControllable;
 import gregtech.common.ConfigHolder;
 import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityMultiblockNotifiablePart;
@@ -227,8 +227,7 @@ public abstract class MetaTileEntityAEHostablePart<T extends IAEStack<T>> extend
     }
 
     @Override
-    public boolean onWireCutterClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onWireCutterClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         this.allowExtraConnections = !this.allowExtraConnections;
         updateConnectableSides();
 

@@ -8,11 +8,17 @@ import dev.orthlib.api.render.LayerRole;
 import dev.orthlib.api.render.RenderKey;
 import dev.orthlib.client.render.RenderInterface;
 import gregtech.api.block.IEmissiveLayerBlock;
+import gregtech.api.block.IMultimeshBlock;
+import gregtech.api.block.MultimeshSlices;
 import gregtech.api.util.GTLog;
 import gregtech.client.model.customtexture.CustomTextureBakedModel;
+import gregtech.client.renderer.look.LookCatalog;
+import gregtech.client.renderer.look.MultimeshCellModel;
+import gregtech.client.renderer.look.Multimeshes;
 import gregtech.client.utils.BlockHooks;
 import gregtech.common.ConfigHolder;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -52,6 +58,12 @@ public final class EmissiveLayer {
 
     private static boolean declaredMachinesEmissive;
 
+    /**
+     * Per thread, set while a model or a block is asked outside its passes, with the emissive layer apart from the
+     * game's: whether only emissive geometry is wanted.
+     */
+    private static final ThreadLocal<Boolean> READING = new ThreadLocal<>();
+
     private EmissiveLayer() {}
 
     /**
@@ -59,6 +71,8 @@ public final class EmissiveLayer {
      *         layer, and while Forge's layer is {@link #FALLBACK} where the renderer does not mesh it
      */
     public static boolean isCurrent() {
+        Boolean reading = READING.get();
+        if (reading != null) return reading;
         DeclaredLayer<IBlockState> current = layer;
         return current != null ? RenderInterface.isCurrent(current) : MinecraftForgeClient.getRenderLayer() == FALLBACK;
     }
@@ -68,29 +82,70 @@ public final class EmissiveLayer {
      *         emissive geometry is to be emitted
      */
     public static boolean isMeshing() {
+        Boolean reading = READING.get();
+        if (reading != null) return reading;
         DeclaredLayer<IBlockState> current = layer;
         return current != null && RenderInterface.currentDeclaredLayer() == current;
     }
 
     /**
+     * Reads a model as in one pass, whatever this thread is meshing.
+     *
+     * @param pass the game layer to read, with no emissive geometry of the emissive layer in it, or {@code null} for the
+     *             emissive layer alone
+     */
+    public static List<BakedQuad> read(
+            IBakedModel model, IBlockState state, @Nullable EnumFacing side, @Nullable BlockRenderLayer pass) {
+        BlockRenderLayer forgeLayer = MinecraftForgeClient.getRenderLayer();
+        Boolean before = READING.get();
+        READING.set(pass == null);
+        ForgeHooksClient.setRenderLayer(pass);
+        try {
+            return model.getQuads(state, side, 0);
+        } finally {
+            ForgeHooksClient.setRenderLayer(forgeLayer);
+            if (before == null) READING.remove();
+            else READING.set(before);
+        }
+    }
+
+    /**
+     * Asks about the game's layers with the emissive layer apart from them, as where a renderer meshes it, whatever
+     * this thread is meshing. The answer is the same on every thread, so it can be kept.
+     */
+    public static boolean apart(BooleanSupplier question) {
+        Boolean before = READING.get();
+        READING.set(Boolean.FALSE);
+        try {
+            return question.getAsBoolean();
+        } finally {
+            if (before == null) READING.remove();
+            else READING.set(before);
+        }
+    }
+
+    /**
      * @return the game layer emissive geometry is meshed in on this thread: {@link #FALLBACK} where no renderer meshes
-     *         the emissive layer, {@code null} where one does
+     *         the emissive layer, {@code null} where one does and while the layer is asked about apart
      */
     @Nullable
     public static BlockRenderLayer gameLayer() {
+        if (READING.get() != null) return null;
         DeclaredLayer<IBlockState> current = layer;
         return current != null ? RenderInterface.gameLayerFor(current) : FALLBACK;
     }
 
     /**
      * The layer's membership: whether a state draws anything in it. Blocks answer through {@link IEmissiveLayerBlock};
-     * any other block is in it when its model has textures whose GTCEu texture metadata names the emissive layer.
+     * any other block is in it when its model has textures whose GTCEu texture metadata names the emissive layer. While
+     * a multimesh with glowing faces is loaded, so is every block that could draw them.
      *
      * @param state a block state
      * @return whether the state draws anything in the emissive layer
      */
     public static boolean isMember(IBlockState state) {
         Block block = state.getBlock();
+        if (block instanceof IMultimeshBlock && MultimeshSlices.glows()) return true;
         if (block instanceof IEmissiveLayerBlock emissive) {
             return emissive.isInEmissiveLayer(state);
         }
@@ -103,6 +158,9 @@ public final class EmissiveLayer {
      */
     public static List<BakedQuad> allQuads(
             IBakedModel model, @Nullable IBlockState state, @Nullable EnumFacing side, long rand) {
+        if (model instanceof MultimeshCellModel cellModel && !cellModel.drawsSlice(state)) {
+            model = cellModel.cube();
+        }
         if (model instanceof CustomTextureBakedModel customTextureModel) {
             return customTextureModel.getAllQuads(state, side, rand);
         }
@@ -114,6 +172,15 @@ public final class EmissiveLayer {
         } finally {
             ForgeHooksClient.setRenderLayer(forgeLayer);
         }
+    }
+
+    /**
+     * @return the layer as OrthLib's render interface admitted it, or {@code null} while it is not declared or was
+     *         refused
+     */
+    @Nullable
+    public static DeclaredLayer<IBlockState> declaredLayer() {
+        return layer;
     }
 
     /** Defines GTCEu's bloom kinds and declares the layer. Client thread, from pre-initialization. */
@@ -143,10 +210,12 @@ public final class EmissiveLayer {
         if (layer == null) {
             declare();
         }
+        LookCatalog.refresh();
+        Multimeshes.refresh();
     }
 
     /** Retires the layer, the bloom kinds and the contributions made through them. Client thread. */
-    static void retire() {
+    public static void retire() {
         DeclaredLayer<IBlockState> current = layer;
         layer = null;
         declared = null;

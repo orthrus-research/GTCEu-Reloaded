@@ -23,6 +23,7 @@ import gregtech.api.capability.impl.BoilerRecipeLogic;
 import gregtech.api.capability.impl.CommonFluidFilters;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.capability.impl.ItemHandlerList;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MTETrait;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -41,6 +42,7 @@ import gregtech.api.pattern.PatternMatchContext;
 import gregtech.api.pattern.TraceabilityPredicate;
 import gregtech.api.util.KeyUtil;
 import gregtech.client.renderer.ICubeRenderer;
+import gregtech.client.renderer.look.LookKeys;
 import gregtech.client.utils.TooltipHelper;
 import gregtech.core.sound.GTSoundEvents;
 import java.util.Collections;
@@ -337,6 +339,14 @@ public class MetaTileEntityLargeBoiler extends MultiblockWithDisplayBase
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        look.add(getFrontOverlay().key(), getFrontFacing(), isActive(), recipeLogic.isWorkingEnabled());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         this.getFrontOverlay()
@@ -353,7 +363,7 @@ public class MetaTileEntityLargeBoiler extends MultiblockWithDisplayBase
     @NotNull
     @Override
     protected ICubeRenderer getFrontOverlay() {
-        return boilerType.frontOverlay;
+        return LookKeys.renderer(boilerType.frontOverlay);
     }
 
     private boolean isFireboxPart(IMultiblockPart sourcePart) {
@@ -364,9 +374,9 @@ public class MetaTileEntityLargeBoiler extends MultiblockWithDisplayBase
     @Override
     public ICubeRenderer getBaseTexture(IMultiblockPart sourcePart) {
         if (sourcePart != null && isFireboxPart(sourcePart)) {
-            return isActive() ? boilerType.fireboxActiveRenderer : boilerType.fireboxIdleRenderer;
+            return LookKeys.renderer(isActive() ? boilerType.fireboxActiveRenderer : boilerType.fireboxIdleRenderer);
         }
-        return boilerType.casingRenderer;
+        return LookKeys.renderer(boilerType.casingRenderer);
     }
 
     @Override

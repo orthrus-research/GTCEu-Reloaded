@@ -1,6 +1,7 @@
 package gregtech.common.items.tool;
 
-import codechicken.lib.raytracer.RayTracer;
+import dev.orthlib.minecraft.geometry.GamePicking;
+import gregtech.api.block.hit.HitShapes;
 import gregtech.api.items.toolitem.ToolHelper;
 import gregtech.api.items.toolitem.behavior.IToolBehavior;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -19,6 +20,7 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -58,7 +60,8 @@ public class BlockRotatingBehavior implements IToolBehavior {
             // Special cases for vanilla blocks where the default rotation behavior is less than ideal
             ICustomRotationBehavior behavior = CustomBlockRotations.getCustomRotation(b);
             if (behavior != null) {
-                if (behavior.customRotate(state, world, pos, RayTracer.retraceBlock(world, player, pos))) {
+                RayTraceResult hit = GamePicking.traceBlock(world, player, pos, HitShapes.reach(player));
+                if (hit != null && behavior.customRotate(state, world, pos, hit)) {
                     ToolHelper.onActionDone(player, world, hand);
                     return EnumActionResult.SUCCESS;
                 }

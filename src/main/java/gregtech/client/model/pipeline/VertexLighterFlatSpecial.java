@@ -1,18 +1,20 @@
 package gregtech.client.model.pipeline;
 
-import gregtech.api.util.Mods;
 import java.util.Objects;
 import javax.vecmath.Vector3f;
 import net.minecraft.client.renderer.color.BlockColors;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.vertex.VertexFormatElement;
-import net.minecraftforge.client.model.pipeline.LightUtil;
 import net.minecraftforge.client.model.pipeline.VertexLighterFlat;
 
+/**
+ * Lights a facade's quads as they are captured into a model. Their colours take the tint only: diffuse shade and ambient
+ * occlusion are left to whoever meshes the captured quads, which shades them as it does the blocks around them.
+ */
 public class VertexLighterFlatSpecial extends VertexLighterFlat {
 
     public int tint = -1;
-    public boolean diffuse = true;
 
     public VertexLighterFlatSpecial(BlockColors colors) {
         super(colors);
@@ -132,14 +134,6 @@ public class VertexLighterFlatSpecial extends VertexLighterFlat {
 
             updateColor(normal[v], color[v], x, y, z, tint, multiplier);
 
-            // When enabled this causes the rendering to be black with Optifine
-            if (!Mods.ShadersMod.isModLoaded() && diffuse) {
-                float d = LightUtil.diffuseLight(normal[v][0], normal[v][1], normal[v][2]);
-                for (int i = 0; i < 3; i++) {
-                    color[v][i] *= d;
-                }
-            }
-
             // no need for remapping cause all we could've done is add 1 element to the end
             for (int e = 0; e < count; e++) {
                 VertexFormatElement element = format.getElement(e);
@@ -169,13 +163,14 @@ public class VertexLighterFlatSpecial extends VertexLighterFlat {
         tint = -1;
     }
 
+    /** Tells the parent, which Forge's lighter does not: a captured quad names its sprite. */
     @Override
-    public void setQuadTint(int tint) {
-        this.tint = tint;
+    public void setTexture(TextureAtlasSprite texture) {
+        parent.setTexture(texture);
     }
 
     @Override
-    public void setApplyDiffuseLighting(boolean diffuse) {
-        this.diffuse = diffuse;
+    public void setQuadTint(int tint) {
+        this.tint = tint;
     }
 }

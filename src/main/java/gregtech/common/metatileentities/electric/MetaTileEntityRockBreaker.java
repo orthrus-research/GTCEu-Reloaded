@@ -4,13 +4,12 @@ import gregtech.api.capability.IEnergyContainer;
 import gregtech.api.capability.impl.RecipeLogicEnergy;
 import gregtech.api.configuration.ConfigurationAdapter;
 import gregtech.api.items.toolitem.ToolAction;
+import gregtech.api.look.LookKey;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.SimpleMachineMetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.RecipeMaps;
-import gregtech.client.renderer.ICubeRenderer;
-import gregtech.client.renderer.texture.Textures;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.block.Block;
@@ -25,14 +24,13 @@ public class MetaTileEntityRockBreaker extends SimpleMachineMetaTileEntity {
     private boolean hasValidFluids;
 
     public MetaTileEntityRockBreaker(
-            ResourceLocation metaTileEntityId, RecipeMap<?> recipeMap, ICubeRenderer renderer, int tier) {
-        super(metaTileEntityId, recipeMap, renderer, tier, true);
+            ResourceLocation metaTileEntityId, RecipeMap<?> recipeMap, LookKey look, int tier) {
+        super(metaTileEntityId, recipeMap, look, tier, true);
     }
 
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
-        return new MetaTileEntityRockBreaker(
-                metaTileEntityId, RecipeMaps.ROCK_BREAKER_RECIPES, Textures.ROCK_BREAKER_OVERLAY, getTier());
+        return new MetaTileEntityRockBreaker(metaTileEntityId, RecipeMaps.ROCK_BREAKER_RECIPES, look, getTier());
     }
 
     @Override

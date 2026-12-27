@@ -10,7 +10,7 @@ no bloom pass, framebuffer, shader program or depth texture, and makes no GL cal
 
 ## Getting OrthLib
 
-OrthLib is a required dependency at runtime (`required-after:orthlib@[0.5.0,)`): install its release JAR next to
+OrthLib is a required dependency at runtime (`required-after:orthlib@[0.7.1,)`): install its release JAR next to
 GTCEu: Reloaded.
 
 OrthLib is published as `cc.orthrus:orthlib` at [maven.orthrus.cc](https://maven.orthrus.cc), each version with
@@ -52,10 +52,21 @@ Code that emits geometry per layer asks `gregtech.client.renderer.EmissiveLayer`
   renderer meshes the emissive layer.
 
 Cube renderers draw emissive faces with `Textures.renderEmissiveFace` and other faces with `Textures.renderFace`.
-Block renderers set `Textures.RENDER_STATE` to a `CubeRendererState` that says whether the block is in the emissive
-layer; the three-argument constructor describes a block outside it, whose emissive faces are drawn with its `CUTOUT`
-faces. Pipe renderers draw emissive geometry in `PipeRenderer.renderEmissiveLayer`. While the emissive layer is meshed,
-machines and covers are asked `canRenderInLayer(CUTOUT)`.
+What captures a machine's or a pipe cover's drawing into a model sets `Textures.RENDER_STATE` to a `CubeRendererState`
+that says whether the block is in the emissive layer; the three-argument constructor describes a block outside it, whose
+emissive faces are drawn with its `CUTOUT` faces. Pipe renderers draw emissive geometry in
+`PipeRenderer.renderEmissiveLayer`; the game uses it for a pipe whose block has a renderer and describes no placed look
+(`BlockPipe.describeLook`), which `gregtech.client.renderer.look.PipeModel` draws by capturing its renderer, and
+otherwise takes a pipe's emissive faces from its baked look. While the emissive layer is meshed, machines and covers are asked
+`canRenderInLayer(CUTOUT)`.
+
+Machines are drawn by the machine block's model, `gregtech.client.renderer.look.MachineModel`, from their cube
+renderers' looks (`CubeLook`), baked into OrthLib mesh parts with the models and again when the emissive layer or its
+settings change. A look adds its emissive faces with `LookSink.emissiveFace`, and `EmissivePolicy` places them: in the
+emissive layer, fully lit, where a renderer declares it; in `CUTOUT`, fully lit, where none does; and with the other
+faces in `CUTOUT_MIPPED`, lit as they are unless the look keeps them full-bright, when `machinesEmissiveTextures` is
+off. The model returns each part while its layer is meshed. What a look does not describe, a machine's body that its
+look leaves out and its covers, is captured from the machine's drawing through the cube renderers above.
 
 ### Texture metadata
 
@@ -73,7 +84,7 @@ becomes the kind's radius multiplier, at most 4.
 
 | Kind | Settings | Defaults (strength / base / low / high / radius) |
 | --- | --- | --- |
-| `gregtech:emissive_textures` | `strength`, `baseBrightness`, `lowBrightnessThreshold`, `highBrightnessThreshold`, `step` | 1.5 / 0.1 / 0.2 / 0.5 / 1 |
+| `gregtech:emissive_textures` | `strength`, `baseBrightness`, `lowBrightnessThreshold`, `highBrightnessThreshold`, `step` | 0.5 / 0.1 / 0.2 / 0.5 / 1 |
 | `gregtech:fusion_reactor` | `Fusion Reactor` | 1.5 / 0 / 0.3 / 1.3 / 1, defined as 1.95 / 0 / 0.231 / 1 / 1 |
 | `gregtech:heat_effect` | `Heat Effect` | 1.1 / 0 / 0.6 / 1.4 / 1, defined as 1.54 / 0 / 0.429 / 1 / 1 |
 

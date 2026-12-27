@@ -55,6 +55,7 @@ import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.items.IItemHandlerModifiable;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -69,6 +70,7 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
     protected boolean canRecipeProgress = true;
 
     protected int progressTime;
+    private int recipesBegun;
     protected int maxProgressTime;
     protected long recipeEUt;
 
@@ -1435,6 +1437,7 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
         conditions.start(recipe.getProperty(ConditionProperty.getInstance(), RecipeConditionSet.EMPTY));
         failures.clearProgressFailure();
         this.progressTime = 1;
+        beginsRecipe();
         setMaxProgress(ocResult.duration());
         this.recipeEUt = ocResult.eut();
 
@@ -1452,6 +1455,17 @@ public abstract class AbstractRecipeLogic extends MTETrait implements IWorkable,
         } else {
             this.setActive(true);
         }
+    }
+
+    /** Notes that a recipe begins. A logic that begins one without {@link #setupRecipe} calls this. */
+    protected final void beginsRecipe() {
+        recipesBegun++;
+    }
+
+    /** @return how many recipes have begun since the machine was loaded, to tell one from the next */
+    @ApiStatus.Internal
+    public final int getRecipesBegun() {
+        return recipesBegun;
     }
 
     /** Completed, sampled outputs waiting for space; processing and its resource costs have already finished. */

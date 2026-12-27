@@ -4,7 +4,11 @@ import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Matrix4;
+import gregtech.api.look.LookKey;
 import gregtech.api.util.ResourceHelper;
+import gregtech.client.renderer.look.CubeLook;
+import gregtech.client.renderer.look.LookKeys;
+import gregtech.client.renderer.look.TextureProbe;
 import gregtech.client.texture.IconRegistrar;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -85,6 +89,35 @@ public interface ICubeRenderer extends IconRegistrar {
             boolean isActive,
             boolean isWorkingEnabled) {
         renderOrientedState(renderState, translation, pipeline, Cuboid6.full, frontFacing, isActive, isWorkingEnabled);
+    }
+
+    /**
+     * What this renderer draws, as data (step G4): the same faces {@link #renderOrientedState} draws over the whole
+     * block, with the textures the probe finds.
+     *
+     * @return the look, or {@code null} for a renderer that has none yet
+     */
+    @Nullable
+    @SideOnly(Side.CLIENT)
+    default CubeLook look(TextureProbe probe) {
+        return null;
+    }
+
+    /**
+     * @return the renderer the client binds a look key to
+     * @throws IllegalStateException for a key no renderer is registered under
+     */
+    static ICubeRenderer of(LookKey key) {
+        return LookKeys.renderer(key);
+    }
+
+    /**
+     * @return the key this renderer is registered under, by which a machine's look names it
+     * @throws IllegalStateException for a renderer that is not registered
+     */
+    @SideOnly(Side.CLIENT)
+    default LookKey key() {
+        return LookKeys.keyOf(this);
     }
 
     @Nullable

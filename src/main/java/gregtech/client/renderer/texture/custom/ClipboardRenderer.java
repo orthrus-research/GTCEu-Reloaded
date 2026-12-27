@@ -31,15 +31,6 @@ import org.jetbrains.annotations.NotNull;
 
 public class ClipboardRenderer implements IconRegistrar {
 
-    private static final Cuboid6 pageBox =
-            new Cuboid6(3 / 16.0, 0.25 / 16.0, 0.25 / 16.0, 13 / 16.0, 14.25 / 16.0, 0.3 / 16.0);
-    private static final Cuboid6 boardBox =
-            new Cuboid6(2.75 / 16.0, 0 / 16.0, 0 / 16.0, 13.25 / 16.0, 15.25 / 16.0, 0.25 / 16.0);
-    private static final Cuboid6 clipBox =
-            new Cuboid6(5.75 / 16.0, 14.75 / 16.0, 0.25 / 16.0, 10.25 / 16.0, 15.5 / 16.0, 0.4 / 16.0);
-    private static final Cuboid6 graspBox =
-            new Cuboid6(7 / 16.0, 15.25 / 16.0, 0.1 / 16.0, 9 / 16.0, 16 / 16.0, 0.35 / 16.0);
-
     private static final List<EnumFacing> rotations =
             Arrays.asList(EnumFacing.NORTH, EnumFacing.WEST, EnumFacing.SOUTH, EnumFacing.EAST);
 
@@ -61,12 +52,12 @@ public class ClipboardRenderer implements IconRegistrar {
     @SideOnly(Side.CLIENT)
     public void registerIcons(@NotNull TextureMap textureMap) {
         this.textures[0] = textureMap.registerSprite(new ResourceLocation("gregtech:blocks/clipboard/wood"));
-        boxTextureMap.put(boardBox, this.textures[0]);
+        boxTextureMap.put(Boxes.BOARD, this.textures[0]);
         this.textures[1] = textureMap.registerSprite(new ResourceLocation("gregtech:blocks/clipboard/clip"));
-        boxTextureMap.put(clipBox, this.textures[1]);
-        boxTextureMap.put(graspBox, this.textures[1]);
+        boxTextureMap.put(Boxes.CLIP, this.textures[1]);
+        boxTextureMap.put(Boxes.GRASP, this.textures[1]);
         this.textures[2] = textureMap.registerSprite(new ResourceLocation("gregtech:blocks/clipboard/page"));
-        boxTextureMap.put(pageBox, this.textures[2]);
+        boxTextureMap.put(Boxes.PAGE, this.textures[2]);
     }
 
     @SideOnly(Side.CLIENT)
@@ -175,5 +166,21 @@ public class ClipboardRenderer implements IconRegistrar {
     @SideOnly(Side.CLIENT)
     public TextureAtlasSprite getParticleTexture() {
         return textures[0];
+    }
+
+    /**
+     * The clipboard's boxes, in a class of their own so that a server, which builds the renderer with the machine but
+     * never draws it, does not load CodeChickenLib's type.
+     */
+    @SideOnly(Side.CLIENT)
+    private static final class Boxes {
+
+        static final Cuboid6 PAGE =
+                new Cuboid6(3 / 16.0, 0.25 / 16.0, 0.25 / 16.0, 13 / 16.0, 14.25 / 16.0, 0.3 / 16.0);
+        static final Cuboid6 BOARD =
+                new Cuboid6(2.75 / 16.0, 0 / 16.0, 0 / 16.0, 13.25 / 16.0, 15.25 / 16.0, 0.25 / 16.0);
+        static final Cuboid6 CLIP =
+                new Cuboid6(5.75 / 16.0, 14.75 / 16.0, 0.25 / 16.0, 10.25 / 16.0, 15.5 / 16.0, 0.4 / 16.0);
+        static final Cuboid6 GRASP = new Cuboid6(7 / 16.0, 15.25 / 16.0, 0.1 / 16.0, 9 / 16.0, 16 / 16.0, 0.35 / 16.0);
     }
 }

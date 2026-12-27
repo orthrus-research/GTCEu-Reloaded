@@ -3,7 +3,6 @@ package gregtech.common.pipelike.cable.tile;
 import static gregtech.api.capability.GregtechDataCodes.CABLE_TEMPERATURE;
 import static gregtech.api.capability.GregtechDataCodes.UPDATE_CONNECTIONS;
 
-import codechicken.lib.vec.Cuboid6;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.IEnergyContainer;
@@ -32,6 +31,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.Style;
 import net.minecraft.util.text.TextComponentTranslation;
@@ -44,6 +44,9 @@ import org.jetbrains.annotations.Nullable;
 
 public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, WireProperties>
         implements IDataInfoProvider {
+
+    /** The insulation colour of a cable that is not painted. */
+    public static final int INSULATION_COLOUR = 0x404040;
 
     private static final int meltTemp = 3000;
 
@@ -335,7 +338,7 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
 
     @Override
     public int getDefaultPaintingColor() {
-        return 0x404040;
+        return INSULATION_COLOUR;
     }
 
     @Override
@@ -355,14 +358,14 @@ public class TileEntityCable extends TileEntityMaterialPipeBase<Insulation, Wire
         return particle != null && particle.isAlive();
     }
 
-    protected List<Cuboid6> getPipeBoxes() {
-        List<Cuboid6> pipeBoxes = new ArrayList<>();
+    protected List<AxisAlignedBB> getPipeBoxes() {
+        List<AxisAlignedBB> pipeBoxes = new ArrayList<>();
         float thickness = getPipeType().getThickness();
         if ((getConnections() & 63) < 63) {
-            pipeBoxes.add(BlockPipe.getSideBox(null, thickness));
+            pipeBoxes.add(BlockPipe.getSideBounds(null, thickness));
         }
         for (EnumFacing facing : EnumFacing.VALUES) {
-            if (isConnected(facing)) pipeBoxes.add(BlockPipe.getSideBox(facing, thickness));
+            if (isConnected(facing)) pipeBoxes.add(BlockPipe.getSideBounds(facing, thickness));
         }
         return pipeBoxes;
     }

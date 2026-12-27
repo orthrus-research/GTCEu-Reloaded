@@ -123,7 +123,15 @@ final class PreviewTestRegistry implements AutoCloseable {
 
     private void mapItem(Block block) {
         previousItems.put(block, itemMappings.get(block));
-        itemMappings.put(block, new ItemBlock(block).setHasSubtypes(true).setRegistryName(block.getRegistryName()));
+        // places the variant the stack names, as the variant item blocks do
+        Item item = new ItemBlock(block) {
+
+            @Override
+            public int getMetadata(int damage) {
+                return damage;
+            }
+        };
+        itemMappings.put(block, item.setHasSubtypes(true).setRegistryName(block.getRegistryName()));
     }
 
     private void replace(Class<?> owner, String name, Object value) throws ReflectiveOperationException {

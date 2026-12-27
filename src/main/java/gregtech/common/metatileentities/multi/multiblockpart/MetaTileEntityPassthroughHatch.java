@@ -17,6 +17,8 @@ import com.cleanroommc.modularui.widgets.layout.Grid;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IControllable;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.multiblock.AbilityInstances;
 import gregtech.api.metatileentity.multiblock.IMultiblockAbilityPart;
 import gregtech.api.metatileentity.multiblock.IPassthroughHatch;
@@ -34,6 +36,8 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -117,6 +121,22 @@ public abstract class MetaTileEntityPassthroughHatch<H> extends MetaTileEntityMu
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        if (shouldRenderOverlay()) {
+            // front side input
+            look.add(Looks.PIPE_IN_OVERLAY, getFrontFacing(), false, false);
+            look.add(getHatchOverlay(true).key(), getFrontFacing(), false, false);
+
+            // back side output
+            look.add(Looks.PIPE_OUT_OVERLAY, getFrontFacing().getOpposite(), false, false);
+            look.add(getHatchOverlay(false).key(), getFrontFacing().getOpposite(), false, false);
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         if (shouldRenderOverlay()) {

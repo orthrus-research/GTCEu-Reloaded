@@ -8,6 +8,9 @@ import gregtech.api.GTValues;
 import gregtech.api.util.ResourceHelper;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.cclop.LightMapOperation;
+import gregtech.client.renderer.look.CubeLook;
+import gregtech.client.renderer.look.SingleFaceLook;
+import gregtech.client.renderer.look.TextureProbe;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.ConfigHolder;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -87,5 +90,12 @@ public class SimpleOverlayRenderer implements ICubeRenderer {
     @SideOnly(Side.CLIENT)
     public TextureAtlasSprite getParticleSprite() {
         return sprite;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public CubeLook look(TextureProbe probe) {
+        String emissive = TextureProbe.sprite(basePath, "blocks/%s" + EMISSIVE);
+        return new SingleFaceLook(TextureProbe.sprite(basePath, "blocks/%s"), probe.has(emissive) ? emissive : null);
     }
 }

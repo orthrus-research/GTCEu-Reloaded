@@ -14,6 +14,7 @@ import gregtech.client.particle.GTParticleManager;
 import gregtech.client.renderer.EmissiveLayer;
 import gregtech.client.renderer.handler.BlockPosHighlightRenderer;
 import gregtech.client.renderer.handler.MultiblockPreviewRenderer;
+import gregtech.client.renderer.look.ModelSetting;
 import gregtech.client.utils.TooltipHelper;
 import gregtech.common.ConfigHolder;
 import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityMonitorScreen;
@@ -115,9 +116,8 @@ public class ClientEventHandler {
     public static void onConfigChanged(ConfigChangedEvent.PostConfigChangedEvent event) {
         if (GTValues.MODID.equals(event.getModID())) {
             EmissiveLayer.refresh();
-            if (event.isWorldRunning()) {
-                Minecraft.getMinecraft().renderGlobal.loadRenderers();
-            }
+            Minecraft mc = Minecraft.getMinecraft();
+            ModelSetting.changed(event.isWorldRunning(), mc::refreshResources, () -> mc.renderGlobal.loadRenderers());
         }
     }
 

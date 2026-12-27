@@ -24,6 +24,7 @@ import gregtech.api.mui.sync.FixedIntArraySyncValue;
 import gregtech.api.pattern.BlockPattern;
 import gregtech.api.pattern.FactoryBlockPattern;
 import gregtech.api.pattern.PatternMatchContext;
+import gregtech.api.recipes.RecipeInputTake;
 import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.util.KeyUtil;
@@ -40,6 +41,7 @@ import java.util.function.UnaryOperator;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextFormatting;
@@ -383,7 +385,15 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
 
     private static class LargeCombustionEngineWorkableHandler extends MultiblockFuelRecipeLogic {
 
+        /** How long one dose of oxygen boosts, in ticks. */
+        private static final int OXYGEN_DOSE_TICKS = 20;
+
+        private static final String OXYGEN_BOOSTED_TAG = "OxygenBoosted";
+        private static final String OXYGEN_TICKS_TAG = "OxygenTicks";
+
         private boolean isOxygenBoosted = false;
+        /** The ticks of boost still left of the last dose taken. */
+        private int oxygenTicks = 0;
 
         private final MetaTileEntityLargeCombustionEngine combustionEngine;
         private final boolean isExtreme;
@@ -403,7 +413,10 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
         @Override
         protected void updateRecipeProgress() {
             if (canRecipeProgress && drawEnergy(recipeEUt, true)) {
-                drainLubricant();
+                if (!drainLubricant()) {
+                    invalidate();
+                    return;
+                }
                 drainOxygen();
                 drawEnergy(recipeEUt, false);
 
@@ -419,15 +432,34 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
             if (combustionEngine.isBoostAllowed()) {
                 IMultipleTankHandler inputTank = combustionEngine.getInputFluidInventory();
                 FluidStack boosterStack = isExtreme ? LIQUID_OXYGEN_STACK : OXYGEN_STACK;
-                isOxygenBoosted = boosterStack.isFluidStackIdentical(inputTank.drain(boosterStack, false));
+                isOxygenBoosted =
+                        oxygenTicks > 0 || boosterStack.isFluidStackIdentical(inputTank.drain(boosterStack, false));
+            } else {
+                isOxygenBoosted = false;
             }
         }
 
+        /** Pays for each boosted tick: takes a full dose when the last one is used up, or ends the boost. */
         protected void drainOxygen() {
-            if (isOxygenBoosted && totalContinuousRunningTime % 20 == 0) {
-                FluidStack boosterStack = isExtreme ? LIQUID_OXYGEN_STACK : OXYGEN_STACK;
-                combustionEngine.getInputFluidInventory().drain(boosterStack, true);
+            if (!isOxygenBoosted) return;
+            if (oxygenTicks <= 0) {
+                RecipeInputTake take = new RecipeInputTake();
+                if (!take.takeFluid(
+                        combustionEngine.getInputFluidInventory(), isExtreme ? LIQUID_OXYGEN_STACK : OXYGEN_STACK)) {
+                    take.giveBack();
+                    endBoost();
+                    return;
+                }
+                oxygenTicks = OXYGEN_DOSE_TICKS;
             }
+            oxygenTicks--;
+        }
+
+        /** The running recipe goes on with the production {@link #boostProduction} was given. */
+        private void endBoost() {
+            isOxygenBoosted = false;
+            // boosting by half rounds down, so its inverse rounds up
+            recipeEUt = isExtreme ? recipeEUt / 2 : (recipeEUt * 2 + 2) / 3;
         }
 
         protected boolean checkLubricant() {
@@ -441,11 +473,13 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
             }
         }
 
-        protected void drainLubricant() {
+        /** @return false if lubricant was due and there was none; a dose is 1 mB, so none is taken in part */
+        protected boolean drainLubricant() {
             if (totalContinuousRunningTime == 1 || totalContinuousRunningTime % 72 == 0) {
                 IMultipleTankHandler inputTank = combustionEngine.getInputFluidInventory();
-                inputTank.drain(LUBRICANT_STACK, true);
+                return LUBRICANT_STACK.isFluidStackIdentical(inputTank.drain(LUBRICANT_STACK, true));
             }
+            return true;
         }
 
         @Override
@@ -482,7 +516,23 @@ public class MetaTileEntityLargeCombustionEngine extends FuelMultiblockControlle
         @Override
         public void invalidate() {
             super.invalidate();
-            isOxygenBoosted = false;
+            // a recipe that is only set aside keeps its boosted production, so the boost still has to be paid
+            if (!keepsWorkInProgress()) isOxygenBoosted = false;
+        }
+
+        @Override
+        public @NotNull NBTTagCompound serializeNBT() {
+            NBTTagCompound tag = super.serializeNBT();
+            if (isOxygenBoosted && progressTime > 0) tag.setBoolean(OXYGEN_BOOSTED_TAG, true);
+            if (oxygenTicks > 0) tag.setInteger(OXYGEN_TICKS_TAG, oxygenTicks);
+            return tag;
+        }
+
+        @Override
+        public void deserializeNBT(@NotNull NBTTagCompound tag) {
+            super.deserializeNBT(tag);
+            isOxygenBoosted = tag.getBoolean(OXYGEN_BOOSTED_TAG);
+            oxygenTicks = tag.getInteger(OXYGEN_TICKS_TAG);
         }
     }
 }

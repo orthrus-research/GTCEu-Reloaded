@@ -7,8 +7,6 @@ import org.jetbrains.annotations.NotNull;
 
 public class AlignedOrientedOverlayRenderer extends OrientedOverlayRenderer {
 
-    private static final Rotation DEF_ROT = new Rotation(0, 0, 0, 0);
-
     public AlignedOrientedOverlayRenderer(@NotNull String basePath) {
         super(basePath);
     }
@@ -28,7 +26,7 @@ public class AlignedOrientedOverlayRenderer extends OrientedOverlayRenderer {
                 transformation.translate(0, 1, 0);
                 return new Rotation(Math.PI / 2, 1, 0, 0);
             }
-            return DEF_ROT;
+            return Identity.ROTATION;
         }
         if (renderSide == EnumFacing.WEST) {
             if (frontFacing == EnumFacing.SOUTH) {
@@ -43,7 +41,7 @@ public class AlignedOrientedOverlayRenderer extends OrientedOverlayRenderer {
                 transformation.translate(0, 0, 1);
                 return new Rotation(-Math.PI / 2, 1, 0, 0);
             }
-            return DEF_ROT;
+            return Identity.ROTATION;
         }
         if (renderSide == EnumFacing.NORTH) {
             if (frontFacing == EnumFacing.WEST) {
@@ -58,7 +56,7 @@ public class AlignedOrientedOverlayRenderer extends OrientedOverlayRenderer {
                 transformation.translate(0, 1, 0);
                 return new Rotation(-Math.PI / 2, 0, 0, 1);
             }
-            return DEF_ROT;
+            return Identity.ROTATION;
         }
         if (renderSide == EnumFacing.SOUTH) {
             if (frontFacing == EnumFacing.EAST) {
@@ -73,8 +71,19 @@ public class AlignedOrientedOverlayRenderer extends OrientedOverlayRenderer {
                 transformation.translate(1, 0, 0);
                 return new Rotation(Math.PI / 2, 0, 0, 1);
             }
-            return DEF_ROT;
+            return Identity.ROTATION;
         }
         return super.getRotation(transformation, renderSide, frontFacing);
+    }
+
+    @Override
+    protected boolean isAligned() {
+        return true;
+    }
+
+    /** No turn, in a class of its own so that a server, which builds the renderer, does not load CodeChickenLib. */
+    private static final class Identity {
+
+        static final Rotation ROTATION = new Rotation(0, 0, 0, 0);
     }
 }

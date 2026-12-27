@@ -19,6 +19,8 @@ import com.cleanroommc.modularui.widgets.layout.Grid;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.GTValues;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.TieredMetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -75,6 +77,16 @@ public class MetaTileEntityItemCollector extends TieredMetaTileEntity {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        look.add(isWorking ? Looks.BLOWER_ACTIVE_OVERLAY : Looks.BLOWER_OVERLAY, EnumFacing.UP, false, false);
+        look.add(Looks.AIR_VENT_OVERLAY, EnumFacing.DOWN, false, false);
+        look.add(Looks.PIPE_OUT_OVERLAY, getFrontFacing(), false, false);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         SimpleOverlayRenderer renderer = isWorking ? Textures.BLOWER_ACTIVE_OVERLAY : Textures.BLOWER_OVERLAY;

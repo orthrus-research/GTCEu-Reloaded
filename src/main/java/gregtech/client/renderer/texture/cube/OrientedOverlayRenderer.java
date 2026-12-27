@@ -8,6 +8,10 @@ import codechicken.lib.vec.Rotation;
 import gregtech.api.GTValues;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.cclop.LightMapOperation;
+import gregtech.client.renderer.look.CubeLook;
+import gregtech.client.renderer.look.OverlayLook;
+import gregtech.client.renderer.look.OverlaySprites;
+import gregtech.client.renderer.look.TextureProbe;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.RenderUtil;
 import gregtech.common.ConfigHolder;
@@ -258,5 +262,46 @@ public class OrientedOverlayRenderer implements ICubeRenderer {
             }
         }
         return rotation;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public CubeLook look(TextureProbe probe) {
+        Map<OverlayFace, OverlaySprites> faces = new EnumMap<>(OverlayFace.class);
+        for (OverlayFace face : OverlayFace.VALUES) {
+            OverlaySprites sprites = overlaySprites(
+                    probe,
+                    TextureProbe.sprite(
+                            basePath, "blocks/%s/overlay_" + face.name().toLowerCase(Locale.ROOT)));
+            if (sprites != null) faces.put(face, sprites);
+        }
+        return new OverlayLook(faces, isAligned());
+    }
+
+    /** Whether the sides turn with the front as well as the top and bottom. */
+    protected boolean isAligned() {
+        return false;
+    }
+
+    /** One face's sprites as {@link #registerIcons} finds them, or {@code null} where it draws nothing. */
+    @Nullable
+    @SideOnly(Side.CLIENT)
+    protected OverlaySprites overlaySprites(TextureProbe probe, String normal) {
+        String active = normal + "_active";
+        if (!probe.has(normal) || !probe.has(active)) return null;
+        String paused = normal + "_paused";
+        return new OverlaySprites(
+                normal,
+                active,
+                probe.has(paused) ? paused : null,
+                found(probe, normal + EMISSIVE),
+                found(probe, active + EMISSIVE),
+                found(probe, paused + EMISSIVE));
+    }
+
+    @Nullable
+    @SideOnly(Side.CLIENT)
+    protected static String found(TextureProbe probe, String sprite) {
+        return probe.has(sprite) ? sprite : null;
     }
 }

@@ -7,6 +7,9 @@ import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.cclop.LightMapOperation;
+import gregtech.client.renderer.look.CubeLook;
+import gregtech.client.renderer.look.SidedOverlayLook;
+import gregtech.client.renderer.look.TextureProbe;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.OrientedOverlayRenderer.OverlayFace;
 import gregtech.common.ConfigHolder;
@@ -124,5 +127,25 @@ public class SidedCubeRenderer implements ICubeRenderer {
                 }
             }
         }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public CubeLook look(TextureProbe probe) {
+        Map<OverlayFace, String> sprites = new EnumMap<>(OverlayFace.class);
+        Map<OverlayFace, String> emissive = new EnumMap<>(OverlayFace.class);
+        for (OverlayFace face : OverlayFace.VALUES) {
+            String sprite =
+                    TextureProbe.sprite(basePath, "blocks/%s/" + face.name().toLowerCase(Locale.ROOT));
+            if (!probe.has(sprite)) continue;
+            sprites.put(face, sprite);
+            if (probe.has(sprite + EMISSIVE)) emissive.put(face, sprite + EMISSIVE);
+        }
+        return new SidedOverlayLook(sprites, emissive, isFirebox());
+    }
+
+    /** Whether the look glows only on the back and sides, and keeps its glow where emissive textures are off. */
+    protected boolean isFirebox() {
+        return false;
     }
 }

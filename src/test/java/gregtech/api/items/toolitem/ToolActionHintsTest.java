@@ -2,10 +2,10 @@ package gregtech.api.items.toolitem;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.vec.Vector3;
 import com.mojang.authlib.GameProfile;
 import gregtech.BootstrapExtension;
+import gregtech.api.block.hit.BlockHit;
+import gregtech.api.block.hit.HitPart;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.metatileentity.MetaTileEntity;
@@ -194,8 +194,7 @@ class ToolActionHintsTest {
                 attach(new SimpleMachineMetaTileEntity(GTUtility.gregtechId("q5_custom"), recipeMap, null, 1, true) {
 
                     @Override
-                    public boolean onWrenchClick(
-                            EntityPlayer player, EnumHand hand, EnumFacing side, CuboidRayTraceResult hit) {
+                    public boolean onWrenchClick(EntityPlayer player, EnumHand hand, EnumFacing side, BlockHit hit) {
                         return false;
                     }
 
@@ -245,7 +244,7 @@ class ToolActionHintsTest {
         machine.addCover(EnumFacing.UP, new CoverConveyor(conveyorDefinition, machine, EnumFacing.UP, 1, 8) {
 
             @Override
-            public EnumActionResult onScrewdriverClick(EntityPlayer player, EnumHand hand, CuboidRayTraceResult hit) {
+            public EnumActionResult onScrewdriverClick(EntityPlayer player, EnumHand hand, BlockHit hit) {
                 throw new AssertionError("A hint must not probe a click handler");
             }
 
@@ -357,12 +356,13 @@ class ToolActionHintsTest {
         return new HashSet<>(Arrays.asList(tools));
     }
 
-    private static CuboidRayTraceResult hit(EnumFacing face) {
-        return new CuboidRayTraceResult(
-                new Vector3(ToolGrid.pointOnFace(face, 0, 0, 0.5)),
+    private static BlockHit hit(EnumFacing face) {
+        return new BlockHit(
                 BlockPos.ORIGIN,
                 face,
-                MetaTileEntity.FULL_CUBE_COLLISION,
-                1);
+                ToolGrid.pointOnFace(face, 0, 0, 0.5),
+                HitPart.BODY,
+                0,
+                MetaTileEntity.FULL_CUBE.box());
     }
 }

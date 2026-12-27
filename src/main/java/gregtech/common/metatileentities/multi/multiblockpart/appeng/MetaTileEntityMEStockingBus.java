@@ -1,10 +1,10 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
 import appeng.api.storage.data.IAEItemStack;
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.GTValues;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
@@ -12,7 +12,6 @@ import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.metatileentity.multiblock.RecipeMapMultiblockController;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEItemList;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEItemSlot;
-import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
@@ -23,6 +22,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
+import net.minecraftforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -72,8 +72,8 @@ public class MetaTileEntityMEStockingBus extends MetaTileEntityMEInputBus {
 
     @Override
     protected @NotNull List<IAEItemStack> flushInventory() {
-        // nothing to send back to the network
-        return Collections.emptyList();
+        // the slots only show the network's stock; only what it did not take back is here
+        return stocking.flushHeld();
     }
 
     @Override
@@ -143,8 +143,7 @@ public class MetaTileEntityMEStockingBus extends MetaTileEntityMEInputBus {
     }
 
     @Override
-    public boolean onScrewdriverClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         return stocking.onScrewdriverClick(playerIn);
     }
 
@@ -229,21 +228,40 @@ public class MetaTileEntityMEStockingBus extends MetaTileEntityMEInputBus {
 
         @Override
         public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (slot != 0 || this.stock == null || this.config == null) return ItemStack.EMPTY;
-            // Extract the items from the real net to either validate (simulate)
-            // or extract (modulate) when this is called
-            IAEItemStack result = holder.stocking.extract(this.config, amount, simulate);
-            if (result == null) return ItemStack.EMPTY;
-
-            int extracted = (int) Math.min(result.getStackSize(), amount);
-            this.stock.decStackSize(extracted); // may as well update the display here
-            if (this.trigger != null) {
-                this.trigger.accept(0);
-            }
+            if (slot != 0 || amount <= 0 || this.stock == null || this.config == null) return ItemStack.EMPTY;
+            // A config changed since the last refresh asks the network for something else than the slot shows.
+            IAEItemStack result =
+                    ItemHandlerHelper.canItemStacksStack(this.config.getDefinition(), this.stock.getDefinition())
+                            ? holder.stocking.extract(this.config, amount, simulate)
+                            : null;
+            int extracted = result == null ? 0 : (int) Math.min(result.getStackSize(), amount);
+            if (!simulate) showTaken(extracted, amount);
             if (extracted == 0) return ItemStack.EMPTY;
             ItemStack resultStack = this.config.createItemStack();
             resultStack.setCount(extracted);
             return resultStack;
+        }
+
+        /** The slot shows what is left, or nothing when it gave less than asked, until the next refresh. */
+        private void showTaken(int extracted, int asked) {
+            long left = this.stock.getStackSize() - extracted;
+            if (extracted < asked || left <= 0) {
+                this.stock = null;
+            } else {
+                this.stock.setStackSize(left);
+            }
+            if (this.trigger != null) this.trigger.accept(0);
+        }
+
+        @Override
+        public boolean isStocked(int slot) {
+            return true;
+        }
+
+        @Override
+        public boolean returnStock(int slot, @NotNull ItemStack stack) {
+            holder.stocking.giveBack(stack);
+            return super.returnStock(slot, stack);
         }
     }
 

@@ -2,20 +2,21 @@ package gregtech.api.block.machines;
 
 import static gregtech.api.util.GTUtility.getMetaTileEntity;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.raytracer.IndexedCuboid6;
-import codechicken.lib.raytracer.RayTracer;
-import codechicken.lib.vec.Cuboid6;
+import dev.orthlib.minecraft.appearance.BlockAppearance;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.BlockCustomParticle;
 import gregtech.api.block.IEmissiveLayerBlock;
 import gregtech.api.block.UnlistedIntegerProperty;
 import gregtech.api.block.UnlistedStringProperty;
+import gregtech.api.block.hit.BlockHit;
+import gregtech.api.block.hit.HitShape;
+import gregtech.api.block.hit.HitShapes;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.IFacadeCover;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.items.toolitem.ToolHelper;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -23,6 +24,7 @@ import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.pipenet.IBlockAppearance;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.HitProbe;
 import gregtech.api.util.Mods;
 import gregtech.client.renderer.handler.MetaTileEntityRenderer;
 import gregtech.common.creativetab.GTCreativeTabs;
@@ -79,16 +81,36 @@ import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("deprecation")
 public class BlockMachine extends BlockCustomParticle
-        implements ITileEntityProvider, IFacadeWrapper, IBlockAppearance, IEmissiveLayerBlock {
+        implements ITileEntityProvider, IFacadeWrapper, IBlockAppearance, BlockAppearance, IEmissiveLayerBlock {
 
-    private static final List<IndexedCuboid6> EMPTY_COLLISION_BOX = Collections.emptyList();
     // used for rendering purposes of non-opaque machines like chests and tanks
     public static final PropertyBool OPAQUE = PropertyBool.create("opaque");
 
-    // Vanilla MC's getHarvestTool() and getHarvestLevel() only pass the state, which is
-    // not enough information to get the harvest tool and level from a MetaTileEntity on its own.
-    // Using unlisted properties lets us get this information from getActualState(), which
-    // provides enough information to get and read the MetaTileEntity data.
+    /** A machine's look now, in the extended state the client meshes it from. */
+    public static final IUnlistedProperty<MachineLook> LOOK = new IUnlistedProperty<>() {
+
+        @Override
+        public String getName() {
+            return "look";
+        }
+
+        @Override
+        public boolean isValid(MachineLook value) {
+            return true;
+        }
+
+        @Override
+        public Class<MachineLook> getType() {
+            return MachineLook.class;
+        }
+
+        @Override
+        public String valueToString(MachineLook value) {
+            return value.toString();
+        }
+    };
+
+    // The machine's harvest tool and level, only in the state canHarvestBlock asks the held item about.
     private static final IUnlistedProperty<String> HARVEST_TOOL = new UnlistedStringProperty("harvest_tool");
     private static final IUnlistedProperty<Integer> HARVEST_LEVEL = new UnlistedIntegerProperty("harvest_level");
 
@@ -102,17 +124,42 @@ public class BlockMachine extends BlockCustomParticle
         setDefaultState(getDefaultState().withProperty(OPAQUE, true));
     }
 
+    /**
+     * The wrench, as for most machines. A state does not say which machine it is, and the actual state stays one of
+     * the block's own states so that the game finds its model; whether a player can harvest a machine is answered
+     * from its tile in {@link #canHarvestBlock(IBlockAccess, BlockPos, EntityPlayer)}.
+     */
     @Nullable
     @Override
     public String getHarvestTool(@NotNull IBlockState state) {
-        String value = ((IExtendedBlockState) state).getValue(HARVEST_TOOL);
-        return value == null ? ToolClasses.WRENCH : value;
+        String tool = state instanceof IExtendedBlockState extended ? extended.getValue(HARVEST_TOOL) : null;
+        return tool == null ? ToolClasses.WRENCH : tool;
     }
 
     @Override
     public int getHarvestLevel(@NotNull IBlockState state) {
-        Integer value = ((IExtendedBlockState) state).getValue(HARVEST_LEVEL);
-        return value == null ? 1 : value;
+        Integer level = state instanceof IExtendedBlockState extended ? extended.getValue(HARVEST_LEVEL) : null;
+        return level == null ? 1 : level;
+    }
+
+    /** Whether a player can harvest the machine here, by its own harvest tool and level, as Forge would decide. */
+    @Override
+    public boolean canHarvestBlock(@NotNull IBlockAccess world, @NotNull BlockPos pos, @NotNull EntityPlayer player) {
+        MetaTileEntity metaTileEntity = getMetaTileEntity(world, pos);
+        if (metaTileEntity == null) return super.canHarvestBlock(world, pos, player);
+        IBlockState state = world.getBlockState(pos);
+        if (state.getMaterial().isToolNotRequired()) return true;
+        ItemStack stack = player.getHeldItemMainhand();
+        String tool = metaTileEntity.getHarvestTool();
+        // the held item is asked with the machine's own tool in the state, not the wrench most machines take
+        if (state instanceof IExtendedBlockState extended) {
+            state = extended.withProperty(HARVEST_TOOL, tool)
+                    .withProperty(HARVEST_LEVEL, metaTileEntity.getHarvestLevel());
+        }
+        if (stack.isEmpty() || tool == null) return player.canHarvestBlock(state);
+        int toolLevel = stack.getItem().getHarvestLevel(stack, tool, player, state);
+        if (toolLevel < 0) return player.canHarvestBlock(state);
+        return toolLevel >= metaTileEntity.getHarvestLevel();
     }
 
     @Override
@@ -120,31 +167,51 @@ public class BlockMachine extends BlockCustomParticle
         return state.getValue(OPAQUE);
     }
 
+    /**
+     * Adds the machine's look, made from its state now, as its drawing read that state: the client meshes the machine
+     * from it, on the meshing thread.
+     */
     @NotNull
     @Override
-    public IBlockState getActualState(
-            @NotNull IBlockState state, @NotNull IBlockAccess worldIn, @NotNull BlockPos pos) {
-        MetaTileEntity metaTileEntity = getMetaTileEntity(worldIn, pos);
-        if (metaTileEntity == null) return state;
-
-        return ((IExtendedBlockState) state)
-                .withProperty(HARVEST_TOOL, metaTileEntity.getHarvestTool())
-                .withProperty(HARVEST_LEVEL, metaTileEntity.getHarvestLevel());
+    @SideOnly(Side.CLIENT)
+    public IBlockState getExtendedState(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos) {
+        MetaTileEntity metaTileEntity = getMetaTileEntity(world, pos);
+        if (!(state instanceof IExtendedBlockState extended) || metaTileEntity == null || !metaTileEntity.isValid()) {
+            return state;
+        }
+        MachineLook.Builder look = new MachineLook.Builder()
+                .at(world, pos)
+                .colour(MachineLook.PAINT, metaTileEntity.getPaintingColorForRendering());
+        metaTileEntity.describeOwnLook(look);
+        int shown = 0;
+        for (EnumFacing side : EnumFacing.VALUES) {
+            if (state.shouldSideBeRendered(world, pos, side)) shown |= 1 << side.getIndex();
+        }
+        int layers = 0;
+        if (look.capturesBody()) {
+            for (BlockRenderLayer layer : BlockRenderLayer.values()) {
+                if (metaTileEntity.canRenderInLayer(layer)) layers |= 1 << layer.ordinal();
+            }
+        }
+        return extended.withProperty(LOOK, look.build(metaTileEntity, metaTileEntity.hasAnyCover(), shown, layers));
     }
 
     @NotNull
     @Override
     protected BlockStateContainer createBlockState() {
         return new ExtendedBlockState(
-                this, new IProperty[] {OPAQUE}, new IUnlistedProperty[] {HARVEST_TOOL, HARVEST_LEVEL});
+                this, new IProperty[] {OPAQUE}, new IUnlistedProperty[] {LOOK, HARVEST_TOOL, HARVEST_LEVEL});
     }
 
     @Override
     public float getPlayerRelativeBlockHardness(
             @NotNull IBlockState state, @NotNull EntityPlayer player, @NotNull World worldIn, @NotNull BlockPos pos) {
-        // make sure our extended block state info is here for callers (since forge does not do it for us in this case)
-        state = state.getBlock().getActualState(state, worldIn, pos);
-        return super.getPlayerRelativeBlockHardness(state, player, worldIn, pos);
+        // As Forge's blockStrength, with the harvest answered from the machine's tile.
+        float hardness = state.getBlockHardness(worldIn, pos);
+        if (hardness < 0.0F) return 0.0F;
+        float speed = player.getDigSpeed(state, pos) / hardness;
+        return canHarvestBlock(worldIn, pos, player) ? speed / 30F : speed / 100F;
     }
 
     @NotNull
@@ -180,13 +247,17 @@ public class BlockMachine extends BlockCustomParticle
         return metaTileEntity == null ? 1.0f : metaTileEntity.getBlockResistance();
     }
 
-    private static List<IndexedCuboid6> getCollisionBox(IBlockAccess blockAccess, BlockPos pos) {
+    /**
+     * A machine's shapes, in the block's own coordinates: its own, then its cover plates. An entity collides with
+     * them and a click is traced against them; see {@link HitShapes}.
+     */
+    private static List<HitShape> getShapes(IBlockAccess blockAccess, BlockPos pos) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(blockAccess, pos);
-        if (metaTileEntity == null) return EMPTY_COLLISION_BOX;
-        List<IndexedCuboid6> collisionList = new ArrayList<>();
-        metaTileEntity.addCollisionBoundingBox(collisionList);
-        metaTileEntity.addCoverCollisionBoundingBox(collisionList);
-        return collisionList;
+        if (metaTileEntity == null) return Collections.emptyList();
+        List<HitShape> shapes = new ArrayList<>();
+        metaTileEntity.addShapes(shapes);
+        metaTileEntity.addCoverShapes(shapes);
+        return shapes;
     }
 
     @Override
@@ -205,10 +276,8 @@ public class BlockMachine extends BlockCustomParticle
             @NotNull EntityPlayer player) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(world, pos);
         if (metaTileEntity == null) return ItemStack.EMPTY;
-        if (target instanceof CuboidRayTraceResult) {
-            return metaTileEntity.getPickItem((CuboidRayTraceResult) target, player);
-        }
-        return ItemStack.EMPTY;
+        BlockHit hit = BlockHit.of(target);
+        return hit == null ? ItemStack.EMPTY : metaTileEntity.getPickItem(hit, player);
     }
 
     @NotNull
@@ -228,10 +297,7 @@ public class BlockMachine extends BlockCustomParticle
             @NotNull List<AxisAlignedBB> collidingBoxes,
             @Nullable Entity entityIn,
             boolean isActualState) {
-        for (Cuboid6 axisAlignedBB : getCollisionBox(worldIn, pos)) {
-            AxisAlignedBB offsetBox = axisAlignedBB.aabb().offset(pos);
-            if (offsetBox.intersects(entityBox)) collidingBoxes.add(offsetBox);
-        }
+        HitShapes.addCollisionBoxes(getShapes(worldIn, pos), pos, entityBox, collidingBoxes);
     }
 
     @Nullable
@@ -242,7 +308,11 @@ public class BlockMachine extends BlockCustomParticle
             @NotNull BlockPos pos,
             @NotNull Vec3d start,
             @NotNull Vec3d end) {
-        return RayTracer.rayTraceCuboidsClosest(start, end, pos, getCollisionBox(worldIn, pos));
+        if (!HitProbe.ON) return HitShapes.trace(getShapes(worldIn, pos), pos, start, end);
+        long nanos = System.nanoTime(), bytes = HitProbe.bytes();
+        RayTraceResult result = HitShapes.trace(getShapes(worldIn, pos), pos, start, end);
+        HitProbe.traced(worldIn.isRemote, HitProbe.LOOK_MACHINE, nanos, bytes);
+        return result;
     }
 
     @Override
@@ -419,7 +489,7 @@ public class BlockMachine extends BlockCustomParticle
             float hitY,
             float hitZ) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(worldIn, pos);
-        CuboidRayTraceResult rayTraceResult = (CuboidRayTraceResult) RayTracer.retraceBlock(worldIn, playerIn, pos);
+        BlockHit rayTraceResult = retrace(worldIn, playerIn, pos, "use");
         ItemStack itemStack = playerIn.getHeldItem(hand);
         if (metaTileEntity == null || rayTraceResult == null) {
             return false;
@@ -441,10 +511,20 @@ public class BlockMachine extends BlockCustomParticle
     public void onBlockClicked(@NotNull World worldIn, @NotNull BlockPos pos, @NotNull EntityPlayer playerIn) {
         MetaTileEntity metaTileEntity = getMetaTileEntity(worldIn, pos);
         if (metaTileEntity == null) return;
-        CuboidRayTraceResult rayTraceResult = (CuboidRayTraceResult) RayTracer.retraceBlock(worldIn, playerIn, pos);
+        BlockHit rayTraceResult = retrace(worldIn, playerIn, pos, "attack");
         if (rayTraceResult != null) {
             metaTileEntity.onCoverLeftClick(playerIn, rayTraceResult);
         }
+    }
+
+    /** The hit of a click of the kind {@code action} by {@code player} on the machine at {@code pos}. */
+    private static @Nullable BlockHit retrace(World world, EntityPlayer player, BlockPos pos, String action) {
+        if (!HitProbe.ON) return HitShapes.retrace(world, player, pos);
+        long nanos = System.nanoTime(), bytes = HitProbe.bytes();
+        BlockHit hit = HitShapes.retrace(world, player, pos);
+        HitProbe.traced(world.isRemote, HitProbe.CLICK_MACHINE, nanos, bytes);
+        HitProbe.clicked(world.isRemote, action, pos, hit);
+        return hit;
     }
 
     @Override
@@ -565,7 +645,7 @@ public class BlockMachine extends BlockCustomParticle
     @Override
     @SideOnly(Side.CLIENT)
     public EnumBlockRenderType getRenderType(@NotNull IBlockState state) {
-        return MetaTileEntityRenderer.BLOCK_RENDER_TYPE;
+        return EnumBlockRenderType.MODEL;
     }
 
     @Override
@@ -652,6 +732,21 @@ public class BlockMachine extends BlockCustomParticle
     @Override
     public IBlockState getVisualState(@NotNull IBlockAccess world, @NotNull BlockPos pos, @NotNull EnumFacing side) {
         return getFacade(world, pos, side);
+    }
+
+    /** The facade's state on a side with a facade, for connected textures; any thread, so only from what is published. */
+    @NotNull
+    @Override
+    public IBlockState appearance(
+            @NotNull IBlockAccess world,
+            @NotNull BlockPos pos,
+            @NotNull IBlockState state,
+            @NotNull EnumFacing face,
+            @Nullable BlockPos queryPos,
+            @Nullable IBlockState queryState) {
+        return world.getTileEntity(pos) instanceof MetaTileEntityHolder tile
+                ? tile.getShownFaces().on(face, state)
+                : state;
     }
 
     @Override

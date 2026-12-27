@@ -9,12 +9,19 @@ import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.util.BlockInfo;
 import gregtech.api.util.RelativeDirection;
 import gregtech.api.util.world.LoadedWorld;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntList;
 import java.lang.reflect.Array;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -47,8 +54,18 @@ public class BlockPattern {
     /**
      * What the last check that went through the whole pattern found at each position it tested. Keyed by the
      * position itself: a position packed into a long keeps twelve bits of height, which a tall world outgrows.
+     * It keeps what a layer that did not match was read from too, so that the check runs again once that changes
+     * and the structure can grow.
      */
     public Map<BlockPos, BlockInfo> cache = new HashMap<>();
+
+    private final Set<BlockPos> owned = new LinkedHashSet<>();
+    private final List<BlockPos> ownedInSlice = new ArrayList<>();
+    /** The aisle of each slice the running check has matched so far, in order. */
+    private final IntList matchedSlices = new IntArrayList();
+
+    private int matchRevision;
+    private PatternError formationError;
 
     private boolean metUnloaded;
     // x, y, z, minZ, maxZ
@@ -108,7 +125,28 @@ public class BlockPattern {
     }
 
     public PatternError getError() {
-        return worldState.error;
+        return formationError != null ? formationError : worldState.error;
+    }
+
+    /**
+     * Sets why a structure that matches is not formed, or null. It is kept apart from the error of the check, which
+     * a later check of unchanged blocks answers from.
+     */
+    public void setFormationError(PatternError error) {
+        this.formationError = error;
+    }
+
+    /**
+     * @return the positions of the last full check that matched that are part of the machine: not the ones left empty,
+     *         nor the ones of a predicate that is {@link TraceabilityPredicate#isUnowned() unowned}
+     */
+    public Set<BlockPos> getOwnedPositions() {
+        return Collections.unmodifiableSet(owned);
+    }
+
+    /** @return a number that changes with each full check that matches, and so may change the owned positions */
+    public int getMatchRevision() {
+        return matchRevision;
     }
 
     /**
@@ -181,95 +219,201 @@ public class BlockPattern {
 
     private PatternMatchContext checkPatternAt(
             World world, BlockPos centerPos, EnumFacing frontFacing, EnumFacing upwardsFacing, boolean isFlipped) {
-        boolean findFirstAisle = false;
-        int minZ = -centerOffset[4];
-
         this.matchContext.reset();
         this.globalCount.clear();
         this.layerCount.clear();
         cache.clear();
-        // Checking aisles
-        for (int c = 0, z = minZ++, r; c < this.fingerLength; c++) {
-            // Checking repeatable slices
-            int validRepetitions = 0;
-            loop:
-            for (r = 0; (findFirstAisle ? r < aisleRepetitions[c][1] : z <= -centerOffset[3]); r++) {
-                // Checking single slice
-                this.layerCount.clear();
+        this.formationError = null;
 
-                for (int b = 0, y = -centerOffset[1]; b < this.thumbLength; b++, y++) {
-                    for (int a = 0, x = -centerOffset[0]; a < this.palmLength; a++, x++) {
-                        TraceabilityPredicate predicate = this.blockMatches[c][b][a];
-                        BlockPos pos = RelativeDirection.setActualRelativeOffset(
-                                        x, y, z, frontFacing, upwardsFacing, isFlipped, structureDir)
-                                .add(centerPos.getX(), centerPos.getY(), centerPos.getZ());
-                        if (!LoadedWorld.isLoaded(world, pos)) {
-                            this.metUnloaded = true;
-                            return null;
-                        }
-                        worldState.update(world, pos, matchContext, globalCount, layerCount, predicate);
-                        TileEntity tileEntity = worldState.getTileEntity();
-                        if (predicate != TraceabilityPredicate.ANY) {
-                            if (tileEntity instanceof IGregTechTileEntity) {
-                                if (((IGregTechTileEntity) tileEntity).isValid()) {
-                                    cache.put(pos, new BlockInfo(worldState.getBlockState(), tileEntity, predicate));
-                                } else {
-                                    cache.put(pos, new BlockInfo(worldState.getBlockState(), null, predicate));
-                                }
-                            } else {
-                                cache.put(pos, new BlockInfo(worldState.getBlockState(), tileEntity, predicate));
-                            }
-                        }
-                        if (!predicate.test(worldState)) {
-                            if (findFirstAisle) {
-                                if (r < aisleRepetitions[c][0]) { // retreat to see if the first aisle can start later
-                                    r = c = 0;
-                                    z = minZ++;
-                                    matchContext.reset();
-                                    findFirstAisle = false;
-                                }
-                            } else {
-                                z++; // continue searching for the first aisle
-                            }
-                            continue loop;
-                        }
-                    }
+        // The first aisle may begin at any of these layers, and each start is tried from nothing. Its layers may match
+        // the aisle after it too, so a start that fails is tried again with one layer of the first aisle less.
+        PatternError missedMinimum = null;
+        int fewest = Math.max(1, aisleRepetitions[0][0]);
+        for (int start = -centerOffset[4]; start <= -centerOffset[3]; start++) {
+            int most = aisleRepetitions[0][1];
+            do {
+                if (matchAisles(world, centerPos, frontFacing, upwardsFacing, isFlipped, start, fewest, most)) {
+                    worldState.setError(null);
+                    matchRevision++;
+                    matchContext.setNeededFlip(isFlipped);
+                    return matchContext;
                 }
-                findFirstAisle = true;
-                z++;
+                if (metUnloaded) return null;
+                if (missedMinimum == null && isMissedMinimum(worldState.error)) missedMinimum = worldState.error;
+                most = formedRepetitionCount[0] - 1;
+            } while (most >= fewest);
+        }
+
+        // Blocks that match but are too few say more than where the last start failed
+        if (missedMinimum != null) {
+            worldState.setError(missedMinimum);
+        } else if (!worldState.hasError()) {
+            worldState.setError(new PatternError());
+        }
+        return null;
+    }
+
+    private static boolean isMissedMinimum(PatternError error) {
+        return error instanceof TraceabilityPredicate.SinglePredicateError limit
+                && (limit.type == 1 || limit.type == 3);
+    }
+
+    /**
+     * Matches the aisles one after the other from nothing, each with as many layers as it can take.
+     *
+     * @param start  where the first layer of the first aisle is
+     * @param fewest how many layers the first aisle has to take
+     * @param most   how many layers the first aisle may take
+     */
+    private boolean matchAisles(
+            World world,
+            BlockPos centerPos,
+            EnumFacing frontFacing,
+            EnumFacing upwardsFacing,
+            boolean isFlipped,
+            int start,
+            int fewest,
+            int most) {
+        this.owned.clear();
+        this.matchedSlices.clear();
+        forgetMatches();
+        // Checking aisles
+        for (int c = 0, z = start; c < this.fingerLength; c++) {
+            int minimum = c == 0 ? fewest : aisleRepetitions[c][0];
+            int maximum = Math.min(c == 0 ? most : aisleRepetitions[c][1], layersBeforeCenter(c, z));
+            formedRepetitionCount[c] = 0;
+            // Checking repeatable slices
+            for (int r = 0; r < maximum; r++, z++) {
+                worldState.contextAsked = false;
+                int countedBefore = totalCount();
+                if (!matchSlice(world, centerPos, frontFacing, upwardsFacing, isFlipped, c, z)) {
+                    if (metUnloaded || r < minimum) return false;
+                    // The aisle ends before this slice, which the next aisle reads anew. Another try would read the
+                    // same blocks.
+                    if (worldState.contextAsked || totalCount() != countedBefore) {
+                        rematchSlices(world, centerPos, frontFacing, upwardsFacing, isFlipped, z);
+                    }
+                    break;
+                }
+                this.owned.addAll(this.ownedInSlice);
+                this.matchedSlices.add(c);
+                formedRepetitionCount[c]++;
 
                 // Check layer-local matcher predicate
                 for (Map.Entry<TraceabilityPredicate.SimplePredicate, Integer> entry : layerCount.entrySet()) {
                     if (entry.getValue() < entry.getKey().minLayerCount) {
                         worldState.setError(new TraceabilityPredicate.SinglePredicateError(entry.getKey(), 3));
-                        return null;
+                        return false;
                     }
                 }
-                validRepetitions++;
             }
             // Repetitions out of range
-            if (r < aisleRepetitions[c][0]) {
-                if (!worldState.hasError()) {
-                    worldState.setError(new PatternError());
-                }
-                return null;
-            }
-
-            // finished checking the aisle, so store the repetitions
-            formedRepetitionCount[c] = validRepetitions;
+            if (formedRepetitionCount[c] < minimum) return false;
         }
 
         // Check count matches amount
         for (Map.Entry<TraceabilityPredicate.SimplePredicate, Integer> entry : globalCount.entrySet()) {
             if (entry.getValue() < entry.getKey().minGlobalCount) {
                 worldState.setError(new TraceabilityPredicate.SinglePredicateError(entry.getKey(), 1));
-                return null;
+                return false;
             }
         }
+        return true;
+    }
 
-        worldState.setError(null);
-        matchContext.setNeededFlip(isFlipped);
-        return matchContext;
+    /**
+     * @return how many layers from {@code z} on an aisle before the center's may take, so that the center's layer and
+     *         the fewest layers of the aisles between are left
+     */
+    private int layersBeforeCenter(int aisle, int z) {
+        int center = centerOffset[2];
+        if (aisle >= center) return Integer.MAX_VALUE;
+        int layers = -z;
+        for (int c = aisle + 1; c < center; c++) layers -= aisleRepetitions[c][0];
+        return layers;
+    }
+
+    /** @return whether the slice matches; it does not either where the world is not loaded, see {@link #metUnloaded()} */
+    private boolean matchSlice(
+            World world,
+            BlockPos centerPos,
+            EnumFacing frontFacing,
+            EnumFacing upwardsFacing,
+            boolean isFlipped,
+            int aisle,
+            int z) {
+        this.layerCount.clear();
+        this.ownedInSlice.clear();
+        for (int b = 0, y = -centerOffset[1]; b < this.thumbLength; b++, y++) {
+            for (int a = 0, x = -centerOffset[0]; a < this.palmLength; a++, x++) {
+                TraceabilityPredicate predicate = this.blockMatches[aisle][b][a];
+                BlockPos pos = RelativeDirection.setActualRelativeOffset(
+                                x, y, z, frontFacing, upwardsFacing, isFlipped, structureDir)
+                        .add(centerPos.getX(), centerPos.getY(), centerPos.getZ());
+                if (!LoadedWorld.isLoaded(world, pos)) {
+                    this.metUnloaded = true;
+                    return false;
+                }
+                worldState.update(world, pos, matchContext, globalCount, layerCount, predicate);
+                TileEntity tileEntity = worldState.getTileEntity();
+                if (predicate != TraceabilityPredicate.ANY) {
+                    if (tileEntity instanceof IGregTechTileEntity gregTechTile && !gregTechTile.isValid()) {
+                        tileEntity = null;
+                    }
+                    cache.put(pos, new BlockInfo(worldState.getBlockState(), tileEntity, predicate));
+                }
+                if (!predicate.test(worldState)) return false;
+                if (!predicate.isUnowned() && worldState.getBlockState().getMaterial() != Material.AIR) {
+                    this.ownedInSlice.add(pos);
+                }
+            }
+        }
+        return true;
+    }
+
+    private int totalCount() {
+        int total = 0;
+        for (int count : globalCount.values()) total += count;
+        return total;
+    }
+
+    /**
+     * Takes back everything the predicates counted and wrote. A predicate that was read stays known with a count of
+     * zero, so that its minimum is still asked for.
+     */
+    private void forgetMatches() {
+        matchContext.reset();
+        globalCount.replaceAll((predicate, count) -> 0);
+    }
+
+    /**
+     * Takes back what a slice that did not match has left, by testing the matched slices again from nothing. A
+     * predicate may put any object into the match context and change it later, so there is no copy to go back to.
+     *
+     * @param endZ where the slice that did not match is, right after the matched ones
+     */
+    private void rematchSlices(
+            World world,
+            BlockPos centerPos,
+            EnumFacing frontFacing,
+            EnumFacing upwardsFacing,
+            boolean isFlipped,
+            int endZ) {
+        forgetMatches();
+        int z = endZ - matchedSlices.size();
+        for (int i = 0; i < matchedSlices.size(); i++, z++) {
+            this.layerCount.clear();
+            TraceabilityPredicate[][] slice = this.blockMatches[matchedSlices.getInt(i)];
+            for (int b = 0, y = -centerOffset[1]; b < this.thumbLength; b++, y++) {
+                for (int a = 0, x = -centerOffset[0]; a < this.palmLength; a++, x++) {
+                    BlockPos pos = RelativeDirection.setActualRelativeOffset(
+                                    x, y, z, frontFacing, upwardsFacing, isFlipped, structureDir)
+                            .add(centerPos.getX(), centerPos.getY(), centerPos.getZ());
+                    worldState.update(world, pos, matchContext, globalCount, layerCount, slice[b][a]);
+                    slice[b][a].test(worldState);
+                }
+            }
+        }
     }
 
     public void autoBuild(EntityPlayer player, MultiblockControllerBase controllerBase) {

@@ -21,6 +21,8 @@ import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import gregtech.api.GTValues;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.TieredMetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -82,6 +84,21 @@ public class MetaTileEntityPump extends TieredMetaTileEntity {
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
         return new MetaTileEntityPump(metaTileEntityId, getTier());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        for (EnumFacing renderSide : EnumFacing.HORIZONTALS) {
+            if (renderSide == getFrontFacing()) {
+                look.add(Looks.PIPE_OUT_OVERLAY, renderSide, false, false);
+            } else {
+                look.add(Looks.ADV_PUMP_OVERLAY, renderSide, false, false, MachineLook.PAINT);
+            }
+        }
+        look.add(Looks.SCREEN, EnumFacing.UP, false, false);
+        look.add(Looks.PIPE_IN_OVERLAY, EnumFacing.DOWN, false, false);
     }
 
     @Override

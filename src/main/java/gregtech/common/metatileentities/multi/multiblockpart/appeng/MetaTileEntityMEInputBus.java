@@ -109,6 +109,8 @@ public class MetaTileEntityMEInputBus extends MetaTileEntityMEInputPart<IAEItemS
                 left -= count;
             }
         }
+        // the extra slot holds real items; the circuit beside it is only a setting
+        clearInventory(itemBuffer, this.extraSlotInventory);
     }
 
     @Override

@@ -2,13 +2,13 @@ package gregtech.common.metatileentities.steam;
 
 import com.cleanroommc.modularui.drawable.UITexture;
 import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
+import gregtech.api.look.LookKey;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.SteamTexture;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.ui.RecipeMapLayout;
 import gregtech.api.recipes.ui.RecipeMapUI;
 import gregtech.client.particle.IMachineParticleEffect;
-import gregtech.client.renderer.ICubeRenderer;
 import java.util.Objects;
 import java.util.function.DoubleSupplier;
 import org.jetbrains.annotations.NotNull;
@@ -30,7 +30,7 @@ public final class SteamMachineDefinition {
     private static final int OUTPUT_X = 107;
 
     final RecipeMap<?> recipeMap;
-    final ICubeRenderer overlay;
+    final LookKey overlay;
     final boolean brickedCasing;
     final SteamTexture[] inputOverlays;
     final @Nullable SteamTexture outputOverlay;
@@ -111,14 +111,14 @@ public final class SteamMachineDefinition {
      * @param recipeMap the recipes the machine runs
      * @param overlay   the overlay on the machine's front
      */
-    public static @NotNull Builder builder(@NotNull RecipeMap<?> recipeMap, @NotNull ICubeRenderer overlay) {
+    public static @NotNull Builder builder(@NotNull RecipeMap<?> recipeMap, @NotNull LookKey overlay) {
         return new Builder(recipeMap, overlay);
     }
 
     public static final class Builder {
 
         private final RecipeMap<?> recipeMap;
-        private final ICubeRenderer overlay;
+        private final LookKey overlay;
         private boolean brickedCasing;
         private SteamTexture[] inputOverlays;
         private SteamTexture outputOverlay;
@@ -137,7 +137,7 @@ public final class SteamMachineDefinition {
         private IMachineParticleEffect tickingEffect;
         private IMachineParticleEffect randomEffect;
 
-        private Builder(RecipeMap<?> recipeMap, ICubeRenderer overlay) {
+        private Builder(RecipeMap<?> recipeMap, LookKey overlay) {
             this.recipeMap = Objects.requireNonNull(recipeMap, "recipeMap");
             this.overlay = Objects.requireNonNull(overlay, "overlay");
         }

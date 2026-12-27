@@ -1,15 +1,19 @@
 package gregtech.common.pipelike.optical;
 
 import gregtech.api.capability.GregtechTileCapabilities;
+import gregtech.api.look.PipeLookKeys;
+import gregtech.api.look.PipeLookState;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
+import gregtech.api.unification.material.Material;
 import gregtech.client.renderer.pipe.OpticalPipeRenderer;
+import gregtech.client.renderer.pipe.PipeRenderer;
+import gregtech.common.ConfigHolder;
 import gregtech.common.pipelike.beam.BlockBeamPipe;
 import gregtech.common.pipelike.optical.tile.TileEntityOpticalPipe;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -32,6 +36,12 @@ public class BlockOpticalPipe extends BlockBeamPipe<OpticalPipeType, OpticalPipe
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public PipeRenderer getPipeRenderer() {
+        return OpticalPipeRenderer.INSTANCE;
+    }
+
+    @Override
     public Class<OpticalPipeType> getPipeTypeClass() {
         return OpticalPipeType.class;
     }
@@ -49,11 +59,28 @@ public class BlockOpticalPipe extends BlockBeamPipe<OpticalPipeType, OpticalPipe
         return tile.hasCapability(GregtechTileCapabilities.CABABILITY_COMPUTATION_PROVIDER, side.getOpposite());
     }
 
+    /** The active overlay while the pipe carries data, unless animated cables are turned off. */
     @Override
-    @NotNull
     @SideOnly(Side.CLIENT)
-    @SuppressWarnings("deprecation")
-    public EnumBlockRenderType getRenderType(@NotNull IBlockState state) {
-        return OpticalPipeRenderer.INSTANCE.getBlockRenderType();
+    protected void describeLook(
+            @NotNull IPipeTile<OpticalPipeType, OpticalPipeProperties> pipeTile, PipeLookState.@NotNull Look look) {
+        boolean active = !ConfigHolder.client.preventAnimatedCables
+                && pipeTile instanceof TileEntityOpticalPipe opticalPipe
+                && opticalPipe.isActive();
+        describe(active, pipeTile.getPaintingColor(), look);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    protected void describeItemLook(
+            @NotNull ItemStack stack,
+            @NotNull OpticalPipeType type,
+            @Nullable Material material,
+            PipeLookState.@NotNull Look look) {
+        describe(false, -1, look);
+    }
+
+    private static void describe(boolean active, int paint, PipeLookState.Look look) {
+        look.key(PipeLookKeys.optical(active)).colour(PipeLookState.COLOUR, pipeColour(null, paint));
     }
 }

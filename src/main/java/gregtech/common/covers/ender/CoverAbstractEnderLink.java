@@ -1,6 +1,5 @@
 package gregtech.common.covers.ender;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
@@ -23,6 +22,7 @@ import com.cleanroommc.modularui.widgets.ListWidget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IControllable;
 import gregtech.api.cover.CoverBase;
@@ -120,7 +120,7 @@ public abstract class CoverAbstractEnderLink<T extends VirtualEntry> extends Cov
 
     @Override
     public @NotNull EnumActionResult onScrewdriverClick(
-            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull BlockHit hitResult) {
         if (!getWorld().isRemote) {
             openUI((EntityPlayerMP) playerIn);
         }

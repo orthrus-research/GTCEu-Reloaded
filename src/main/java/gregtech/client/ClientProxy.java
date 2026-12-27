@@ -5,6 +5,8 @@ import gregtech.api.fluids.GTFluidRegistration;
 import gregtech.api.items.metaitem.MetaOreDictItem;
 import gregtech.api.items.toolitem.IGTTool;
 import gregtech.api.items.toolitem.ItemGTToolbelt;
+import gregtech.api.look.MachineMeshes;
+import gregtech.api.metatileentity.multiblock.MultimeshMovingParts;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.stack.UnificationEntry;
@@ -16,8 +18,23 @@ import gregtech.api.util.input.KeyBind;
 import gregtech.client.model.customtexture.CustomTextureModelHandler;
 import gregtech.client.model.customtexture.MetadataSectionCTM;
 import gregtech.client.renderer.EmissiveLayer;
-import gregtech.client.renderer.handler.FacadeRenderer;
 import gregtech.client.renderer.handler.MetaTileEntityRenderer;
+import gregtech.client.renderer.look.ItemFixtureProbe;
+import gregtech.client.renderer.look.ItemParity;
+import gregtech.client.renderer.look.ItemPoseProbe;
+import gregtech.client.renderer.look.LookCatalog;
+import gregtech.client.renderer.look.LookParity;
+import gregtech.client.renderer.look.MachineParity;
+import gregtech.client.renderer.look.MeshLook;
+import gregtech.client.renderer.look.Meshes;
+import gregtech.client.renderer.look.ModelSetting;
+import gregtech.client.renderer.look.MultimeshModels;
+import gregtech.client.renderer.look.MultimeshRenderer;
+import gregtech.client.renderer.look.Multimeshes;
+import gregtech.client.renderer.look.PipeDefaults;
+import gregtech.client.renderer.look.PipeModel;
+import gregtech.client.renderer.look.PipeParity;
+import gregtech.client.renderer.look.ScenePreviewProbe;
 import gregtech.client.renderer.pipe.CableRenderer;
 import gregtech.client.renderer.pipe.FluidPipeRenderer;
 import gregtech.client.renderer.pipe.ItemPipeRenderer;
@@ -35,6 +52,7 @@ import gregtech.common.blocks.BlockFrame;
 import gregtech.common.blocks.MetaBlocks;
 import gregtech.common.items.MetaItems;
 import gregtech.common.items.ToolItems;
+import gregtech.common.metatileentities.multi.electric.MetaTileEntityDistillationTower;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -58,8 +76,10 @@ import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.client.GuiIngameForge;
+import net.minecraftforge.client.event.ColorHandlerEvent;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.event.MouseEvent;
@@ -108,6 +128,9 @@ public class ClientProxy extends CommonProxy {
         OpticalPipeRenderer.INSTANCE.preInit();
         LaserPipeRenderer.INSTANCE.preInit();
         MetaEntities.initRenderers();
+        MachineMeshes.provide(MeshLook::add);
+        MultimeshMovingParts.provide(MultimeshRenderer::of);
+        Multimeshes.declare(MetaTileEntityDistillationTower.MODEL);
 
         MinecraftForge.EVENT_BUS.register(KeyBind.class);
     }
@@ -122,11 +145,16 @@ public class ClientProxy extends CommonProxy {
     public void onPostLoad() {
         super.onPostLoad();
         ItemRenderCompat.init();
-        FacadeRenderer.init();
     }
 
     public static void registerColors() {
         MetaBlocks.registerColors();
+        MachineParity.register();
+        PipeParity.register();
+        ItemParity.register();
+        ItemPoseProbe.register();
+        ItemFixtureProbe.register();
+        ScenePreviewProbe.register();
         MetaItems.registerColors();
         ToolItems.registerColors();
     }
@@ -142,6 +170,33 @@ public class ClientProxy extends CommonProxy {
         ItemPipeRenderer.INSTANCE.registerIcons(map);
         OpticalPipeRenderer.INSTANCE.registerIcons(map);
         LaserPipeRenderer.INSTANCE.registerIcons(map);
+        if (map == Minecraft.getMinecraft().getTextureMapBlocks()) {
+            ModelSetting.load();
+            Meshes.load(Meshes.resources());
+            Meshes.sprites().forEach(sprite -> map.registerSprite(new ResourceLocation(sprite)));
+            Multimeshes.load(Meshes.resources());
+            Multimeshes.sprites().forEach(sprite -> map.registerSprite(new ResourceLocation(sprite)));
+        }
+    }
+
+    @SubscribeEvent
+    public static void textureStitchPost(@NotNull TextureStitchEvent.Post event) {
+        TextureMap map = event.getMap();
+        if (map == Minecraft.getMinecraft().getTextureMapBlocks()) {
+            Meshes.keepStitched(sprite -> map.getAtlasSprite(sprite) != map.getMissingSprite());
+            Multimeshes.keepStitched(sprite -> map.getAtlasSprite(sprite) != map.getMissingSprite());
+        }
+    }
+
+    // Before what an addon registers in these events, so that its own mappers and handlers stand.
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void registerPipeModels(ModelRegistryEvent event) {
+        PipeDefaults.mapStates();
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void registerPipeColours(ColorHandlerEvent.Block event) {
+        PipeDefaults.registerColours(event.getBlockColors());
     }
 
     @SubscribeEvent
@@ -150,6 +205,9 @@ public class ClientProxy extends CommonProxy {
         MetaBlocks.registerItemModels();
         MetaItems.registerModels();
         ToolItems.registerModels();
+        // no sooner: of the last listeners of the bake, the connected textures' are registered by now and must run
+        // first
+        MultimeshModels.register();
     }
 
     @SubscribeEvent
@@ -158,6 +216,13 @@ public class ClientProxy extends CommonProxy {
         GTLog.logger.info("Registering special item models");
         MetaItems.registerBakedModels(event);
         ToolItems.registerBakedModels(event);
+        event.getModelRegistry().putObject(PipeModel.LOCATION, PipeModel.INSTANCE);
+        PipeModel.INSTANCE.forgetFailures();
+        LookCatalog.bake();
+        Multimeshes.bake();
+        if (LookParity.ON) {
+            LookParity.run();
+        }
     }
 
     @SubscribeEvent

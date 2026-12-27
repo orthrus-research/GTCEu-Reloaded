@@ -2,7 +2,6 @@ package gregtech.api.metatileentity.multiblock;
 
 import static gregtech.api.capability.GregtechDataCodes.*;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.ColourMultiplier;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -10,9 +9,15 @@ import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Rotation;
 import gregtech.api.GregTechAPI;
 import gregtech.api.block.VariantActiveBlock;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.GregtechCapabilities;
+import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.capability.IControllable;
 import gregtech.api.capability.IMultiblockController;
 import gregtech.api.capability.IMultipleRecipeMaps;
+import gregtech.api.capability.impl.AbstractRecipeLogic;
+import gregtech.api.look.LookTurn;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -20,6 +25,7 @@ import gregtech.api.pattern.BlockPattern;
 import gregtech.api.pattern.BlockWorldState;
 import gregtech.api.pattern.MultiblockShapeInfo;
 import gregtech.api.pattern.PatternMatchContext;
+import gregtech.api.pattern.PatternTakenError;
 import gregtech.api.pattern.TraceabilityPredicate;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.unification.material.Material;
@@ -28,6 +34,7 @@ import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.RelativeDirection;
 import gregtech.api.util.world.DummyWorld;
+import gregtech.api.util.world.LoadedWorld;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.handler.MultiblockPreviewRenderer;
 import gregtech.client.renderer.texture.Textures;
@@ -62,8 +69,10 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.lang3.ArrayUtils;
@@ -86,6 +95,29 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     protected EnumFacing upwardsFacing = EnumFacing.NORTH;
     protected boolean isFlipped;
 
+    /** The owned positions of the last full check, as the register holds them, and which check that was. */
+    private Map<BlockPos, short[]> ownedCells;
+
+    private BlockPattern ownedFrom;
+    private int ownedRevision;
+
+    /** Only a client has one, for a machine with a model. */
+    @SideOnly(Side.CLIENT)
+    private MultimeshMovingParts movingParts;
+
+    /** On the server, for a machine with a model: what it does, and what its clients have been told of it. */
+    private final MultimeshObserver observer = new MultimeshObserver();
+
+    private final MultimeshSender sender = new MultimeshSender(getClass());
+    /** Whether the machine's own tick is asking for its status, which alone follows what it does. */
+    private boolean observing;
+
+    private int sentStructure;
+    /** The world's time at which the machine's tick last saw its status. */
+    private long multimeshSeen;
+    /** On a client, what the server has told. */
+    private final MultimeshShown shown = new MultimeshShown();
+
     public MultiblockControllerBase(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
     }
@@ -103,6 +135,7 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     @Override
     public void update() {
         super.update();
+        if (getWorld().isRemote) tickMovingParts();
         if (!getWorld().isRemote) {
             if (getOffsetTimer() % 20 == 0 || isFirstTick()) {
                 checkStructurePattern();
@@ -111,8 +144,199 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
             // besides initially forming it in checkStructurePattern
             if (isStructureFormed() && !(getWorld() instanceof DummyWorld)) {
                 updateFormedValid();
+                sendMultimesh();
             }
         }
+    }
+
+    void sendMultimesh() {
+        if (!usesMultimesh()) return;
+        // a machine formed anew has been forgotten by its clients, and keeps nothing of what it showed
+        if (sentStructure != structureRevision) {
+            sentStructure = structureRevision;
+            sender.reset();
+            observer.forget();
+        }
+        long tick = getOffsetTimer();
+        AbstractRecipeLogic logic = getRecipeLogic();
+        MultimeshStatus now = observeMultimesh();
+        multimeshSeen = getWorld().getTotalWorldTime();
+        MultimeshStatus status = sender.status(now, logic == null ? 0 : logic.getRecipesBegun(), tick);
+        if (status != null) {
+            boolean another = sender.ofAnotherRecipe();
+            writeCustomData(
+                    GregtechDataCodes.MULTIMESH_STATUS,
+                    buf -> MultimeshShown.writeStatus(buf, status, another, multimeshSeen));
+        }
+        boolean first = !sender.hasLooked();
+        if (sender.looksAtValues(tick)) {
+            Map<String, Integer> changed = sender.changed(getMultimeshValues());
+            // the first time even if there are none, so that a client knows it has been told
+            if (first || !changed.isEmpty()) {
+                writeCustomData(GregtechDataCodes.MULTIMESH_VALUES, buf -> MultimeshShown.writeValues(buf, changed));
+            }
+            Map<String, FluidStack> fluids = sender.changedFluids(getMultimeshFluids());
+            if (!fluids.isEmpty()) {
+                writeCustomData(GregtechDataCodes.MULTIMESH_FLUIDS, buf -> MultimeshShown.writeFluids(buf, fluids));
+            }
+        }
+    }
+
+    private void receiveStatus(PacketBuffer buf) {
+        shown.receive(buf, getWorld().getTotalWorldTime());
+    }
+
+    /** The status as of this tick, asked once a tick after the machine has done its work. */
+    MultimeshStatus observeMultimesh() {
+        observing = true;
+        try {
+            return getMultimeshStatus();
+        } finally {
+            observing = false;
+        }
+    }
+
+    @SideOnly(Side.CLIENT)
+    private void tickMovingParts() {
+        if (!usesMultimesh()) {
+            movingParts = null;
+            return;
+        }
+        if (movingParts == null) movingParts = MultimeshMovingParts.of(this);
+        shown.tick(getWorld().getTotalWorldTime());
+        if (movingParts != null) movingParts.tick();
+    }
+
+    /** @return on a client, what draws the moving parts of this machine's model now, or {@code null} */
+    @ApiStatus.Internal
+    @SideOnly(Side.CLIENT)
+    @Nullable
+    public MultimeshMovingParts getMovingParts() {
+        return movingParts != null && movingParts.moves() ? movingParts : null;
+    }
+
+    /**
+     * @return the model this machine is drawn with when formed, or null for a machine drawn as its blocks. A machine
+     *         with a model owns its blocks alone. The server and its clients answer alike. A server may have models
+     *         turned off, see {@link #usesMultimesh()}; the answer here does not depend on it.
+     */
+    @Nullable
+    public ResourceLocation getMultimesh() {
+        return null;
+    }
+
+    /**
+     * @return whether this machine has a model and its server uses models. Without, it is a machine like any other: it
+     *         may share blocks, and is drawn as its blocks. A player who turned models off for themselves does not
+     *         change the answer.
+     */
+    public final boolean usesMultimesh() {
+        return getMultimesh() != null && getWorld() != null && MultimeshUse.in(getWorld());
+    }
+
+    /**
+     * @return the size of a model that comes in sizes: by default how often the only repeatable aisle of the formed
+     *         structure repeats, and 1 for a structure in which none does, as a model that does not grow has that size.
+     *         It is 0 without a pattern, and where more than one aisle repeats. A machine with more than one repeatable
+     *         aisle, or whose size is off from the repeats by some number, overrides this.
+     */
+    public int getMultimeshCount() {
+        if (structurePattern == null) return 0;
+        int found = -1;
+        for (int aisle = 0; aisle < structurePattern.aisleRepetitions.length; aisle++) {
+            int[] repetitions = structurePattern.aisleRepetitions[aisle];
+            if (repetitions[0] == repetitions[1]) continue;
+            if (found >= 0) return 0;
+            found = aisle;
+        }
+        return found < 0 ? 1 : structurePattern.formedRepetitionCount[found];
+    }
+
+    /** @return on a client, what the server has told of this machine's state */
+    public MultimeshShown getMultimeshShown() {
+        return shown;
+    }
+
+    /**
+     * What this machine's model shows it doing. Asked on the server, every tick, of a formed machine with a model. By
+     * default a machine with a recipe logic is idle until a recipe begins, active while it advances and paused while it
+     * is held up; any other is idle or active as {@link #isActive()} says. A machine its owner has suspended keeps the
+     * state it was suspended in until it is formed anew: its model's parts stand by that state, while its state groups
+     * show it as paused if it is not idle. A machine whose {@code isActive} does not tell overrides
+     * this, with {@link #multimeshRunning}. A machine with a recipe logic that is asked at any other time answers as
+     * at its last tick, once it has had one.
+     */
+    @NotNull
+    public MultimeshStatus getMultimeshStatus() {
+        AbstractRecipeLogic logic = getRecipeLogic();
+        if (logic == null) {
+            boolean suspended = this instanceof IControllable controllable && !controllable.isWorkingEnabled();
+            return multimeshRunning(isActive(), suspended);
+        }
+        // between two ticks the work has not advanced, which would read as held up
+        MultimeshStatus last = observer.last();
+        if (!observing && last != null) return last;
+        return observer.recipe(
+                getOffsetTimer(),
+                logic.getProgress(),
+                logic.getMaxProgress(),
+                logic.getRecipesBegun(),
+                !logic.isWorkingEnabled(),
+                logic.isAwaitingOutputs());
+    }
+
+    /**
+     * @return the status of a machine that only runs or does not, kept while its owner has suspended it; the machine
+     *         remembers it as what it showed last
+     */
+    @NotNull
+    protected final MultimeshStatus multimeshRunning(boolean active, boolean suspended) {
+        return observer.running(active, suspended);
+    }
+
+    /**
+     * @return the values that the parts of the model follow, each 0 to 1 by its name in the model file, such as the
+     *         level of a tank. Asked on the server, of a formed machine with a model, at most every 10 ticks. A name the
+     *         model declares and this leaves out stands at 0. No more than 32 names are told; further ones are logged
+     *         and left out.
+     */
+    @NotNull
+    public Map<String, Float> getMultimeshValues() {
+        return Collections.emptyMap();
+    }
+
+    /**
+     * @return the fluid in each tank of the model, by the tank's name in the model file, at most 16 tanks. Asked on
+     *         the server, of a
+     *         formed machine with a model, when {@link #getMultimeshValues} is; how full a tank is goes there. A name
+     *         that is left out, {@code null} or an amount of nothing is an empty tank; give every tank's name, {@code
+     *         null} for an empty one, so that a client knows the name is meant. With Quadrature, water in front of a tank
+     *         hides its fluid.
+     */
+    @NotNull
+    public Map<String, FluidStack> getMultimeshFluids() {
+        return Collections.emptyMap();
+    }
+
+    /**
+     * Called on a client, once in each tick of the game for each point of the model, while the machine is formed and
+     * loaded: a place where it may let smoke, sparks or steam appear. {@link #getMultimeshShown} tells whether it runs.
+     *
+     * @param name      the point's name in the model file
+     * @param place     where it is in the world
+     * @param direction the way it goes, of length one
+     */
+    public void tickMultimeshPoint(@NotNull String name, @NotNull Vec3d place, @NotNull Vec3d direction) {}
+
+    /**
+     * @return what is fitted in the model's places: the class of the component by the name of the place. The names
+     *         must match the places in the model file. A place that is not in the map holds nothing. Asked at every
+     *         check of the formed structure, so it answers from what stands there now: a component exchanged for
+     *         another is then drawn at the next check.
+     */
+    @NotNull
+    public Map<String, String> getMultimeshFitted() {
+        return Collections.emptyMap();
     }
 
     /**
@@ -316,6 +540,29 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        ICubeRenderer baseTexture = getBaseTexture(null);
+        if (baseTexture instanceof SimpleOrientedCubeRenderer) {
+            look.add(baseTexture.key(), getFrontFacing(), false, false, MachineLook.PAINT);
+        } else {
+            look.addWhole(baseTexture.key(), MachineLook.PAINT);
+        }
+        if (allowsExtendedFacing()) {
+            // As the drawing turns what it draws next: about the front by the upwards facing, after a half turn
+            // about Y for a controller facing down whose upwards facing is on the Z axis.
+            if (frontFacing == EnumFacing.DOWN && upwardsFacing.getAxis() == EnumFacing.Axis.Z) {
+                look.turn(LookTurn.about(EnumFacing.UP, 2));
+            }
+            int quarterTurns = upwardsFacing == EnumFacing.EAST
+                    ? -1
+                    : upwardsFacing == EnumFacing.SOUTH ? 2 : upwardsFacing == EnumFacing.WEST ? 1 : 0;
+            look.turn(LookTurn.about(frontFacing, quarterTurns));
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         ICubeRenderer baseTexture = getBaseTexture(null);
         pipeline = ArrayUtils.add(
@@ -376,6 +623,7 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
             // further would load that part. A formed structure got here because something in it did change, and
             // cannot go on as it was; it is set aside, with its work kept, until the whole of it can be seen.
             if (structureFormed) suspendStructure();
+            refuseTakenRecord();
             return;
         }
         if (context != null && structureFormed && !holdsThePartsOf(context)) {
@@ -388,10 +636,16 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
             for (IMultiblockPart part : parts) {
                 if (part.isAttachedToMultiBlock()) {
                     if (!part.canPartShare()) {
+                        forgetStructure();
                         return;
                     }
                 }
             }
+            if (!mayBeFormed(context)) {
+                forgetStructure();
+                return;
+            }
+            if (isStructureTaken()) return;
             this.setFlipped(context.neededFlip());
             // the sorter once per sort; ties in its key are broken by position, so the order never depends
             // on set iteration
@@ -418,14 +672,129 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
             this.structureFormed = true;
             writeCustomData(STRUCTURE_FORMED, buf -> buf.writeBoolean(true));
             formStructure(context);
-        } else if (context == null && structureFormed) {
-            invalidateStructure();
-        } else if (context != null) {
+            // a machine may refuse in formStructure and invalidate itself
+            if (structureFormed) recordStructure();
+            else forgetStructure();
+        } else if (context == null) {
+            if (structureFormed) invalidateStructure();
+            forgetStructure();
+        } else {
+            if (!mayBeFormed(context)) {
+                invalidateStructure();
+                forgetStructure();
+                return;
+            }
             // ensure flip is ok, possibly not necessary but good to check just in case
             if (context.neededFlip() != isFlipped()) {
                 setFlipped(context.neededFlip());
             }
+            // a full check may have found the structure to reach further, into another machine's blocks
+            if (!isOwnedCurrent() && isStructureTaken()) {
+                invalidateStructure();
+                return;
+            }
+            recordStructure();
         }
+    }
+
+    /**
+     * Asks the register whether the structure that matches needs a position that another machine keeps, where either
+     * of the two has a model. A taken machine loses its record, and its pattern's error says where. On a server
+     * without models nothing is taken, whatever the records say of models.
+     */
+    private boolean isStructureTaken() {
+        StructureRegister register = StructureRegister.get(getWorld());
+        if (register == null) return false;
+        BlockPos taken = MultimeshUse.in(getWorld())
+                ? register.findTaken(getPos(), registryName(), usesMultimesh(), ownedCells())
+                : null;
+        structurePattern.setFormationError(taken == null ? null : new PatternTakenError(taken));
+        if (taken == null) return false;
+        forgetStructure();
+        return true;
+    }
+
+    /** Keeps the model's name also on a server without models, which finds the machine as it was when they are back. */
+    private void recordStructure() {
+        StructureRegister register = StructureRegister.get(getWorld());
+        if (register == null) return;
+        ResourceLocation model = getMultimesh();
+        Map<String, String> fitted = new HashMap<>();
+        getMultimeshFitted().forEach((place, component) -> {
+            if (place != null && !place.isEmpty() && component != null && !component.isEmpty()) {
+                fitted.put(place, component);
+            }
+        });
+
+        StructureRecord old = register.get(getPos());
+        StructureRecord record = register.put(
+                getPos(),
+                registryName(),
+                getFrontFacing(),
+                getUpwardsFacing(),
+                isFlipped(),
+                getMultimeshCount(),
+                model == null ? "" : model.toString(),
+                fitted,
+                ownedCells());
+        // the record's own map from here on, so that the next check sees at once that nothing changed
+        ownedCells = record.cells();
+        if (old == record || !MultimeshUse.in(getWorld())) return;
+        // a machine that has a model only now may share what it no longer can, and asks at its next check
+        if (old != null && old.model().isEmpty() && model != null) structurePattern.clearCache();
+
+        // one recorded later that shares with this one, which may only now have a model, has to look again
+        for (StructureRecord later : register.laterSharing(record)) {
+            if (LoadedWorld.getTile(getWorld(), later.controller()) instanceof IGregTechTileEntity tile
+                    && tile.getMetaTileEntity() instanceof MultiblockControllerBase other
+                    && other.structurePattern != null) {
+                other.structurePattern.clearCache();
+            }
+        }
+    }
+
+    /**
+     * Takes the machine out of the register. Where a part of what it owned is not loaded to be looked at, the record is
+     * kept, and players are told of the machine again only once it forms.
+     */
+    private void forgetStructure() {
+        StructureRegister register = StructureRegister.get(getWorld());
+        if (register == null) return;
+        StructureRecord record = register.get(getPos());
+        if (record == null) return;
+        if (StructureRegister.isAllLoaded(getWorld(), record)) register.remove(getPos());
+        else register.refuse(getPos());
+    }
+
+    /**
+     * Where the structure cannot be looked at as a whole, its record may still say that an earlier machine keeps one of
+     * its blocks. It will not form then, and players are not to see it as if it had.
+     */
+    private void refuseTakenRecord() {
+        StructureRegister register = StructureRegister.get(getWorld());
+        if (register == null || !MultimeshUse.in(getWorld())) return;
+        StructureRecord record = register.get(getPos());
+        if (record == null) return;
+        if (register.findTaken(getPos(), registryName(), usesMultimesh(), record.cells()) != null) {
+            register.refuse(getPos());
+        }
+    }
+
+    private String registryName() {
+        return metaTileEntityId.toString();
+    }
+
+    private boolean isOwnedCurrent() {
+        return ownedFrom == structurePattern && ownedRevision == structurePattern.getMatchRevision();
+    }
+
+    private Map<BlockPos, short[]> ownedCells() {
+        if (!isOwnedCurrent()) {
+            ownedCells = StructureRecord.group(structurePattern.getOwnedPositions());
+            ownedFrom = structurePattern;
+            ownedRevision = structurePattern.getMatchRevision();
+        }
+        return ownedCells;
     }
 
     /**
@@ -434,6 +803,18 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
      * @return true if the ability should be added to this multiblocks ability instances
      */
     protected <T> boolean checkAbilityPart(MultiblockAbility<T> ability, BlockPos pos) {
+        return true;
+    }
+
+    /**
+     * Asked when the structure matches its pattern, before it forms, and again at each later check of the formed
+     * machine. A machine with a condition that the pattern cannot say answers it here rather than invalidating itself
+     * after it has formed, so that it is never taken for a formed one.
+     *
+     * @param context what the pattern matched, the parts among it
+     * @return whether the machine is formed with this
+     */
+    protected boolean mayBeFormed(PatternMatchContext context) {
         return true;
     }
 
@@ -509,9 +890,10 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     @Override
     public void onRemoval() {
         super.onRemoval();
-        if (!getWorld().isRemote && structureFormed) {
-            invalidateStructure();
-        }
+        if (getWorld().isRemote) return;
+        if (structureFormed) invalidateStructure();
+        StructureRegister register = StructureRegister.get(getWorld());
+        if (register != null) register.remove(getPos());
     }
 
     public <T> List<T> getAbilities(MultiblockAbility<T> ability) {
@@ -557,6 +939,26 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
         buf.writeBoolean(structureFormed);
         buf.writeByte(upwardsFacing.getIndex());
         buf.writeBoolean(isFlipped);
+        boolean modelled = structureFormed && usesMultimesh();
+        buf.writeBoolean(modelled);
+        if (modelled) {
+            // as it is now, and not as it was last sent: the new client counts on from here
+            boolean current = sentStructure == structureRevision;
+            MultimeshStatus status = current ? observer.last() : null;
+            if (status == null) {
+                MultimeshShown.writeStatus(
+                        buf, getMultimeshStatus(), false, getWorld().getTotalWorldTime());
+            } else {
+                MultimeshShown.writeStatus(buf, status, false, multimeshSeen);
+                sender.joined(status);
+            }
+            boolean told = current && sender.hasLooked();
+            buf.writeBoolean(told);
+            if (told) {
+                MultimeshShown.writeValues(buf, sender.values());
+                MultimeshShown.writeFluids(buf, sender.fluids());
+            }
+        }
     }
 
     @Override
@@ -565,6 +967,14 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
         this.structureFormed = buf.readBoolean();
         this.upwardsFacing = EnumFacing.VALUES[buf.readByte()];
         this.isFlipped = buf.readBoolean();
+        shown.reset();
+        if (buf.readBoolean()) {
+            receiveStatus(buf);
+            if (buf.readBoolean()) {
+                shown.receiveValues(buf);
+                shown.receiveFluids(buf);
+            }
+        }
     }
 
     @Override
@@ -573,8 +983,15 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
         if (dataId == STRUCTURE_FORMED) {
             this.structureFormed = buf.readBoolean();
             if (!structureFormed) {
+                shown.reset();
                 GregTechAPI.soundManager.stopTileSound(getPos());
             }
+        } else if (dataId == GregtechDataCodes.MULTIMESH_STATUS) {
+            receiveStatus(buf);
+        } else if (dataId == GregtechDataCodes.MULTIMESH_VALUES) {
+            shown.receiveValues(buf);
+        } else if (dataId == GregtechDataCodes.MULTIMESH_FLUIDS) {
+            shown.receiveFluids(buf);
         } else if (dataId == UPDATE_UPWARDS_FACING) {
             this.upwardsFacing = EnumFacing.VALUES[buf.readByte()];
             scheduleRenderUpdate();
@@ -635,8 +1052,7 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     }
 
     @Override
-    public boolean onRightClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (super.onRightClick(playerIn, hand, facing, hitResult)) return true;
 
         if (this.getWorld().isRemote
@@ -650,8 +1066,7 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     }
 
     @Override
-    public boolean onWrenchClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, BlockHit hitResult) {
         if (wrenchSide == getFrontFacing() && allowsExtendedFacing()) {
             if (!getWorld().isRemote) {
                 setUpwardsFacing(playerIn.isSneaking() ? upwardsFacing.rotateYCCW() : upwardsFacing.rotateY());
@@ -680,6 +1095,8 @@ public abstract class MultiblockControllerBase extends MetaTileEntity implements
     /**
      * Opt in to the client preview editor. Implementations must support independent factory clones,
      * NBT snapshots and standalone pattern matching without formation callbacks or a real world.
+     * One that also names a model ({@link #getMultimesh()}) is formed in the preview world, so its formation
+     * callbacks and its parts' run there; if they throw, the preview shows the blocks.
      * Subclasses inherit an implementation's answer; one that no longer meets the contract returns false.
      */
     public boolean supportsPreviewEditing() {

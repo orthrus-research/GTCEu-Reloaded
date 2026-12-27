@@ -40,6 +40,7 @@ import gregtech.common.blocks.OreItemBlock;
 import gregtech.common.blocks.StoneVariantBlock;
 import gregtech.common.items.MetaItems;
 import gregtech.common.items.ToolItems;
+import gregtech.common.multimesh.MultimeshSync;
 import gregtech.common.pipelike.cable.BlockCable;
 import gregtech.common.pipelike.cable.ItemBlockCable;
 import gregtech.common.pipelike.fluidpipe.BlockFluidPipe;
@@ -52,6 +53,7 @@ import gregtech.common.pipelike.optical.BlockOpticalPipe;
 import gregtech.common.pipelike.optical.ItemBlockOpticalPipe;
 import gregtech.datafix.GTDataFixers;
 import gregtech.integration.cubicchunks.CubeBorderEvents;
+import gregtech.integration.cubicchunks.CubeWatchEvents;
 import gregtech.integration.cubicchunks.SavedCubes;
 import gregtech.loaders.MaterialInfoLoader;
 import gregtech.loaders.OreDictionaryLoader;
@@ -468,8 +470,10 @@ public class CommonProxy {
         // a cubic world tells of its cubes on the game's event bus, in events only its mod defines
         if (Mods.CubicChunks.isModLoaded()) {
             MinecraftForge.EVENT_BUS.register(CubeBorderEvents.class);
+            MinecraftForge.EVENT_BUS.register(CubeWatchEvents.class);
             LoadedWorld.setCubes(new SavedCubes());
         }
+        MinecraftForge.EVENT_BUS.register(MultimeshSync.class);
     }
 
     public void onLoad() {

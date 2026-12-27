@@ -2,7 +2,6 @@ package gregtech.common.metatileentities.multi.electric;
 
 import static gregtech.api.unification.material.Materials.DrillingFluid;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
@@ -12,6 +11,7 @@ import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import com.cleanroommc.modularui.widgets.CycleButtonWidget;
 import com.google.common.collect.Lists;
 import gregtech.api.GTValues;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.*;
 import gregtech.api.capability.impl.EnergyContainerList;
 import gregtech.api.capability.impl.FluidTankList;
@@ -31,6 +31,7 @@ import gregtech.api.pattern.BlockPattern;
 import gregtech.api.pattern.FactoryBlockPattern;
 import gregtech.api.pattern.PatternMatchContext;
 import gregtech.api.pattern.TraceabilityPredicate;
+import gregtech.api.recipes.RecipeInputTake;
 import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.Materials;
@@ -58,6 +59,7 @@ import net.minecraft.util.text.*;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
@@ -163,12 +165,19 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
     public boolean drainFluid(boolean simulate) {
         FluidStack drillingFluid =
                 DrillingFluid.getFluid(this.drillingFluidConsumePerTick * this.minerLogic.getOverclockAmount());
-        FluidStack fluidStack = inputFluidInventory.getTankAt(0).getFluid();
+        IFluidTank tank = inputFluidInventory.getTankAt(0);
+        FluidStack fluidStack = tank.getFluid();
         if (fluidStack != null
                 && fluidStack.isFluidEqual(DrillingFluid.getFluid(1))
                 && fluidStack.amount >= drillingFluid.amount) {
-            if (!simulate) inputFluidInventory.drain(drillingFluid, true);
-            return true;
+            // a tank that shows a network's stock can give less than it shows
+            if (simulate) {
+                FluidStack available = tank.drain(drillingFluid.amount, false);
+                return available != null && available.amount >= drillingFluid.amount;
+            }
+            RecipeInputTake take = new RecipeInputTake();
+            if (take.takeFluid(tank, drillingFluid.amount)) return true;
+            take.giveBack();
         }
         return false;
     }
@@ -463,8 +472,7 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
     }
 
     @Override
-    public boolean onScrewdriverClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (getWorld().isRemote || !this.isStructureFormed()) return true;
 
         if (!this.isActive()) {
@@ -575,5 +583,11 @@ public class MetaTileEntityLargeMiner extends MultiblockWithDisplayBase
     @Override
     public boolean allowsExtendedFacing() {
         return false;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean bakesItemDrawing() {
+        return true;
     }
 }

@@ -10,6 +10,7 @@ import gregtech.api.block.coil.CoilRegistry;
 import gregtech.api.block.coil.CustomCoilBlock;
 import gregtech.api.block.machines.BlockMachine;
 import gregtech.api.fluids.GTFluidRegistration;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
 import gregtech.api.metatileentity.registry.MTERegistry;
 import gregtech.api.pipenet.longdist.BlockLongDistancePipe;
@@ -27,9 +28,6 @@ import gregtech.client.model.SimpleStateMapper;
 import gregtech.client.model.modelfactories.BakedModelHandler;
 import gregtech.client.renderer.handler.MetaTileEntityRenderer;
 import gregtech.client.renderer.handler.MetaTileEntityTESR;
-import gregtech.client.renderer.pipe.CableRenderer;
-import gregtech.client.renderer.pipe.FluidPipeRenderer;
-import gregtech.client.renderer.pipe.ItemPipeRenderer;
 import gregtech.client.renderer.pipe.LaserPipeRenderer;
 import gregtech.client.renderer.pipe.OpticalPipeRenderer;
 import gregtech.common.ConfigHolder;
@@ -101,6 +99,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.property.IExtendedBlockState;
 import net.minecraftforge.fluids.BlockFluidBase;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.registry.GameRegistry;
@@ -576,34 +575,11 @@ public class MetaBlocks {
     public static void registerStateMappers() {
         for (MTERegistry registry : GregTechAPI.mteManager.getRegistries()) {
             ModelLoader.setCustomStateMapper(
-                    registry.getBlock(), new SimpleStateMapper(MetaTileEntityRenderer.MODEL_LOCATION));
+                    registry.getBlock(), new SimpleStateMapper(MetaTileEntityRenderer.BLOCK_MODEL_LOCATION));
         }
 
-        IStateMapper normalStateMapper;
-        for (MaterialRegistry registry : GregTechAPI.materialManager.getRegistries()) {
-            normalStateMapper = new SimpleStateMapper(CableRenderer.INSTANCE.getModelLocation());
-            for (BlockCable cable : CABLES.get(registry.getModid())) {
-                ModelLoader.setCustomStateMapper(cable, normalStateMapper);
-            }
-            normalStateMapper = new SimpleStateMapper(FluidPipeRenderer.INSTANCE.getModelLocation());
-            for (BlockFluidPipe pipe : FLUID_PIPES.get(registry.getModid())) {
-                ModelLoader.setCustomStateMapper(pipe, normalStateMapper);
-            }
-            normalStateMapper = new SimpleStateMapper(ItemPipeRenderer.INSTANCE.getModelLocation());
-            for (BlockItemPipe pipe : ITEM_PIPES.get(registry.getModid())) {
-                ModelLoader.setCustomStateMapper(pipe, normalStateMapper);
-            }
-        }
-        normalStateMapper = new SimpleStateMapper(OpticalPipeRenderer.INSTANCE.getModelLocation());
-        for (BlockOpticalPipe pipe : OPTICAL_PIPES) {
-            ModelLoader.setCustomStateMapper(pipe, normalStateMapper);
-        }
-        normalStateMapper = new SimpleStateMapper(LaserPipeRenderer.INSTANCE.getModelLocation());
-        for (BlockLaserPipe pipe : LASER_PIPES) {
-            ModelLoader.setCustomStateMapper(pipe, normalStateMapper);
-        }
-
-        normalStateMapper = new SimpleStateMapper(BlockSurfaceRock.MODEL_LOCATION);
+        // Every pipe block draws with the pipe model; pipe items keep their renderers' models.
+        IStateMapper normalStateMapper = new SimpleStateMapper(BlockSurfaceRock.MODEL_LOCATION);
         for (BlockSurfaceRock surfaceRock : SURFACE_ROCK_BLOCKS) {
             ModelLoader.setCustomStateMapper(surfaceRock, normalStateMapper);
         }
@@ -633,6 +609,19 @@ public class MetaBlocks {
     public static void registerColors() {
         BlockColors blockColors = Minecraft.getMinecraft().getBlockColors();
         ItemColors itemColors = Minecraft.getMinecraft().getItemColors();
+
+        // A machine's tint slots, from the look in the extended state the game meshes it from.
+        for (MTERegistry registry : GregTechAPI.mteManager.getRegistries()) {
+            blockColors.registerBlockColorHandler(
+                    (s, w, p, i) -> {
+                        if (s instanceof IExtendedBlockState extended && i >= 0 && i < MachineLook.TINTS) {
+                            MachineLook look = extended.getValue(BlockMachine.LOOK);
+                            if (look != null) return look.colours()[i];
+                        }
+                        return 0xFFFFFF;
+                    },
+                    registry.getBlock());
+        }
 
         blockColors.registerBlockColorHandler(
                 (s, w, p, i) -> s.getValue(net.minecraft.block.BlockColored.COLOR).colorValue,

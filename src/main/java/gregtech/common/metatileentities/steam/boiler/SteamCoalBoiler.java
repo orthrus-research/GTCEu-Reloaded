@@ -9,12 +9,12 @@ import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.look.Looks;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.recipes.ModHandler;
 import gregtech.api.recipes.category.ICategoryOverride;
-import gregtech.client.renderer.texture.Textures;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraft.util.ResourceLocation;
@@ -25,7 +25,7 @@ import org.jetbrains.annotations.NotNull;
 public class SteamCoalBoiler extends SteamBoiler implements ICategoryOverride {
 
     public SteamCoalBoiler(ResourceLocation metaTileEntityId, boolean isHighPressure) {
-        super(metaTileEntityId, isHighPressure, Textures.COAL_BOILER_OVERLAY);
+        super(metaTileEntityId, isHighPressure, Looks.COAL_BOILER_OVERLAY);
     }
 
     @Override

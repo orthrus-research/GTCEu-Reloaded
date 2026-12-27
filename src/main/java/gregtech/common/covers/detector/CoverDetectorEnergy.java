@@ -15,6 +15,8 @@ import gregtech.common.metatileentities.storage.MetaTileEntityCreativeEnergy;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 
 public class CoverDetectorEnergy extends CoverDetectorBase implements ITickable {
@@ -57,6 +59,7 @@ public class CoverDetectorEnergy extends CoverDetectorBase implements ITickable 
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void renderCover(
             @NotNull CCRenderState renderState,
             @NotNull Matrix4 translation,

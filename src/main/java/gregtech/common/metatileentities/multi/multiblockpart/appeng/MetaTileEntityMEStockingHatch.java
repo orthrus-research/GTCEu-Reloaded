@@ -1,17 +1,16 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng;
 
 import appeng.api.storage.data.IAEFluidStack;
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.GTValues;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEFluidList;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAEFluidSlot;
-import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
@@ -72,8 +71,13 @@ public class MetaTileEntityMEStockingHatch extends MetaTileEntityMEInputHatch {
 
     @Override
     protected @NotNull List<IAEFluidStack> flushInventory() {
-        // nothing to send back to the network
-        return Collections.emptyList();
+        // the slots only show the network's stock; only what it did not take back is here
+        return stocking.flushHeld();
+    }
+
+    @Override
+    protected void restoreLeftovers(@NotNull List<IAEFluidStack> fluids) {
+        fluids.forEach(stocking::hold);
     }
 
     @Override
@@ -125,8 +129,7 @@ public class MetaTileEntityMEStockingHatch extends MetaTileEntityMEInputHatch {
     }
 
     @Override
-    public boolean onScrewdriverClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         return stocking.onScrewdriverClick(playerIn);
     }
 
@@ -209,17 +212,39 @@ public class MetaTileEntityMEStockingHatch extends MetaTileEntityMEInputHatch {
 
         @Override
         public @Nullable FluidStack drain(int maxDrain, boolean doDrain) {
-            if (this.stock == null || this.config == null) return null;
-            IAEFluidStack result = getHolder().stocking.extract(this.config, maxDrain, !doDrain);
-            if (result == null) return null;
-
-            int extracted = (int) Math.min(result.getStackSize(), maxDrain);
-            this.stock.decStackSize(extracted);
-            trigger();
+            if (maxDrain <= 0 || this.stock == null || this.config == null) return null;
+            // A config changed since the last refresh asks the network for something else than the slot shows.
+            IAEFluidStack result = this.config.getFluidStack().isFluidEqual(this.stock.getFluidStack())
+                    ? getHolder().stocking.extract(this.config, maxDrain, !doDrain)
+                    : null;
+            int extracted = result == null ? 0 : (int) Math.min(result.getStackSize(), maxDrain);
+            if (doDrain) showTaken(extracted, maxDrain);
             if (extracted == 0) return null;
             FluidStack resultStack = this.config.getFluidStack();
             resultStack.amount = extracted;
             return resultStack;
+        }
+
+        /** The slot shows what is left, or nothing when it gave less than asked, until the next refresh. */
+        private void showTaken(int extracted, int asked) {
+            long left = this.stock.getStackSize() - extracted;
+            if (extracted < asked || left <= 0) {
+                this.stock = null;
+            } else {
+                this.stock.setStackSize(left);
+            }
+            trigger();
+        }
+
+        @Override
+        public boolean isStocked() {
+            return true;
+        }
+
+        @Override
+        public void returnStock(@NotNull FluidStack fluid) {
+            getHolder().stocking.giveBack(fluid);
+            super.returnStock(fluid);
         }
     }
 

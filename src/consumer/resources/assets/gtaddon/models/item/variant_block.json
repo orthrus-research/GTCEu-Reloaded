@@ -1,0 +1,1 @@
+{"parent": "gtaddon:block/variant_block", "overrides": [{"predicate": {"gtaddon:variant": 1}, "model": "gtaddon:item/variant_block_other"}]}

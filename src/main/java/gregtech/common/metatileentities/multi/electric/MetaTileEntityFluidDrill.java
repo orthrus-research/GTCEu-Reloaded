@@ -15,6 +15,7 @@ import gregtech.api.capability.IWorkable;
 import gregtech.api.capability.impl.EnergyContainerList;
 import gregtech.api.capability.impl.FluidDrillLogic;
 import gregtech.api.capability.impl.FluidTankList;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.ITieredMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -99,6 +100,12 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
     public void invalidateStructure() {
         super.invalidateStructure();
         resetTileAbilities();
+    }
+
+    @NotNull
+    @Override
+    public MultimeshStatus getMultimeshStatus() {
+        return multimeshRunning(minerLogic.isActive(), !minerLogic.isWorkingEnabled());
     }
 
     @Override
@@ -257,6 +264,18 @@ public class MetaTileEntityFluidDrill extends MultiblockWithDisplayBase
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        look.add(
+                getFrontOverlay().key(),
+                getFrontFacing(),
+                this.minerLogic.isActive(),
+                this.minerLogic.isWorkingEnabled());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         this.getFrontOverlay()

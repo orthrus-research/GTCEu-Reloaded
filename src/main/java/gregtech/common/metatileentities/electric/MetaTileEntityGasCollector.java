@@ -3,13 +3,12 @@ package gregtech.common.metatileentities.electric;
 import gregtech.api.capability.impl.RecipeLogicEnergy;
 import gregtech.api.configuration.ConfigurationAdapter;
 import gregtech.api.items.toolitem.ToolAction;
+import gregtech.api.look.LookKey;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.SimpleMachineMetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.RecipeMaps;
-import gregtech.client.renderer.ICubeRenderer;
-import gregtech.client.renderer.texture.Textures;
 import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.util.EnumFacing;
@@ -21,11 +20,11 @@ public class MetaTileEntityGasCollector extends SimpleMachineMetaTileEntity {
     public MetaTileEntityGasCollector(
             ResourceLocation metaTileEntityId,
             RecipeMap<?> recipeMap,
-            ICubeRenderer renderer,
+            LookKey look,
             int tier,
             boolean hasFrontFacing,
             Function<Integer, Integer> tankScalingFunction) {
-        super(metaTileEntityId, recipeMap, renderer, tier, hasFrontFacing, tankScalingFunction);
+        super(metaTileEntityId, recipeMap, look, tier, hasFrontFacing, tankScalingFunction);
     }
 
     @Override
@@ -33,7 +32,7 @@ public class MetaTileEntityGasCollector extends SimpleMachineMetaTileEntity {
         return new MetaTileEntityGasCollector(
                 this.metaTileEntityId,
                 RecipeMaps.GAS_COLLECTOR_RECIPES,
-                Textures.GAS_COLLECTOR_OVERLAY,
+                look,
                 this.getTier(),
                 this.hasFrontFacing(),
                 this.getTankScalingFunction());

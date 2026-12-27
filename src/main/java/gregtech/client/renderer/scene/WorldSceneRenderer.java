@@ -1,6 +1,5 @@
 package gregtech.client.renderer.scene;
 
-import codechicken.lib.vec.Vector3;
 import gregtech.api.util.Position;
 import gregtech.api.util.PositionedRect;
 import gregtech.api.util.Size;
@@ -149,10 +148,10 @@ public abstract class WorldSceneRenderer {
 
     public void setCameraLookAt(Vector3f lookAt, double radius, double rotationPitch, double rotationYaw) {
         this.lookAt = lookAt;
-        Vector3 vecX = new Vector3(Math.cos(rotationPitch), 0, Math.sin(rotationPitch));
-        Vector3 vecY = new Vector3(0, Math.tan(rotationYaw) * vecX.mag(), 0);
-        Vector3 pos = vecX.copy().add(vecY).normalize().multiply(radius);
-        this.eyePos = pos.add(lookAt.x, lookAt.y, lookAt.z).vector3f();
+        Vec3d vecX = new Vec3d(Math.cos(rotationPitch), 0, Math.sin(rotationPitch));
+        Vec3d vecY = new Vec3d(0, Math.tan(rotationYaw) * vecX.length(), 0);
+        Vec3d pos = vecX.add(vecY).normalize().scale(radius).add(lookAt.x, lookAt.y, lookAt.z);
+        this.eyePos = new Vector3f((float) pos.x, (float) pos.y, (float) pos.z);
     }
 
     protected PositionedRect getPositionedRect(int x, int y, int width, int height) {

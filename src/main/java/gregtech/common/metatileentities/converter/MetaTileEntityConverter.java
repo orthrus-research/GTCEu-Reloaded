@@ -2,14 +2,16 @@ package gregtech.common.metatileentities.converter;
 
 import static gregtech.api.capability.GregtechDataCodes.SYNC_TILE_MODE;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.ColourMultiplier;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.FeCompat;
 import gregtech.api.capability.GregtechCapabilities;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.TieredMetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -62,8 +64,7 @@ public class MetaTileEntityConverter extends TieredMetaTileEntity {
     }
 
     @Override
-    public boolean onSoftMalletClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onSoftMalletClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (getWorld().isRemote) {
             scheduleRenderUpdate();
             return true;
@@ -133,6 +134,25 @@ public class MetaTileEntityConverter extends TieredMetaTileEntity {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        look.addWhole(Looks.VOLTAGE_CASINGS.get(getTier()), MachineLook.PAINT);
+        look.colour(1, GTValues.VC[getTier()]);
+        if (converterTrait.isFeToEu()) {
+            for (EnumFacing facing : EnumFacing.VALUES) {
+                if (facing == frontFacing) look.add(Looks.ENERGY_OUT, facing, false, false, 1);
+                else look.add(Looks.CONVERTER_FE_IN, facing, false, false);
+            }
+        } else {
+            for (EnumFacing facing : EnumFacing.VALUES) {
+                if (facing == frontFacing) look.add(Looks.CONVERTER_FE_OUT, facing, false, false);
+                else look.add(Looks.ENERGY_IN, facing, false, false, 1);
+            }
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         IVertexOperation[] colouredPipeline = ArrayUtils.add(
                 pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));

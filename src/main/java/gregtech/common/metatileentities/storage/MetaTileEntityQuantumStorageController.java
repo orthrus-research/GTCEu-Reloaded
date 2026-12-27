@@ -16,6 +16,9 @@ import gregtech.api.capability.IQuantumStorage;
 import gregtech.api.capability.impl.EnergyContainerList;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.capability.impl.ItemHandlerList;
+import gregtech.api.look.LookKey;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.ITieredMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -201,6 +204,20 @@ public class MetaTileEntityQuantumStorageController extends MetaTileEntity imple
             scheduleRenderUpdate();
         } else if (dataId == GregtechDataCodes.UPDATE_ENERGY_PER) {
             this.energyConsumption = buf.readLong();
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        LookKey front = isPowered() ? Looks.QUANTUM_CONTROLLER_FRONT_ACTIVE : Looks.QUANTUM_CONTROLLER_FRONT_INACTIVE;
+        LookKey sides = isPowered() ? Looks.QUANTUM_CONTROLLER_ACTIVE : Looks.QUANTUM_CONTROLLER_INACTIVE;
+
+        look.add(front, getFrontFacing(), false, false, MachineLook.PAINT);
+
+        for (EnumFacing facing : EnumFacing.VALUES) {
+            if (facing == getFrontFacing()) continue;
+            look.add(sides, facing, false, false, MachineLook.PAINT);
         }
     }
 

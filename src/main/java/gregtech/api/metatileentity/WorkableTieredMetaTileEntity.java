@@ -11,6 +11,8 @@ import gregtech.api.capability.impl.NotifiableFluidTank;
 import gregtech.api.capability.impl.NotifiableItemStackHandler;
 import gregtech.api.capability.impl.RecipeLogicEnergy;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.look.LookKey;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.multiblock.ICleanroomProvider;
 import gregtech.api.metatileentity.multiblock.ICleanroomReceiver;
 import gregtech.api.recipes.RecipeMap;
@@ -31,6 +33,8 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidTank;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -42,7 +46,7 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
 
     protected final AbstractRecipeLogic workable;
     protected final RecipeMap<?> recipeMap;
-    protected final ICubeRenderer renderer;
+    protected final LookKey look;
 
     private final Function<Integer, Integer> tankScalingFunction;
 
@@ -54,21 +58,21 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
     public WorkableTieredMetaTileEntity(
             ResourceLocation metaTileEntityId,
             RecipeMap<?> recipeMap,
-            ICubeRenderer renderer,
+            LookKey look,
             int tier,
             Function<Integer, Integer> tankScalingFunction) {
-        this(metaTileEntityId, recipeMap, renderer, tier, tankScalingFunction, true);
+        this(metaTileEntityId, recipeMap, look, tier, tankScalingFunction, true);
     }
 
     public WorkableTieredMetaTileEntity(
             ResourceLocation metaTileEntityId,
             RecipeMap<?> recipeMap,
-            ICubeRenderer renderer,
+            LookKey look,
             int tier,
             Function<Integer, Integer> tankScalingFunction,
             boolean handlesRecipeOutputs) {
         super(metaTileEntityId, tier);
-        this.renderer = renderer;
+        this.look = look;
         this.handlesRecipeOutputs = handlesRecipeOutputs;
         this.workable = createWorkable(recipeMap);
         this.recipeMap = recipeMap;
@@ -106,10 +110,24 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        look.add(this.look, getFrontFacing(), workable.isActive(), workable.isWorkingEnabled());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
-        renderer.renderOrientedState(
-                renderState, translation, pipeline, getFrontFacing(), workable.isActive(), workable.isWorkingEnabled());
+        renderer()
+                .renderOrientedState(
+                        renderState,
+                        translation,
+                        pipeline,
+                        getFrontFacing(),
+                        workable.isActive(),
+                        workable.isWorkingEnabled());
     }
 
     @Override
@@ -264,5 +282,11 @@ public abstract class WorkableTieredMetaTileEntity extends TieredMetaTileEntity
     @Override
     public void unsetCleanroom() {
         this.cleanroom = null;
+    }
+
+    /** The cube renderer the client binds this machine's look to. */
+    @SideOnly(Side.CLIENT)
+    protected ICubeRenderer renderer() {
+        return ICubeRenderer.of(look);
     }
 }

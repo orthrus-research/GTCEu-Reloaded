@@ -172,7 +172,7 @@ public class LargeTurbineWorkableHandler extends MultiblockFuelRecipeLogic {
                 started = prepareTurbineRecipe(recipe);
                 return started;
             } finally {
-                if (hasRecipeModifierAttempt() && !started) this.excessVoltage = previousExcess;
+                if (!started) this.excessVoltage = previousExcess;
             }
         });
     }

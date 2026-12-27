@@ -4,6 +4,198 @@ Changes for players, pack makers and addon developers. GTCEu's history up to the
 [upstream changelog](https://github.com/GregTechCEu/GregTech/blob/master/CHANGELOG.md) and
 [upstream releases](https://github.com/GregTechCEu/GregTech/releases).
 
+## Unreleased
+
+### ME inputs keep what they hold
+
+| Area | Change |
+| --- | --- |
+| Machines | A recipe starts only when every input was really taken. An ME stocking bus or hatch shows a copy of the network's stock, and a machine could start, and make its outputs, on stock that was already gone; two machines could both use the last of it. A recipe that comes up short now gives back what it took and starts once the stock returns. The same holds for the fuel of large boilers and the drilling fluid of large miners |
+| Machines | What the network does not take back, because it is full or offline, stays in the stocking bus or hatch. The next recipe uses it first, and it returns to the network when that accepts it. It is saved with the world; a broken bus drops it and a broken hatch carries it |
+| Machines | A large turbine keeps its stored excess energy when the fuel it was shown is gone |
+| Machines | A large combustion engine is boosted only by oxygen it really took. It burned on boosted when less than a full dose was left, and that rest was lost; it now keeps the rest and goes on unboosted. A dose is taken when the boost begins and then every 20 boosted ticks, also across a reload. An engine that gets no lubricant when it is due stops |
+| Machines | A large miner that gets less drilling fluid than it was shown does not mine that tick and spends no energy |
+| Machines | A broken ME input bus or stocking bus drops the item in its extra slot, which was lost |
+| Machines | An ME input or stocking hatch shows the right fluid when its stock changes to the same fluid with other data |
+| Machines | An ME input hatch broken while its network was unreachable gives back the fluids it carries. They were written to the dropped hatch but not read again; hatches carried since earlier versions return theirs too |
+| API | `Recipe.matches` with consumption returns false when a slot or tank gives less than it showed, with everything taken put back. An item handler or tank that shows stock kept elsewhere, or refuses to be set or filled, implements `IStockedItemHandler` or `IStockedFluidTank` to take its share back; ordinary ones need no change. Code that takes inputs without `Recipe.matches` can use `RecipeInputTake` |
+| API | A miner's real drain, `drainStorages(false)` or `drainEnergy(false)`, returns whether it drained: its result now counts, and a miner that returns false does not mine that tick |
+
+## 3.0.0-reloaded.1-alpha.3 (2026-12-27)
+
+### Three-dimensional models are off by default
+
+| Area | Change |
+| --- | --- |
+| Config | Machines keep their block looks unless the three-dimensional models are turned on. The client setting `enableThreeDimensionalMachines` turns them on for a player. Multiblock models also need the machine setting `enableMultiblockModels` on the server or world, read as it starts. Both are off by default; a config file that already names them keeps its values |
+| Config | While `enableMultiblockModels` is off, multiblocks share walls and a distillation tower takes hatches in the places it did before |
+
+### One update packet a tick
+
+| Area | Change |
+| --- | --- |
+| Networking | A server sends each player the changes of all their machines, covers, pipes and cables in one packet at the end of a tick, instead of a packet for each one that changed, and no longer sends the unchanged block with it. What a block tick changes shows one tick later. A pack with Cubature needs OrthLib's Cubature adapter, `orthlib_cubature`, to get the combined packets; without it updates go out as before and the server log says so once |
+| Requirements | Needs OrthLib 0.7.1 or later, on the client and the server. Use the release: a 0.7.1-dev build passes the version check but can lack parts of it |
+| API | `SyncedTileEntityBase` implements OrthLib's `ChunkUpdating`. On a server that sends this way, `getUpdatePacket` returns null, a changed machine or pipe no longer calls `World.notifyBlockUpdate`, and updates arrive through `receiveCustomData` without `onDataPacket`'s packet. An add-on that relied on the block update to redraw, save or notify neighbours does that itself |
+| API | `receiveCustomData` can be given the same update twice, and an older value after a newer one until the next tick: send values to set, not amounts to add or states to toggle. An add-on's covers and traits follow the same rule |
+
+### Faster moving parts of multiblock models
+
+| Area | Change |
+| --- | --- |
+| Performance | The large opaque moving parts of a multiblock model are kept in graphics memory, where the graphics card moves, shades and lights them. Small parts and parts with a translucent face or a filled tank are drawn as before, and so is everything without OpenGL 3.0 with fixed functions, without the memory for it, or while another shader program is in use |
+
+### Distillation tower full output
+
+| Area | Change |
+| --- | --- |
+| Machines | A distillation tower with a full fluid output says "Not enough space for fluid outputs", as other machines do, instead of "Recipe could not be started" |
+
+### Quantity text
+
+| Area | Change |
+| --- | --- |
+| API | `gregtech.api.quantity` turns stored counts of mass and energy, and pressures, into display text in metric, chemistry, industrial gas or US customary units. It is experimental, and no screen uses it yet. The chemistry profile shows energy in kJ, not kJ/mol, as an energy with no amount of substance cannot be given per mole |
+
+### Turning multiblock models off
+
+| Area | Change |
+| --- | --- |
+| Config | The machine setting `enableMultiblockModels`, off by default, turns the models of multiblocks on for a whole server or world. A multiblock with a model then shares no wall with another. While it is off, every multiblock is drawn as its blocks for every player, in previews too, and all of them may share walls. It is read as the server or world starts |
+| Config | An existing world can go either way, and nothing in it is lost. Turned off, machines that were refused for a shared wall form. Turned on again, where two multiblocks share a block and one has a model, the one recorded first keeps it; the other keeps its blocks, contents and recipe, and forms again once it has a wall of its own. Shared walls settle once all the machines involved are loaded, and a machine that was refused is not drawn as its model meanwhile |
+| Config | A change of `enableThreeDimensionalMachines` in the in-game mod options reloads the resources by itself, and takes effect at once on formed machines. Other settings do not start a reload |
+| Logging | A hatch or bus in the wall of a multiblock with a model is no longer logged as a block that cannot draw its part. Other blocks that cannot still are |
+| API | `MultiblockControllerBase.usesMultimesh` tells whether a machine has a model and its server uses models. `getMultimesh` is overridden as before |
+
+### Repeatable layers counted once
+
+| Area | Change |
+| --- | --- |
+| Multiblocks | Gameplay change: a block is counted once towards the limits of a multiblock, however often a repeatable layer is tried where it stands. A distillation tower below its greatest height takes its maintenance hatch in the middle of any side of the top layer |
+| API | A layer that is tried and does not match leaves nothing in the match context or the counts of a pattern. For this a predicate may test the blocks of the matched layers a second time in one check, with an empty match context. A minimum that a pattern met only by counting a block twice is no longer met |
+| API | A pattern that begins with a repeatable aisle takes as many of its layers as leave room for the aisles after it, and tries fewer where those do not match. A first aisle below its minimum is refused, and so is a structure whose first aisle does not match when all the others are optional |
+
+### Distillation tower model
+
+| Area | Change |
+| --- | --- |
+| Machines | A formed distillation tower is drawn as a three-dimensional model: an eight-sided column with a gauge for the fluid input hatch and for the output of each layer, a state lamp, and light steam from the dome while it works. A hatch hides what is drawn on its block, and the gauges of ME hatches and pattern buffers stay empty. It needs `enableMultiblockModels` on the server and `enableThreeDimensionalMachines` for the player, both off by default; otherwise the tower is drawn as its blocks |
+| Multiblocks | Machines with a model cannot share wall blocks, so with `enableMultiblockModels` on a distillation tower shares no wall with another multiblock |
+| API | Only `MetaTileEntityDistillationTower` with hatch scanning names the model; a subclass names none, as its structure may not fit it. A subclass that keeps the structure and the hatch scanning may return `MetaTileEntityDistillationTower.MODEL` from `getMultimesh` |
+
+### Distillation tower corners and roof
+
+| Area | Change |
+| --- | --- |
+| Multiblocks | With `enableMultiblockModels` on, above the bottom layer, the four corners of the distillation tower and the middle of its roof take clean stainless steel casings only. Hatches go in the middle of each side. The bottom layer is unchanged. While the setting is off, the default, hatches go in all the places they did before |
+| Config | When the setting is turned on, a tower with a hatch in an upper corner or in the middle of its roof no longer forms. Move that hatch to the middle of a side and put a casing in its place. A layer still takes one fluid output hatch, so keep each output in its layer. Drain a fluid hatch before breaking it, as its fluid is lost with it |
+| API | A subclass of the distillation tower that keeps its structure pattern takes the same places |
+
+### Fluids and smoke on multiblock models
+
+| Area | Change |
+| --- | --- |
+| Machines | The model of a formed multiblock shows the fluid in its tanks, with the fluid's own sprite, colour and light, at the level the machine gives. An empty tank shows no fluid, and previews show tanks empty |
+| API | `MultiblockControllerBase.getMultimeshFluids` gives the fluid of each tank by its name in the model file, at most 16 tanks; how full a tank is goes in `getMultimeshValues`. Only a change of a tank's fluid or its tag is sent, never of an amount |
+| API | `MultiblockControllerBase.tickMultimeshPoint` is called on the client, each tick, for each point of the model of a formed machine, with its place and direction in the world, for smoke, sparks or steam. `getMultimeshShown` tells whether the machine runs |
+
+### Multiblock models show their machine
+
+| Area | Change |
+| --- | --- |
+| Machines | The model of a formed multiblock shows its state: parts follow the progress of the recipe and values such as a fill level, a recipe that is held up shows as paused, a machine switched off by its owner keeps its parts where they stood and shows work in progress as paused, faces appear only in the state the model names, and faces for a fitted or empty place follow the component in it |
+| API | `MultiblockControllerBase.getMultimeshStatus` gives a model's state (idle, active or paused, suspended, progress and duration) and `getMultimeshValues` the values it shows, by name, from 0 to 1, at most 32 of them. Only a formed multiblock with a model sends them |
+| API | A recipe logic reports each recipe it begins through `beginsRecipe`; a logic that begins recipes of its own calls it |
+| API | `getMultimeshCount` answers 1 for a structure without a repeatable aisle, the size of a model that does not grow |
+| Machines | The models of the multiblock tank, the primitive water pump and the fluid drilling rig read their state right |
+
+### Cheaper chunk building with multiblock models
+
+| Area | Change |
+| --- | --- |
+| Performance | With a multiblock model loaded, casings and the other blocks that can draw part of one are built only in the layers they draw in at their position, where the client's renderer reads OrthLib's `LayersByPosition` (Quadrature does), so plain casings no longer take longer to build. OrthLib 0.7.1 or later is needed on both sides |
+| API | An addon's `IMultimeshBlock` may also implement `LayersByPosition` and pass it on to `MultimeshSlices.narrow`; without it the block draws the same at the earlier cost |
+
+### Multiblock models in previews
+
+| Area | Change |
+| --- | --- |
+| JEI preview | A multiblock that names a three-dimensional model is shown with it, as the formed machine looks, without its moving parts, where the server and the player have the models on. The layer view shows the blocks, and a new button switches the whole view between the model and the blocks. The in-world preview keeps showing the blocks to place |
+
+### Multiblock models shown
+
+| Area | Change |
+| --- | --- |
+| Machines | A formed multiblock that names a three-dimensional model is shown with it to every player who watches it and has the models on, also while its controller is not loaded and after a server restart. |
+| API | `MultiblockControllerBase.getMultimesh` names a machine's model, which the server now sends to clients. A client without the model draws the machine's blocks as before, and draws the model once a resource reload brings it |
+| Machines | The moving parts of a model turn, swing, slide and stretch as the model says, by the clock or by whether the machine works, also with the controller off screen, up to 128 blocks away. A machine suspended by its owner stands still. |
+
+### Softer emissive glow
+
+| Area | Change |
+| --- | --- |
+| Config | The default bloom strength of emissive textures (`strength` of the emissive textures bloom settings) is lowered from 1.5 to 0.5, so lit machine lamps glow softly, close to their art. It applies to every emissive texture, such as lamps and coils; fusion and heat effect bloom keep their own settings. An existing config file keeps its old value until you change it |
+
+### Heating coil names
+
+| Area | Change |
+| --- | --- |
+| API | `IHeatingCoilBlockStats` extends `IStringSerializable`; its `getName` keeps its name. In the built mod some calls and implementers missed the renaming of that method and failed with `NoSuchMethodError` or `AbstractMethodError`; rebuild an addon that did |
+
+### Machine meshes
+
+| Area | Change |
+| --- | --- |
+| Machines | The electric macerators of every tier have a three-dimensional look, drawn with `enableThreeDimensionalMachines` on: a steel hull tinted to the tier with ribbed rollers behind its front and top openings, which a plate covers where a cover, output, cable, pipe or solid block takes or hides the side. A plain band in the tier's color runs round the hull and is never painted. A painted machine, whether sprayed or under a changed `defaultPaintingColor`, shows one grey hull for every tier in the paint's color; one sprayed with exactly the default color looks unpainted. Resource packs do not change this look through the old cube textures; they replace `assets/gregtech/meshes/macerator.json`, which every tier draws its shape from, the file of one tier (`meshes/macerator_mv.json` and on) or the textures these name |
+| Machines | A mesh file may give under `unpainted`, by sprite key, the sprites drawn without tint while the machine has no paint of its own, and may name a `parent` mesh and replace some of its sprites and `unpainted` entries by their keys, drawing the parent's faces. Corners are read on a grid of 2^-24 of a block |
+| Config | The client setting `enableThreeDimensionalMachines`, off by default, turns on the three-dimensional machine models in place of the cube looks, in the world and in the hand. A change in the in-game mod options takes effect at once |
+| API | `SimpleMachineMetaTileEntity.setMesh` draws a machine from a mesh of `gregtech.api.look.MachineMeshes`, keeping its cube look where the mesh cannot be drawn, and `MachineLook.Builder.at` gives a look the machine's world and place, for `isPipeConnected` and `isSideHidden` |
+
+### Facades and connected textures
+
+| Area | Change |
+| --- | --- |
+| Covers | A facade on a machine or a pipe joins connected textures as the block it shows, with blocks and facades beside it, where the client's renderer reads OrthLib's `BlockAppearance` (Quadrature does). The covers and the rest of the machine or pipe look as before |
+| Covers | A facade whose block changes while it is in view is redrawn at once |
+| Covers | Facades are shaded once, like the blocks around them: their sides and corners are no longer darker than their neighbours |
+| Covers | Placing a facade by hand no longer logs a client error |
+| Mods | The machine and pipe blocks implement OrthLib's `BlockAppearance`, so OrthLib 0.7.1 or later is needed on both sides. An addon that extends one of these blocks now compiles against OrthLib too |
+| API | A cover that implements `IFacadeCover` and changes what it shows calls `CoverHolder.publishShownFaces()`, and on the client also `scheduleRenderUpdate()`. Adding, removing and loading a cover publish on their own |
+
+### CodeChickenLib into OrthLib
+
+| Area | Change |
+| --- | --- |
+| Mods | GTCEu no longer patches CodeChickenLib: its mixin that stopped CodeChickenLib from adding a supporter link to mod descriptions is gone, so CodeChickenLib's own description handling runs unchanged |
+| API | `Shaders` builds its full-image programs through OrthLib's program resources. `renderFullImageInFBO` takes a `Shaders.FullImage` and a map of OrthLib `UniformValue`s by uniform name in place of CodeChickenLib's `ShaderObject` and uniform cache, and the `ShaderObject` fields and `loadShader`/`unloadShader` are gone. An addon that drew through them is rebuilt |
+| API | The game's types replace CodeChickenLib's in code both sides run: `ICustomParticleBlock.handleCustomParticle`, `PacketBlockParticle` and `ParticleHandlerUtil.addBlockLandingEffects` take a `Vec3d`, `ParticleHandlerUtil`'s block-bounds methods an `AxisAlignedBB`, `GTLaserBeamParticle` and `LaserBeamRenderer.renderRawBeam` `Vec3d`s, and `TileEntityCable.getPipeBoxes` and `GTOverheatParticle` lists of `AxisAlignedBB`. The boxes an entity collides with are `AxisAlignedBB`s apart from the boxes a click is traced against: a machine gives them through `MetaTileEntity.addCollisionBoxes`, cover plates through `CoverHolder.addCoverCollisionBoxes` and `CoverUtil.getCoverPlateBounds`, and a pipe through `BlockPipe.getSideBounds` and `addPipeCollisionBoxes`, which now takes `AxisAlignedBB`s; the click boxes stay in `addCollisionBoundingBox`, `addCoverCollisionBoundingBox` and the new `addPipeRayTraceBoxes`, and `CoverUtil.doesCoverCollide` takes `AxisAlignedBB`s. The boxes, their order and what collides are unchanged. The landing particle packet's bytes are unchanged. An addon that implemented or called them, or that overrides `addCollisionBoundingBox` and also wants its boxes to collide, is rebuilt and overrides `addCollisionBoxes` too |
+| API | Picking goes through OrthLib on GTCEu's own types, and the classes a dedicated server keeps no longer hold or build CodeChickenLib types for it as they load. The tool-click methods of machines and covers (`onWrenchClick`, `onScrewdriverClick`, `onRightClick`, `onLeftClick` and the rest) take a `gregtech.api.block.hit.BlockHit` (the block, face, point, part hit, the index of its shape and its box) in place of `CuboidRayTraceResult`. One ordered list of `HitShape`s now gives both what an entity collides with and what a click hits, so the collision and click lists above are merged: a machine adds its shapes in `MetaTileEntity.addShapes`, a cover holder its plates in `CoverHolder.addCoverShapes` and a pipe its extras in `BlockPipe.addPipeShapes`, and `MetaTileEntity.FULL_CUBE` replaces `FULL_CUBE_COLLISION`. `HitShapes` writes the order down: a pipe's grid block, middle, arms by face and its extras, or a machine's shapes, then cover plates by face, with the earlier shape winning a tie. The boxes, their order and what collides are unchanged; an arm with no length, as on a whole-block cable, still collides but takes no click. `BlockPipe.traceClick` replaces `getServerCollisionRayTrace`, and `HitShapes.reach` gives a click trace's reach on each side. `CoverRayTracer`'s box data classes and `IMiner.PIPE_CUBOID` are gone, `CoverHolder`'s reverse rotations move to `RenderUtil`, and `ParticleHandlerUtil` draws with the game's digging particle. `BlockPipe.getSideBox`, `BlockPipe.getCoverSideBox`, `CoverUtil.getCoverPlateBox` and GregTech's overrides of `renderMetaTileEntity`, `renderCover`, `renderCoverPlate` and `renderOverlays` are client-only, as the methods they override already were, so a server strips them. An addon that overrides or calls any of them is rebuilt, and calls the box methods only on the client |
+| API | Each cube renderer gives what it draws as data: `ICubeRenderer.look(TextureProbe)` returns a `CubeLook`, the faces `renderOrientedState` draws over the whole block in each front facing and active and working state, as OrthLib mesh parts, with emissive faces in the `gregtech:bloom` layer. The looks of every renderer in every state are baked with the models into one OrthLib `PartCatalog` (`gregtech.client.renderer.look.LookCatalog`), and again when the emissive settings change. GTCEu now needs OrthLib 0.7.1 |
+| API | Code both sides run names a look by key, and a dedicated server no longer loads GregTech's client class `Textures`: `gregtech.api.look.Looks` holds a `LookKey` for each cube renderer of `Textures`, under the same name, and the client binds a key to its renderer with `ICubeRenderer.of`. The machine constructors that took a renderer take a `LookKey`: `WorkableTieredMetaTileEntity`, `SimpleMachineMetaTileEntity`, `SimpleGeneratorMetaTileEntity`, `SteamMetaTileEntity`, `SteamBoiler` and their subclasses, `MetaTileEntityLargeTurbine`, `MetaTileEntities.registerSimpleMetaTileEntity`, `SteamMachineDefinition.builder`, `MinerLogic`, `SteamMinerLogic`, `CoverItemFilter` and `CoverFluidFilter`, and `BoilerType`'s and the large turbine's public renderer fields are keys. The machines' `renderer` field is `look`, read through `renderer()` on the client. The cape textures move from `Textures` to `CapesRegistry`. An addon that built these machines with a renderer is rebuilt with a key |
+| API | The machine block is drawn from its model (`gregtech:machine#block`, `gregtech.client.renderer.look.MachineModel`), and the game draws its breaking overlay; `MetaTileEntityRenderer` no longer draws blocks, and its `BLOCK_RENDER_TYPE`, `renderBlock` and `handleRenderBlockDamage` are gone. `BlockMachine`'s actual state no longer carries the harvest tool and level, so the game finds the block's model: `getHarvestTool(state)` answers the wrench and `getHarvestLevel(state)` 1 for a placed machine's state, whatever the machine, and `canHarvestBlock(world, pos, player)` and `getPlayerRelativeBlockHardness` answer from the machine's own harvest tool and level. A machine says what it looks like in `MetaTileEntity.describeLook(MachineLook.Builder)` (client only): cube looks by `LookKey`, in a front facing and active and working state, with a tint slot for its paint or another colour, lifted or turned (`gregtech.api.look.MachineLook`, `LookTurn`). The look is read from the tile when the block is meshed. A machine that does not describe its look, or with a class below the one that describes it declaring a method that takes a `CCRenderState` (`renderMetaTileEntity` or a drawing helper such as `SimpleGeneratorMetaTileEntity.renderOverlays`; not `renderMetaTileEntityFast`) or a no-argument `renderer()`, has its `renderMetaTileEntity` captured into the model as it drew before, and so do its covers, through the new `CoverHolder.renderCovers` overload that takes the light stage; an addon machine keeps drawing unchanged that way. `ICubeRenderer.key()` gives a renderer's key. Parts that are not whole faces of the block are shape looks named in `Looks` (the quantum storages' frame and glass, the primitive blast furnace's lava, the faces of crates and drums). Crates, drums and the simple generators describe their looks; an addon generator that overrides `renderOverlays` stays captured unless it overrides `describeOverlays` and `describeLook` with it. Item rendering is unchanged |
+| API | GTCEu's pipe blocks are drawn from their model (`gregtech:pipe_block`, `gregtech.client.renderer.look.PipeModel`), and the game draws their breaking overlay. `BlockPipe` renders as `MODEL` and carries the pipe's look, `gregtech.api.look.PipeLookState`, in an unlisted property of its extended state, read from the tile when the block is meshed: the look key and colours a pipe kind gives in `BlockPipe.describeLook` (client only; `PipeLookKeys` names the looks of each kind), with its connections, blocked sides, frame and covers. Each pipe look's faces are baked with the machine looks; covers are captured from their drawing. What a pipe looks like is unchanged. `PipeRenderer` no longer draws blocks: `getBlockRenderType` and its registered render type, `renderBlock`, `handleRenderBlockDamage`, `renderBrightness` and the `PipeRenderContext` constructor that took a position and a light matrix are gone, and it is no longer an `ICCBlockRenderer`. What an addon does for its pipe blocks is in the next row |
+| API | An addon pipe block that drew through `PipeRenderer.getBlockRenderType` changes as follows. 1. Drop its `getRenderType` override; `BlockPipe` answers `MODEL`. A block that keeps an override is taken to bring its own model, and gets neither the pipe model nor its colours. 2. Rebuild: there is no bridge, and a call to `getBlockRenderType` fails with `NoSuchMethodError`. 3. Override `getPipeRenderer` to return your renderer, for a pipe not made from a material and for a subclass of the laser or optical pipe. Without it, the former draws only its frame and covers, with one log line; the latter draws GregTech's look, with no log. Every registered pipe block that brings no model is mapped to the pipe model and tinted with the colours of its look, at the highest priority in `ModelRegistryEvent` and `ColorHandlerEvent.Block`, so a state mapper or block colour handler the addon sets stands. A placed pipe is then drawn in one of three ways. A block that declares `describeLook` at or below every class that overrides `getPipeRenderer`, as GregTech's own do, is drawn from its baked pipe look: its renderer's drawing is not used, and a key that names no pipe look is logged once and draws the frame and covers alone. A pipe block with a renderer that does not is drawn by it, captured into the model each time it is meshed, with its textures, extra layers and `renderEmissiveLayer`; a renderer that throws is logged once and the pipe draws its covers alone. A pipe with neither a look, a renderer nor its own model draws its frame and covers alone and is logged once. A cover that throws as it is drawn on a pipe is left out and logged once, and the pipe and its other covers are drawn. A block that keeps a `getRenderType` override, or whose addon sets a state mapper pointing anywhere but the block's own registry name with the variant `normal` (where the game maps a pipe by itself), draws its own model; a block state file alone under that name is not used. `getPipeRenderer` is declared on `BlockPipe`, `null` by default, so a pipe that needs no material gives its renderer the same way; the laser and optical pipes give theirs, and a subclass of either that overrides it is drawn by its own renderer. To describe the look and save the capture, override `describeLook`. The item is apart: override `describeItemLook`, and map the item to a `PipeItemModel` location in the model registration, as `BlockMaterialPipe.onModelRegister` does. A pipe that is not a material pipe maps its item to its renderer's `getModelLocation()`, with `ModelLoader.registerItemVariants` and `setCustomMeshDefinition`, and calls the renderer's `preInit()`, as this mod does for the optical and laser pipes; an item whose pipe does not describe it is drawn by the renderer. The game draws the breaking particles and the crack overlay. A drawing that changes OpenGL state or draws straight to the screen cannot be held in a model's quads; an addon that needs that registers its own model or item renderer |
+| Machines | Gameplay change: a tool digs a machine at the speed it digs a wrench's block, whatever the machine's harvest tool. Wooden crates, wooden drums and the clipboard, harvested with an axe, now dig at hand speed with an axe and at a wrench's speed with a wrench; whether a tool harvests them is unchanged |
+| Machines | An enchanted machine item shimmers |
+| Machines | Machine items are held, worn, dropped and framed in the game's standard poses; one held in the third person's left hand sits differently from before |
+| API | A machine item is drawn from one baked model (`gregtech:metaTileEntity#block`, `gregtech.client.renderer.look.MachineItemModel`), and `MetaTileEntityRenderer` is no longer an `IItemRenderer`. A machine that describes its look, and does not override `renderMetaTileEntityFast`, has its item made from that look and kept: the item no longer runs its drawing, so a description that disagrees with the drawing changes the item. Any other, an addon's machines among them, has `renderMetaTileEntity` and `renderMetaTileEntityFast` run on every draw, with the real partial tick, and the quads they write are drawn. A machine whose item drawing changes only with its id, its stack's tag and its painting colour may override `MetaTileEntity.bakesItemDrawing()` (client only) to have the quads kept; a subclass that declares a drawing method below that override is drawn afresh again. The drawing writes quads into the buffer it is given and makes no OpenGL calls of its own: what it draws or sets directly is not part of the item. A drawing that throws draws the missing model and is logged once. Code that keeps the model it got from `getItemModelWithOverrides` and draws it again keeps what it drew the first time: ask for the model again before each draw to follow an animation or a changed tag. The machine item drawing no longer turns blending on itself: like any game item model it uses the caller's blend state, so a caller that draws translucent machine items with blending off must turn it on |
+| Pipes | An enchanted pipe or cable item shimmers |
+| Pipes | Pipe and cable items are held, worn, dropped and framed in the game's standard poses; one held in the third person's left hand sits differently from before |
+| API | A pipe or cable item is drawn from one baked model (`gregtech.client.renderer.look.PipeItemModel`), and `PipeRenderer` is no longer an `IItemRenderer`. A pipe block says what its item looks like in `BlockPipe.describeItemLook(stack, type, material, look)` (client only): a `PipeLookKeys` look and its colours. It is asked on every draw, so it may follow the stack's tag or a clock; the item is drawn connected north and south and inactive. A pipe that does not describe its item, or with a class below the one that describes it overriding `getPipeRenderer`, does not take its parent's look: its item is drawn by its renderer on every draw, with no tile, given the pipe type and the material (`null` if none), the pipe's body alone as before; the renderer is not given the stack. So an addon subclass of the laser or optical pipe with its own renderer is drawn by it. Override `describeItemLook` to have the look kept instead. With no renderer either, or with a renderer or a description that throws, the item draws the missing model and is logged once. A shape a pipe look cannot express needs the addon's own item model or item renderer |
+| Covers | A facade item draws its own block: facades that differ only by their tag, by an item model override, by world or holder, or by item colour no longer all look like the first one drawn, and an item colour that changes is followed on the next draw. A facade whose block model throws draws the missing model and is logged once, where it drew nothing |
+| Covers | Facade items and toolbelts are held, worn, dropped and framed in the game's standard poses; one held in the third person's left hand sits differently from before. An enchanted facade item shimmers |
+| API | The facade item is drawn from one baked model (`gregtech.client.renderer.look.FacadeItemModel`), and `FacadeRenderer` is no longer an `IItemRenderer`: its `renderItem`, `renderItemCover`, `applyItemTint`, `itemQuadCache` and `init` are gone. In place of `renderItemCover`, `FacadeItemModel.INSTANCE.plate(block, side, thickness, world, holder)` returns the plate of that block on that side as quads that can be drawn as an item's, centred on the block's middle, scaled by 1.05 and tinted; the thickness is above 0 and at most 1. A side and a thickness replace the box the old method took, so the plate is always a slab lying on its face: a box could also cut a slab away from the face, such as one through the middle of the block, which differs for a block with vertices inside it, and a box narrower than the block across the face moved the plate without cutting it. The toolbelt is drawn by `gregtech.client.renderer.handler.ToolbeltItemRenderer` with the model `ToolbeltItemModel`, and `ToolbeltRenderer` is gone. An addon that used them is rebuilt. A facade asks its block's item model, with overrides, world and holder, and its item colours on every draw, so a block whose item follows them needs nothing of its own. A plate is kept once its pair of block model and colours is seen again while among the last four pairs of that block state, so a block whose item model or colour is new on every draw is drawn correctly but projected each time |
+| Storage | The fluid in a quantum tank is drawn by the tank's special renderer instead of with its block, so it is drawn within that renderer's distance |
+| Storage | A taped crate shows its tape after its chunk is loaded again, not only when it is taped |
+| Tools | Gameplay change: a left click on a pipe is traced on the server against the shapes the player sees, so a tool that shows the pipe's grid acts on the grid there, as it already did on a right click |
+
+### Fixes
+
+| Area | Change |
+| --- | --- |
+| Multiblocks | A machine placed in view with its saved data, by `/setblock` or a structure placer, reaches the clients before what it does next. The coils of a blast furnace placed running no longer stay dark until it stops and starts again |
+| Multiblocks | On a server, the coils and other blocks a multiblock lights show whether it runs to every player: to one who joins, comes back or arrives while it runs, and to one who was away when it stopped. They go dark when a running controller is broken, blown up or replaced, and a block that two multiblocks share stays lit until neither runs |
+
 ## 3.0.0-reloaded.1-alpha.2 (2026-12-26)
 
 | Area | Change |

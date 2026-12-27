@@ -1,6 +1,5 @@
 package gregtech.common.metatileentities.multi.electric.centralmonitor;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import com.cleanroommc.modularui.api.IPanelHandler;
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
@@ -23,6 +22,7 @@ import com.cleanroommc.modularui.widgets.ListWidget;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverHolder;
@@ -956,20 +956,24 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     }
 
     private static double[] handleRayTraceResult(RayTraceResult rayTraceResult) {
-        double dX = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.X
-                ? rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ()
-                : rayTraceResult.hitVec.x - rayTraceResult.getBlockPos().getX();
-        double dY = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.Y
-                ? rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ()
-                : rayTraceResult.hitVec.y - rayTraceResult.getBlockPos().getY();
+        return handleRayTraceResult(rayTraceResult.sideHit, rayTraceResult.hitVec, rayTraceResult.getBlockPos());
+    }
+
+    private static double[] handleRayTraceResult(BlockHit hit) {
+        return handleRayTraceResult(hit.face(), hit.point(), hit.pos());
+    }
+
+    private static double[] handleRayTraceResult(EnumFacing sideHit, Vec3d hitVec, BlockPos blockPos) {
+        double dX = sideHit.getAxis() == EnumFacing.Axis.X ? hitVec.z - blockPos.getZ() : hitVec.x - blockPos.getX();
+        double dY = sideHit.getAxis() == EnumFacing.Axis.Y ? hitVec.z - blockPos.getZ() : hitVec.y - blockPos.getY();
         dX = 1 - dX;
         dY = 1 - dY;
-        if (rayTraceResult.sideHit.getYOffset() < 0) {
+        if (sideHit.getYOffset() < 0) {
             dY = 1 - dY;
         }
-        if (rayTraceResult.sideHit == EnumFacing.WEST || rayTraceResult.sideHit == EnumFacing.SOUTH) {
+        if (sideHit == EnumFacing.WEST || sideHit == EnumFacing.SOUTH) {
             dX = 1 - dX;
-        } else if (rayTraceResult.sideHit == EnumFacing.UP) {
+        } else if (sideHit == EnumFacing.UP) {
             dX = 1 - dX;
             dY = 1 - dY;
         }
@@ -977,15 +981,9 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     }
 
     private boolean handleHitResultWithScale(
-            EntityPlayer playerIn,
-            EnumHand hand,
-            EnumFacing facing,
-            boolean isRight,
-            CuboidRayTraceResult rayTraceResult) {
+            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, boolean isRight, BlockHit rayTraceResult) {
         boolean flag = false;
-        if (rayTraceResult != null
-                && rayTraceResult.typeOfHit == RayTraceResult.Type.BLOCK
-                && this.getController() != null) {
+        if (rayTraceResult != null && this.getController() != null) {
             double[] pos = handleRayTraceResult(rayTraceResult);
             MetaTileEntityMonitorScreen[][] screens = ((MetaTileEntityCentralMonitor) this.getController()).screens;
             int mX = this.getX(), mY = this.getY();
@@ -1044,8 +1042,7 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     }
 
     @Override
-    public boolean onRightClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (!(!playerIn.isSneaking() && ToolHelper.isTool(playerIn.getHeldItem(hand), ToolClasses.SCREWDRIVER))
                 && !MetaTileEntities.MONITOR_SCREEN.getStackForm().isItemEqual(playerIn.getHeldItem(hand))) {
             if (playerIn.world.getTotalWorldTime() - lastClickTime < 2
@@ -1066,8 +1063,7 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     }
 
     @Override
-    public boolean onScrewdriverClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (!playerIn.isSneaking() && this.getWorld() != null && !this.getWorld().isRemote) {
             if (canOpenUI()) MetaTileEntityGuiFactory.open(playerIn, this);
             return true;
@@ -1077,7 +1073,7 @@ public class MetaTileEntityMonitorScreen extends MetaTileEntityMultiblockPart {
     }
 
     @Override
-    public void onLeftClick(EntityPlayer playerIn, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public void onLeftClick(EntityPlayer playerIn, EnumFacing facing, BlockHit hitResult) {
         if (playerIn.world.getTotalWorldTime() - lastClickTime < 2
                 && playerIn.getPersistentID().equals(lastClickUUID)) {
             return;

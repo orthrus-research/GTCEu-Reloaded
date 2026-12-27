@@ -1,6 +1,5 @@
 package gregtech.client.particle;
 
-import codechicken.lib.vec.Vector3;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.client.renderer.IRenderSetup;
 import gregtech.client.renderer.fx.LaserBeamRenderer;
@@ -29,7 +28,7 @@ public class GTLaserBeamParticle extends GTParticle {
     @Nullable
     private ResourceLocation head;
 
-    private Vector3 direction;
+    private Vec3d direction;
     private float beamHeight = 0.075f;
     private float headWidth;
     private float alpha = 1;
@@ -39,15 +38,15 @@ public class GTLaserBeamParticle extends GTParticle {
     private int activeTime;
     private final int fadeInTime;
 
-    public GTLaserBeamParticle(@Nullable MetaTileEntity mte, @NotNull Vector3 startPos, @NotNull Vector3 endPos) {
+    public GTLaserBeamParticle(@Nullable MetaTileEntity mte, @NotNull Vec3d startPos, @NotNull Vec3d endPos) {
         this(mte, startPos, endPos, 0);
     }
 
     public GTLaserBeamParticle(
-            @Nullable MetaTileEntity mte, @NotNull Vector3 startPos, @NotNull Vector3 endPos, int fadeInTime) {
+            @Nullable MetaTileEntity mte, @NotNull Vec3d startPos, @NotNull Vec3d endPos, int fadeInTime) {
         super(startPos.x, startPos.y, startPos.z);
         this.mte = mte;
-        this.direction = endPos.copy().subtract(startPos);
+        this.direction = endPos.subtract(startPos);
         this.setRenderRange(64);
         this.fadeInTime = fadeInTime;
     }
@@ -81,9 +80,9 @@ public class GTLaserBeamParticle extends GTParticle {
         return this;
     }
 
-    public GTLaserBeamParticle setStartPos(@NotNull Vector3 startPos) {
+    public GTLaserBeamParticle setStartPos(@NotNull Vec3d startPos) {
         // keep the end where it is and move the start
-        Vector3 endPos = this.direction.copy().add(posX, posY, posZ);
+        Vec3d endPos = this.direction.add(posX, posY, posZ);
         this.posX = startPos.x;
         this.posY = startPos.y;
         this.posZ = startPos.z;
@@ -91,8 +90,8 @@ public class GTLaserBeamParticle extends GTParticle {
         return this;
     }
 
-    public GTLaserBeamParticle setEndPos(@NotNull Vector3 endPos) {
-        this.direction = endPos.copy().subtract(posX, posY, posZ);
+    public GTLaserBeamParticle setEndPos(@NotNull Vec3d endPos) {
+        this.direction = endPos.subtract(posX, posY, posZ);
         return this;
     }
 
@@ -167,10 +166,10 @@ public class GTLaserBeamParticle extends GTParticle {
     public void renderParticle(@NotNull BufferBuilder buffer, @NotNull EffectRenderContext context) {
         GlStateManager.translate(posX - context.cameraX(), posY - context.cameraY(), posZ - context.cameraZ());
 
-        Vector3 cameraDirection = null;
+        Vec3d cameraDirection = null;
         if (!doubleVertical) {
             Vec3d positionEyes = context.renderViewEntity().getPositionEyes(context.partialTicks());
-            cameraDirection = new Vector3(posX, posY, posZ).subtract(new Vector3(positionEyes));
+            cameraDirection = new Vec3d(posX, posY, posZ).subtract(positionEyes);
         }
         TextureManager renderEngine = Minecraft.getMinecraft().getRenderManager().renderEngine;
         ITextureObject bodyTexture = null;

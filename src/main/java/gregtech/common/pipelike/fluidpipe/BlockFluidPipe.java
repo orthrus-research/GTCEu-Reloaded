@@ -2,9 +2,14 @@ package gregtech.common.pipelike.fluidpipe;
 
 import com.google.common.annotations.VisibleForTesting;
 import gregtech.api.items.toolitem.ToolClasses;
+import gregtech.api.look.PipeLookKeys;
+import gregtech.api.look.PipeLookState;
 import gregtech.api.pipenet.block.material.BlockMaterialPipe;
+import gregtech.api.pipenet.block.material.TileEntityMaterialPipeBase;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
+import gregtech.api.recipes.ModHandler;
+import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.properties.FluidPipeProperties;
 import gregtech.api.unification.material.registry.MaterialRegistry;
 import gregtech.api.util.EntityDamageUtil;
@@ -22,7 +27,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -156,12 +160,32 @@ public class BlockFluidPipe extends BlockMaterialPipe<FluidPipeType, FluidPipePr
         return new TileEntityFluidPipeTickable(); // fluid pipes are always ticking
     }
 
+    /** Open ends by type, of wood for a wooden pipe; faces in the pipe's paint or its material's colour. */
     @Override
-    @NotNull
     @SideOnly(Side.CLIENT)
-    @SuppressWarnings("deprecation")
-    public EnumBlockRenderType getRenderType(@NotNull IBlockState state) {
-        return FluidPipeRenderer.INSTANCE.getBlockRenderType();
+    protected void describeLook(
+            @NotNull IPipeTile<FluidPipeType, FluidPipeProperties> pipeTile, PipeLookState.@NotNull Look look) {
+        Material material = pipeTile instanceof TileEntityMaterialPipeBase<?, ?> materialPipe
+                ? materialPipe.getPipeMaterial()
+                : null;
+        if (material == null) return;
+        describe(pipeTile.getPipeType(), material, pipeTile.getPaintingColor(), look);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    protected void describeItemLook(
+            @NotNull ItemStack stack,
+            @NotNull FluidPipeType type,
+            @Nullable Material material,
+            PipeLookState.@NotNull Look look) {
+        if (material == null) return;
+        describe(type, material, -1, look);
+    }
+
+    private static void describe(FluidPipeType type, Material material, int paint, PipeLookState.Look look) {
+        look.key(PipeLookKeys.fluid(type.name, ModHandler.isMaterialWood(material)))
+                .colour(PipeLookState.COLOUR, pipeColour(material, paint));
     }
 
     @Override

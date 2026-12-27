@@ -2,7 +2,6 @@ package gregtech.api.metatileentity;
 
 import static gregtech.api.capability.GregtechDataCodes.*;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
@@ -18,6 +17,7 @@ import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.GTValues;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IActiveOutputSide;
 import gregtech.api.capability.IGhostSlotConfigurable;
@@ -34,6 +34,10 @@ import gregtech.api.cover.Cover;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.items.toolitem.ToolAction;
 import gregtech.api.items.toolitem.ToolActionHints;
+import gregtech.api.look.LookKey;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
+import gregtech.api.look.MachineMeshes;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuis;
@@ -44,7 +48,6 @@ import gregtech.api.recipes.ui.RecipeMapLayout;
 import gregtech.api.util.GTTransferUtils;
 import gregtech.api.util.GTUtility;
 import gregtech.client.particle.IMachineParticleEffect;
-import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.RenderUtil;
 import java.util.Arrays;
@@ -79,6 +82,10 @@ public class SimpleMachineMetaTileEntity extends WorkableTieredMetaTileEntity
 
     private final boolean hasFrontFacing;
 
+    /** The mesh the machine is drawn from in place of its hull and front overlay, or {@code null} for none. */
+    @Nullable
+    private String mesh;
+
     protected final GTItemStackHandler chargerInventory;
 
     @Nullable
@@ -107,34 +114,30 @@ public class SimpleMachineMetaTileEntity extends WorkableTieredMetaTileEntity
     protected final IMachineParticleEffect randomParticle;
 
     public SimpleMachineMetaTileEntity(
-            ResourceLocation metaTileEntityId,
-            RecipeMap<?> recipeMap,
-            ICubeRenderer renderer,
-            int tier,
-            boolean hasFrontFacing) {
-        this(metaTileEntityId, recipeMap, renderer, tier, hasFrontFacing, GTUtility.defaultTankSizeFunction);
+            ResourceLocation metaTileEntityId, RecipeMap<?> recipeMap, LookKey look, int tier, boolean hasFrontFacing) {
+        this(metaTileEntityId, recipeMap, look, tier, hasFrontFacing, GTUtility.defaultTankSizeFunction);
     }
 
     public SimpleMachineMetaTileEntity(
             ResourceLocation metaTileEntityId,
             RecipeMap<?> recipeMap,
-            ICubeRenderer renderer,
+            LookKey look,
             int tier,
             boolean hasFrontFacing,
             Function<Integer, Integer> tankScalingFunction) {
-        this(metaTileEntityId, recipeMap, renderer, tier, hasFrontFacing, tankScalingFunction, null, null);
+        this(metaTileEntityId, recipeMap, look, tier, hasFrontFacing, tankScalingFunction, null, null);
     }
 
     public SimpleMachineMetaTileEntity(
             ResourceLocation metaTileEntityId,
             RecipeMap<?> recipeMap,
-            ICubeRenderer renderer,
+            LookKey look,
             int tier,
             boolean hasFrontFacing,
             Function<Integer, Integer> tankScalingFunction,
             @Nullable IMachineParticleEffect tickingParticle,
             @Nullable IMachineParticleEffect randomParticle) {
-        super(metaTileEntityId, recipeMap, renderer, tier, tankScalingFunction);
+        super(metaTileEntityId, recipeMap, look, tier, tankScalingFunction);
         this.hasFrontFacing = hasFrontFacing;
         this.chargerInventory = new GTItemStackHandler(this, 1);
         this.tickingParticle = tickingParticle;
@@ -143,15 +146,29 @@ public class SimpleMachineMetaTileEntity extends WorkableTieredMetaTileEntity
 
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
-        return new SimpleMachineMetaTileEntity(
+        return withSameMesh(new SimpleMachineMetaTileEntity(
                 metaTileEntityId,
                 workable.getRecipeMap(),
-                renderer,
+                look,
                 getTier(),
                 hasFrontFacing,
                 getTankScalingFunction(),
                 tickingParticle,
-                randomParticle);
+                randomParticle));
+    }
+
+    /**
+     * Draws this machine from the mesh {@code assets/gregtech/meshes/<name>.json}, while that file is good; the
+     * machine keeps its cube look otherwise.
+     */
+    public void setMesh(@NotNull String name) {
+        this.mesh = name;
+    }
+
+    /** @return {@code machine}, drawn from the mesh this one is drawn from */
+    protected final <T extends SimpleMachineMetaTileEntity> T withSameMesh(T machine) {
+        ((SimpleMachineMetaTileEntity) machine).mesh = mesh;
+        return machine;
     }
 
     @Override
@@ -278,8 +295,7 @@ public class SimpleMachineMetaTileEntity extends WorkableTieredMetaTileEntity
     }
 
     @Override
-    public boolean onWrenchClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (!playerIn.isSneaking()) {
             // TODO Separate into two output getters
             if (getOutputFacing() == facing) return false;
@@ -304,6 +320,57 @@ public class SimpleMachineMetaTileEntity extends WorkableTieredMetaTileEntity
                 setAllowInputFromOutputSideFluids(true);
             }
         }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        if (mesh == null || !addMesh(look, mesh)) {
+            super.describeLook(look);
+        }
+        if (outputFacingFluids != null && getExportFluids().getTanks() > 0) {
+            look.addLifted(Looks.PIPE_OUT_OVERLAY, outputFacingFluids, false, false, -1, outputFacingFluids, 2);
+        }
+        if (outputFacingItems != null && getExportItems().getSlots() > 0) {
+            look.addLifted(Looks.PIPE_OUT_OVERLAY, outputFacingItems, false, false, -1, outputFacingItems, 2);
+        }
+        if (isAutoOutputItems() && outputFacingItems != null) {
+            look.addLifted(Looks.ITEM_OUTPUT_OVERLAY, outputFacingItems, false, false, -1, outputFacingItems, 2);
+        }
+        if (isAutoOutputFluids() && outputFacingFluids != null) {
+            look.addLifted(Looks.FLUID_OUTPUT_OVERLAY, outputFacingFluids, false, false, -1, outputFacingFluids, 2);
+        }
+    }
+
+    /**
+     * Adds the mesh for the machine's state, plated where a cover or an output sits on an opening, a cable or pipe
+     * connects to it, or the block beside it hides it.
+     */
+    @SideOnly(Side.CLIENT)
+    private boolean addMesh(MachineLook.Builder look, String name) {
+        EnumFacing front = getFrontFacing();
+        return MachineMeshes.add(
+                look,
+                name,
+                front,
+                workable.isActive(),
+                workable.isWorkingEnabled(),
+                isPlated(look, front),
+                isPlated(look, EnumFacing.UP));
+    }
+
+    /** Whether an opening on a side is taken or cannot be seen. */
+    @SideOnly(Side.CLIENT)
+    private boolean isPlated(MachineLook.Builder look, EnumFacing side) {
+        return isSideTaken(side) || look.isPipeConnected(side) || look.isSideHidden(side);
+    }
+
+    /** Whether a cover or an output overlay is drawn on a side. */
+    @SideOnly(Side.CLIENT)
+    private boolean isSideTaken(EnumFacing side) {
+        if (getCoverAtSide(side) != null) return true;
+        return side == outputFacingItems && (getExportItems().getSlots() > 0 || isAutoOutputItems())
+                || side == outputFacingFluids && (getExportFluids().getTanks() > 0 || isAutoOutputFluids());
     }
 
     @Override
@@ -476,8 +543,7 @@ public class SimpleMachineMetaTileEntity extends WorkableTieredMetaTileEntity
     }
 
     @Override
-    public boolean onScrewdriverClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (!getWorld().isRemote) {
             if (isAllowInputFromOutputSideItems()) {
                 setAllowInputFromOutputSideItems(false);

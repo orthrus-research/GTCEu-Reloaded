@@ -3,12 +3,15 @@ package gregtech.common.metatileentities.electric;
 import static gregtech.api.capability.GregtechDataCodes.AMP_INDEX;
 import static gregtech.api.capability.GregtechDataCodes.SYNC_TILE_MODE;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.impl.EnergyContainerHandler;
+import gregtech.api.look.LookKey;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.TieredMetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -27,6 +30,8 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.Nullable;
 
 public class MetaTileEntityTransformer extends TieredMetaTileEntity {
@@ -161,6 +166,41 @@ public class MetaTileEntityTransformer extends TieredMetaTileEntity {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+
+        LookKey otherFaceLook;
+        LookKey frontFaceLook;
+
+        switch (getCurrentHighAmperage()) {
+            case 1 -> { // 1A <-> 4A
+                otherFaceLook = isTransformUp ? Looks.ENERGY_IN : Looks.ENERGY_OUT;
+                frontFaceLook = isTransformUp ? Looks.ENERGY_OUT_MULTI : Looks.ENERGY_IN_MULTI;
+            }
+            case 2 -> { // 2A <-> 8A
+                otherFaceLook = isTransformUp ? Looks.ENERGY_IN_MULTI : Looks.ENERGY_OUT_MULTI;
+                frontFaceLook = isTransformUp ? Looks.ENERGY_OUT_HI : Looks.ENERGY_IN_HI;
+            }
+            case 4 -> { // 4A <-> 16A
+                otherFaceLook = isTransformUp ? Looks.ENERGY_IN_HI : Looks.ENERGY_OUT_HI;
+                frontFaceLook = isTransformUp ? Looks.ENERGY_OUT_ULTRA : Looks.ENERGY_IN_ULTRA;
+            }
+            default -> { // 16A <-> 64A or more
+                otherFaceLook = isTransformUp ? Looks.ENERGY_IN_ULTRA : Looks.ENERGY_OUT_ULTRA;
+                frontFaceLook = isTransformUp ? Looks.ENERGY_OUT_MAX : Looks.ENERGY_IN_MAX;
+            }
+        }
+
+        look.colour(1, GTValues.VC[getTier() + 1]).add(frontFaceLook, frontFacing, false, false, 1);
+        look.colour(2, GTValues.VC[getTier()]);
+        for (EnumFacing f : EnumFacing.values()) {
+            if (f != frontFacing) look.add(otherFaceLook, f, false, false, 2);
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
 
@@ -200,8 +240,7 @@ public class MetaTileEntityTransformer extends TieredMetaTileEntity {
     }
 
     @Override
-    public boolean onSoftMalletClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onSoftMalletClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (getWorld().isRemote) {
             scheduleRenderUpdate();
             return true;
@@ -227,8 +266,7 @@ public class MetaTileEntityTransformer extends TieredMetaTileEntity {
     }
 
     @Override
-    public boolean onScrewdriverClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (hasMultipleAmperages()) {
             if (getWorld().isRemote) {
                 scheduleRenderUpdate();

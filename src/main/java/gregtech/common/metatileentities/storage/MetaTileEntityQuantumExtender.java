@@ -6,6 +6,8 @@ import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
 import gregtech.api.capability.DualHandler;
 import gregtech.api.capability.GregtechDataCodes;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.util.GTUtility;
@@ -28,6 +30,16 @@ public class MetaTileEntityQuantumExtender extends MetaTileEntityQuantumStorage<
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
         return new MetaTileEntityQuantumExtender(metaTileEntityId);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        if (isConnected() && getQuantumController().isPowered()) {
+            look.addWhole(Looks.QUANTUM_EXTENDER_ACTIVE, MachineLook.PAINT);
+        } else {
+            look.addWhole(Looks.QUANTUM_EXTENDER, MachineLook.PAINT);
+        }
     }
 
     @Override

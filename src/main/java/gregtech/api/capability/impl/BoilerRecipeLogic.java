@@ -9,6 +9,7 @@ import gregtech.api.capability.IMultiblockController;
 import gregtech.api.capability.IMultipleTankHandler;
 import gregtech.api.config.GTConfig;
 import gregtech.api.recipes.Recipe;
+import gregtech.api.recipes.RecipeInputTake;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.recipes.category.ICategoryOverride;
@@ -86,8 +87,8 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
                     GTValues.V[GTValues.MAX], Collections.emptyList(), Collections.singletonList(fuelStack));
             // run only if it can apply a certain amount of "parallel", this is to mitigate int division
             if (dieselRecipe != null
-                    && fuelStack.amount >= dieselRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER) {
-                fluidTank.drain(dieselRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER, true);
+                    && fuelStack.amount >= dieselRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER
+                    && takeFuel(fluidTank, dieselRecipe)) {
                 // divide by 2, as it is half burntime for combustion
                 setMaxProgress(adjustBurnTimeForThrottle(Math.max(
                         1,
@@ -104,8 +105,8 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
             // run only if it can apply a certain amount of "parallel", this is to mitigate int division
             if (denseFuelRecipe != null
                     && fuelStack.amount
-                            >= denseFuelRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER) {
-                fluidTank.drain(denseFuelRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER, true);
+                            >= denseFuelRecipe.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER
+                    && takeFuel(fluidTank, denseFuelRecipe)) {
                 // multiply by 2, as it is 2x burntime for semi-fluid
                 setMaxProgress(adjustBurnTimeForThrottle(Math.max(
                         1,
@@ -125,13 +126,13 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
                 int fuelBurnTime = TileEntityFurnace.getItemBurnTime(stack);
                 if (fuelBurnTime / 80 > 0) { // try to ensure this fuel can burn for at least 1 tick
                     if (FluidUtil.getFluidHandler(stack) != null) continue;
+                    // through the handler, so the bus is told and marked for saving
+                    if (importItems.extractItem(i, 1, false).isEmpty()) continue;
                     this.excessFuel += fuelBurnTime % 80;
                     int excessProgress = this.excessFuel / 80;
                     this.excessFuel %= 80;
                     setMaxProgress(excessProgress
                             + adjustBurnTimeForThrottle(boiler.boilerType.runtimeBoost(fuelBurnTime / 80)));
-                    // through the handler, so the bus is told and marked for saving
-                    importItems.extractItem(i, 1, false);
                     didStartRecipe = true;
                     break;
                 }
@@ -139,6 +140,7 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
         }
         if (didStartRecipe) {
             this.progressTime = 1;
+            beginsRecipe();
             this.recipeEUt = adjustEUtForThrottle(boiler.boilerType.steamPerTick());
             if (wasActiveAndNeedsUpdate) {
                 wasActiveAndNeedsUpdate = false;
@@ -148,6 +150,14 @@ public class BoilerRecipeLogic extends AbstractRecipeLogic implements ICategoryO
         }
         metaTileEntity.getNotifiedItemInputList().clear();
         metaTileEntity.getNotifiedFluidInputList().clear();
+    }
+
+    /** @return whether the tank gave all the fuel; otherwise it keeps what it gave */
+    private static boolean takeFuel(IFluidTank tank, Recipe fuel) {
+        RecipeInputTake take = new RecipeInputTake();
+        if (take.takeFluid(tank, fuel.getFluidInputs().get(0).getAmount() * FLUID_DRAIN_MULTIPLIER)) return true;
+        take.giveBack();
+        return false;
     }
 
     @Override

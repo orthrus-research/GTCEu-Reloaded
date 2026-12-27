@@ -3,7 +3,6 @@ package gregtech.common.metatileentities.storage;
 import static gregtech.api.capability.GregtechDataCodes.IS_TAPED;
 
 import codechicken.lib.colour.ColourRGBA;
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
@@ -16,8 +15,11 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.value.sync.SyncHandlers;
 import com.cleanroommc.modularui.widgets.layout.Grid;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.items.toolitem.ToolClasses;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.mui.GTGuis;
@@ -127,6 +129,31 @@ public class MetaTileEntityCrate extends MetaTileEntity {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        if (material.toString().contains("wood")) {
+            look.addWhole(Looks.WOODEN_CRATE, MachineLook.PAINT);
+        } else {
+            int color = ColourRGBA.multiply(
+                    GTUtility.convertRGBtoOpaqueRGBA_CL(material.getMaterialRGB()),
+                    GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()));
+            look.colour(1, GTUtility.convertOpaqueRGBA_CLtoRGB(color)).addWhole(Looks.METAL_CRATE, 1);
+        }
+        if (drawsTape()) look.addWhole(Looks.TAPED_OVERLAY, -1);
+    }
+
+    /** Whether the crate is taped, as placed or as the stack it is drawn for. */
+    @SideOnly(Side.CLIENT)
+    private boolean drawsTape() {
+        if (renderContextStack != null && renderContextStack.getTagCompound() != null) {
+            NBTTagCompound tag = renderContextStack.getTagCompound();
+            if (tag.hasKey(TAPED_NBT) && tag.getBoolean(TAPED_NBT)) return true;
+        }
+        return isTaped;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         if (material.toString().contains("wood")) {
             Textures.WOODEN_CRATE.render(
@@ -140,14 +167,7 @@ public class MetaTileEntityCrate extends MetaTileEntity {
                     GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()));
             Textures.METAL_CRATE.render(renderState, translation, baseColor, pipeline);
         }
-        boolean taped = isTaped;
-        if (renderContextStack != null && renderContextStack.getTagCompound() != null) {
-            NBTTagCompound tag = renderContextStack.getTagCompound();
-            if (tag.hasKey(TAPED_NBT) && tag.getBoolean(TAPED_NBT)) {
-                taped = true;
-            }
-        }
-        if (taped) {
+        if (drawsTape()) {
             Textures.TAPED_OVERLAY.render(renderState, translation, pipeline);
         }
     }
@@ -203,8 +223,7 @@ public class MetaTileEntityCrate extends MetaTileEntity {
     }
 
     @Override
-    public boolean onRightClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         ItemStack stack = playerIn.getHeldItem(hand);
         if (playerIn.isSneaking() && !keepsInventory()) {
             if (stack.isItemEqual(MetaItems.DUCT_TAPE.getStackForm())
@@ -279,6 +298,18 @@ public class MetaTileEntityCrate extends MetaTileEntity {
             data.setBoolean(TAPED_NBT, true);
             data.setTag("Inventory", inventory.serializeNBT());
         }
+    }
+
+    @Override
+    public void writeInitialSyncData(@NotNull PacketBuffer buf) {
+        super.writeInitialSyncData(buf);
+        buf.writeBoolean(isTaped);
+    }
+
+    @Override
+    public void receiveInitialSyncData(@NotNull PacketBuffer buf) {
+        super.receiveInitialSyncData(buf);
+        this.isTaped = buf.readBoolean();
     }
 
     @Override

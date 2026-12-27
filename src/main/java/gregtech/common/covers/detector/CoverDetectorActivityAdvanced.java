@@ -12,6 +12,8 @@ import gregtech.api.util.RedstoneUtil;
 import gregtech.client.renderer.texture.Textures;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 
 public class CoverDetectorActivityAdvanced extends CoverDetectorActivity {
@@ -24,6 +26,7 @@ public class CoverDetectorActivityAdvanced extends CoverDetectorActivity {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void renderCover(
             @NotNull CCRenderState renderState,
             @NotNull Matrix4 translation,

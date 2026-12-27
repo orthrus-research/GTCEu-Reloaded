@@ -33,6 +33,8 @@ import net.minecraft.util.ITickable;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 
 public class CoverEnderFluidLink extends CoverAbstractEnderLink<VirtualTank>
@@ -79,6 +81,7 @@ public class CoverEnderFluidLink extends CoverAbstractEnderLink<VirtualTank>
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void renderCover(
             @NotNull CCRenderState renderState,
             @NotNull Matrix4 translation,

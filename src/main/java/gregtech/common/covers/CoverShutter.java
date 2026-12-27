@@ -1,10 +1,10 @@
 package gregtech.common.covers;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Matrix4;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IControllable;
 import gregtech.api.cover.CoverBase;
@@ -19,6 +19,8 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 
 public class CoverShutter extends CoverBase implements IControllable {
@@ -33,6 +35,7 @@ public class CoverShutter extends CoverBase implements IControllable {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void renderCover(
             @NotNull CCRenderState renderState,
             @NotNull Matrix4 translation,
@@ -49,13 +52,13 @@ public class CoverShutter extends CoverBase implements IControllable {
 
     @Override
     public @NotNull EnumActionResult onRightClick(
-            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull BlockHit hitResult) {
         return EnumActionResult.FAIL;
     }
 
     @Override
     public @NotNull EnumActionResult onScrewdriverClick(
-            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull BlockHit hitResult) {
         return EnumActionResult.FAIL;
     }
 
@@ -79,7 +82,7 @@ public class CoverShutter extends CoverBase implements IControllable {
 
     @Override
     public @NotNull EnumActionResult onSoftMalletClick(
-            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull BlockHit hitResult) {
         this.isWorkingAllowed = !this.isWorkingAllowed;
         if (!playerIn.world.isRemote) {
             markDirty();

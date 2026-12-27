@@ -5,6 +5,7 @@ import static gregtech.api.capability.GregtechDataCodes.*;
 import gregtech.api.GregTechAPI;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.cover.Cover;
+import gregtech.api.cover.ShownFaces;
 import gregtech.api.metatileentity.NeighborCacheTileEntityBase;
 import gregtech.api.metatileentity.SyncedTileEntityBase;
 import gregtech.api.pipenet.WorldPipeGraphs;
@@ -40,6 +41,9 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
         extends NeighborCacheTileEntityBase implements IPipeTile<PipeType, NodeDataType> {
 
     protected final PipeCoverableImplementation coverableImplementation = new PipeCoverableImplementation(this);
+    /** What the pipe's facades show, for renderers on any thread; the covers are only the world's thread's. */
+    private volatile @NotNull ShownFaces shownFaces = ShownFaces.NONE;
+
     protected int paintingColor = -1;
     private int connections = 0;
     private int blockedConnections = 0;
@@ -137,6 +141,15 @@ public abstract class TileEntityPipeBase<PipeType extends Enum<PipeType> & IPipe
     @Override
     public PipeCoverableImplementation getCoverableImplementation() {
         return coverableImplementation;
+    }
+
+    /** What the pipe's facades show, as last published. Any thread. */
+    public final @NotNull ShownFaces getShownFaces() {
+        return shownFaces;
+    }
+
+    final void publishShownFaces(@NotNull ShownFaces shown) {
+        this.shownFaces = shown;
     }
 
     @Override

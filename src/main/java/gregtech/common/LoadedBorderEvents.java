@@ -2,6 +2,7 @@ package gregtech.common;
 
 import gregtech.api.GTValues;
 import gregtech.api.metatileentity.LoadedBorders;
+import gregtech.api.metatileentity.multiblock.StructureRegister;
 import gregtech.api.util.Mods;
 import gregtech.integration.cubicchunks.CubeBorderEvents;
 import net.minecraft.world.World;
@@ -35,6 +36,14 @@ public final class LoadedBorderEvents {
         if (world == null || Mods.CubicChunks.isModLoaded() && CubeBorderEvents.isCubic(world)) return;
         IChunkProvider columns = world.getChunkProvider();
         Chunk column = event.getChunk();
+        if (loaded) {
+            StructureRegister register = StructureRegister.get(world);
+            if (register != null) {
+                for (int y = 0; y < column.getEntityLists().length; y++) {
+                    register.cubeLoaded(column.x, y, column.z, column.getTileEntityMap()::get);
+                }
+            }
+        }
         if (!loaded) LoadedBorders.unloading(column.getTileEntityMap().values());
         LoadedBorders.columnChanged(
                 (x, z) -> {

@@ -8,8 +8,8 @@ import gregtech.api.GregTechAPI;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.items.behavior.CoverItemBehavior;
 import gregtech.api.items.metaitem.MetaItem.MetaValueItem;
+import gregtech.api.look.Looks;
 import gregtech.api.util.GTLog;
-import gregtech.client.renderer.texture.Textures;
 import gregtech.common.covers.detector.*;
 import gregtech.common.covers.ender.CoverEnderFluidLink;
 import gregtech.common.items.MetaItems;
@@ -96,27 +96,27 @@ public final class CoverBehaviors {
                 gregtechId("ore_dictionary_filter"),
                 MetaItems.ORE_DICTIONARY_FILTER,
                 (def, tile, side) -> new CoverItemFilter(
-                        def, tile, side, "cover.ore_dictionary_filter.title", Textures.ORE_DICTIONARY_FILTER_OVERLAY));
+                        def, tile, side, "cover.ore_dictionary_filter.title", Looks.ORE_DICTIONARY_FILTER_OVERLAY));
         registerBehavior(
                 gregtechId("item_filter"),
                 MetaItems.ITEM_FILTER,
                 (def, tile, side) -> new CoverItemFilter(
-                        def, tile, side, "cover.item_filter.title", Textures.ITEM_FILTER_FILTER_OVERLAY));
+                        def, tile, side, "cover.item_filter.title", Looks.ITEM_FILTER_FILTER_OVERLAY));
         registerBehavior(
                 gregtechId("fluid_filter"),
                 MetaItems.FLUID_FILTER,
-                (def, tile, side) -> new CoverFluidFilter(
-                        def, tile, side, "cover.fluid_filter.title", Textures.FLUID_FILTER_OVERLAY));
+                (def, tile, side) ->
+                        new CoverFluidFilter(def, tile, side, "cover.fluid_filter.title", Looks.FLUID_FILTER_OVERLAY));
         registerBehavior(
                 gregtechId("composite_item_filter"),
                 MetaItems.COMPOSITE_ITEM_FILTER,
                 (def, tile, side) -> new CoverItemFilter(
-                        def, tile, side, "cover.composite_item_filter.title", Textures.ITEM_FILTER_FILTER_OVERLAY));
+                        def, tile, side, "cover.composite_item_filter.title", Looks.ITEM_FILTER_FILTER_OVERLAY));
         registerBehavior(
                 gregtechId("composite_fluid_filter"),
                 MetaItems.COMPOSITE_FLUID_FILTER,
                 (def, tile, side) -> new CoverFluidFilter(
-                        def, tile, side, "cover.composite_fluid_filter.title", Textures.FLUID_FILTER_OVERLAY));
+                        def, tile, side, "cover.composite_fluid_filter.title", Looks.FLUID_FILTER_OVERLAY));
         registerBehavior(gregtechId("shutter"), MetaItems.COVER_SHUTTER, CoverShutter::new);
 
         registerBehavior(
@@ -166,7 +166,7 @@ public final class CoverBehaviors {
                 gregtechId("smart_filter"),
                 MetaItems.SMART_FILTER,
                 (def, tile, side) -> new CoverItemFilter(
-                        def, tile, side, "cover.smart_item_filter.title", Textures.SMART_FILTER_FILTER_OVERLAY));
+                        def, tile, side, "cover.smart_item_filter.title", Looks.SMART_FILTER_FILTER_OVERLAY));
         registerBehavior(gregtechId("facade"), MetaItems.COVER_FACADE, CoverFacade::new);
 
         registerBehavior(gregtechId("screen"), MetaItems.COVER_SCREEN, CoverScreen::new);

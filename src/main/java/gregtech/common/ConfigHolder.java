@@ -11,6 +11,13 @@ import net.minecraftforge.common.config.Config;
 @Config(modid = GTValues.MODID, name = GTValues.MODID + '/' + GTValues.MODID)
 public class ConfigHolder {
 
+    /**
+     * The built-in default of {@code defaultPaintingColor}. A machine that would draw this colour has no paint of its
+     * own.
+     */
+    @Config.Ignore
+    public static final int DEFAULT_PAINTING_COLOR = 0xD2DCFF;
+
     @Config.Comment("Config options for client-only features")
     @Config.Name("Client Options")
     public static ClientOptions client = new ClientOptions();
@@ -61,6 +68,22 @@ public class ConfigHolder {
             "Default: false"
         })
         public boolean requireGTToolsForBlocks = false;
+
+        @Config.Comment({
+            "Whether formed multiblocks may be drawn with three-dimensional models, for the whole server or world.",
+            "A multiblock with a model shares no block with another. Off, every multiblock is drawn as its blocks,"
+                    + " for every player, and all of them may share walls.",
+            "It is read as the server or world starts. Turned on again, where two multiblocks share a block and one"
+                    + " has a model, the one recorded first keeps it and the other does not form until it has a wall"
+                    + " of its own. Shared walls settle once all the machines involved are loaded.",
+            "While it is off, a distillation tower also takes hatches in its upper corners and the middle of its roof."
+                    + " Turned on, a tower with a hatch there does not form until the hatch is moved.",
+            "Machines of a single block are not affected. A player sees the models only with"
+                    + " enableThreeDimensionalMachines on in the client options, which is off by default too.",
+            "Default: false"
+        })
+        @Config.RequiresWorldRestart
+        public boolean enableMultiblockModels = false;
 
         @Config.Comment({"Whether to enable the Maintenance Hatch, required for Multiblocks.", "Default: true"})
         public boolean enableMaintenance = true;
@@ -532,7 +555,7 @@ public class ConfigHolder {
             "13819135 (0xD2DCFF in decimal) is the classic blue from GT5 (default)."
         })
         @Config.RangeInt(min = 0, max = 0xFFFFFF)
-        public int defaultPaintingColor = 0xD2DCFF;
+        public int defaultPaintingColor = DEFAULT_PAINTING_COLOR;
 
         @Config.Comment({
             "The default color to overlay onto Machine (and other) UIs.",
@@ -570,6 +593,14 @@ public class ConfigHolder {
 
         @Config.Comment({"Enable the fancy rendering for Super/Quantum Chests/Tanks.", "Default: true"})
         public boolean enableFancyChestRender = true;
+
+        @Config.Comment({
+            "Whether to draw machines with their three-dimensional models. Off draws the old cube looks instead.",
+            "Changed in the in-game mod options, it reloads the resources and takes effect at once.",
+            "On a server with enableMultiblockModels off, multiblocks are drawn as their blocks either way.",
+            "Default: false"
+        })
+        public boolean enableThreeDimensionalMachines = false;
 
         @Config.Comment({"Whether to prefer the Material Tree over other categories in JEI", "Default: false"})
         public boolean preferMaterialTreeInJEI = false;
@@ -671,10 +702,10 @@ public class ConfigHolder {
             @Config.Comment({
                 "Bloom Strength",
                 "OUTPUT = BACKGROUND + BLOOM * {strength} * (base + LT + (1 - BACKGROUND_BRIGHTNESS)*(HT-LT)))",
-                "Default: 1.5"
+                "Default: 0.5"
             })
             @Config.RangeDouble(min = 0)
-            public double strength = 1.5;
+            public double strength = 0.5;
 
             @Config.Comment({"Blur Step (bloom range), as a multiplier of the renderer's glow radius.", "Default: 1"})
             @Config.RangeDouble(min = 0, max = 4)

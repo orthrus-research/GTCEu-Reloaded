@@ -1,0 +1,41 @@
+# The mesh of each pipe look (PipeLooks), as <key> <thickness> <quads> <sha-256>: the faces it draws in
+# each of the 729 states of unconnected, connected and blocked sides, each also with every connected side
+# thinner and with every connected side covered, and its emissive faces where it has them; faces of no
+# area are left out. PipeLookDigestTest compares this listing exactly; a changed look is updated here on
+# purpose.
+gregtech:pipes/cable/cable_double 0.375 107124 964be77d5568f0639c84646d91c509d210c1cece6d6e52321f078a01d489e0e5
+gregtech:pipes/cable/cable_hex 1.0 24828 ef3132dbe79873536dac33cbe485785b2ce88d1699872f807ea1a70d3d4b304a
+gregtech:pipes/cable/cable_octal 0.75 107124 807ef6664af2193c8b55efbc12241d358a7d91a3a7e6f0071f6191546d1d3298
+gregtech:pipes/cable/cable_quadruple 0.5 107124 8ac87c98a43f52cc4d7756593c6196181183de7a10e5ce6448c722f6749e77fe
+gregtech:pipes/cable/cable_single 0.25 107124 65ae56fcb38e4993f12b156e9dc248a4af58a960f79d37651173f7214a0b895f
+gregtech:pipes/cable/wire_double 0.25 101256 534deb0136159e0b9ec2cfb06ac1b10d659ab79cd59e66ed2bfcd299ecfe56ee
+gregtech:pipes/cable/wire_hex 0.75 101256 24f490160d55e9f59904c0c2fb077c5f15917daae2492bf6fc061fa972e709e5
+gregtech:pipes/cable/wire_octal 0.5 101256 bf46fc24f89cf2356584758ccb2f54eadafb038a7bd7b2e29a23323ab82a8861
+gregtech:pipes/cable/wire_quadruple 0.375 101256 0b2e5420081da2348cc39e012f6aeda54559c038235ba72d7d1465e01dffba4e
+gregtech:pipes/cable/wire_single 0.125 101256 609541f3ec8d9e9cfdce9c0b291b8d525605d06b7ece4edd794b140cad12563d
+gregtech:pipes/fluid/huge 0.875 101256 aabf4a4c180203079f5ab69b2e4ccacb15a0e1fe2d8ebc7897971f7dd277e9c2
+gregtech:pipes/fluid/huge/wood 0.875 101256 f6b82cf426960528d2faaee4d7b0847b8a7937c0c3131b6e6709013ada555237
+gregtech:pipes/fluid/large 0.75 101256 273beb0b026875902d59f41f56fe6016ebad7b83446e66403a1a465d1cbe41b1
+gregtech:pipes/fluid/large/wood 0.75 101256 0e08776fe3dc409d766c728aef6eae7100e5cdc59cb2f16290c0695cebfe17ab
+gregtech:pipes/fluid/nonuple 0.95 101256 f6b3aa226aacdc5d2a16a3fbd31252041786c39f921066d2951b28de637dd15f
+gregtech:pipes/fluid/nonuple/wood 0.95 101256 2ecede73d969a60731998db09c571964bec7ec4327783ae5d4ddfe48980b77f5
+gregtech:pipes/fluid/normal 0.5 101256 556fe3289a88495c6dd59fa108d008b0a063462932d465ae0cf05280745a5bed
+gregtech:pipes/fluid/normal/wood 0.5 101256 85c7b837d45f720c7dc78660f277634b17f2fbaab660181f06fb707f451c7134
+gregtech:pipes/fluid/quadruple 0.95 101256 70f8522179b62dfea61ec21a5a053ad85af021494a7cd5bc775ff1a9b013fd51
+gregtech:pipes/fluid/quadruple/wood 0.95 101256 c0afc8c4bb50a5b5f9188a18c740f9050159697b016c7b143ab47aaf280b4212
+gregtech:pipes/fluid/small 0.375 101256 d2657892029e2d4fceae0e0a21611f5ce92c4cc3d4f045fa95b28e4f4732600c
+gregtech:pipes/fluid/small/wood 0.375 101256 696a3e8cbcf9833d2ac89e27c0e6bf2806213826fcbc79aff761396e1dd18e65
+gregtech:pipes/fluid/tiny 0.25 101256 b102b18703198861912cbffca4587f12eb14131351e488eb69c1db10d4fd656f
+gregtech:pipes/fluid/tiny/wood 0.25 101256 47c416e9a9240dd2c6db95fcfe86bba7e7f69b845a607afe68dc78f3961122b3
+gregtech:pipes/item/huge 0.875 101256 aabf4a4c180203079f5ab69b2e4ccacb15a0e1fe2d8ebc7897971f7dd277e9c2
+gregtech:pipes/item/huge_restrictive 0.875 143484 708fcd0eb6f1f353b1fe542416509403fc9cf74811e337cf48d72c0491f5f936
+gregtech:pipes/item/large 0.75 101256 273beb0b026875902d59f41f56fe6016ebad7b83446e66403a1a465d1cbe41b1
+gregtech:pipes/item/large_restrictive 0.75 143484 1a41cf8366913ddc5f8adc99618ea27a0c412d3bdf7481796c9abccff8d04643
+gregtech:pipes/item/normal 0.5 101256 556fe3289a88495c6dd59fa108d008b0a063462932d465ae0cf05280745a5bed
+gregtech:pipes/item/normal_restrictive 0.5 143484 34c803799b9de16c0d68865a51cd274b2ab4543ca9da7f9bd8cd2be202e90419
+gregtech:pipes/item/small 0.375 101256 d2657892029e2d4fceae0e0a21611f5ce92c4cc3d4f045fa95b28e4f4732600c
+gregtech:pipes/item/small_restrictive 0.375 143484 af4bace8e60b4e2e359ed908f3f68358eecdbbfd5da9eab6c70307c28d1001b3
+gregtech:pipes/laser/normal 0.375 140568 01344ded2a1e20243ddc5a8a924dae06c7c59b548f1db127f832cf2b1038e2c4
+gregtech:pipes/laser/normal/painted 0.375 182796 6d7e42e066f2fb573ea161b7f08a1f397ad645317ed6f2e3e1b38f86da31ce81
+gregtech:pipes/optical/normal 0.375 143484 caafcfc187094c9925bc0c37d923e583d3d8051323665e4e8e6d1d515ad86e49
+gregtech:pipes/optical/normal/active 0.375 143484 a49b2edbf6de7a03e398a78bfad6e35b151fc024c71103375b7e5b46c5d6bed2

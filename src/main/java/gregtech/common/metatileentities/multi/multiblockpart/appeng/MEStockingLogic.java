@@ -13,13 +13,17 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.slot.ExportOnlyAESlot;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Iterator;
+import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraftforge.common.util.Constants.NBT;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -30,10 +34,20 @@ import org.jetbrains.annotations.Nullable;
 final class MEStockingLogic<T extends IAEStack<T>, N> {
 
     private static final int CONFIG_SIZE = MetaTileEntityMEInputPart.CONFIG_SIZE;
+    private static final String HELD_TAG = "HeldStock";
+    /** How often held stock is offered to the network again, in ticks. */
+    private static final int HELD_RETURN_TICKS = 20;
+
     private final MetaTileEntityMEInputPart<T, ?> part;
     private final MEStackType<T, N> stackType;
     private final Predicate<N> configuredElsewhere;
     private final MEStockingConfig settings = new MEStockingConfig();
+    /**
+     * AE2 stacks taken for a recipe that did not start, which the network would not take back. Recipes use them first,
+     * and they return to the network when it accepts them.
+     */
+    private final List<T> held = new ArrayList<>();
+
     private boolean autoPull;
     private Predicate<N> autoPullTest = $ -> false;
 
@@ -67,6 +81,12 @@ final class MEStockingLogic<T extends IAEStack<T>, N> {
 
     /** Runs after the input part's update: auto-pull on the legacy clock refreshes its list every 100 ticks. */
     void update() {
+        if (!held.isEmpty()
+                && !part.getWorld().isRemote
+                && part.isOnline
+                && part.getOffsetTimer() % HELD_RETURN_TICKS == 0) {
+            returnHeld();
+        }
         if (!part.getWorld().isRemote
                 && part.isOnline
                 && part.isWorkingEnabled()
@@ -117,28 +137,100 @@ final class MEStockingLogic<T extends IAEStack<T>, N> {
                 slot.setStack(null);
             } else {
                 // Try to fill the slot
-                T request = stackType.request(slot.getConfig());
-                request.setStackSize(Integer.MAX_VALUE);
-                T result = monitor.extractItems(request, Actionable.SIMULATE, part.getActionSource());
+                T result = extract(slot.getConfig(), Integer.MAX_VALUE, true);
                 slot.setStack(result != null && result.getStackSize() >= settings.getMinimumStock() ? result : null);
             }
         }
     }
 
     /**
-     * Takes up to {@code amount} of a configured resource straight from the network, for a recipe.
+     * Takes up to {@code amount} of a configured resource for a recipe: held stock first, then straight from the
+     * network.
      *
-     * @return what the network gave, or null when it gave nothing or is unreachable
+     * @return what there was, or null when there was nothing or the network is unreachable
      */
     @Nullable
     T extract(T config, int amount, boolean simulate) {
         IMEMonitor<T> monitor = part.getMonitor();
         if (monitor == null) return null;
 
-        Actionable action = simulate ? Actionable.SIMULATE : Actionable.MODULATE;
         T request = stackType.request(config);
-        request.setStackSize(amount);
-        return monitor.extractItems(request, action, part.getActionSource());
+        long fromHeld = takeHeld(request, amount, simulate);
+        if (fromHeld == amount) return request.setStackSize(amount);
+
+        T result = monitor.extractItems(
+                request.copy().setStackSize(amount - fromHeld),
+                simulate ? Actionable.SIMULATE : Actionable.MODULATE,
+                part.getActionSource());
+        if (fromHeld == 0) return result;
+        return request.setStackSize(fromHeld + (result == null ? 0 : result.getStackSize()));
+    }
+
+    /** Returns to the network what a recipe took and did not use, and holds what the network does not accept. */
+    void giveBack(N stack) {
+        T left = inject(stackType.unwrap(stackType.wrap(stack)));
+        if (left != null) hold(left);
+    }
+
+    /** Keeps an AE2 stack until the network accepts it or a recipe uses it. */
+    void hold(T stack) {
+        for (T other : held) {
+            if (other.equals(stack)) {
+                other.incStackSize(stack.getStackSize());
+                part.markDirty();
+                return;
+            }
+        }
+        held.add(stack.copy());
+        part.markDirty();
+    }
+
+    /**
+     * Offers the held stock to the network and holds nothing afterwards.
+     *
+     * @return what the network did not accept
+     */
+    List<T> flushHeld() {
+        returnHeld();
+        List<T> left = new ArrayList<>(held);
+        held.clear();
+        return left;
+    }
+
+    private void returnHeld() {
+        if (held.isEmpty() || part.getMonitor() == null) return;
+        List<T> offered = new ArrayList<>(held);
+        held.clear();
+        for (T stack : offered) {
+            T left = inject(stack);
+            if (left != null) held.add(left);
+        }
+        part.markDirty();
+    }
+
+    /** @return what the network did not accept, or null when it took everything */
+    @Nullable
+    private T inject(T stack) {
+        IMEMonitor<T> monitor = part.getMonitor();
+        T left = monitor == null
+                ? stack
+                : monitor.injectItems(stack.copy(), Actionable.MODULATE, part.getActionSource());
+        return left == null || left.getStackSize() <= 0 ? null : left;
+    }
+
+    private long takeHeld(T type, long amount, boolean simulate) {
+        for (Iterator<T> stacks = held.iterator(); stacks.hasNext(); ) {
+            T stack = stacks.next();
+            if (!stack.equals(type)) continue;
+            long taken = Math.min(stack.getStackSize(), amount);
+            if (!simulate) {
+                stack.decStackSize(taken);
+                if (stack.getStackSize() <= 0) stacks.remove();
+                part.markDirty();
+            }
+            return taken;
+        }
+        return 0;
     }
 
     /** Runs when the part joins a multiblock. */
@@ -321,11 +413,14 @@ final class MEStockingLogic<T extends IAEStack<T>, N> {
     void writeToNBT(NBTTagCompound data) {
         data.setBoolean("AutoPull", autoPull);
         settings.writeToNBT(data);
+        if (!held.isEmpty()) data.setTag(HELD_TAG, stackType.writeStacks(held));
     }
 
     void readFromNBT(NBTTagCompound data) {
         this.autoPull = data.getBoolean("AutoPull");
         settings.readFromNBT(data, false);
+        held.clear();
+        held.addAll(stackType.readStacks(data.getTagList(HELD_TAG, NBT.TAG_COMPOUND)));
     }
 
     void writeInitialSyncData(PacketBuffer buf) {

@@ -3,6 +3,7 @@ package gregtech.client.utils;
 import codechicken.lib.colour.Colour;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.vec.Matrix4;
+import gregtech.client.renderer.CaptureBuffer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.vertex.VertexFormatElement;
@@ -31,6 +32,7 @@ public class AdvCCRSConsumer implements IVertexConsumer {
     @Override
     public void setTexture(@NotNull TextureAtlasSprite texture) {
         ccrs.sprite = texture;
+        CaptureBuffer.nameNext(ccrs.r, texture);
     }
 
     @Override

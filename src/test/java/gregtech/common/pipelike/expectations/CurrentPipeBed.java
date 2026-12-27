@@ -148,6 +148,11 @@ final class CurrentPipeBed implements PipeBed {
         conductor(pos, Insulation.WIRE_SINGLE, voltage, amperage, lossPerBlock / 2);
     }
 
+    /** A hex cable, a whole block thick: its arms have no length. */
+    void hexCable(BlockPos pos) {
+        conductor(pos, Insulation.CABLE_HEX, 32, 1, 1);
+    }
+
     private void conductor(BlockPos pos, Insulation insulation, long voltage, int amperage, int materialLoss) {
         String key = insulation + "/" + voltage + "/" + amperage + "/" + materialLoss;
         BlockCable block = cableBlocks.computeIfAbsent(key, ignored -> {

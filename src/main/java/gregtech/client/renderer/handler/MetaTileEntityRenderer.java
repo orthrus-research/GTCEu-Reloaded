@@ -1,152 +1,160 @@
 package gregtech.client.renderer.handler;
 
-import codechicken.lib.raytracer.IndexedCuboid6;
-import codechicken.lib.render.BlockRenderer;
 import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.block.BlockRenderingRegistry;
-import codechicken.lib.render.block.ICCBlockRenderer;
-import codechicken.lib.render.item.IItemRenderer;
 import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.util.TransformUtils;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Matrix4;
-import codechicken.lib.vec.Vector3;
-import codechicken.lib.vec.uv.IconTransformation;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.IFastRenderMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
+import gregtech.client.renderer.CaptureBuffer;
 import gregtech.client.renderer.CubeRendererState;
 import gregtech.client.renderer.EmissiveLayer;
+import gregtech.client.renderer.ICubeRenderer;
+import gregtech.client.renderer.cclop.LightMapOperation;
+import gregtech.client.renderer.look.MachineItemModel;
+import gregtech.client.renderer.look.MachineModel;
 import gregtech.client.renderer.texture.Textures;
-import gregtech.client.utils.ItemRenderCompat;
 import gregtech.client.utils.RenderUtil;
-import java.util.ArrayList;
-import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
-import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.model.IModelState;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.lang3.tuple.Pair;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
 
+/**
+ * Places the machine block's and the machine item's models, and draws through the machines' drawing what a model still
+ * takes from it.
+ */
 @SideOnly(Side.CLIENT)
-public class MetaTileEntityRenderer implements ICCBlockRenderer, IItemRenderer {
+public class MetaTileEntityRenderer {
 
     public static final ModelResourceLocation MODEL_LOCATION =
             new ModelResourceLocation(GTUtility.gregtechId("machine"), "normal");
+    /** Where the machine block's model, which draws machines from their looks, is registered. */
+    public static final ModelResourceLocation BLOCK_MODEL_LOCATION =
+            new ModelResourceLocation(GTUtility.gregtechId("machine"), "block");
+
     public static final MetaTileEntityRenderer INSTANCE = new MetaTileEntityRenderer();
-    public static EnumBlockRenderType BLOCK_RENDER_TYPE;
 
     public static void preInit() {
-        BLOCK_RENDER_TYPE = BlockRenderingRegistry.createRenderType("meta_tile_entity");
-        BlockRenderingRegistry.registerRenderer(BLOCK_RENDER_TYPE, INSTANCE);
         MinecraftForge.EVENT_BUS.register(INSTANCE);
     }
 
     @SubscribeEvent
     public void onModelsBake(ModelBakeEvent event) {
         GTLog.logger.info("Injected MetaTileEntity render model");
-        event.getModelRegistry().putObject(MODEL_LOCATION, this);
+        MachineItemModel.INSTANCE.forgetFailures();
+        event.getModelRegistry().putObject(MODEL_LOCATION, MachineItemModel.INSTANCE);
+        event.getModelRegistry().putObject(BLOCK_MODEL_LOCATION, MachineModel.INSTANCE);
     }
 
-    @Override
-    public void renderItem(ItemStack rawStack, TransformType transformType) {
-        ItemStack stack = ItemRenderCompat.getRepresentedStack(rawStack);
-        MetaTileEntity metaTileEntity = GTUtility.getMetaTileEntity(stack);
-        if (metaTileEntity == null) {
-            return;
-        }
-        GlStateManager.enableBlend();
-        CCRenderState renderState = CCRenderState.instance();
-        renderState.reset();
-        renderState.startDrawing(GL11.GL_QUADS, DefaultVertexFormats.ITEM);
-        metaTileEntity.setRenderContextStack(stack);
-        metaTileEntity.renderMetaTileEntity(renderState, new Matrix4(), new IVertexOperation[0]);
-        if (metaTileEntity instanceof IFastRenderMetaTileEntity) {
-            ((IFastRenderMetaTileEntity) metaTileEntity).renderMetaTileEntityFast(renderState, new Matrix4(), 0.0f);
-        }
-        metaTileEntity.setRenderContextStack(null);
-        renderState.draw();
-        GlStateManager.disableBlend();
-    }
-
-    @Override
-    public boolean renderBlock(IBlockAccess world, BlockPos pos, IBlockState state, BufferBuilder buffer) {
-        MetaTileEntity metaTileEntity = GTUtility.getMetaTileEntity(world, pos);
-        if (metaTileEntity == null || !metaTileEntity.isValid()) {
-            return false;
-        }
+    /**
+     * Draws a cube renderer over the whole block, toward a side, as this renderer draws it in one game layer, into a
+     * new buffer of the {@code BLOCK} format: no world, no light but what the renderer sets, every side shown. The
+     * look parity check compares it with the renderer's look. Client thread.
+     */
+    public static BufferBuilder drawCube(
+            ICubeRenderer renderer, BlockRenderLayer layer, EnumFacing front, boolean active, boolean working) {
+        BufferBuilder buffer = new BufferBuilder(1024);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
         CCRenderState renderState = CCRenderState.instance();
         renderState.reset();
         renderState.bind(buffer);
-        Matrix4 translation = new Matrix4().translate(pos.getX(), pos.getY(), pos.getZ());
-        BlockRenderLayer renderLayer = MinecraftForgeClient.getRenderLayer();
-        // While a renderer meshes the emissive layer, Forge's layer is null and only emissive faces are drawn; the
-        // machine and its covers are asked about the layer emissive faces fall back to.
-        BlockRenderLayer partLayer = EmissiveLayer.isMeshing() ? EmissiveLayer.FALLBACK : renderLayer;
+        Textures.RENDER_STATE.set(new CubeRendererState(layer, CubeRendererState.PASS_MASK, null, false));
+        try {
+            // A dark light stage in place of the world's light matrix: each face is written with its own light, none
+            // when it sets none, so that only faces lit fully on purpose carry a lightmap.
+            IVertexOperation[] pipeline = {new LightMapOperation(0, 0)};
+            renderer.renderOrientedState(renderState, new Matrix4(), pipeline, Cuboid6.full, front, active, working);
+        } finally {
+            Textures.RENDER_STATE.remove();
+        }
+        buffer.finishDrawing();
+        return buffer;
+    }
+
+    /**
+     * Draws what a machine's model still takes from its drawing, its body where its look does not describe it and its
+     * covers, as this renderer draws them in one layer, into a new buffer of the {@code BLOCK} format, in the block's
+     * own coordinates and with no light but what the drawing sets: the game lights the quads as it lights the model's.
+     * Any thread: the render state is the thread's own.
+     *
+     * @param layer    Forge's layer, or {@code null} for every layer
+     * @param emissive whether the emissive layer is being meshed, when only emissive faces are drawn
+     */
+    public static BufferBuilder capture(
+            MetaTileEntity machine, MachineLook look, @Nullable BlockRenderLayer layer, boolean emissive) {
+        BufferBuilder buffer = new CaptureBuffer(1024);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+        CCRenderState renderState = CCRenderState.instance();
+        renderState.reset();
+        renderState.bind(buffer);
+        BlockRenderLayer partLayer = emissive ? EmissiveLayer.FALLBACK : layer;
         boolean[] sideMask = new boolean[EnumFacing.VALUES.length];
         for (EnumFacing side : EnumFacing.VALUES) {
-            sideMask[side.getIndex()] = state.shouldSideBeRendered(world, pos, side);
+            sideMask[side.getIndex()] = look.shows(side);
         }
-        Textures.RENDER_STATE.set(new CubeRendererState(renderLayer, sideMask, world, true));
-        if (metaTileEntity.canRenderInLayer(partLayer)) {
-            renderState.lightMatrix.locate(world, pos);
-            IVertexOperation[] pipeline = new IVertexOperation[] {renderState.lightMatrix};
-            metaTileEntity.renderMetaTileEntity(renderState, translation.copy(), pipeline);
+        LightMapOperation dark = new LightMapOperation(0, 0);
+        Textures.RENDER_STATE.set(new CubeRendererState(layer, sideMask, machine.getWorld(), true));
+        try {
+            if (look.capture() && (partLayer == null || (look.layerMask() >> partLayer.ordinal() & 1) != 0)) {
+                machine.renderMetaTileEntity(renderState, new Matrix4(), new IVertexOperation[] {dark});
+            }
+            if (look.covers()) {
+                for (BlockRenderLayer coverLayer :
+                        partLayer == null ? BlockRenderLayer.values() : new BlockRenderLayer[] {partLayer}) {
+                    machine.renderCovers(renderState, new Matrix4(), coverLayer, dark);
+                }
+            }
+        } finally {
+            Textures.RENDER_STATE.remove();
         }
-
-        metaTileEntity.renderCovers(renderState, translation.copy(), partLayer);
-
-        Textures.RENDER_STATE.remove();
-        return true;
+        buffer.finishDrawing();
+        return buffer;
     }
 
-    @Override
-    public IModelState getTransforms() {
-        return TransformUtils.DEFAULT_BLOCK;
-    }
-
-    @Override
-    public boolean isBuiltInRenderer() {
-        return true;
-    }
-
-    @Override
-    public void renderBrightness(IBlockState state, float brightness) {}
-
-    @Override
-    public void handleRenderBlockDamage(
-            IBlockAccess world, BlockPos pos, IBlockState state, TextureAtlasSprite sprite, BufferBuilder buffer) {
-        MetaTileEntity metaTileEntity = GTUtility.getMetaTileEntity(world, pos);
-        ArrayList<IndexedCuboid6> boundingBox = new ArrayList<>();
-        if (metaTileEntity != null) {
-            metaTileEntity.addCollisionBoundingBox(boundingBox);
-            metaTileEntity.addCoverCollisionBoundingBox(boundingBox);
-        }
+    /**
+     * Runs a machine's drawing for its item, for the stack set as its context, into a buffer begun for quads in the
+     * {@code ITEM} format: the body, and what the machine draws every frame as far through the tick as the frame is. A
+     * drawing that draws this item in the middle of its own gets its render state back. Client thread.
+     */
+    public static void drawItem(MetaTileEntity machine, BufferBuilder buffer) {
         CCRenderState renderState = CCRenderState.instance();
+        BufferBuilder outer = renderState.r;
+        var outerModel = renderState.model;
+        int baseColour = renderState.baseColour;
+        int alphaOverride = renderState.alphaOverride;
+        boolean computeLighting = renderState.computeLighting;
         renderState.reset();
         renderState.bind(buffer);
-        renderState.setPipeline(new Vector3(new Vec3d(pos)).translation(), new IconTransformation(sprite));
-        for (Cuboid6 cuboid : boundingBox) {
-            BlockRenderer.renderCuboid(renderState, cuboid, 0);
+        try {
+            machine.renderMetaTileEntity(renderState, new Matrix4(), new IVertexOperation[0]);
+            if (machine instanceof IFastRenderMetaTileEntity fast) {
+                fast.renderMetaTileEntityFast(
+                        renderState, new Matrix4(), Minecraft.getMinecraft().getRenderPartialTicks());
+            }
+        } finally {
+            renderState.reset();
+            if (outer != null) renderState.bind(outer);
+            renderState.model = outerModel;
+            renderState.baseColour = baseColour;
+            renderState.alphaOverride = alphaOverride;
+            renderState.computeLighting = computeLighting;
         }
     }
 
@@ -157,18 +165,5 @@ public class MetaTileEntityRenderer implements ICCBlockRenderer, IItemRenderer {
         } else {
             return metaTileEntity.getParticleTexture();
         }
-    }
-
-    @Override
-    public void registerTextures(TextureMap map) {}
-
-    @Override
-    public boolean isAmbientOcclusion() {
-        return true;
-    }
-
-    @Override
-    public boolean isGui3d() {
-        return true;
     }
 }

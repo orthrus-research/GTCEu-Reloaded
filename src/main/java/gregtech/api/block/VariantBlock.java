@@ -1,6 +1,8 @@
 package gregtech.api.block;
 
 import com.google.common.base.Optional;
+import dev.orthlib.minecraft.appearance.LayerSet;
+import dev.orthlib.minecraft.appearance.LayersByPosition;
 import gregtech.api.util.LocalizationUtils;
 import gregtech.common.creativetab.GTCreativeTabs;
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
@@ -17,6 +19,7 @@ import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyHelper;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -26,17 +29,22 @@ import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.common.property.ExtendedBlockState;
+import net.minecraftforge.common.property.IUnlistedProperty;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class VariantBlock<T extends IStringSerializable & Comparable<T>> extends Block {
+public abstract class VariantBlock<T extends IStringSerializable & Comparable<T>> extends Block
+        implements IMultimeshBlock, LayersByPosition {
 
     protected PropertyIntMap<T> VARIANT;
     protected T[] VALUES;
@@ -90,7 +98,38 @@ public abstract class VariantBlock<T extends IStringSerializable & Comparable<T>
     protected BlockStateContainer createBlockState() {
         this.VARIANT = new PropertyIntMap<>("variant", computeVariants());
         this.VALUES = VARIANT.getValues();
-        return new BlockStateContainer(this, VARIANT);
+        return new ExtendedBlockState(this, new IProperty[] {VARIANT}, new IUnlistedProperty[] {SLICE});
+    }
+
+    @NotNull
+    @Override
+    public IBlockState getExtendedState(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos) {
+        // with the Connected Textures Mod, the game's own method already returns the state in its wrapper
+        return MultimeshSlices.with(super.getExtendedState(state, world, pos), world, pos);
+    }
+
+    @Override
+    public boolean doesSideBlockRendering(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos, @NotNull EnumFacing side) {
+        return super.doesSideBlockRendering(state, world, pos, side) && !MultimeshSlices.opens(state, world, pos, side);
+    }
+
+    @Override
+    public boolean canRenderInLayer(@NotNull IBlockState state, @NotNull BlockRenderLayer layer) {
+        Boolean answer = MultimeshSlices.layer(state, layer);
+        return answer != null ? answer : super.canRenderInLayer(state, layer);
+    }
+
+    /**
+     * A subclass keeps each layer it claims in {@link #canRenderInLayer} for its stored state; one that claims a layer
+     * only for its actual state loses it. An answer that depends on something other than the state is remembered until
+     * the next bake.
+     */
+    @Override
+    public void narrowLayers(
+            @NotNull IBlockAccess world, @NotNull BlockPos pos, @NotNull IBlockState state, @NotNull LayerSet layers) {
+        MultimeshSlices.narrow(world, pos, state, layers);
     }
 
     @NotNull

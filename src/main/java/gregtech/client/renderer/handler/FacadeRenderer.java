@@ -1,43 +1,25 @@
 package gregtech.client.renderer.handler;
 
 import codechicken.lib.colour.Colour;
-import codechicken.lib.colour.ColourARGB;
 import codechicken.lib.render.CCQuad;
 import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.item.IItemRenderer;
-import codechicken.lib.util.TransformUtils;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Matrix4;
 import codechicken.lib.vec.Vector3;
 import codechicken.lib.vec.uv.UV;
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
-import gregtech.api.cover.CoverUtil;
-import gregtech.api.items.metaitem.MetaItem;
 import gregtech.client.model.pipeline.VertexLighterFlatSpecial;
 import gregtech.client.model.pipeline.VertexLighterSmoothAoSpecial;
 import gregtech.client.utils.AdvCCRSConsumer;
 import gregtech.client.utils.FacadeBlockAccess;
-import gregtech.client.utils.ItemRenderCompat;
-import gregtech.common.covers.facade.FacadeHelper;
-import gregtech.common.items.behaviors.FacadeItem;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockRendererDispatcher;
-import net.minecraft.client.renderer.EntityRenderer;
-import net.minecraft.client.renderer.RenderItem;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.IBakedModel;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureUtil;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.vertex.VertexFormatElement;
-import net.minecraft.client.resources.IReloadableResourceManager;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -45,10 +27,8 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.client.model.pipeline.IVertexConsumer;
 import net.minecraftforge.client.model.pipeline.VertexLighterFlat;
-import net.minecraftforge.common.model.IModelState;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.opengl.GL11;
 
 /**
  * Mostly based on and (copied from) ThermalDynamics with minor tweaks
@@ -56,7 +36,7 @@ import org.lwjgl.opengl.GL11;
  * <a href="https://github.com/CoFH/ThermalDynamics/">Link</a>
  */
 @SideOnly(Side.CLIENT)
-public class FacadeRenderer implements IItemRenderer {
+public class FacadeRenderer {
 
     static final int[] sideOffsets = {1, 1, 2, 2, 0, 0};
     static final float[] sideSoftBounds = {0, 1, 0, 1, 0, 1};
@@ -68,50 +48,6 @@ public class FacadeRenderer implements IItemRenderer {
             () -> new VertexLighterFlatSpecial(Minecraft.getMinecraft().getBlockColors()));
     public static final ThreadLocal<VertexLighterFlat> lighterSmooth = ThreadLocal.withInitial(
             () -> new VertexLighterSmoothAoSpecial(Minecraft.getMinecraft().getBlockColors()));
-
-    public static final Cache<String, List<CCQuad>> itemQuadCache =
-            CacheBuilder.newBuilder().expireAfterAccess(1, TimeUnit.HOURS).build();
-
-    public static void init() {
-        ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
-                .registerReloadListener(resourceManager -> itemQuadCache.invalidateAll());
-    }
-
-    @Override
-    public void renderItem(ItemStack rawStack, ItemCameraTransforms.TransformType transformType) {
-        ItemStack itemStack = ItemRenderCompat.getRepresentedStack(rawStack);
-        if (!(itemStack.getItem() instanceof MetaItem<?>)) {
-            return;
-        }
-        ItemStack facadeStack = FacadeItem.getFacadeStack(itemStack);
-        CCRenderState renderState = CCRenderState.instance();
-        renderState.reset();
-        renderState.startDrawing(GL11.GL_QUADS, DefaultVertexFormats.ITEM);
-        try {
-            FacadeRenderer.renderItemCover(
-                    renderState,
-                    EnumFacing.NORTH.getIndex(),
-                    facadeStack,
-                    CoverUtil.getCoverPlateBox(EnumFacing.NORTH, 2.0 / 16.0));
-        } catch (Throwable ignored) {
-        }
-        renderState.draw();
-    }
-
-    @Override
-    public IModelState getTransforms() {
-        return TransformUtils.DEFAULT_BLOCK;
-    }
-
-    @Override
-    public boolean isAmbientOcclusion() {
-        return false;
-    }
-
-    @Override
-    public boolean isGui3d() {
-        return false;
-    }
 
     public static boolean renderBlockCover(
             CCRenderState ccrs,
@@ -155,61 +91,6 @@ public class FacadeRenderer implements IItemRenderer {
             return renderBlockQuads(lighter, coverAccess, state, quads, pos);
         }
         return false;
-    }
-
-    public static void renderItemCover(CCRenderState ccrs, int side, ItemStack renderStack, Cuboid6 bounds) {
-        Minecraft minecraft = Minecraft.getMinecraft();
-        RenderItem renderItem = minecraft.getRenderItem();
-        IBakedModel model = renderItem.getItemModelWithOverrides(renderStack, null, null);
-
-        IBlockState state = FacadeHelper.lookupBlockForItem(renderStack);
-        String cacheKey =
-                state.getBlock().getRegistryName() + "|" + state.getBlock().getMetaFromState(state);
-
-        List<CCQuad> renderQuads = itemQuadCache.getIfPresent(cacheKey);
-        if (renderQuads == null) {
-
-            List<BakedQuad> quads = new ArrayList<>(model.getQuads(null, null, 0));
-            for (EnumFacing face : EnumFacing.VALUES) {
-                quads.addAll(model.getQuads(null, face, 0));
-            }
-
-            renderQuads = applyItemTint(sliceQuads(fromArray(quads), side, bounds), renderStack);
-            itemQuadCache.put(cacheKey, renderQuads);
-        }
-
-        AdvCCRSConsumer consumer = new AdvCCRSConsumer(ccrs);
-        consumer.setTranslation(new Matrix4()
-                .translate(Vector3.center.copy().subtract(bounds.center()))
-                .scale(1.05, 1.05, 1.05));
-        for (CCQuad quad : renderQuads) {
-            quad.pipe(consumer);
-        }
-    }
-
-    public static List<CCQuad> applyItemTint(List<CCQuad> quads, ItemStack stack) {
-        List<CCQuad> retQuads = new ArrayList<>();
-        for (CCQuad quad : quads) {
-            int colour = -1;
-
-            if (quad.hasTint()) {
-                colour = Minecraft.getMinecraft().getItemColors().colorMultiplier(stack, quad.tintIndex);
-
-                if (EntityRenderer.anaglyphEnable) {
-                    colour = TextureUtil.anaglyphColor(colour);
-                }
-                colour = colour | 0xFF000000;
-            }
-            CCQuad copyQuad = quad.copy();
-
-            Colour c = new ColourARGB(colour);
-            for (Colour qC : copyQuad.colours) {
-                qC.multiply(c);
-            }
-            retQuads.add(copyQuad);
-        }
-
-        return retQuads;
     }
 
     public static VertexLighterFlat setupLighter(

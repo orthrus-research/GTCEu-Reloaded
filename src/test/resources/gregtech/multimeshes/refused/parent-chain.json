@@ -1,0 +1,80 @@
+{
+ "format": "orthrus:multimesh/1",
+ "front": "north",
+ "names": {"values": [], "places": [], "classes": [], "tanks": [], "points": []},
+ "materials": {},
+ "pieces": {
+  "all": {
+   "cells": {"own": [[0, 0, 0]], "slice": [[1, 0, 0]], "air": [[0, 1, 0]]},
+   "body": [],
+   "moving": [
+    {
+     "name": "link0",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "link1",
+     "parent": "link0",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "link2",
+     "parent": "link1",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "link3",
+     "parent": "link2",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "link4",
+     "parent": "link3",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "link5",
+     "parent": "link4",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "link6",
+     "parent": "link5",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "link7",
+     "parent": "link6",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "link8",
+     "parent": "link7",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    }
+   ],
+   "points": []
+  }
+ },
+ "sizes": [
+  {"count": [1, 1], "pieces": ["all"]}
+ ]
+}

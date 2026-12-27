@@ -16,11 +16,13 @@ import gregtech.api.capability.impl.EnergyContainerHandler;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.capability.impl.FuelRecipeLogic;
 import gregtech.api.capability.impl.RecipeLogicEnergy;
+import gregtech.api.look.LookKey;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.mui.GTGuis;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.recipes.ui.RecipeMapLayout;
-import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.utils.PipelineUtil;
 import java.util.List;
@@ -33,6 +35,8 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.CapabilityItemHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -42,20 +46,20 @@ public class SimpleGeneratorMetaTileEntity extends WorkableTieredMetaTileEntity 
     public SimpleGeneratorMetaTileEntity(
             ResourceLocation metaTileEntityId,
             RecipeMap<?> recipeMap,
-            ICubeRenderer renderer,
+            LookKey look,
             int tier,
             Function<Integer, Integer> tankScalingFunction) {
-        this(metaTileEntityId, recipeMap, renderer, tier, tankScalingFunction, false);
+        this(metaTileEntityId, recipeMap, look, tier, tankScalingFunction, false);
     }
 
     public SimpleGeneratorMetaTileEntity(
             ResourceLocation metaTileEntityId,
             RecipeMap<?> recipeMap,
-            ICubeRenderer renderer,
+            LookKey look,
             int tier,
             Function<Integer, Integer> tankScalingFunction,
             boolean handlesRecipeOutputs) {
-        super(metaTileEntityId, recipeMap, renderer, tier, tankScalingFunction, handlesRecipeOutputs);
+        super(metaTileEntityId, recipeMap, look, tier, tankScalingFunction, handlesRecipeOutputs);
     }
 
     @Override
@@ -63,7 +67,7 @@ public class SimpleGeneratorMetaTileEntity extends WorkableTieredMetaTileEntity 
         return new SimpleGeneratorMetaTileEntity(
                 metaTileEntityId,
                 workable.getRecipeMap(),
-                renderer,
+                look,
                 getTier(),
                 getTankScalingFunction(),
                 handlesRecipeOutputs);
@@ -134,6 +138,24 @@ public class SimpleGeneratorMetaTileEntity extends WorkableTieredMetaTileEntity 
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        describeOverlays(look);
+        look.colour(1, GTValues.VC[getTier()]).add(Looks.ENERGY_OUT, getFrontFacing(), false, false, 1);
+    }
+
+    /**
+     * Describes what {@link #renderOverlays} draws. A subclass that overrides that method overrides this one and
+     * {@link #describeLook} with it, or its drawing is captured instead.
+     */
+    @SideOnly(Side.CLIENT)
+    protected void describeOverlays(MachineLook.Builder look) {
+        look.add(this.look, getFrontFacing(), workable.isActive(), workable.isWorkingEnabled());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         renderOverlays(renderState, translation, pipeline);
@@ -141,9 +163,16 @@ public class SimpleGeneratorMetaTileEntity extends WorkableTieredMetaTileEntity 
                 getFrontFacing(), renderState, translation, PipelineUtil.color(pipeline, GTValues.VC[getTier()]));
     }
 
+    @SideOnly(Side.CLIENT)
     protected void renderOverlays(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
-        this.renderer.renderOrientedState(
-                renderState, translation, pipeline, getFrontFacing(), workable.isActive(), workable.isWorkingEnabled());
+        renderer()
+                .renderOrientedState(
+                        renderState,
+                        translation,
+                        pipeline,
+                        getFrontFacing(),
+                        workable.isActive(),
+                        workable.isWorkingEnabled());
     }
 
     @Override

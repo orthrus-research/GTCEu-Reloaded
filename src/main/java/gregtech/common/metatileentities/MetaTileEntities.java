@@ -2,6 +2,7 @@ package gregtech.common.metatileentities;
 
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
+import gregtech.api.look.LookKey;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.SimpleGeneratorMetaTileEntity;
 import gregtech.api.metatileentity.SimpleMachineMetaTileEntity;
@@ -12,7 +13,6 @@ import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.Mods;
-import gregtech.client.renderer.ICubeRenderer;
 import gregtech.common.metatileentities.converter.MetaTileEntityConverter;
 import gregtech.common.metatileentities.electric.MetaTileEntityAlarm;
 import gregtech.common.metatileentities.electric.MetaTileEntityBatteryBuffer;
@@ -378,7 +378,7 @@ public final class MetaTileEntities {
             int startId,
             String name,
             RecipeMap<?> map,
-            ICubeRenderer texture,
+            LookKey texture,
             boolean hasFrontFacing,
             Function<Integer, Integer> tankScalingFunction) {
         registerSimpleMetaTileEntity(
@@ -390,7 +390,7 @@ public final class MetaTileEntities {
             int startId,
             String name,
             RecipeMap<?> map,
-            ICubeRenderer texture,
+            LookKey texture,
             boolean hasFrontFacing) {
         registerSimpleMetaTileEntity(
                 machines, startId, name, map, texture, hasFrontFacing, GTUtility.defaultTankSizeFunction);
@@ -401,7 +401,7 @@ public final class MetaTileEntities {
             int startId,
             String name,
             RecipeMap<?> map,
-            ICubeRenderer texture,
+            LookKey texture,
             boolean hasFrontFacing,
             Function<String, ResourceLocation> resourceId,
             Function<Integer, Integer> tankScalingFunction) {

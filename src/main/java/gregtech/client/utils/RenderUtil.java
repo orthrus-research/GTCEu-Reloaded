@@ -1,6 +1,9 @@
 package gregtech.client.utils;
 
 import codechicken.lib.vec.Matrix4;
+import codechicken.lib.vec.Rotation;
+import codechicken.lib.vec.Transformation;
+import codechicken.lib.vec.Vector3;
 import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.drawable.GuiDraw;
 import com.cleanroommc.modularui.drawable.UITexture;
@@ -41,6 +44,14 @@ import org.lwjgl.opengl.GL30;
 
 @SideOnly(Side.CLIENT)
 public class RenderUtil {
+
+    /** A half turn about the vertical axis through a block's centre: a cover drawn again on the back of its face. */
+    public static final Transformation REVERSE_HORIZONTAL_ROTATION =
+            new Rotation(Math.PI, new Vector3(0.0, 1.0, 0.0)).at(Vector3.center);
+
+    /** A half turn about the east-west axis through a block's centre: a cover on a vertical face drawn on its back. */
+    public static final Transformation REVERSE_VERTICAL_ROTATION =
+            new Rotation(Math.PI, new Vector3(1.0, 0.0, 0.0)).at(Vector3.center);
 
     private static final Deque<int[]> scissorFrameStack = new ArrayDeque<>();
     public static final int defaultSlotHoverColor = Color.withAlpha(Color.WHITE.main, 0x60);

@@ -1,6 +1,5 @@
 package gregtech.common.metatileentities.electric;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
@@ -14,6 +13,7 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import gregtech.api.GTValues;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.GregtechTileCapabilities;
 import gregtech.api.capability.IControllable;
 import gregtech.api.capability.IMiner;
@@ -21,6 +21,7 @@ import gregtech.api.capability.impl.EnergyContainerHandler;
 import gregtech.api.capability.impl.NotifiableItemStackHandler;
 import gregtech.api.capability.impl.miner.MinerLogic;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.look.Looks;
 import gregtech.api.metatileentity.IDataInfoProvider;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.TieredMetaTileEntity;
@@ -65,7 +66,7 @@ public class MetaTileEntityMiner extends TieredMetaTileEntity implements IMiner,
         super(metaTileEntityId, tier);
         this.inventorySize = (tier + 1) * (tier + 1);
         this.energyPerTick = GTValues.V[tier - 1];
-        this.minerLogic = new MinerLogic(this, fortune, speed, maximumRadius, Textures.SOLID_STEEL_CASING);
+        this.minerLogic = new MinerLogic(this, fortune, speed, maximumRadius, Looks.SOLID_STEEL_CASING);
         this.chargerInventory = new GTItemStackHandler(this, 1);
         initializeInventory();
     }
@@ -242,8 +243,7 @@ public class MetaTileEntityMiner extends TieredMetaTileEntity implements IMiner,
     }
 
     @Override
-    public boolean onScrewdriverClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (getWorld().isRemote) return true;
 
         if (!this.isActive()) {
@@ -346,5 +346,11 @@ public class MetaTileEntityMiner extends TieredMetaTileEntity implements IMiner,
         int workingArea = getWorkingArea(minerLogic.getCurrentRadius());
         return Collections.singletonList(
                 new TextComponentTranslation("gregtech.machine.miner.working_area", workingArea, workingArea));
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean bakesItemDrawing() {
+        return true;
     }
 }

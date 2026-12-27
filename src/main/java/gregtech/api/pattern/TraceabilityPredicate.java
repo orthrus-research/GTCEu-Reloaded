@@ -23,7 +23,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public class TraceabilityPredicate {
 
     // Allow any block.
-    public static final TraceabilityPredicate ANY = new TraceabilityPredicate((state) -> true);
+    public static final TraceabilityPredicate ANY = new TraceabilityPredicate((state) -> true).setUnowned();
     // Allow the air block.
     public static final TraceabilityPredicate AIR = new TraceabilityPredicate(blockWorldState -> blockWorldState
             .getBlockState()
@@ -63,6 +63,7 @@ public class TraceabilityPredicate {
     protected boolean isCenter;
     protected boolean hasAir = false;
     protected boolean isSingle = true;
+    private boolean unowned;
 
     public TraceabilityPredicate() {}
 
@@ -72,6 +73,7 @@ public class TraceabilityPredicate {
         isCenter = predicate.isCenter;
         hasAir = predicate.hasAir;
         isSingle = predicate.isSingle;
+        unowned = predicate.unowned;
     }
 
     public TraceabilityPredicate(Predicate<BlockWorldState> predicate, Supplier<BlockInfo[]> candidates) {
@@ -97,6 +99,20 @@ public class TraceabilityPredicate {
     public TraceabilityPredicate setCenter() {
         isCenter = true;
         return this;
+    }
+
+    /**
+     * Marks the positions of this predicate as no part of the machine, for a predicate that accepts whatever stands
+     * there: the machine does not own them, so others may use them. A room which accepts anything inside must use it
+     * for that space. It marks this predicate itself, so copy one that is used elsewhere too.
+     */
+    public TraceabilityPredicate setUnowned() {
+        this.unowned = true;
+        return this;
+    }
+
+    public boolean isUnowned() {
+        return this.unowned;
     }
 
     public TraceabilityPredicate sort() {
@@ -295,6 +311,7 @@ public class TraceabilityPredicate {
                 newPredicate.isSingle = this.isSingle && other.isSingle;
             }
             newPredicate.hasAir = newPredicate.hasAir || this == AIR || other == AIR;
+            newPredicate.unowned |= other.unowned;
             newPredicate.common.addAll(other.common);
             newPredicate.limited.addAll(other.limited);
             return newPredicate;

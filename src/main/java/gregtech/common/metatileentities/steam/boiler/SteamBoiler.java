@@ -23,6 +23,8 @@ import gregtech.api.capability.impl.CommonFluidFilters;
 import gregtech.api.capability.impl.FilteredFluidHandler;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.look.LookKey;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.IDataInfoProvider;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.mui.GTGuiTextures;
@@ -36,6 +38,7 @@ import gregtech.api.util.GTUtility;
 import gregtech.api.util.TextFormattingUtil;
 import gregtech.client.particle.VanillaParticleEffects;
 import gregtech.client.renderer.ICubeRenderer;
+import gregtech.client.renderer.look.LookKeys;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleSidedCubeRenderer;
 import gregtech.common.ConfigHolder;
@@ -71,7 +74,7 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
     private static final EnumFacing[] STEAM_PUSH_DIRECTIONS = ArrayUtils.add(EnumFacing.HORIZONTALS, EnumFacing.UP);
 
     protected final boolean isHighPressure;
-    private final ICubeRenderer renderer;
+    private final LookKey look;
 
     protected FluidTank waterFluidTank;
     protected FluidTank steamFluidTank;
@@ -86,9 +89,9 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
     private boolean wasBurningAndNeedsUpdate;
     private final ItemStackHandler containerInventory;
 
-    public SteamBoiler(ResourceLocation metaTileEntityId, boolean isHighPressure, ICubeRenderer renderer) {
+    public SteamBoiler(ResourceLocation metaTileEntityId, boolean isHighPressure, LookKey look) {
         super(metaTileEntityId);
-        this.renderer = renderer;
+        this.look = look;
         this.isHighPressure = isHighPressure;
         this.containerInventory = new GTItemStackHandler(this, 2);
     }
@@ -114,11 +117,19 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        look.addWhole(getBaseRenderer().key(), MachineLook.PAINT);
+        look.add(this.look, getFrontFacing(), isBurning(), true);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         IVertexOperation[] colouredPipeline = ArrayUtils.add(
                 pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
         getBaseRenderer().render(renderState, translation, colouredPipeline);
-        renderer.renderOrientedState(renderState, translation, pipeline, getFrontFacing(), isBurning(), true);
+        renderer().renderOrientedState(renderState, translation, pipeline, getFrontFacing(), isBurning(), true);
     }
 
     @Override
@@ -467,5 +478,11 @@ public abstract class SteamBoiler extends MetaTileEntity implements IDataInfoPro
                                 false);
             }
         }
+    }
+
+    /** The cube renderer the client binds this machine's look to. */
+    @SideOnly(Side.CLIENT)
+    private ICubeRenderer renderer() {
+        return LookKeys.renderer(look);
     }
 }

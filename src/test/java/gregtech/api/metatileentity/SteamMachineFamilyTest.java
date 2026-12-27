@@ -15,6 +15,8 @@ import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
 import com.cleanroommc.modularui.widgets.slot.ItemSlot;
 import com.cleanroommc.modularui.widgets.slot.ModularSlot;
 import gregtech.Bootstrap;
+import gregtech.api.look.LookKey;
+import gregtech.api.look.Looks;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuiTheme;
 import gregtech.api.mui.SteamTexture;
@@ -69,7 +71,7 @@ public class SteamMachineFamilyTest {
                         SteamExtractor::new,
                         steel,
                         RecipeMaps.EXTRACTOR_RECIPES,
-                        Textures.EXTRACTOR_OVERLAY,
+                        Looks.EXTRACTOR_OVERLAY,
                         false,
                         1,
                         -1,
@@ -90,7 +92,7 @@ public class SteamMachineFamilyTest {
                         SteamMacerator::new,
                         steel,
                         RecipeMaps.MACERATOR_RECIPES,
-                        Textures.MACERATOR_OVERLAY,
+                        Looks.MACERATOR_OVERLAY,
                         false,
                         1,
                         1,
@@ -111,7 +113,7 @@ public class SteamMachineFamilyTest {
                         SteamCompressor::new,
                         steel,
                         RecipeMaps.COMPRESSOR_RECIPES,
-                        Textures.COMPRESSOR_OVERLAY,
+                        Looks.COMPRESSOR_OVERLAY,
                         false,
                         1,
                         -1,
@@ -132,7 +134,7 @@ public class SteamMachineFamilyTest {
                         SteamHammer::new,
                         steel,
                         RecipeMaps.FORGE_HAMMER_RECIPES,
-                        Textures.FORGE_HAMMER_OVERLAY,
+                        Looks.FORGE_HAMMER_OVERLAY,
                         false,
                         1,
                         -1,
@@ -148,7 +150,7 @@ public class SteamMachineFamilyTest {
                         SteamFurnace::new,
                         steel,
                         RecipeMaps.FURNACE_RECIPES,
-                        Textures.FURNACE_OVERLAY,
+                        Looks.FURNACE_OVERLAY,
                         true,
                         1,
                         -1,
@@ -163,7 +165,7 @@ public class SteamMachineFamilyTest {
                         SteamAlloySmelter::new,
                         steel,
                         RecipeMaps.ALLOY_SMELTER_RECIPES,
-                        Textures.ALLOY_SMELTER_OVERLAY,
+                        Looks.ALLOY_SMELTER_OVERLAY,
                         true,
                         2,
                         -1,
@@ -184,7 +186,7 @@ public class SteamMachineFamilyTest {
             assertEquals(expected.id(), machine.metaTileEntityId);
             assertEquals(expected.steel(), machine.isHighPressure);
             assertSame(expected.recipeMap(), machine.workableHandler.getRecipeMap());
-            assertSame(expected.overlay(), machine.renderer);
+            assertEquals(expected.overlay(), machine.look);
             assertSame(expected.casing(), machine.getBaseRenderer());
             assertEquals(expected.inputs(), machine.getImportItems().getSlots());
             assertEquals(1, machine.getExportItems().getSlots());
@@ -308,7 +310,7 @@ public class SteamMachineFamilyTest {
             BiFunction<ResourceLocation, Boolean, ? extends SteamMetaTileEntity> factory,
             boolean steel,
             RecipeMap<?> recipeMap,
-            ICubeRenderer overlay,
+            LookKey overlay,
             boolean bricked,
             int inputs,
             int itemOutputLimit,

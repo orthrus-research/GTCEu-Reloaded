@@ -16,6 +16,7 @@ import gregtech.api.capability.IMufflerHatch;
 import gregtech.api.capability.IWorkable;
 import gregtech.api.capability.impl.CleanroomLogic;
 import gregtech.api.capability.impl.EnergyContainerList;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.IDataInfoProvider;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.SimpleGeneratorMetaTileEntity;
@@ -428,7 +429,8 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
                 .where('K', wallPredicate) // the block beneath the controller must only be a casing for structure
                 // dimension checks
                 .where('F', filterPredicate())
-                .where(' ', innerPredicate())
+                // what stands inside is in the room, not part of it; a copy, so that a shared predicate stays as it is
+                .where(' ', new TraceabilityPredicate(innerPredicate()).setUnowned())
                 .build();
     }
 
@@ -491,24 +493,25 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
     @NotNull
     protected TraceabilityPredicate innerPredicate() {
         return new TraceabilityPredicate(blockWorldState -> {
-            // all non-MetaTileEntities are allowed inside by default
-            TileEntity tileEntity = blockWorldState.getTileEntity();
-            if (!(tileEntity instanceof IGregTechTileEntity)) return true;
+                    // all non-MetaTileEntities are allowed inside by default
+                    TileEntity tileEntity = blockWorldState.getTileEntity();
+                    if (!(tileEntity instanceof IGregTechTileEntity)) return true;
 
-            MetaTileEntity metaTileEntity = ((IGregTechTileEntity) tileEntity).getMetaTileEntity();
+                    MetaTileEntity metaTileEntity = ((IGregTechTileEntity) tileEntity).getMetaTileEntity();
 
-            // always ban other cleanrooms, can cause problems otherwise
-            if (metaTileEntity instanceof ICleanroomProvider) return false;
+                    // always ban other cleanrooms, can cause problems otherwise
+                    if (metaTileEntity instanceof ICleanroomProvider) return false;
 
-            if (isMachineBanned(metaTileEntity)) return false;
+                    if (isMachineBanned(metaTileEntity)) return false;
 
-            // the machine does not need a cleanroom, so do nothing more
-            if (!(metaTileEntity instanceof ICleanroomReceiver cleanroomReceiver)) return true;
+                    // the machine does not need a cleanroom, so do nothing more
+                    if (!(metaTileEntity instanceof ICleanroomReceiver cleanroomReceiver)) return true;
 
-            // give the machine this cleanroom if it doesn't have this one
-            registerCleanroomReceiver(cleanroomReceiver);
-            return true;
-        });
+                    // give the machine this cleanroom if it doesn't have this one
+                    registerCleanroomReceiver(cleanroomReceiver);
+                    return true;
+                })
+                .setUnowned(); // what stands inside is in the room, not part of it
     }
 
     @Override
@@ -602,6 +605,14 @@ public class MetaTileEntityCleanroom extends MultiblockWithDisplayBase
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        look.add(this.getFrontOverlay().key(), getFrontFacing(), isActive(), isWorkingEnabled());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         this.getFrontOverlay()

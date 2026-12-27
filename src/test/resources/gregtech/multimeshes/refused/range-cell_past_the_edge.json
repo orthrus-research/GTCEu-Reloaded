@@ -1,0 +1,19 @@
+{
+ "format": "orthrus:multimesh/1",
+ "front": "north",
+ "names": {"values": [], "places": [], "classes": [], "tanks": [], "points": []},
+ "materials": {},
+ "pieces": {
+  "head": {
+   "cells": {"own": [[0, 0, 0]], "air": [[-128, -128, -128], [128, 127, 127]]},
+   "body": [],
+   "moving": [],
+   "points": []
+  },
+  "bay": {"cells": {"air": [[1, 0, 0]]}, "body": [], "moving": [], "points": []}
+ },
+ "sizes": [
+  {"count": [0, 0], "pieces": ["head", "bay"], "repeat": "bay", "step": [127, 127, 127]},
+  {"count": [1, 1], "pieces": ["head", "bay"], "repeat": "bay", "step": [-128, -128, -128]}
+ ]
+}

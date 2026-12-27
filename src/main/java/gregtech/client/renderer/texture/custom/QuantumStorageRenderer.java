@@ -6,6 +6,7 @@ import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Matrix4;
 import gregtech.api.metatileentity.ITieredMetaTileEntity;
 import gregtech.api.util.TextFormattingUtil;
+import gregtech.client.renderer.CubeRendererState;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.client.renderer.texture.cube.SimpleSidedCubeRenderer.RenderSide;
 import gregtech.client.texture.IconRegistrar;
@@ -40,21 +41,8 @@ import org.jetbrains.annotations.NotNull;
 
 public class QuantumStorageRenderer implements IconRegistrar {
 
-    private static final Cuboid6 glassBox = new Cuboid6(1 / 16.0, 1 / 16.0, 1 / 16.0, 15 / 16.0, 15 / 16.0, 15 / 16.0);
-
-    private static final EnumMap<EnumFacing, Cuboid6> boxFacingMap = new EnumMap<>(EnumFacing.class);
-
     @SideOnly(Side.CLIENT)
     private TextureAtlasSprite glassTexture;
-
-    static {
-        boxFacingMap.put(EnumFacing.UP, new Cuboid6(0 / 16.0, 14 / 16.0, 0 / 16.0, 16 / 16.0, 16 / 16.0, 16 / 16.0));
-        boxFacingMap.put(EnumFacing.DOWN, new Cuboid6(0 / 16.0, 0 / 16.0, 0 / 16.0, 16 / 16.0, 2 / 16.0, 16 / 16.0));
-        boxFacingMap.put(EnumFacing.WEST, new Cuboid6(0 / 16.0, 0 / 16.0, 0 / 16.0, 2 / 16.0, 16 / 16.0, 16 / 16.0));
-        boxFacingMap.put(EnumFacing.EAST, new Cuboid6(14 / 16.0, 0 / 16.0, 0 / 16.0, 16 / 16.0, 16 / 16.0, 16 / 16.0));
-        boxFacingMap.put(EnumFacing.SOUTH, new Cuboid6(0 / 16.0, 0 / 16.0, 14 / 16.0, 16 / 16.0, 16 / 16.0, 16 / 16.0));
-        boxFacingMap.put(EnumFacing.NORTH, new Cuboid6(0 / 16.0, 0 / 16.0, 0 / 16.0, 16 / 16.0, 16 / 16.0, 2 / 16.0));
-    }
 
     public QuantumStorageRenderer() {
         Textures.iconRegisters.add(this);
@@ -75,7 +63,7 @@ public class QuantumStorageRenderer implements IconRegistrar {
                 translation,
                 pipeline,
                 frontFacing,
-                glassBox,
+                Boxes.GLASS,
                 glassTexture,
                 BlockRenderLayer.CUTOUT_MIPPED);
 
@@ -86,7 +74,7 @@ public class QuantumStorageRenderer implements IconRegistrar {
             hullTexture = Textures.QUANTUM_CASING.getParticleSprite();
         }
 
-        for (var facing : boxFacingMap.keySet()) {
+        for (var facing : Boxes.FACES.keySet()) {
             // do not render the box at the front face when "facing" is "frontFacing"
             if (facing == frontFacing) continue;
 
@@ -96,7 +84,7 @@ public class QuantumStorageRenderer implements IconRegistrar {
                     translation,
                     pipeline,
                     facing,
-                    boxFacingMap.get(facing),
+                    Boxes.FACES.get(facing),
                     hullTexture,
                     BlockRenderLayer.CUTOUT_MIPPED);
 
@@ -106,7 +94,7 @@ public class QuantumStorageRenderer implements IconRegistrar {
                     translation,
                     pipeline,
                     facing.getOpposite(),
-                    boxFacingMap.get(facing),
+                    Boxes.FACES.get(facing),
                     hullTexture,
                     BlockRenderLayer.CUTOUT_MIPPED);
         }
@@ -118,7 +106,7 @@ public class QuantumStorageRenderer implements IconRegistrar {
                 translation,
                 pipeline,
                 frontFacing,
-                boxFacingMap.get(EnumFacing.DOWN),
+                Boxes.FACES.get(EnumFacing.DOWN),
                 hullTexture,
                 BlockRenderLayer.CUTOUT_MIPPED);
         Textures.renderFace(
@@ -126,7 +114,7 @@ public class QuantumStorageRenderer implements IconRegistrar {
                 translation,
                 pipeline,
                 frontFacing,
-                boxFacingMap.get(EnumFacing.UP),
+                Boxes.FACES.get(EnumFacing.UP),
                 hullTexture,
                 BlockRenderLayer.CUTOUT_MIPPED);
 
@@ -136,7 +124,7 @@ public class QuantumStorageRenderer implements IconRegistrar {
                 translation,
                 pipeline,
                 frontFacing,
-                boxFacingMap.get(facing),
+                Boxes.FACES.get(facing),
                 hullTexture,
                 BlockRenderLayer.CUTOUT_MIPPED);
         Textures.renderFace(
@@ -144,7 +132,7 @@ public class QuantumStorageRenderer implements IconRegistrar {
                 translation,
                 pipeline,
                 frontFacing,
-                boxFacingMap.get(facing.getOpposite()),
+                Boxes.FACES.get(facing.getOpposite()),
                 hullTexture,
                 BlockRenderLayer.CUTOUT_MIPPED);
     }
@@ -226,23 +214,29 @@ public class QuantumStorageRenderer implements IconRegistrar {
         TextureAtlasSprite fluidStillSprite =
                 Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(fluidStill.toString());
 
-        Textures.renderFace(
-                renderState,
-                translation,
-                pipeline,
-                frontFacing,
-                partialFluidBox,
-                fluidStillSprite,
-                BlockRenderLayer.CUTOUT_MIPPED);
-
-        Textures.renderFace(
-                renderState,
-                translation,
-                pipeline,
-                gas ? EnumFacing.DOWN : EnumFacing.UP,
-                partialFluidBox,
-                fluidStillSprite,
-                BlockRenderLayer.CUTOUT_MIPPED);
+        // Drawn by the tile's special renderer, outside any block layer: no layer or side is left out.
+        CubeRendererState state = Textures.RENDER_STATE.get();
+        Textures.RENDER_STATE.set(null);
+        try {
+            Textures.renderFace(
+                    renderState,
+                    translation,
+                    pipeline,
+                    frontFacing,
+                    partialFluidBox,
+                    fluidStillSprite,
+                    BlockRenderLayer.CUTOUT_MIPPED);
+            Textures.renderFace(
+                    renderState,
+                    translation,
+                    pipeline,
+                    gas ? EnumFacing.DOWN : EnumFacing.UP,
+                    partialFluidBox,
+                    fluidStillSprite,
+                    BlockRenderLayer.CUTOUT_MIPPED);
+        } finally {
+            Textures.RENDER_STATE.set(state);
+        }
 
         GlStateManager.resetColor();
 
@@ -322,5 +316,25 @@ public class QuantumStorageRenderer implements IconRegistrar {
         float lightmapXCoord = actualLight & 65535;
         float lightmapYCoord = actualLight >> 16;
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, lightmapXCoord, lightmapYCoord);
+    }
+
+    /**
+     * The storage's boxes, in a class of their own so that a server, which builds the renderer with the machine but
+     * never draws it, does not load CodeChickenLib's type.
+     */
+    private static final class Boxes {
+
+        static final Cuboid6 GLASS = new Cuboid6(1 / 16.0, 1 / 16.0, 1 / 16.0, 15 / 16.0, 15 / 16.0, 15 / 16.0);
+
+        static final EnumMap<EnumFacing, Cuboid6> FACES = new EnumMap<>(EnumFacing.class);
+
+        static {
+            FACES.put(EnumFacing.UP, new Cuboid6(0 / 16.0, 14 / 16.0, 0 / 16.0, 16 / 16.0, 16 / 16.0, 16 / 16.0));
+            FACES.put(EnumFacing.DOWN, new Cuboid6(0 / 16.0, 0 / 16.0, 0 / 16.0, 16 / 16.0, 2 / 16.0, 16 / 16.0));
+            FACES.put(EnumFacing.WEST, new Cuboid6(0 / 16.0, 0 / 16.0, 0 / 16.0, 2 / 16.0, 16 / 16.0, 16 / 16.0));
+            FACES.put(EnumFacing.EAST, new Cuboid6(14 / 16.0, 0 / 16.0, 0 / 16.0, 16 / 16.0, 16 / 16.0, 16 / 16.0));
+            FACES.put(EnumFacing.SOUTH, new Cuboid6(0 / 16.0, 0 / 16.0, 14 / 16.0, 16 / 16.0, 16 / 16.0, 16 / 16.0));
+            FACES.put(EnumFacing.NORTH, new Cuboid6(0 / 16.0, 0 / 16.0, 0 / 16.0, 16 / 16.0, 16 / 16.0, 2 / 16.0));
+        }
     }
 }

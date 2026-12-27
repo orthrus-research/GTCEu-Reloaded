@@ -2,6 +2,7 @@ package gregtech.integration.jei.multiblock;
 
 import gregtech.api.metatileentity.multiblock.MultiblockControllerBase;
 import gregtech.api.mui.GTGuiTextures;
+import gregtech.client.renderer.look.MultimeshPreviewView;
 import gregtech.client.renderer.scene.ImmediateWorldSceneRenderer;
 import gregtech.client.renderer.scene.WorldSceneRenderer;
 import gregtech.client.utils.TrackedDummyWorld;
@@ -45,6 +46,8 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
     private final GuiButton previousExample;
     private final GuiButton nextExample;
     private final GuiButton layerButton;
+    private final GuiButton viewButton;
+    private MultimeshPreviewView view = new MultimeshPreviewView();
     private final GuiButton modeButton;
     private final GuiButton resetButton;
     private final GuiButton previousParts;
@@ -88,6 +91,11 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
             this.layer = layer + 1 >= height ? -1 : layer + 1;
             applyLayer();
         });
+        viewButton = control(130, 70, 20, "3D", "gregtech.multiblock.preview.view", () -> {
+            view.toggle();
+            applyLayer();
+        });
+        viewButton.visible = false;
         modeButton = button(5, 167, 63, "", "mode", () -> {
             if (editor.setGenerated(!editor.isGenerated())) changedLayout(true);
         });
@@ -111,9 +119,13 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
     }
 
     private GuiButton button(int x, int y, int width, String text, String tip, Runnable click) {
+        return control(x, y, width, text, "gregtech.multiblock.editor." + tip, click);
+    }
+
+    private GuiButton control(int x, int y, int width, String text, String tipKey, Runnable click) {
         GuiButton button = new GuiButton(0, x, y, width, 18, text);
         controls.put(button, click);
-        controlTips.put(button, "gregtech.multiblock.editor." + tip);
+        controlTips.put(button, tipKey);
         return button;
     }
 
@@ -133,6 +145,11 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
         for (int i = 0; i < PARTS_PER_PAGE; i++)
             layout.getItemStacks().init(i, true, 7 + (i % 9) * 18, SCENE_HEIGHT + (i / 9) * 18);
         ensureRenderer();
+        if (Mouse.getEventDWheel() == 0 && view.blocks()) {
+            // opened anew: starts with the model, as the other pages do
+            view.reset();
+            applyLayer();
+        }
         if (refresh && Mouse.getEventDWheel() != 0) {
             this.zoom = MathHelper.clamp(zoom + (Mouse.getEventDWheel() < 0 ? 0.5f : -0.5f), 3, 999);
         }
@@ -144,6 +161,8 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
         if (renderedWorld == scene && renderer != null) return;
         clearRenderer();
         this.renderedWorld = scene;
+        // another world is another structure: it is read anew, and keeps the view chosen before
+        this.view = view.anew();
         this.renderer = new ImmediateWorldSceneRenderer(scene.world);
         renderer.setClearColor(ConfigHolder.client.multiblockPreviewColor);
         renderer.setAfterWorldRender(value -> {
@@ -160,8 +179,10 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
             this.zoom = (float) (3.5 * Math.sqrt(Math.max(1, Math.max(size.x, Math.max(size.y, size.z)))));
         }
         if (layer >= world.getSize().y) this.layer = -1;
-        applyLayer();
+        // the filter first: showing the whole view reads the controller through it
+        renderer.renderedBlocks.addAll(world.renderedBlocks);
         world.setRenderFilter(renderer.renderedBlocks::contains);
+        applyLayer();
     }
 
     private void applyLayer() {
@@ -171,6 +192,8 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
         int minY = (int) world.getMinPos().y;
         for (BlockPos pos : world.renderedBlocks)
             if (layer == -1 || pos.getY() - minY == layer) renderer.renderedBlocks.add(pos);
+        viewButton.visible = view.show(world, renderedWorld.valid ? renderedWorld.controller : null, layer == -1);
+        viewButton.displayString = view.blocks() ? "B" : "3D";
     }
 
     private void clearRenderer() {
@@ -178,6 +201,7 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
             renderer.setAfterWorldRender(null);
             renderer.renderedBlocks.clear();
             ((TrackedDummyWorld) renderer.world).setRenderFilter(null);
+            ((TrackedDummyWorld) renderer.world).setMultimeshPreview(null);
             ((TrackedDummyWorld) renderer.world).renderedBlocks.clear();
         }
         this.renderer = null;
@@ -186,6 +210,8 @@ final class EditableMultiblockInfoRecipeWrapper extends MultiblockInfoRecipeWrap
 
     void release() {
         clearRenderer();
+        // drops the preview with the models it was expanded with, and the choice of blocks
+        this.view = new MultimeshPreviewView();
         editor.close();
         this.candidates = Collections.emptyList();
         this.hovered = ItemStack.EMPTY;

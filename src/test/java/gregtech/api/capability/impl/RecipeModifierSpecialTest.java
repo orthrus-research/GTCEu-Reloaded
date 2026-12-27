@@ -85,6 +85,25 @@ class RecipeModifierSpecialTest {
     }
 
     @Test
+    void turbineKeepsItsCreditWhenTheFuelItWasShownIsGone() throws Exception {
+        RecipeMap<SimpleRecipeBuilder> map = RecipeModifierRuntimeTest.map();
+        Recipe source = fuelRecipe(map, 10);
+        assertTrue(map.compileRecipe(source));
+        ModifierTurbineController controller = turbine(map);
+        LargeTurbineWorkableHandler logic = (LargeTurbineWorkableHandler) controller.getRecipeMapWorkable();
+        assertTrue(logic.prepareRecipe(source));
+        ((AbstractRecipeLogic) logic).tryCompleteRecipe();
+        long credit = excess(logic);
+        int fuel = controller.fuel.getFluidAmount();
+
+        controller.fuelGone = true;
+        assertFalse(logic.prepareRecipe(source));
+
+        assertEquals(credit, excess(logic));
+        assertEquals(fuel, controller.fuel.getFluidAmount());
+    }
+
+    @Test
     void turbineExistingExcessCreditCanPrepareAnOwnedZeroFuelCycle() throws Exception {
         RecipeMap<SimpleRecipeBuilder> map = RecipeModifierRuntimeTest.map();
         Recipe source = fuelRecipe(map, 32);

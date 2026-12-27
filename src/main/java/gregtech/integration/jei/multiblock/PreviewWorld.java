@@ -16,7 +16,10 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-/** Owns only the tiles it creates. No ticking or controller formation callbacks run here. */
+/**
+ * Owns only the tiles it creates. No ticking runs here, and no formation callbacks except those of a controller that
+ * names a model, which the page forms to read what the formed machine is drawn with.
+ */
 final class PreviewWorld implements AutoCloseable {
 
     final World world;

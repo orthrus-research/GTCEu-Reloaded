@@ -154,16 +154,31 @@ class Session:
         set_property(target / 'server/server.properties', 'spawn-protection', 0)
         return target
 
-    def command(self, side, instance, jvm=(), replace=None, heap_mib=None):
+    def command(self, side, instance, jvm=(), replace=None, heap_mib=None, collector=None):
         """(argv, cwd) of ``side`` for an instance copy: the receipt's command line, the session's and the test's JVM
-        options where the receipt takes them, the game arguments in ``replace`` given new values and, with
-        ``heap_mib``, the receipt's heap size in its place (a functional test runs three JVMs at once)."""
+        options where the receipt takes them, the game arguments in ``replace`` given new values, with ``heap_mib``
+        the receipt's heap size in its place (a functional test runs three JVMs at once) and with ``collector`` (the
+        name in -XX:+Use<name>GC, such as G1) that collector in place of the receipt's."""
         entry = self.receipt[side]
         roots = dict(self.roots, instance=Path(instance))
         argv = expand(entry['command'], roots)
         if heap_mib:
             argv = [f'-Xms{heap_mib}M' if t.startswith('-Xms') else f'-Xmx{heap_mib}M' if t.startswith('-Xmx') else t
                     for t in argv]
+        cwd = Path(expand([entry['cwd']], roots)[0])
+        if collector:
+            # the server also reads JVM options from argument files (@user_jvm_args.txt): the collector and the heap
+            # are swapped there as well, in the copy's own file
+            files = [cwd / t[1:] for t in argv if t.startswith('@') and (cwd / t[1:]).is_file()
+                     and Path(t[1:]).name == 'user_jvm_args.txt']
+            for path in files:
+                options = [self._swapped(line, heap_mib, collector) for line in path.read_text().splitlines()]
+                path.unlink()  # the copy's files are hard links into the template, which stays as it is
+                path.write_text('\n'.join(options) + '\n')
+            named = [t for t in argv if re.fullmatch(r'-XX:\+Use\w*GC', t)]
+            argv = [f'-XX:+Use{collector}GC' if t in named else t for t in argv]
+            if not named and not files:
+                raise SessionError(f'the {side} command line names no collector')
         extra = [o for o in self.jvm.get(side, [])] + list(jvm)
         at = int(entry['jvm_at'])
         argv[at:at] = extra
@@ -171,7 +186,19 @@ class Session:
             if flag not in argv:
                 raise SessionError(f'the {side} command line has no {flag}')
             argv[argv.index(flag) + 1] = str(value)
-        return argv, Path(expand([entry['cwd']], roots)[0])
+        return argv, cwd
+
+    @staticmethod
+    def _swapped(option, heap_mib, collector):
+        """One JVM option with the heap and the collector swapped."""
+        text = option.strip()
+        if heap_mib and text.startswith('-Xms'):
+            return f'-Xms{heap_mib}M'
+        if heap_mib and text.startswith('-Xmx'):
+            return f'-Xmx{heap_mib}M'
+        if re.fullmatch(r'-XX:\+Use\w*GC', text):
+            return f'-XX:+Use{collector}GC'
+        return option
 
 
 class Game:

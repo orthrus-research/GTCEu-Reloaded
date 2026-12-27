@@ -6,6 +6,8 @@ import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
 import gregtech.api.capability.DualHandler;
 import gregtech.api.capability.IQuantumController;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.util.GTUtility;
@@ -31,6 +33,16 @@ public class MetaTileEntityQuantumProxy extends MetaTileEntityQuantumStorage<Dua
     @Override
     public MetaTileEntity createMetaTileEntity(IGregTechTileEntity tileEntity) {
         return new MetaTileEntityQuantumProxy(metaTileEntityId);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        if (isConnected() && getQuantumController().isPowered()) {
+            look.addWhole(Looks.QUANTUM_PROXY_ACTIVE, MachineLook.PAINT);
+        } else {
+            look.addWhole(Looks.QUANTUM_PROXY_INACTIVE, MachineLook.PAINT);
+        }
     }
 
     @Override

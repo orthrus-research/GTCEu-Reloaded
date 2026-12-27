@@ -44,7 +44,8 @@ public class MultiblockMinerLogic extends MinerLogic {
 
     @Override
     protected boolean drainStorages(boolean simulate) {
-        return super.drainStorages(simulate) && miner.drainFluid(simulate);
+        // the fluid first: it can fall short of what was shown, and then no energy is spent
+        return miner.drainFluid(simulate) && super.drainStorages(simulate);
     }
 
     @Override

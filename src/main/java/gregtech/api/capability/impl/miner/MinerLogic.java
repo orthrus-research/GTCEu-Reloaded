@@ -2,10 +2,12 @@ package gregtech.api.capability.impl.miner;
 
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
+import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Matrix4;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IMiner;
 import gregtech.api.config.GTConfig;
+import gregtech.api.look.LookKey;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.recipes.Recipe;
 import gregtech.api.recipes.RecipeMap;
@@ -57,7 +59,7 @@ public class MinerLogic {
     private final int speed;
     private final int maximumRadius;
 
-    private final ICubeRenderer PIPE_TEXTURE;
+    private final LookKey PIPE_TEXTURE;
 
     final LinkedList<BlockPos> blocksToMine = new LinkedList<>();
 
@@ -101,11 +103,7 @@ public class MinerLogic {
      * @param maximumRadius  the maximum radius (square shaped) the miner can mine in
      */
     public MinerLogic(
-            @NotNull MetaTileEntity metaTileEntity,
-            int fortune,
-            int speed,
-            int maximumRadius,
-            ICubeRenderer pipeTexture) {
+            @NotNull MetaTileEntity metaTileEntity, int fortune, int speed, int maximumRadius, LookKey pipeTexture) {
         this.metaTileEntity = metaTileEntity;
         this.miner = (IMiner) metaTileEntity;
         this.fortune = fortune;
@@ -167,7 +165,11 @@ public class MinerLogic {
         // the storages have already been checked earlier
         if (!miner.isInventoryFull()) {
             // always drain storages when working, even if blocksToMine ends up being empty
-            drainStorages(false);
+            // a real drain can still fall short where the network behind a tank gives less than it showed
+            if (!drainStorages(false)) {
+                if (this.isActive) setActive(false);
+                return;
+            }
 
             // since energy is being consumed the miner is now active
             if (!this.isActive) setActive(true);
@@ -582,13 +584,20 @@ public class MinerLogic {
         Textures.PIPE_IN_OVERLAY.renderSided(EnumFacing.DOWN, renderState, translation, pipeline);
         for (int i = 0, drawn = Math.min(this.pipeLength, DRAWN_PIPE_LENGTH); i < drawn; i++) {
             translation.translate(0.0, -1.0, 0.0);
-            getPipeTexture().render(renderState, translation, pipeline, IMiner.PIPE_CUBOID);
+            getPipeTexture().render(renderState, translation, pipeline, PipeBox.BOX);
         }
     }
 
     @SideOnly(Side.CLIENT)
     protected ICubeRenderer getPipeTexture() {
-        return PIPE_TEXTURE;
+        return ICubeRenderer.of(PIPE_TEXTURE);
+    }
+
+    /** One block of the drawn pipe, in a class of its own so that only a client loads its CodeChickenLib type. */
+    @SideOnly(Side.CLIENT)
+    private static final class PipeBox {
+
+        static final Cuboid6 BOX = new Cuboid6(4 / 16.0, 0.0, 4 / 16.0, 12 / 16.0, 1.0, 12 / 16.0);
     }
 
     /**

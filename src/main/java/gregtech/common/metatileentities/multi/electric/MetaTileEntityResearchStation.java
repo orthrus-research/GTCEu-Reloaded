@@ -36,6 +36,7 @@ import gregtech.common.items.behaviors.DataItemBehavior;
 import gregtech.common.metatileentities.MetaTileEntities;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.resources.I18n;
@@ -89,12 +90,14 @@ public class MetaTileEntityResearchStation extends RecipeMapMultiblockController
 
     // force object holder to be facing the controller
     @Override
-    public void checkStructurePattern() {
-        super.checkStructurePattern();
-        if (isStructureFormed()
-                && objectHolder.getFrontFacing() != getFrontFacing().getOpposite()) {
-            invalidateStructure();
+    protected boolean mayBeFormed(PatternMatchContext context) {
+        for (IMultiblockPart part : context.getOrCreate("MultiblockParts", HashSet<IMultiblockPart>::new)) {
+            if (part instanceof IObjectHolder holder
+                    && holder.getFrontFacing() != getFrontFacing().getOpposite()) {
+                return false;
+            }
         }
+        return true;
     }
 
     @Override

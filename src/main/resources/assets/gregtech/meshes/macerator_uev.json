@@ -1,0 +1,13 @@
+{
+  "format": "orthrus:mesh/1",
+  "parent": "macerator",
+  "sprites": {
+    "tier": "gregtech:blocks/objects/macerator/tier_uev"
+  },
+  "unpainted": {
+    "hull_front": "gregtech:blocks/objects/macerator/hull_front_uev",
+    "hull_plate": "gregtech:blocks/objects/macerator/hull_plate_uev",
+    "hull_side": "gregtech:blocks/objects/macerator/hull_side_uev",
+    "hull_top": "gregtech:blocks/objects/macerator/hull_top_uev"
+  }
+}

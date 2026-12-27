@@ -1,5 +1,6 @@
 package gregtech.common.blocks;
 
+import gregtech.api.block.MultimeshSlices;
 import gregtech.api.block.VariantActiveBlock;
 import gregtech.api.items.toolitem.ToolClasses;
 import net.minecraft.block.SoundType;
@@ -46,7 +47,7 @@ public class BlockGlassCasing extends VariantActiveBlock<BlockGlassCasing.Casing
     @Override
     public boolean canRenderInLayer(@NotNull IBlockState state, @NotNull BlockRenderLayer layer) {
         return getState(state) == CasingType.TEMPERED_GLASS
-                ? layer == BlockRenderLayer.TRANSLUCENT
+                ? layer == BlockRenderLayer.TRANSLUCENT || MultimeshSlices.addsLayer(layer)
                 : super.canRenderInLayer(state, layer);
     }
 
@@ -67,10 +68,12 @@ public class BlockGlassCasing extends VariantActiveBlock<BlockGlassCasing.Casing
     @SuppressWarnings("deprecation")
     public boolean shouldSideBeRendered(
             @NotNull IBlockState state, IBlockAccess world, BlockPos pos, @NotNull EnumFacing side) {
-        IBlockState sideState = world.getBlockState(pos.offset(side));
+        BlockPos sidePos = pos.offset(side);
+        IBlockState sideState = world.getBlockState(sidePos);
 
         return sideState.getBlock() == this
                 ? getState(sideState) != getState(state)
+                        || MultimeshSlices.opens(sideState, world, sidePos, side.getOpposite())
                 : super.shouldSideBeRendered(state, world, pos, side);
     }
 

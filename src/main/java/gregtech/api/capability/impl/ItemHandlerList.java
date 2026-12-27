@@ -1,5 +1,6 @@
 package gregtech.api.capability.impl;
 
+import gregtech.api.capability.IStockedItemHandler;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
@@ -13,13 +14,16 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Efficiently delegates calls into multiple item handlers
  */
-public class ItemHandlerList implements IItemHandlerModifiable {
+public class ItemHandlerList implements IItemHandlerModifiable, IStockedItemHandler {
 
     private final Int2ObjectMap<IItemHandler> handlerBySlotIndex = new Int2ObjectOpenHashMap<>();
     private final Object2IntMap<IItemHandler> baseIndexOffset = new Object2IntArrayMap<>();
+    /** Whether any slot can be stocked, so that lists of ordinary handlers need not look. */
+    private final boolean mayBeStocked;
 
     public ItemHandlerList(List<? extends IItemHandler> itemHandlerList) {
         int currentSlotIndex = 0;
+        boolean anyStocked = false;
         for (IItemHandler itemHandler : itemHandlerList) {
             if (baseIndexOffset.containsKey(itemHandler)) {
                 throw new IllegalArgumentException("Attempted to add item handler " + itemHandler + " twice");
@@ -30,7 +34,11 @@ public class ItemHandlerList implements IItemHandlerModifiable {
                 handlerBySlotIndex.put(currentSlotIndex + slotIndex, itemHandler);
             }
             currentSlotIndex += slotsCount;
+            anyStocked |= itemHandler instanceof ItemHandlerList list
+                    ? list.mayBeStocked
+                    : itemHandler instanceof IStockedItemHandler;
         }
+        this.mayBeStocked = anyStocked;
     }
 
     public int getIndexOffset(IItemHandler handler) {
@@ -91,6 +99,22 @@ public class ItemHandlerList implements IItemHandlerModifiable {
         if (invalidSlot(slot)) return ItemStack.EMPTY;
         IItemHandler itemHandler = handlerBySlotIndex.get(slot);
         return itemHandler.extractItem(slot - baseIndexOffset.get(itemHandler), amount, simulate);
+    }
+
+    @Override
+    public boolean isStocked(int slot) {
+        if (!mayBeStocked || invalidSlot(slot)) return false;
+        IItemHandler itemHandler = handlerBySlotIndex.get(slot);
+        return itemHandler instanceof IStockedItemHandler stocked
+                && stocked.isStocked(slot - baseIndexOffset.get(itemHandler));
+    }
+
+    @Override
+    public boolean returnStock(int slot, @NotNull ItemStack stack) {
+        if (invalidSlot(slot)) return false;
+        IItemHandler itemHandler = handlerBySlotIndex.get(slot);
+        return itemHandler instanceof IStockedItemHandler stocked
+                && stocked.returnStock(slot - baseIndexOffset.get(itemHandler), stack);
     }
 
     @NotNull

@@ -22,6 +22,8 @@ public class BlockWorldState {
     protected Map<TraceabilityPredicate.SimplePredicate, Integer> layerCount;
     protected TraceabilityPredicate predicate;
     protected PatternError error;
+    /** Set when a predicate asks for the match context, which it may then have written to. */
+    boolean contextAsked;
 
     public void update(
             World worldIn,
@@ -54,6 +56,7 @@ public class BlockWorldState {
     }
 
     public PatternMatchContext getMatchContext() {
+        this.contextAsked = true;
         return matchContext;
     }
 

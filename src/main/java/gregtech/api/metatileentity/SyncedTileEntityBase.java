@@ -1,8 +1,12 @@
 package gregtech.api.metatileentity;
 
+import dev.orthlib.minecraft.updates.ChunkUpdates;
+import dev.orthlib.minecraft.updates.ChunkUpdating;
 import gregtech.api.block.BlockStateTileEntity;
 import gregtech.api.metatileentity.interfaces.ISyncedTileEntity;
 import gregtech.api.network.PacketDataList;
+import gregtech.api.util.GTLog;
+import gregtech.api.util.Mods;
 import gregtech.api.util.world.LoadedWorld;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -15,20 +19,77 @@ import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.Constants;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class SyncedTileEntityBase extends BlockStateTileEntity implements ISyncedTileEntity {
+/**
+ * A tile entity that queues what changed for its clients. On a server OrthLib serves, the position is marked and the
+ * queue goes out at the end of a tick in one packet with those of every other tile entity the player has. Anywhere
+ * else the tile entity sends a packet of its own.
+ */
+public abstract class SyncedTileEntityBase extends BlockStateTileEntity implements ISyncedTileEntity, ChunkUpdating {
 
     public static final int SIZE_THRESHOLD = 10;
+    /** The most kept for a tick to come while marking is refused, which is off the server thread. */
+    static final int REFUSED_LIMIT = 256;
+
+    /** OrthLib's part in sending, which a test stands in for. */
+    interface Feed {
+
+        boolean serves(@Nullable World world);
+
+        boolean mark(@NotNull World world, @NotNull BlockPos pos);
+    }
+
+    private static final Feed ORTHLIB = new Feed() {
+
+        private boolean toldUnserved;
+
+        @Override
+        public boolean serves(@Nullable World world) {
+            if (!(world instanceof WorldServer)) return false;
+            if (ChunkUpdates.serves(world)) return true;
+            if (!toldUnserved && Mods.CubicChunks.isModLoaded()) {
+                toldUnserved = true;
+                GTLog.logger.warn("Cubature is installed without OrthLib's adapter for it (orthlib_cubature), "
+                        + "so every changed machine and pipe is sent in a packet of its own");
+            }
+            return false;
+        }
+
+        @Override
+        public boolean mark(@NotNull World world, @NotNull BlockPos pos) {
+            return ChunkUpdates.mark(world, pos);
+        }
+    };
+
+    private static Feed feed = ORTHLIB;
+
+    static void setFeed(@Nullable Feed feed) {
+        SyncedTileEntityBase.feed = feed == null ? ORTHLIB : feed;
+    }
+
     private final PacketDataList updates = new PacketDataList();
+    /** How many of the queued updates, the oldest first, are due at the end of this tick. */
+    private int sealed;
 
     public @Nullable TileEntity getNeighbor(EnumFacing facing) {
         if (world == null || pos == null) return null;
         return world.getTileEntity(pos.offset(facing));
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Call this on the server thread only: the queue is not safe to write from another thread. Where OrthLib serves the
+     * world, a call from another thread is refused its mark and OrthLib logs an error. What it queued waits until this
+     * position is marked on the server thread, and while marks are refused only the newest {@value #REFUSED_LIMIT}
+     * entries are kept, so one that later entries depend on can be lost.
+     */
     @Override
     public final void writeCustomData(int discriminator, @NotNull Consumer<@NotNull PacketBuffer> dataWriter) {
         ByteBuf backedBuffer = Unpooled.buffer();
@@ -45,13 +106,24 @@ public abstract class SyncedTileEntityBase extends BlockStateTileEntity implemen
      */
     public void addPacketsFrom(SyncedTileEntityBase syncedTileEntityBase) {
         if (this == syncedTileEntityBase || syncedTileEntityBase.updates.isEmpty()) return;
-        boolean wasEmpty = this.updates.isEmpty();
+        // what was due from the old tile stays due, with all that is queued before it here
+        if (syncedTileEntityBase.sealed > 0) this.sealed = this.updates.size() + syncedTileEntityBase.sealed;
         this.updates.addAll(syncedTileEntityBase.updates);
         syncedTileEntityBase.updates.clear();
-        if (wasEmpty) notifyWorld(); // if the data is not empty we already notified the world
+        syncedTileEntityBase.sealed = 0;
+        // all that was queued here may be sealed, and then what was added has no mark of its own
+        notifyWorld();
     }
 
     private void notifyWorld() {
+        if (feed.serves(getWorld())) {
+            // OrthLib empties the queue of the tile entity in the world every tick, watched or not. It grows past
+            // a tick only if a mark is refused, or this one is written to while removed or with its chunk unloaded
+            if (!feed.mark(getWorld(), getPos()) && updates.size() - sealed > REFUSED_LIMIT) {
+                updates.remove(sealed, 1);
+            }
+            return;
+        }
         @SuppressWarnings("deprecation")
         IBlockState blockState = getBlockType().getStateFromMeta(getBlockMetadata());
         if (canNotifyWorld()) {
@@ -72,7 +144,8 @@ public abstract class SyncedTileEntityBase extends BlockStateTileEntity implemen
 
     @Override
     public final @Nullable SPacketUpdateTileEntity getUpdatePacket() {
-        if (this.updates.isEmpty()) {
+        // where OrthLib serves the world the queue leaves only through it
+        if (this.updates.isEmpty() || feed.serves(getWorld())) {
             return null;
         }
         // one binary list instead of a compound per update keyed by its discriminator as a decimal string
@@ -89,13 +162,44 @@ public abstract class SyncedTileEntityBase extends BlockStateTileEntity implemen
             handleUpdateTag(updateTag);
             return;
         }
-        byte[] updates = updateTag.getByteArray("d");
-        if (updates.length == 0) return;
-        PacketDataList.forEachEncoded(updates, (dataId, data) -> {
-            ISyncedTileEntity.addCode(dataId, this);
-            receiveCustomData(dataId, data);
-            ISyncedTileEntity.checkData(data);
-        });
+        receiveEncoded(updateTag.getByteArray("d"));
+    }
+
+    @Override
+    public final void sealUpdates() {
+        this.sealed = this.updates.size();
+    }
+
+    @Override
+    public final void writeSealedUpdates(@NotNull PacketBuffer out) {
+        if (this.sealed > 0) this.updates.write(out, this.sealed);
+    }
+
+    @Override
+    public final void clearSealedUpdates() {
+        this.updates.remove(0, this.sealed);
+        this.sealed = 0;
+    }
+
+    @Override
+    public final void readUpdates(@NotNull PacketBuffer in) {
+        byte[] encoded = new byte[in.readableBytes()];
+        in.readBytes(encoded);
+        receiveEncoded(encoded);
+    }
+
+    private void receiveEncoded(byte @NotNull [] encoded) {
+        if (encoded.length == 0) return;
+        try {
+            PacketDataList.forEachEncoded(encoded, (dataId, data) -> {
+                ISyncedTileEntity.addCode(dataId, this);
+                receiveCustomData(dataId, data);
+                ISyncedTileEntity.checkData(data);
+            });
+        } finally {
+            // a receiver that threw leaves its code path behind for the next one's log
+            ISyncedTileEntity.reset();
+        }
     }
 
     @Override

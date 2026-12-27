@@ -5,12 +5,13 @@ import static gregtech.api.util.GTUtility.gregtechId;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
 import gregtech.api.capability.FeCompat;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineMeshes;
 import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.Mods;
 import gregtech.client.particle.VanillaParticleEffects;
-import gregtech.client.renderer.texture.Textures;
 import gregtech.common.ConfigHolder;
 import gregtech.common.blocks.BlockTurbineCasing;
 import gregtech.common.blocks.MetaBlocks;
@@ -215,7 +216,7 @@ final class MetaTileEntityRegistration {
                 50,
                 "electric_furnace",
                 RecipeMaps.FURNACE_RECIPES,
-                Textures.ELECTRIC_FURNACE_OVERLAY,
+                Looks.ELECTRIC_FURNACE_OVERLAY,
                 true);
 
         // Macerator, IDs 65-79
@@ -232,12 +233,17 @@ final class MetaTileEntityRegistration {
                             case 3 -> 3;
                             default -> 4;
                         },
-                        tier <= GTValues.MV ? Textures.MACERATOR_OVERLAY : Textures.PULVERIZER_OVERLAY,
+                        tier <= GTValues.MV ? Looks.MACERATOR_OVERLAY : Looks.PULVERIZER_OVERLAY,
                         tier,
                         true,
                         GTUtility.defaultTankSizeFunction,
                         VanillaParticleEffects.TOP_SMOKE_SMALL,
                         null));
+        for (int tier = GTValues.LV; tier < MetaTileEntities.MACERATOR.length; tier++) {
+            if (MetaTileEntities.MACERATOR[tier] != null) {
+                MetaTileEntities.MACERATOR[tier].setMesh(MachineMeshes.tierName("macerator", tier));
+            }
+        }
 
         // Alloy Smelter, IDs 80-94
         MetaTileEntities.registerSimpleMetaTileEntity(
@@ -245,7 +251,7 @@ final class MetaTileEntityRegistration {
                 80,
                 "alloy_smelter",
                 RecipeMaps.ALLOY_SMELTER_RECIPES,
-                Textures.ALLOY_SMELTER_OVERLAY,
+                Looks.ALLOY_SMELTER_OVERLAY,
                 true);
 
         // Arc Furnace, IDs 95-109
@@ -258,7 +264,7 @@ final class MetaTileEntityRegistration {
                         RecipeMaps.ARC_FURNACE_RECIPES,
                         -1,
                         tier >= GTValues.EV ? 9 : 4,
-                        Textures.ARC_FURNACE_OVERLAY,
+                        Looks.ARC_FURNACE_OVERLAY,
                         tier,
                         false,
                         GTUtility.hvCappedTankSizeFunction));
@@ -269,7 +275,7 @@ final class MetaTileEntityRegistration {
                 110,
                 "assembler",
                 RecipeMaps.ASSEMBLER_RECIPES,
-                Textures.ASSEMBLER_OVERLAY,
+                Looks.ASSEMBLER_OVERLAY,
                 true,
                 GTUtility.hvCappedTankSizeFunction);
 
@@ -279,13 +285,13 @@ final class MetaTileEntityRegistration {
                 125,
                 "autoclave",
                 RecipeMaps.AUTOCLAVE_RECIPES,
-                Textures.AUTOCLAVE_OVERLAY,
+                Looks.AUTOCLAVE_OVERLAY,
                 false,
                 GTUtility.hvCappedTankSizeFunction);
 
         // Bender, IDs 140-154
         MetaTileEntities.registerSimpleMetaTileEntity(
-                MetaTileEntities.BENDER, 140, "bender", RecipeMaps.BENDER_RECIPES, Textures.BENDER_OVERLAY, true);
+                MetaTileEntities.BENDER, 140, "bender", RecipeMaps.BENDER_RECIPES, Looks.BENDER_OVERLAY, true);
 
         // Brewery, IDs 155-169
         MetaTileEntities.registerSimpleMetaTileEntity(
@@ -293,13 +299,13 @@ final class MetaTileEntityRegistration {
                 155,
                 "brewery",
                 RecipeMaps.BREWING_RECIPES,
-                Textures.BREWERY_OVERLAY,
+                Looks.BREWERY_OVERLAY,
                 true,
                 GTUtility.hvCappedTankSizeFunction);
 
         // Canner, IDs 170-184
         MetaTileEntities.registerSimpleMetaTileEntity(
-                MetaTileEntities.CANNER, 170, "canner", RecipeMaps.CANNER_RECIPES, Textures.CANNER_OVERLAY, true);
+                MetaTileEntities.CANNER, 170, "canner", RecipeMaps.CANNER_RECIPES, Looks.CANNER_OVERLAY, true);
 
         // Centrifuge, IDs 185-199
         MetaTileEntities.registerSimpleMetaTileEntity(
@@ -307,7 +313,7 @@ final class MetaTileEntityRegistration {
                 185,
                 "centrifuge",
                 RecipeMaps.CENTRIFUGE_RECIPES,
-                Textures.CENTRIFUGE_OVERLAY,
+                Looks.CENTRIFUGE_OVERLAY,
                 false,
                 GTUtility.largeTankSizeFunction);
 
@@ -317,7 +323,7 @@ final class MetaTileEntityRegistration {
                 200,
                 "chemical_bath",
                 RecipeMaps.CHEMICAL_BATH_RECIPES,
-                Textures.CHEMICAL_BATH_OVERLAY,
+                Looks.CHEMICAL_BATH_OVERLAY,
                 true,
                 GTUtility.hvCappedTankSizeFunction);
 
@@ -327,7 +333,7 @@ final class MetaTileEntityRegistration {
                 215,
                 "chemical_reactor",
                 RecipeMaps.CHEMICAL_RECIPES,
-                Textures.CHEMICAL_REACTOR_OVERLAY,
+                Looks.CHEMICAL_REACTOR_OVERLAY,
                 true,
                 tier -> 16000);
 
@@ -337,12 +343,12 @@ final class MetaTileEntityRegistration {
                 230,
                 "compressor",
                 RecipeMaps.COMPRESSOR_RECIPES,
-                Textures.COMPRESSOR_OVERLAY,
+                Looks.COMPRESSOR_OVERLAY,
                 true);
 
         // Cutter, IDs 245-259
         MetaTileEntities.registerSimpleMetaTileEntity(
-                MetaTileEntities.CUTTER, 245, "cutter", RecipeMaps.CUTTER_RECIPES, Textures.CUTTER_OVERLAY, true);
+                MetaTileEntities.CUTTER, 245, "cutter", RecipeMaps.CUTTER_RECIPES, Looks.CUTTER_OVERLAY, true);
 
         // Distillery, IDs 260-274
         MetaTileEntities.registerSimpleMetaTileEntity(
@@ -350,7 +356,7 @@ final class MetaTileEntityRegistration {
                 260,
                 "distillery",
                 RecipeMaps.DISTILLERY_RECIPES,
-                Textures.DISTILLERY_OVERLAY,
+                Looks.DISTILLERY_OVERLAY,
                 true,
                 GTUtility.hvCappedTankSizeFunction);
 
@@ -360,7 +366,7 @@ final class MetaTileEntityRegistration {
                 275,
                 "electrolyzer",
                 RecipeMaps.ELECTROLYZER_RECIPES,
-                Textures.ELECTROLYZER_OVERLAY,
+                Looks.ELECTROLYZER_OVERLAY,
                 false,
                 GTUtility.largeTankSizeFunction);
 
@@ -370,7 +376,7 @@ final class MetaTileEntityRegistration {
                 290,
                 "electromagnetic_separator",
                 RecipeMaps.ELECTROMAGNETIC_SEPARATOR_RECIPES,
-                Textures.ELECTROMAGNETIC_SEPARATOR_OVERLAY,
+                Looks.ELECTROMAGNETIC_SEPARATOR_OVERLAY,
                 true);
 
         // Extractor, IDs 305-319
@@ -379,17 +385,12 @@ final class MetaTileEntityRegistration {
                 305,
                 "extractor",
                 RecipeMaps.EXTRACTOR_RECIPES,
-                Textures.EXTRACTOR_OVERLAY,
+                Looks.EXTRACTOR_OVERLAY,
                 true);
 
         // Extruder, IDs 320-334
         MetaTileEntities.registerSimpleMetaTileEntity(
-                MetaTileEntities.EXTRUDER,
-                320,
-                "extruder",
-                RecipeMaps.EXTRUDER_RECIPES,
-                Textures.EXTRUDER_OVERLAY,
-                true);
+                MetaTileEntities.EXTRUDER, 320, "extruder", RecipeMaps.EXTRUDER_RECIPES, Looks.EXTRUDER_OVERLAY, true);
 
         // Fermenter, IDs 335-349
         MetaTileEntities.registerSimpleMetaTileEntity(
@@ -397,7 +398,7 @@ final class MetaTileEntityRegistration {
                 335,
                 "fermenter",
                 RecipeMaps.FERMENTING_RECIPES,
-                Textures.FERMENTER_OVERLAY,
+                Looks.FERMENTER_OVERLAY,
                 true,
                 GTUtility.hvCappedTankSizeFunction);
 
@@ -418,7 +419,7 @@ final class MetaTileEntityRegistration {
                 380,
                 "fluid_heater",
                 RecipeMaps.FLUID_HEATER_RECIPES,
-                Textures.FLUID_HEATER_OVERLAY,
+                Looks.FLUID_HEATER_OVERLAY,
                 true,
                 GTUtility.hvCappedTankSizeFunction);
 
@@ -428,7 +429,7 @@ final class MetaTileEntityRegistration {
                 395,
                 "fluid_solidifier",
                 RecipeMaps.FLUID_SOLIDFICATION_RECIPES,
-                Textures.FLUID_SOLIDIFIER_OVERLAY,
+                Looks.FLUID_SOLIDIFIER_OVERLAY,
                 true,
                 GTUtility.hvCappedTankSizeFunction);
 
@@ -438,7 +439,7 @@ final class MetaTileEntityRegistration {
                 410,
                 "forge_hammer",
                 RecipeMaps.FORGE_HAMMER_RECIPES,
-                Textures.FORGE_HAMMER_OVERLAY,
+                Looks.FORGE_HAMMER_OVERLAY,
                 true);
 
         // Forming Press, IDs 425-439
@@ -447,16 +448,16 @@ final class MetaTileEntityRegistration {
                 425,
                 "forming_press",
                 RecipeMaps.FORMING_PRESS_RECIPES,
-                Textures.FORMING_PRESS_OVERLAY,
+                Looks.FORMING_PRESS_OVERLAY,
                 true);
 
         // Lathe, IDs 440-454
         MetaTileEntities.registerSimpleMetaTileEntity(
-                MetaTileEntities.LATHE, 440, "lathe", RecipeMaps.LATHE_RECIPES, Textures.LATHE_OVERLAY, true);
+                MetaTileEntities.LATHE, 440, "lathe", RecipeMaps.LATHE_RECIPES, Looks.LATHE_OVERLAY, true);
 
         // Scanner, IDs 455-469
         MetaTileEntities.registerSimpleMetaTileEntity(
-                MetaTileEntities.SCANNER, 455, "scanner", RecipeMaps.SCANNER_RECIPES, Textures.SCANNER_OVERLAY, true);
+                MetaTileEntities.SCANNER, 455, "scanner", RecipeMaps.SCANNER_RECIPES, Looks.SCANNER_OVERLAY, true);
 
         // Mixer, IDs 470-484
         MetaTileEntities.registerSimpleMetaTileEntity(
@@ -464,7 +465,7 @@ final class MetaTileEntityRegistration {
                 470,
                 "mixer",
                 RecipeMaps.MIXER_RECIPES,
-                Textures.MIXER_OVERLAY,
+                Looks.MIXER_OVERLAY,
                 false,
                 GTUtility.hvCappedTankSizeFunction);
 
@@ -474,12 +475,12 @@ final class MetaTileEntityRegistration {
                 485,
                 "ore_washer",
                 RecipeMaps.ORE_WASHER_RECIPES,
-                Textures.ORE_WASHER_OVERLAY,
+                Looks.ORE_WASHER_OVERLAY,
                 true);
 
         // Packer, IDs 500-514
         MetaTileEntities.registerSimpleMetaTileEntity(
-                MetaTileEntities.PACKER, 500, "packer", RecipeMaps.PACKER_RECIPES, Textures.PACKER_OVERLAY, true);
+                MetaTileEntities.PACKER, 500, "packer", RecipeMaps.PACKER_RECIPES, Looks.PACKER_OVERLAY, true);
 
         // FREE, IDs 515-529
 
@@ -491,7 +492,7 @@ final class MetaTileEntityRegistration {
                 (tier, voltageName) -> new MetaTileEntityGasCollector(
                         gregtechId(String.format("%s.%s", "gas_collector", voltageName)),
                         RecipeMaps.GAS_COLLECTOR_RECIPES,
-                        Textures.GAS_COLLECTOR_OVERLAY,
+                        Looks.GAS_COLLECTOR_OVERLAY,
                         tier,
                         false,
                         GTUtility.largeTankSizeFunction));
@@ -501,7 +502,7 @@ final class MetaTileEntityRegistration {
                 545,
                 "polarizer",
                 RecipeMaps.POLARIZER_RECIPES,
-                Textures.POLARIZER_OVERLAY,
+                Looks.POLARIZER_OVERLAY,
                 true);
 
         // Laser Engraver, IDs 560-574
@@ -510,12 +511,12 @@ final class MetaTileEntityRegistration {
                 560,
                 "laser_engraver",
                 RecipeMaps.LASER_ENGRAVER_RECIPES,
-                Textures.LASER_ENGRAVER_OVERLAY,
+                Looks.LASER_ENGRAVER_OVERLAY,
                 true);
 
         // Sifter, IDs 575-589
         MetaTileEntities.registerSimpleMetaTileEntity(
-                MetaTileEntities.SIFTER, 575, "sifter", RecipeMaps.SIFTER_RECIPES, Textures.SIFTER_OVERLAY, true);
+                MetaTileEntities.SIFTER, 575, "sifter", RecipeMaps.SIFTER_RECIPES, Looks.SIFTER_OVERLAY, true);
 
         // FREE, IDs 590-604
 
@@ -525,17 +526,12 @@ final class MetaTileEntityRegistration {
                 605,
                 "thermal_centrifuge",
                 RecipeMaps.THERMAL_CENTRIFUGE_RECIPES,
-                Textures.THERMAL_CENTRIFUGE_OVERLAY,
+                Looks.THERMAL_CENTRIFUGE_OVERLAY,
                 true);
 
         // Wire Mill, IDs 620-634
         MetaTileEntities.registerSimpleMetaTileEntity(
-                MetaTileEntities.WIREMILL,
-                620,
-                "wiremill",
-                RecipeMaps.WIREMILL_RECIPES,
-                Textures.WIREMILL_OVERLAY,
-                true);
+                MetaTileEntities.WIREMILL, 620, "wiremill", RecipeMaps.WIREMILL_RECIPES, Looks.WIREMILL_OVERLAY, true);
 
         // Circuit Assembler, IDs 650-664
         MetaTileEntities.registerSimpleMetaTileEntity(
@@ -543,7 +539,7 @@ final class MetaTileEntityRegistration {
                 635,
                 "circuit_assembler",
                 RecipeMaps.CIRCUIT_ASSEMBLER_RECIPES,
-                Textures.CIRCUIT_ASSEMBLER_OVERLAY,
+                Looks.CIRCUIT_ASSEMBLER_OVERLAY,
                 true,
                 GTUtility.hvCappedTankSizeFunction);
 
@@ -555,7 +551,7 @@ final class MetaTileEntityRegistration {
                 (tier, voltageName) -> new MetaTileEntityRockBreaker(
                         gregtechId(String.format("%s.%s", "rock_breaker", voltageName)),
                         RecipeMaps.ROCK_BREAKER_RECIPES,
-                        Textures.ROCK_BREAKER_OVERLAY,
+                        Looks.ROCK_BREAKER_OVERLAY,
                         tier));
 
         // Other single block machines
@@ -566,7 +562,7 @@ final class MetaTileEntityRegistration {
                 new MetaTileEntitySingleCombustion(
                         gregtechId("combustion_generator.lv"),
                         RecipeMaps.COMBUSTION_GENERATOR_FUELS,
-                        Textures.COMBUSTION_GENERATOR_OVERLAY,
+                        Looks.COMBUSTION_GENERATOR_OVERLAY,
                         1,
                         GTUtility.genericGeneratorTankSizeFunction));
         MetaTileEntities.COMBUSTION_GENERATOR[1] = MetaTileEntities.registerMetaTileEntity(
@@ -574,7 +570,7 @@ final class MetaTileEntityRegistration {
                 new MetaTileEntitySingleCombustion(
                         gregtechId("combustion_generator.mv"),
                         RecipeMaps.COMBUSTION_GENERATOR_FUELS,
-                        Textures.COMBUSTION_GENERATOR_OVERLAY,
+                        Looks.COMBUSTION_GENERATOR_OVERLAY,
                         2,
                         GTUtility.genericGeneratorTankSizeFunction));
         MetaTileEntities.COMBUSTION_GENERATOR[2] = MetaTileEntities.registerMetaTileEntity(
@@ -582,7 +578,7 @@ final class MetaTileEntityRegistration {
                 new MetaTileEntitySingleCombustion(
                         gregtechId("combustion_generator.hv"),
                         RecipeMaps.COMBUSTION_GENERATOR_FUELS,
-                        Textures.COMBUSTION_GENERATOR_OVERLAY,
+                        Looks.COMBUSTION_GENERATOR_OVERLAY,
                         3,
                         GTUtility.genericGeneratorTankSizeFunction));
 
@@ -592,7 +588,7 @@ final class MetaTileEntityRegistration {
                 new MetaTileEntitySingleTurbine(
                         gregtechId("steam_turbine.lv"),
                         RecipeMaps.STEAM_TURBINE_FUELS,
-                        Textures.STEAM_TURBINE_OVERLAY,
+                        Looks.STEAM_TURBINE_OVERLAY,
                         1,
                         GTUtility.steamGeneratorTankSizeFunction));
         MetaTileEntities.STEAM_TURBINE[1] = MetaTileEntities.registerMetaTileEntity(
@@ -600,7 +596,7 @@ final class MetaTileEntityRegistration {
                 new MetaTileEntitySingleTurbine(
                         gregtechId("steam_turbine.mv"),
                         RecipeMaps.STEAM_TURBINE_FUELS,
-                        Textures.STEAM_TURBINE_OVERLAY,
+                        Looks.STEAM_TURBINE_OVERLAY,
                         2,
                         GTUtility.steamGeneratorTankSizeFunction));
         MetaTileEntities.STEAM_TURBINE[2] = MetaTileEntities.registerMetaTileEntity(
@@ -608,7 +604,7 @@ final class MetaTileEntityRegistration {
                 new MetaTileEntitySingleTurbine(
                         gregtechId("steam_turbine.hv"),
                         RecipeMaps.STEAM_TURBINE_FUELS,
-                        Textures.STEAM_TURBINE_OVERLAY,
+                        Looks.STEAM_TURBINE_OVERLAY,
                         3,
                         GTUtility.steamGeneratorTankSizeFunction));
 
@@ -618,7 +614,7 @@ final class MetaTileEntityRegistration {
                 new MetaTileEntitySingleTurbine(
                         gregtechId("gas_turbine.lv"),
                         RecipeMaps.GAS_TURBINE_FUELS,
-                        Textures.GAS_TURBINE_OVERLAY,
+                        Looks.GAS_TURBINE_OVERLAY,
                         1,
                         GTUtility.genericGeneratorTankSizeFunction));
         MetaTileEntities.GAS_TURBINE[1] = MetaTileEntities.registerMetaTileEntity(
@@ -626,7 +622,7 @@ final class MetaTileEntityRegistration {
                 new MetaTileEntitySingleTurbine(
                         gregtechId("gas_turbine.mv"),
                         RecipeMaps.GAS_TURBINE_FUELS,
-                        Textures.GAS_TURBINE_OVERLAY,
+                        Looks.GAS_TURBINE_OVERLAY,
                         2,
                         GTUtility.genericGeneratorTankSizeFunction));
         MetaTileEntities.GAS_TURBINE[2] = MetaTileEntities.registerMetaTileEntity(
@@ -634,7 +630,7 @@ final class MetaTileEntityRegistration {
                 new MetaTileEntitySingleTurbine(
                         gregtechId("gas_turbine.hv"),
                         RecipeMaps.GAS_TURBINE_FUELS,
-                        Textures.GAS_TURBINE_OVERLAY,
+                        Looks.GAS_TURBINE_OVERLAY,
                         3,
                         GTUtility.genericGeneratorTankSizeFunction));
 
@@ -946,9 +942,9 @@ final class MetaTileEntityRegistration {
                         3,
                         MetaBlocks.TURBINE_CASING.getState(BlockTurbineCasing.TurbineCasingType.STEEL_TURBINE_CASING),
                         MetaBlocks.TURBINE_CASING.getState(BlockTurbineCasing.TurbineCasingType.STEEL_GEARBOX),
-                        Textures.SOLID_STEEL_CASING,
+                        Looks.SOLID_STEEL_CASING,
                         false,
-                        Textures.LARGE_STEAM_TURBINE_OVERLAY));
+                        Looks.LARGE_STEAM_TURBINE_OVERLAY));
         MetaTileEntities.LARGE_GAS_TURBINE = MetaTileEntities.registerMetaTileEntity(
                 10011,
                 new MetaTileEntityLargeTurbine(
@@ -959,9 +955,9 @@ final class MetaTileEntityRegistration {
                                 BlockTurbineCasing.TurbineCasingType.STAINLESS_TURBINE_CASING),
                         MetaBlocks.TURBINE_CASING.getState(
                                 BlockTurbineCasing.TurbineCasingType.STAINLESS_STEEL_GEARBOX),
-                        Textures.CLEAN_STAINLESS_STEEL_CASING,
+                        Looks.CLEAN_STAINLESS_STEEL_CASING,
                         true,
-                        Textures.LARGE_GAS_TURBINE_OVERLAY));
+                        Looks.LARGE_GAS_TURBINE_OVERLAY));
         MetaTileEntities.LARGE_PLASMA_TURBINE = MetaTileEntities.registerMetaTileEntity(
                 10012,
                 new MetaTileEntityLargeTurbine(
@@ -971,9 +967,9 @@ final class MetaTileEntityRegistration {
                         MetaBlocks.TURBINE_CASING.getState(
                                 BlockTurbineCasing.TurbineCasingType.TUNGSTENSTEEL_TURBINE_CASING),
                         MetaBlocks.TURBINE_CASING.getState(BlockTurbineCasing.TurbineCasingType.TUNGSTENSTEEL_GEARBOX),
-                        Textures.ROBUST_TUNGSTENSTEEL_CASING,
+                        Looks.ROBUST_TUNGSTENSTEEL_CASING,
                         false,
-                        Textures.LARGE_PLASMA_TURBINE_OVERLAY));
+                        Looks.LARGE_PLASMA_TURBINE_OVERLAY));
 
         MetaTileEntities.LARGE_BRONZE_BOILER = MetaTileEntities.registerMetaTileEntity(
                 10013, new MetaTileEntityLargeBoiler(gregtechId("large_boiler.bronze"), BoilerType.BRONZE));

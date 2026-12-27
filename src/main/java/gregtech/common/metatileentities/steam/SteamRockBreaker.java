@@ -4,6 +4,7 @@ import com.cleanroommc.modularui.drawable.UITexture;
 import com.cleanroommc.modularui.widgets.ProgressWidget.Direction;
 import gregtech.api.capability.impl.NotifiableItemStackHandler;
 import gregtech.api.capability.impl.RecipeLogicSteam;
+import gregtech.api.look.Looks;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.SteamMetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -13,7 +14,6 @@ import gregtech.api.recipes.RecipeMaps;
 import gregtech.api.recipes.ui.RecipeMapLayout;
 import gregtech.api.recipes.ui.RecipeMapUI;
 import gregtech.client.particle.VanillaParticleEffects;
-import gregtech.client.renderer.texture.Textures;
 import java.util.function.DoubleSupplier;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
@@ -32,7 +32,7 @@ public class SteamRockBreaker extends SteamMetaTileEntity {
     private boolean hasValidFluids;
 
     public SteamRockBreaker(ResourceLocation metaTileEntityId, boolean isHighPressure) {
-        super(metaTileEntityId, RecipeMaps.ROCK_BREAKER_RECIPES, Textures.ROCK_BREAKER_OVERLAY, isHighPressure);
+        super(metaTileEntityId, RecipeMaps.ROCK_BREAKER_RECIPES, Looks.ROCK_BREAKER_OVERLAY, isHighPressure);
         this.workableHandler = new SteamRockBreakerRecipeLogic(
                 this, workableHandler.getRecipeMap(), isHighPressure, steamFluidTank, 1.0);
         if (getWorld() != null && !getWorld().isRemote) {

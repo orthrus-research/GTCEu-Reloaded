@@ -6,6 +6,8 @@ import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.api.capability.impl.FluidHandlerDelegate;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.pipenet.longdist.ILDEndpoint;
@@ -77,6 +79,18 @@ public class MetaTileEntityLDFluidEndpoint extends MetaTileEntityLongDistanceEnd
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        look.addWhole(Looks.VOLTAGE_CASINGS.get(GTValues.LV), MachineLook.PAINT);
+        look.add(Looks.LD_FLUID_PIPE, frontFacing, false, false);
+        look.add(Looks.PIPE_IN_OVERLAY, getFrontFacing(), false, false);
+        look.add(Looks.FLUID_HATCH_INPUT_OVERLAY, getFrontFacing(), false, false);
+        look.add(Looks.PIPE_OUT_OVERLAY, getOutputFacing(), false, false);
+        look.add(Looks.FLUID_HATCH_OUTPUT_OVERLAY, getOutputFacing(), false, false);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         IVertexOperation[] colouredPipeline = ArrayUtils.add(
                 pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));

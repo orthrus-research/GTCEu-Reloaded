@@ -19,7 +19,7 @@ public final class FixtureRecipes {
 
     public static final RecipeMap<PressRecipeBuilder> PRESS_RECIPES = new RecipeMapBuilder<>("fixture_press",
             new PressRecipeBuilder())
-            .itemInputs(2)
+            .itemInputs(3)
             .itemOutputs(1)
             .fluidInputs(1)
             .build();

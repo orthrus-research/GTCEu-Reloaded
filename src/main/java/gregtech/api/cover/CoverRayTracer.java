@@ -1,9 +1,10 @@
 package gregtech.api.cover;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.raytracer.RayTracer;
+import gregtech.api.block.hit.BlockHit;
+import gregtech.api.block.hit.HitShapes;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.util.GTUtility;
+import gregtech.api.util.HitProbe;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.RayTraceResult;
@@ -14,60 +15,34 @@ public final class CoverRayTracer {
 
     private CoverRayTracer() {}
 
+    /** The face of a cover holder that {@code player} aims at, for a cover put on; {@code null} on a miss. */
     public static @Nullable EnumFacing rayTraceCoverableSide(
             @NotNull CoverableView coverableView, @NotNull EntityPlayer player) {
-        // if the coverable view is from a blockpipe, use the proper raytrace method
-        RayTraceResult result =
+        BlockHit hit =
                 coverableView.getWorld().getBlockState(coverableView.getPos()).getBlock()
                                 instanceof BlockPipe<?, ?> pipe
-                        ? pipe.getServerCollisionRayTrace(player, coverableView.getPos(), coverableView.getWorld())
-                        : RayTracer.retraceBlock(coverableView.getWorld(), player, coverableView.getPos());
-        if (result == null || result.typeOfHit != RayTraceResult.Type.BLOCK) {
-            return null;
-        }
-
-        return traceCoverSide(result);
+                        ? pipe.traceClick(player, coverableView.getPos(), coverableView.getWorld())
+                        : HitShapes.retrace(coverableView.getWorld(), player, coverableView.getPos());
+        if (HitProbe.ON) HitProbe.clicked(coverableView.getWorld().isRemote, "cover", coverableView.getPos(), hit);
+        return hit == null ? null : traceCoverSide(hit);
     }
 
-    public static @Nullable EnumFacing traceCoverSide(@NotNull RayTraceResult result) {
-        if (result instanceof CuboidRayTraceResult rayTraceResult) {
-            if (rayTraceResult.cuboid6.data == null) {
-                return determineGridSideHit(result);
-            } else if (rayTraceResult.cuboid6.data instanceof CoverSideData coverSideData) {
-                return coverSideData.side;
-            } else if (rayTraceResult.cuboid6.data instanceof BlockPipe.PipeConnectionData pipeConnectionData) {
-                return pipeConnectionData.side;
-            } else if (rayTraceResult.cuboid6.data instanceof PrimaryBoxData primaryBoxData) {
-                return primaryBoxData.usePlacementGrid ? determineGridSideHit(result) : result.sideHit;
-            } // unknown hit type, fall through
-        }
-        // normal collision ray trace, return side hit
-        return determineGridSideHit(result);
+    /** The face of the block a click acts on: see {@link BlockHit#side}. */
+    public static @Nullable EnumFacing traceCoverSide(@NotNull BlockHit hit) {
+        return hit.side();
     }
 
+    /** The face of the placement grid drawn on the face hit that the hit's point falls in. */
+    public static @Nullable EnumFacing determineGridSideHit(@NotNull BlockHit hit) {
+        return hit.gridSide();
+    }
+
+    /** The face of the placement grid drawn on the face hit that the hit's point falls in, for any block. */
     public static @Nullable EnumFacing determineGridSideHit(@NotNull RayTraceResult result) {
         return GTUtility.determineWrenchingSide(
                 result.sideHit,
                 (float) (result.hitVec.x - result.getBlockPos().getX()),
                 (float) (result.hitVec.y - result.getBlockPos().getY()),
                 (float) (result.hitVec.z - result.getBlockPos().getZ()));
-    }
-
-    public static class PrimaryBoxData {
-
-        public final boolean usePlacementGrid;
-
-        public PrimaryBoxData(boolean usePlacementGrid) {
-            this.usePlacementGrid = usePlacementGrid;
-        }
-    }
-
-    public static class CoverSideData {
-
-        public final EnumFacing side;
-
-        public CoverSideData(EnumFacing side) {
-            this.side = side;
-        }
     }
 }

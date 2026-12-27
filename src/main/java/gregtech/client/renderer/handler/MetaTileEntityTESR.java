@@ -6,6 +6,7 @@ import gregtech.api.cover.Cover;
 import gregtech.api.metatileentity.IFastRenderMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntityHolder;
+import gregtech.api.metatileentity.multiblock.MultimeshMovingParts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.EnumFacing;
+import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
@@ -69,6 +71,8 @@ public class MetaTileEntityTESR extends TileEntitySpecialRenderer<MetaTileEntity
             }
         }
         buffer.setTranslation(0, 0, 0);
+        MultimeshMovingParts moving = te.movingParts();
+        if (moving != null) moving.render(buffer, x, y, z, partialTicks, MinecraftForgeClient.getRenderPass(), false);
 
         tessellator.draw();
 
@@ -97,6 +101,16 @@ public class MetaTileEntityTESR extends TileEntitySpecialRenderer<MetaTileEntity
             int destroyStage,
             float alpha,
             @NotNull BufferBuilder buffer) {
+        MultimeshMovingParts moving = te.movingParts();
+        // moving parts have a controller drawn in passes its own look may not have
+        if (moving == null || te.drawsItsOwn(MinecraftForgeClient.getRenderPass())) {
+            renderOwn(te, x, y, z, partialTicks, buffer);
+        }
+        if (moving != null) moving.render(buffer, x, y, z, partialTicks, MinecraftForgeClient.getRenderPass(), true);
+    }
+
+    private void renderOwn(
+            MetaTileEntityHolder te, double x, double y, double z, float partialTicks, BufferBuilder buffer) {
         MetaTileEntity metaTileEntity = te.getMetaTileEntity();
         if (metaTileEntity instanceof IFastRenderMetaTileEntity) {
             CCRenderState renderState = CCRenderState.instance();
@@ -124,6 +138,8 @@ public class MetaTileEntityTESR extends TileEntitySpecialRenderer<MetaTileEntity
 
     @Override
     public boolean isGlobalRenderer(@NotNull MetaTileEntityHolder te) {
+        MultimeshMovingParts moving = te.movingParts();
+        if (moving != null && moving.global()) return true;
         if (te.getMetaTileEntity() instanceof IFastRenderMetaTileEntity) {
             return ((IFastRenderMetaTileEntity) te.getMetaTileEntity()).isGlobalRenderer();
         }

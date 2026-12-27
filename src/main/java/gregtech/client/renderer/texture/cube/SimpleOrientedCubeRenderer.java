@@ -8,8 +8,12 @@ import gregtech.api.GTValues;
 import gregtech.api.util.ResourceHelper;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.cclop.LightMapOperation;
+import gregtech.client.renderer.look.CubeLook;
+import gregtech.client.renderer.look.OrientedCubeLook;
+import gregtech.client.renderer.look.TextureProbe;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.ConfigHolder;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -187,5 +191,19 @@ public class SimpleOrientedCubeRenderer implements ICubeRenderer {
                     up.getOpposite(),
                     bounds,
                     spritesEmissive.get(CubeSide.BOTTOM));
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public CubeLook look(TextureProbe probe) {
+        String[] sprites = new String[6];
+        String[] emissive = new String[6];
+        for (CubeSide side : CubeSide.VALUES) {
+            String sprite =
+                    TextureProbe.sprite(basePath, "blocks/%s/" + side.name().toLowerCase(Locale.ROOT));
+            sprites[side.ordinal()] = sprite;
+            emissive[side.ordinal()] = probe.has(sprite + EMISSIVE) ? sprite + EMISSIVE : null;
+        }
+        return new OrientedCubeLook(Arrays.asList(sprites), Arrays.asList(emissive));
     }
 }

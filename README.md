@@ -9,8 +9,9 @@
 GTCEu: Reloaded is a continuation of [GregTech CE Unofficial](https://github.com/GregTechCEu/GregTech)
 (GTCEu) for Minecraft 1.12.2, developed by Orthrus Research. It keeps GTCEu's machines, materials
 and progression, and brings selected features from GregTech CEu: Modern and GregTech: New Horizons to
-1.12.2. A redesign is under way: it does not load older worlds or carry older scripts over, and
-[Compatibility](#compatibility) states what it promises instead.
+1.12.2. A redesign is planned for a later release: it will not load older worlds or carry older
+scripts over, and [Compatibility](#compatibility) states what it will promise instead. The 3.0
+alphas do not include it.
 
 GTCEu: Reloaded is not an official GregTechCEu release and implies no endorsement by its
 maintainers.
@@ -20,11 +21,11 @@ maintainers.
 In development: the 3.0 alpha line targets Java 26 and Cleanroom 0.7.14-alpha.
 It replaces CraftTweaker integration with shared typed Java definitions and GroovyScript 1.5.0
 authoring. This is a breaking API/toolchain migration; existing packs and addons require review.
-In the 3.0 alpha, saved content keeps its registry identities when declarations preserve their
-original IDs; the redesign will not load 3.0 alpha worlds ([Compatibility](#compatibility)).
+In the 3.0 alphas, saved content keeps its registry identities when declarations preserve their
+original IDs. Only the later redesign will refuse 3.0 alpha worlds ([Compatibility](#compatibility)).
 See [the migration guide](docs/ct-migration.md), [typed definitions](docs/typed-definitions.md)
 and [cache behavior](docs/groovy-cache.md). The latest published pre-release is
-[3.0.0-reloaded.1-alpha.2](https://github.com/orthrus-research/GTCEu-Reloaded/releases).
+[3.0.0-reloaded.1-alpha.3](https://github.com/orthrus-research/GTCEu-Reloaded/releases).
 
 ## Changes from GTCEu
 
@@ -56,7 +57,12 @@ GTCEu: Reloaded replaces GTCEu: install one or the other, never both. It keeps t
 ID. The 3.0 alpha keeps GTCEu's saved registry identities, changes the authoring API and runtime
 requirements, and is not a drop-in upgrade for every GTCEu addon or pack: preserve original content
 IDs, migrate scripts, rebuild affected addons and test a copied world before adopting it. The
-redesign that follows refuses 2.8 and 3.0 alpha worlds; see [Compatibility](#compatibility).
+redesign that follows in a later release will refuse 2.8 and 3.0 alpha worlds; see
+[Compatibility](#compatibility).
+
+Three-dimensional machine models are off by default. A player turns them on with the client setting
+`enableThreeDimensionalMachines`; multiblock models also need the machine setting
+`enableMultiblockModels` on the server or world.
 
 | Component | Version | Notes |
 | --- | --- | --- |
@@ -65,7 +71,7 @@ redesign that follows refuses 2.8 and 3.0 alpha worlds; see [Compatibility](#com
 | Java | 26 | Required; qualified on Temurin 26.0.2.1 |
 | CodeChickenLib | 3.3.10 | Required; build and runtime use the same pinned release |
 | ModularUI | 3.1.6 | Required |
-| OrthLib | 0.5.0 or later | Required; emissive textures and bloom reach renderers through its render interface ([docs/emissive-rendering.md](docs/emissive-rendering.md)) |
+| OrthLib | 0.7.1 or later | Required; emissive textures and bloom reach renderers through its render interface ([docs/emissive-rendering.md](docs/emissive-rendering.md)) |
 | CleanMix | Supplied by Cleanroom | No separate MixinBooter installation |
 | Cubature | | Optional: cubic worlds |
 | Applied Energistics 2 Unofficial Extended Life | Built against 0.56.4 | Optional: ME parts and pattern buffers |
@@ -90,23 +96,25 @@ from the first stable redesign release it follows semantic versioning ([Compatib
 
 ## Compatibility
 
-The redesign does not carry worlds, scripts or configuration files over from earlier versions. Its promise, one rule for
+This section states what the redesign, a later release, will promise. None of it applies to the 3.0 alphas: they have no
+check that refuses a world, they keep the saved registry identities, and they read existing configuration files. The
+redesign will not carry worlds, scripts or configuration files over from earlier versions. Its promise, one rule for
 each layer:
 
 | Layer | Promise |
 | --- | --- |
-| Worlds | Worlds from 2.8 or the 3.0 alpha are refused. A world carries a GTCEu: Reloaded data-format marker, and a world whose marker is old or missing stops with a clear message instead of loading with content dropped. There is no world converter. |
-| Item and block IDs | Free to change in the redesign. A rename table gives each old ID its new ID, or marks it merged or removed. From the first redesign release the new IDs are locked again. |
-| Scripts | GroovyScript scripts and 3.0 typed definitions written for earlier versions do not carry over. A script checker uses the rename table to flag old IDs, and amounts that are bare numbers or in millibuckets, and suggests replacements. The new script surface is locked from the first redesign release. |
-| Addon API | Open to change through the redesign's alphas and betas, and marked experimental in code. From the first stable redesign release it follows semantic versioning: breaking changes only in a major version, and anything removed is deprecated for one minor release first. The unit display API falls under this contract. |
-| Configuration keys | Free to change in the redesign. Old configuration files are not read. |
-| Network | Client and server must run the same GTCEu: Reloaded version. There is no network compatibility across versions. |
+| Worlds | Worlds from 2.8 or the 3.0 alphas will be refused. A world will carry a GTCEu: Reloaded data-format marker, and a world whose marker is old or missing will stop with a clear message instead of loading with content dropped. There will be no world converter. |
+| Item and block IDs | Free to change in the redesign. A rename table will give each old ID its new ID, or mark it merged or removed. From the first redesign release the new IDs will be locked again. |
+| Scripts | GroovyScript scripts and 3.0 typed definitions written for earlier versions will not carry over. A script checker will use the rename table to flag old IDs, and amounts that are bare numbers or in millibuckets, and suggest replacements. The new script surface will be locked from the first redesign release. |
+| Addon API | Open to change through the redesign's alphas and betas, and marked experimental in code. From the first stable redesign release it will follow semantic versioning: breaking changes only in a major version, and anything removed is deprecated for one minor release first. The unit display API will fall under this contract. |
+| Configuration keys | Free to change in the redesign, which will not read old configuration files. |
+| Network | Client and server must run the same GTCEu: Reloaded version. There is no network compatibility across versions. This already holds for the 3.0 alphas. |
 
-Minecraft loads a world and drops registry entries it cannot find, so the refusal of old worlds is an explicit
-check. The rename table is published for pack authors, the script checker ships with the mod, and the IDs locked
-at the first redesign release come with fresh golden ID lists.
+Minecraft loads a world and drops registry entries it cannot find, so the redesign will refuse old worlds with an
+explicit check. The rename table will be published for pack authors, the script checker will ship with the redesign,
+and the IDs locked at its first release will come with fresh golden ID lists.
 
-Rules that keep this promise:
+Rules that keep this promise, and hold for the 3.0 alphas too:
 
 - Release requirements cover Reloaded's documented APIs and pack capabilities. Compatibility with
   upstream GTCEu addons and existing packs must be documented and tested separately;
@@ -124,7 +132,8 @@ Rules that keep this promise:
 
 The 3.0 build requires JDK 26 and uses CleanroomGradle. Product code and tests target
 Java 26; Java 8 and the standalone Forge development runtime are no longer supported.
-See [release validation](docs/pre-delivery-qualification.md) for the tested artifact and runtime.
+See [release validation](docs/pre-delivery-qualification.md) for the artifact and runtime tested for
+alpha.1.
 
 ```sh
 git clone https://github.com/orthrus-research/GTCEu-Reloaded.git
@@ -161,6 +170,11 @@ Build with the tests and the formatting check (JDK 26):
 
 The standard `test` task includes authoring lifecycle regressions for Java and both Groovy modes,
 recipe replacement/disable/re-enable, and restoration ordering.
+
+`./gradlew kernelTest`, which `build` runs too, tests the arithmetic in `src/kernel` without the game. The expected
+results in `src/kernelTest/resources/gregtech/laws` come from rules that are proved outside this repository; the code
+calls them laws. `tools/laws.py sync` copies the results here. Do not edit them by hand: the gate's `tools` check
+refuses a changed copy.
 
 `main` takes a change that passes the checks in the `gate` list of [project.toml](project.toml):
 

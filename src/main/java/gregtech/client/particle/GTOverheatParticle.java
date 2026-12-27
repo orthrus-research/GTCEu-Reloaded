@@ -1,6 +1,5 @@
 package gregtech.client.particle;
 
-import codechicken.lib.vec.Cuboid6;
 import dev.orthlib.api.render.Blend;
 import dev.orthlib.api.render.ContributionShape;
 import dev.orthlib.api.render.Primitive;
@@ -13,9 +12,11 @@ import gregtech.client.renderer.GTBloomKind;
 import gregtech.client.utils.RenderBufferHelper;
 import gregtech.client.utils.RenderUtil;
 import gregtech.common.pipelike.cable.tile.TileEntityCable;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.jetbrains.annotations.NotNull;
@@ -148,7 +149,7 @@ public class GTOverheatParticle extends GTParticle implements EmissiveSource {
 
     protected final int meltTemp;
     protected int temperature = 293;
-    protected List<Cuboid6> pipeBoxes;
+    protected List<AxisAlignedBB> pipeBoxes;
     protected boolean insulated;
 
     protected float alpha = 0;
@@ -158,7 +159,10 @@ public class GTOverheatParticle extends GTParticle implements EmissiveSource {
     private EmissiveContribution contribution;
 
     public GTOverheatParticle(
-            @NotNull TileEntityCable tileEntity, int meltTemp, @NotNull List<Cuboid6> pipeBoxes, boolean insulated) {
+            @NotNull TileEntityCable tileEntity,
+            int meltTemp,
+            @NotNull List<AxisAlignedBB> pipeBoxes,
+            boolean insulated) {
         super(
                 tileEntity.getPos().getX(),
                 tileEntity.getPos().getY(),
@@ -170,10 +174,10 @@ public class GTOverheatParticle extends GTParticle implements EmissiveSource {
         this.insulated = insulated;
     }
 
-    public void updatePipeBoxes(@NotNull List<Cuboid6> pipeBoxes) {
-        this.pipeBoxes = pipeBoxes;
-        for (Cuboid6 cuboid : this.pipeBoxes) {
-            cuboid.expand(0.001);
+    public void updatePipeBoxes(@NotNull List<AxisAlignedBB> pipeBoxes) {
+        this.pipeBoxes = new ArrayList<>(pipeBoxes.size());
+        for (AxisAlignedBB box : pipeBoxes) {
+            this.pipeBoxes.add(box.grow(0.001));
         }
     }
 
@@ -266,15 +270,15 @@ public class GTOverheatParticle extends GTParticle implements EmissiveSource {
         double x = posX - view.cameraX();
         double y = posY - view.cameraY();
         double z = posZ - view.cameraZ();
-        for (Cuboid6 cuboid : pipeBoxes) {
+        for (AxisAlignedBB box : pipeBoxes) {
             RenderBufferHelper.renderCubeFace(
                     buffer,
-                    x + cuboid.min.x,
-                    y + cuboid.min.y,
-                    z + cuboid.min.z,
-                    x + cuboid.max.x,
-                    y + cuboid.max.y,
-                    z + cuboid.max.z,
+                    x + box.minX,
+                    y + box.minY,
+                    z + box.minZ,
+                    x + box.maxX,
+                    y + box.maxY,
+                    z + box.maxZ,
                     red,
                     green,
                     blue,

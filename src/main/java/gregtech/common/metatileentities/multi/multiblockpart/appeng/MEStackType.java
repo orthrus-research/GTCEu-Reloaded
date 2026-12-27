@@ -19,8 +19,11 @@ import gregtech.api.util.GTUtility;
 import gregtech.api.util.KeyUtil;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedItemStack;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.PacketBuffer;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
@@ -53,6 +56,11 @@ abstract class MEStackType<T extends IAEStack<T>, N> {
         @Override
         IAEItemStack readConfig(NBTTagCompound tag) {
             return WrappedItemStack.fromNBT(tag);
+        }
+
+        @Override
+        IAEItemStack readStack(NBTTagCompound tag) {
+            return AEItemStack.fromNBT(tag);
         }
 
         @Override
@@ -158,6 +166,14 @@ abstract class MEStackType<T extends IAEStack<T>, N> {
         @Override
         IAEFluidStack readConfig(NBTTagCompound tag) {
             return WrappedFluidStack.fromNBT(tag);
+        }
+
+        @Override
+        IAEFluidStack readStack(NBTTagCompound tag) {
+            // Forge's format has no Cnt, and AE2 would read it as an empty stack
+            return tag.hasKey("Cnt")
+                    ? AEFluidStack.fromNBT(tag)
+                    : AEFluidStack.fromFluidStack(FluidStack.loadFluidStackFromNBT(tag));
         }
 
         @Override
@@ -268,6 +284,30 @@ abstract class MEStackType<T extends IAEStack<T>, N> {
 
     @Nullable
     abstract T readConfig(NBTTagCompound tag);
+
+    /** Reads an AE2 stack as AE2 writes it. */
+    @Nullable
+    abstract T readStack(NBTTagCompound tag);
+
+    /** Saves stacks in AE2's own format, whose amounts exceed an int; {@link #readStacks} reads them. */
+    NBTTagList writeStacks(List<T> stacks) {
+        NBTTagList list = new NBTTagList();
+        for (T stack : stacks) {
+            NBTTagCompound tag = new NBTTagCompound();
+            unwrap(stack).writeToNBT(tag);
+            list.appendTag(tag);
+        }
+        return list;
+    }
+
+    List<T> readStacks(NBTTagList list) {
+        List<T> stacks = new ArrayList<>();
+        for (int i = 0; i < list.tagCount(); i++) {
+            T stack = readStack(list.getCompoundTagAt(i));
+            if (stack != null && stack.getStackSize() > 0) stacks.add(stack);
+        }
+        return stacks;
+    }
 
     /** The Minecraft stack for this one, or null when there is none. */
     @Nullable

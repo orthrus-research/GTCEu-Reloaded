@@ -6,12 +6,17 @@ import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Matrix4;
 import gregtech.api.GTValues;
 import gregtech.client.renderer.ICubeRenderer;
+import gregtech.client.renderer.look.CubeLook;
+import gregtech.client.renderer.look.SingleFaceLook;
+import gregtech.client.renderer.look.TextureProbe;
 import gregtech.client.renderer.texture.Textures;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class SimpleCubeRenderer implements ICubeRenderer {
 
@@ -53,5 +58,11 @@ public class SimpleCubeRenderer implements ICubeRenderer {
             boolean isWorkingEnabled) {
         Textures.renderFace(
                 renderState, translation, pipeline, frontFacing, bounds, sprite, BlockRenderLayer.CUTOUT_MIPPED);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public CubeLook look(TextureProbe probe) {
+        return new SingleFaceLook(TextureProbe.sprite(basePath, "%s"), null);
     }
 }

@@ -88,6 +88,9 @@ public class GregtechDataCodes {
     public static final int UPDATE_ROTOR_COLOR = assignId();
     public static final int UPDATE_STRUCTURE_SIZE = assignId();
     public static final int STRUCTURE_FORMED = assignId();
+    public static final int MULTIMESH_STATUS = assignId();
+    public static final int MULTIMESH_VALUES = assignId();
+    public static final int MULTIMESH_FLUIDS = assignId();
     public static final int VARIANT_RENDER_UPDATE = assignId();
     public static final int IS_TAPED = assignId();
     public static final int STORE_MAINTENANCE = assignId();

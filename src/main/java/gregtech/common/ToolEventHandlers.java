@@ -1,10 +1,5 @@
 package gregtech.common;
 
-import codechicken.lib.vec.Rotation;
-import codechicken.lib.vec.Scale;
-import codechicken.lib.vec.Transformation;
-import codechicken.lib.vec.Translation;
-import codechicken.lib.vec.Vector3;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechCapabilities;
 import gregtech.api.capability.GregtechTileCapabilities;
@@ -435,7 +430,7 @@ public class ToolEventHandlers {
                     GL11.glPushMatrix();
                     GL11.glTranslated(pos.getX() - (int) d3, pos.getY() - (int) d4, pos.getZ() - (int) d5);
                     GL11.glTranslated(0.5D - (d3 - (int) d3), 0.5D - (d4 - (int) d4), 0.5D - (d5 - (int) d5));
-                    Rotation.sideRotations[facing.getIndex()].glApply();
+                    applySideRotation(facing);
                     GL11.glTranslated(0, -0.502, 0);
                     GL11.glLineWidth(2.5F);
                     if (multi.getFrontFacing() == facing) {
@@ -443,7 +438,7 @@ public class ToolEventHandlers {
                         drawRotationMarker(ROTATION_MARKER_TRANSFORM_CENTER, player.isSneaking());
                     } else if (multi.getFrontFacing() == facing.getOpposite()) {
                         // render in the corners of the grid
-                        for (Transformation t : ROTATION_MARKER_TRANSFORMS_CORNER) {
+                        for (double[] t : ROTATION_MARKER_TRANSFORMS_CORNER) {
                             drawRotationMarker(t, player.isSneaking());
                         }
                     } else {
@@ -479,38 +474,32 @@ public class ToolEventHandlers {
         BufferBuilder buffer = tessellator.getBuffer();
         buffer.begin(3, DefaultVertexFormats.POSITION_COLOR);
 
-        Vector3 topRight = new Vector3(box.maxX, box.maxY, box.maxZ);
-        Vector3 bottomRight = new Vector3(box.maxX, box.minY, box.maxZ);
-        Vector3 bottomLeft = new Vector3(box.minX, box.minY, box.maxZ);
-        Vector3 topLeft = new Vector3(box.minX, box.maxY, box.maxZ);
-        Vector3 shift = new Vector3(0.25, 0, 0);
-        Vector3 shiftVert = new Vector3(0, 0.25, 0);
+        Vec3d cubeCenter = box.getCenter();
+        Vec3d topRight = new Vec3d(box.maxX, box.maxY, box.maxZ).subtract(cubeCenter);
+        Vec3d bottomRight = new Vec3d(box.maxX, box.minY, box.maxZ).subtract(cubeCenter);
+        Vec3d bottomLeft = new Vec3d(box.minX, box.minY, box.maxZ).subtract(cubeCenter);
+        Vec3d topLeft = new Vec3d(box.minX, box.maxY, box.maxZ).subtract(cubeCenter);
+        Vec3d shift = new Vec3d(0.25, 0, 0);
+        Vec3d shiftVert = new Vec3d(0, 0.25, 0);
 
-        Vector3 cubeCenter = new Vector3(box.getCenter());
-
-        topRight.subtract(cubeCenter);
-        bottomRight.subtract(cubeCenter);
-        bottomLeft.subtract(cubeCenter);
-        topLeft.subtract(cubeCenter);
-
-        topRight.add(cubeCenter);
-        bottomRight.add(cubeCenter);
-        bottomLeft.add(cubeCenter);
-        topLeft.add(cubeCenter);
+        topRight = topRight.add(cubeCenter);
+        bottomRight = bottomRight.add(cubeCenter);
+        bottomLeft = bottomLeft.add(cubeCenter);
+        topLeft = topLeft.add(cubeCenter);
 
         // straight top bottom lines
-        startLine(buffer, topRight.copy().add(shift.copy().negate()));
-        endLine(buffer, bottomRight.copy().add(shift.copy().negate()));
+        startLine(buffer, topRight.add(shift.scale(-1)));
+        endLine(buffer, bottomRight.add(shift.scale(-1)));
 
-        startLine(buffer, bottomLeft.copy().add(shift));
-        endLine(buffer, topLeft.copy().add(shift));
+        startLine(buffer, bottomLeft.add(shift));
+        endLine(buffer, topLeft.add(shift));
 
         // straight side to side lines
-        startLine(buffer, topLeft.copy().add(shiftVert.copy().negate()));
-        endLine(buffer, topRight.copy().add(shiftVert.copy().negate()));
+        startLine(buffer, topLeft.add(shiftVert.scale(-1)));
+        endLine(buffer, topRight.add(shiftVert.scale(-1)));
 
-        startLine(buffer, bottomLeft.copy().add(shiftVert));
-        endLine(buffer, bottomRight.copy().add(shiftVert));
+        startLine(buffer, bottomLeft.add(shiftVert));
+        endLine(buffer, bottomRight.add(shiftVert));
 
         tessellator.draw();
     }
@@ -523,19 +512,13 @@ public class ToolEventHandlers {
         BufferBuilder buffer = tessellator.getBuffer();
         buffer.begin(3, DefaultVertexFormats.POSITION_COLOR);
 
-        Vector3 topRight = new Vector3(box.maxX, box.maxY, box.maxZ);
-        Vector3 bottomRight = new Vector3(box.maxX, box.minY, box.maxZ);
-        Vector3 bottomLeft = new Vector3(box.minX, box.minY, box.maxZ);
-        Vector3 topLeft = new Vector3(box.minX, box.maxY, box.maxZ);
-        Vector3 shift = new Vector3(0.25, 0, 0);
-        Vector3 shiftVert = new Vector3(0, 0.25, 0);
-
-        Vector3 cubeCenter = new Vector3(box.getCenter());
-
-        topRight.subtract(cubeCenter);
-        bottomRight.subtract(cubeCenter);
-        bottomLeft.subtract(cubeCenter);
-        topLeft.subtract(cubeCenter);
+        Vec3d cubeCenter = box.getCenter();
+        Vec3d topRight = new Vec3d(box.maxX, box.maxY, box.maxZ).subtract(cubeCenter);
+        Vec3d bottomRight = new Vec3d(box.maxX, box.minY, box.maxZ).subtract(cubeCenter);
+        Vec3d bottomLeft = new Vec3d(box.minX, box.minY, box.maxZ).subtract(cubeCenter);
+        Vec3d topLeft = new Vec3d(box.minX, box.maxY, box.maxZ).subtract(cubeCenter);
+        Vec3d shift = new Vec3d(0.25, 0, 0);
+        Vec3d shiftVert = new Vec3d(0, 0.25, 0);
 
         boolean leftBlocked;
         boolean topBlocked;
@@ -546,12 +529,12 @@ public class ToolEventHandlers {
 
         switch (facing) {
             case WEST: {
-                topRight.rotate(Math.PI / 2, Vector3.down);
-                bottomRight.rotate(Math.PI / 2, Vector3.down);
-                bottomLeft.rotate(Math.PI / 2, Vector3.down);
-                topLeft.rotate(Math.PI / 2, Vector3.down);
-                shift.rotate(Math.PI / 2, Vector3.down);
-                shiftVert.rotate(Math.PI / 2, Vector3.down);
+                topRight = turnGrid(topRight, EnumFacing.WEST);
+                bottomRight = turnGrid(bottomRight, EnumFacing.WEST);
+                bottomLeft = turnGrid(bottomLeft, EnumFacing.WEST);
+                topLeft = turnGrid(topLeft, EnumFacing.WEST);
+                shift = turnGrid(shift, EnumFacing.WEST);
+                shiftVert = turnGrid(shiftVert, EnumFacing.WEST);
 
                 leftBlocked = test.test(EnumFacing.NORTH);
                 topBlocked = test.test(EnumFacing.UP);
@@ -560,12 +543,12 @@ public class ToolEventHandlers {
                 break;
             }
             case EAST: {
-                topRight.rotate(-Math.PI / 2, Vector3.down);
-                bottomRight.rotate(-Math.PI / 2, Vector3.down);
-                bottomLeft.rotate(-Math.PI / 2, Vector3.down);
-                topLeft.rotate(-Math.PI / 2, Vector3.down);
-                shift.rotate(-Math.PI / 2, Vector3.down);
-                shiftVert.rotate(-Math.PI / 2, Vector3.down);
+                topRight = turnGrid(topRight, EnumFacing.EAST);
+                bottomRight = turnGrid(bottomRight, EnumFacing.EAST);
+                bottomLeft = turnGrid(bottomLeft, EnumFacing.EAST);
+                topLeft = turnGrid(topLeft, EnumFacing.EAST);
+                shift = turnGrid(shift, EnumFacing.EAST);
+                shiftVert = turnGrid(shiftVert, EnumFacing.EAST);
 
                 leftBlocked = test.test(EnumFacing.SOUTH);
                 topBlocked = test.test(EnumFacing.UP);
@@ -574,12 +557,12 @@ public class ToolEventHandlers {
                 break;
             }
             case NORTH: {
-                topRight.rotate(Math.PI, Vector3.down);
-                bottomRight.rotate(Math.PI, Vector3.down);
-                bottomLeft.rotate(Math.PI, Vector3.down);
-                topLeft.rotate(Math.PI, Vector3.down);
-                shift.rotate(Math.PI, Vector3.down);
-                shiftVert.rotate(Math.PI, Vector3.down);
+                topRight = turnGrid(topRight, EnumFacing.NORTH);
+                bottomRight = turnGrid(bottomRight, EnumFacing.NORTH);
+                bottomLeft = turnGrid(bottomLeft, EnumFacing.NORTH);
+                topLeft = turnGrid(topLeft, EnumFacing.NORTH);
+                shift = turnGrid(shift, EnumFacing.NORTH);
+                shiftVert = turnGrid(shiftVert, EnumFacing.NORTH);
 
                 leftBlocked = test.test(EnumFacing.EAST);
                 topBlocked = test.test(EnumFacing.UP);
@@ -588,13 +571,12 @@ public class ToolEventHandlers {
                 break;
             }
             case UP: {
-                Vector3 side = new Vector3(1, 0, 0);
-                topRight.rotate(-Math.PI / 2, side);
-                bottomRight.rotate(-Math.PI / 2, side);
-                bottomLeft.rotate(-Math.PI / 2, side);
-                topLeft.rotate(-Math.PI / 2, side);
-                shift.rotate(-Math.PI / 2, side);
-                shiftVert.rotate(-Math.PI / 2, side);
+                topRight = turnGrid(topRight, EnumFacing.UP);
+                bottomRight = turnGrid(bottomRight, EnumFacing.UP);
+                bottomLeft = turnGrid(bottomLeft, EnumFacing.UP);
+                topLeft = turnGrid(topLeft, EnumFacing.UP);
+                shift = turnGrid(shift, EnumFacing.UP);
+                shiftVert = turnGrid(shiftVert, EnumFacing.UP);
 
                 leftBlocked = test.test(EnumFacing.WEST);
                 topBlocked = test.test(EnumFacing.NORTH);
@@ -603,13 +585,12 @@ public class ToolEventHandlers {
                 break;
             }
             case DOWN: {
-                Vector3 side = new Vector3(1, 0, 0);
-                topRight.rotate(Math.PI / 2, side);
-                bottomRight.rotate(Math.PI / 2, side);
-                bottomLeft.rotate(Math.PI / 2, side);
-                topLeft.rotate(Math.PI / 2, side);
-                shift.rotate(Math.PI / 2, side);
-                shiftVert.rotate(Math.PI / 2, side);
+                topRight = turnGrid(topRight, EnumFacing.DOWN);
+                bottomRight = turnGrid(bottomRight, EnumFacing.DOWN);
+                bottomLeft = turnGrid(bottomLeft, EnumFacing.DOWN);
+                topLeft = turnGrid(topLeft, EnumFacing.DOWN);
+                shift = turnGrid(shift, EnumFacing.DOWN);
+                shiftVert = turnGrid(shiftVert, EnumFacing.DOWN);
 
                 leftBlocked = test.test(EnumFacing.WEST);
                 topBlocked = test.test(EnumFacing.SOUTH);
@@ -625,101 +606,88 @@ public class ToolEventHandlers {
             }
         }
 
-        topRight.add(cubeCenter);
-        bottomRight.add(cubeCenter);
-        bottomLeft.add(cubeCenter);
-        topLeft.add(cubeCenter);
+        topRight = topRight.add(cubeCenter);
+        bottomRight = bottomRight.add(cubeCenter);
+        bottomLeft = bottomLeft.add(cubeCenter);
+        topLeft = topLeft.add(cubeCenter);
 
         // straight top bottom lines
-        startLine(buffer, topRight.copy().add(shift.copy().negate()));
-        endLine(buffer, bottomRight.copy().add(shift.copy().negate()));
+        startLine(buffer, topRight.add(shift.scale(-1)));
+        endLine(buffer, bottomRight.add(shift.scale(-1)));
 
-        startLine(buffer, bottomLeft.copy().add(shift));
-        endLine(buffer, topLeft.copy().add(shift));
+        startLine(buffer, bottomLeft.add(shift));
+        endLine(buffer, topLeft.add(shift));
 
         // straight side to side lines
-        startLine(buffer, topLeft.copy().add(shiftVert.copy().negate()));
-        endLine(buffer, topRight.copy().add(shiftVert.copy().negate()));
+        startLine(buffer, topLeft.add(shiftVert.scale(-1)));
+        endLine(buffer, topRight.add(shiftVert.scale(-1)));
 
-        startLine(buffer, bottomLeft.copy().add(shiftVert));
-        endLine(buffer, bottomRight.copy().add(shiftVert));
+        startLine(buffer, bottomLeft.add(shiftVert));
+        endLine(buffer, bottomRight.add(shiftVert));
 
         if (leftBlocked) {
-            startLine(buffer, topLeft.copy().add(shiftVert.copy().negate()));
-            endLine(buffer, bottomLeft.copy().add(shiftVert.copy()).add(shift));
+            startLine(buffer, topLeft.add(shiftVert.scale(-1)));
+            endLine(buffer, bottomLeft.add(shiftVert).add(shift));
 
-            startLine(buffer, topLeft.copy().add(shiftVert.copy().negate()).add(shift));
-            endLine(buffer, bottomLeft.copy().add(shiftVert));
+            startLine(buffer, topLeft.add(shiftVert.scale(-1)).add(shift));
+            endLine(buffer, bottomLeft.add(shiftVert));
         }
         if (topBlocked) {
-            startLine(buffer, topLeft.copy().add(shift));
-            endLine(
-                    buffer,
-                    topRight.copy()
-                            .add(shift.copy().negate())
-                            .add(shiftVert.copy().negate()));
+            startLine(buffer, topLeft.add(shift));
+            endLine(buffer, topRight.add(shift.scale(-1)).add(shiftVert.scale(-1)));
 
-            startLine(buffer, topLeft.copy().add(shift).add(shiftVert.copy().negate()));
-            endLine(buffer, topRight.copy().add(shift.copy().negate()));
+            startLine(buffer, topLeft.add(shift).add(shiftVert.scale(-1)));
+            endLine(buffer, topRight.add(shift.scale(-1)));
         }
         if (rightBlocked) {
-            startLine(buffer, topRight.copy().add(shiftVert.copy().negate()));
-            endLine(
-                    buffer,
-                    bottomRight.copy().add(shiftVert.copy()).add(shift.copy().negate()));
+            startLine(buffer, topRight.add(shiftVert.scale(-1)));
+            endLine(buffer, bottomRight.add(shiftVert).add(shift.scale(-1)));
 
-            startLine(
-                    buffer,
-                    topRight.copy()
-                            .add(shiftVert.copy().negate())
-                            .add(shift.copy().negate()));
-            endLine(buffer, bottomRight.copy().add(shiftVert));
+            startLine(buffer, topRight.add(shiftVert.scale(-1)).add(shift.scale(-1)));
+            endLine(buffer, bottomRight.add(shiftVert));
         }
         if (bottomBlocked) {
-            startLine(buffer, bottomLeft.copy().add(shift));
-            endLine(buffer, bottomRight.copy().add(shift.copy().negate()).add(shiftVert));
+            startLine(buffer, bottomLeft.add(shift));
+            endLine(buffer, bottomRight.add(shift.scale(-1)).add(shiftVert));
 
-            startLine(buffer, bottomLeft.copy().add(shift).add(shiftVert));
-            endLine(buffer, bottomRight.copy().add(shift.copy().negate()));
+            startLine(buffer, bottomLeft.add(shift).add(shiftVert));
+            endLine(buffer, bottomRight.add(shift.scale(-1)));
         }
         if (frontBlocked) {
-            startLine(buffer, topLeft.copy().add(shift).add(shiftVert.copy().negate()));
-            endLine(buffer, bottomRight.copy().add(shift.copy().negate()).add(shiftVert));
+            startLine(buffer, topLeft.add(shift).add(shiftVert.scale(-1)));
+            endLine(buffer, bottomRight.add(shift.scale(-1)).add(shiftVert));
 
-            startLine(
-                    buffer,
-                    topRight.copy()
-                            .add(shift.copy().negate())
-                            .add(shiftVert.copy().negate()));
-            endLine(buffer, bottomLeft.copy().add(shift).add(shiftVert));
+            startLine(buffer, topRight.add(shift.scale(-1)).add(shiftVert.scale(-1)));
+            endLine(buffer, bottomLeft.add(shift).add(shiftVert));
         }
         if (backBlocked) {
-            Vector3 localXShift = new Vector3(0, 0, 0); // Set up translations for the current X.
+            Vec3d localXShift = Vec3d.ZERO; // Set up translations for the current X.
             for (int i = 0; i < 2; i++) {
-                Vector3 localXShiftVert = new Vector3(0, 0, 0);
+                Vec3d localXShiftVert = Vec3d.ZERO;
                 for (int j = 0; j < 2; j++) {
-                    startLine(buffer, topLeft.copy().add(localXShift).add(localXShiftVert));
+                    startLine(buffer, topLeft.add(localXShift).add(localXShiftVert));
                     endLine(
                             buffer,
-                            topLeft.copy()
-                                    .add(localXShift)
+                            topLeft.add(localXShift)
                                     .add(localXShiftVert)
                                     .add(shift)
                                     .subtract(shiftVert));
 
                     startLine(
                             buffer,
-                            topLeft.copy().add(localXShift).add(localXShiftVert).add(shift));
+                            topLeft.add(localXShift).add(localXShiftVert).add(shift));
                     endLine(
                             buffer,
-                            topLeft.copy().add(localXShift).add(localXShiftVert).subtract(shiftVert));
+                            topLeft.add(localXShift).add(localXShiftVert).subtract(shiftVert));
 
-                    localXShiftVert.add(bottomLeft.copy().subtract(topLeft).add(shiftVert)); // Move by the vector from
+                    localXShiftVert =
+                            localXShiftVert.add(bottomLeft.subtract(topLeft).add(shiftVert)); // Move by the vector from
                     // the top to the bottom,
                     // minus the shift from the
                     // edge.
                 }
-                localXShift.add(topRight.copy().subtract(topLeft).subtract(shift)); // Move by the vector from the left
+                localXShift =
+                        localXShift.add(topRight.subtract(topLeft).subtract(shift)); // Move by the vector from the left
                 // to the right, minus the shift
                 // from the edge.
             }
@@ -729,39 +697,34 @@ public class ToolEventHandlers {
     }
 
     @SideOnly(Side.CLIENT)
-    private static void startLine(BufferBuilder buffer, Vector3 vec) {
+    private static void startLine(BufferBuilder buffer, Vec3d vec) {
         buffer.pos(vec.x, vec.y, vec.z).color(rColour, gColour, bColour, 0.0F).endVertex();
     }
 
     @SideOnly(Side.CLIENT)
-    private static void endLine(BufferBuilder buffer, Vector3 vec) {
+    private static void endLine(BufferBuilder buffer, Vec3d vec) {
         buffer.pos(vec.x, vec.y, vec.z).color(rColour, gColour, bColour, 1F).endVertex();
     }
 
     // Rotation Marker
     // do not question these
-    private static final Transformation ROTATION_MARKER_TRANSFORM_CENTER = new Scale(0.5);
-    private static final Transformation[] ROTATION_MARKER_TRANSFORMS_SIDES_TRANSFORMS = {
-        new Scale(0.25).with(new Translation(0, 0, 0.375)).compile(),
-        new Scale(0.25).with(new Translation(0.375, 0, 0)).compile(),
-        new Scale(0.25).with(new Translation(0, 0, -0.375)).compile(),
-        new Scale(0.25).with(new Translation(-0.375, 0, 0)).compile()
+    // Each marker transform is {scale, x, y, z}: the marker is scaled, then moved by (x, y, z).
+    private static final double[] ROTATION_MARKER_TRANSFORM_CENTER = {0.5, 0, 0, 0};
+    private static final double[][] ROTATION_MARKER_TRANSFORMS_SIDES_TRANSFORMS = {
+        {0.25, 0, 0, 0.375}, {0.25, 0.375, 0, 0}, {0.25, 0, 0, -0.375}, {0.25, -0.375, 0, 0}
     };
     private static final int[] ROTATION_MARKER_TRANSFORMS_SIDES = {
         -1, -1, 2, 0, 3, 1, -1, -1, 0, 2, 3, 1, 0, 2, -1, -1, 3, 1, 2, 0, -1, -1, 3, 1, 1, 3, 2, 0, -1, -1, 3, 1, 2, 0,
         -1, -1
     };
-    private static final Transformation[] ROTATION_MARKER_TRANSFORMS_CORNER = {
-        new Scale(0.25).with(new Translation(0.375, 0, 0.375)).compile(),
-        new Scale(0.25).with(new Translation(-0.375, 0, 0.375)).compile(),
-        new Scale(0.25).with(new Translation(0.375, 0, -0.375)).compile(),
-        new Scale(0.25).with(new Translation(-0.375, 0, -0.375)).compile()
+    private static final double[][] ROTATION_MARKER_TRANSFORMS_CORNER = {
+        {0.25, 0.375, 0, 0.375}, {0.25, -0.375, 0, 0.375}, {0.25, 0.375, 0, -0.375}, {0.25, -0.375, 0, -0.375}
     };
     private static int rotationMarkerDisplayList;
     private static boolean rotationMarkerDisplayListCompiled = false;
 
     @SideOnly(Side.CLIENT)
-    private static void drawRotationMarker(Transformation transform, boolean flip) {
+    private static void drawRotationMarker(double[] transform, boolean flip) {
         if (!rotationMarkerDisplayListCompiled) {
             rotationMarkerDisplayList = GLAllocation.generateDisplayLists(1);
 
@@ -784,9 +747,38 @@ public class ToolEventHandlers {
         }
         GL11.glPushMatrix();
         GL11.glColor4f(rColour, gColour, bColour, 1.0f);
-        transform.glApply();
+        GL11.glTranslated(transform[1], transform[2], transform[3]);
+        GL11.glScaled(transform[0], transform[0], transform[0]);
         if (flip) GL11.glScaled(-1.0, 1.0, 1.0);
         GL11.glCallList(rotationMarkerDisplayList);
         GL11.glPopMatrix();
+    }
+
+    /**
+     * Turns the marker's frame, drawn below the block's centre, onto the face {@code facing}: the grid's down onto
+     * {@code facing}.
+     */
+    @SideOnly(Side.CLIENT)
+    private static void applySideRotation(EnumFacing facing) {
+        switch (facing) {
+            case UP -> GL11.glRotated(180, 1, 0, 0);
+            case NORTH -> GL11.glRotated(90, 1, 0, 0);
+            case SOUTH -> GL11.glRotated(-90, 1, 0, 0);
+            case WEST -> GL11.glRotated(-90, 0, 0, 1);
+            case EAST -> GL11.glRotated(90, 0, 0, 1);
+            default -> {}
+        }
+    }
+
+    /** Turns a point of the south face's grid, relative to the block's centre, onto the face {@code facing}. */
+    static Vec3d turnGrid(Vec3d v, EnumFacing facing) {
+        return switch (facing) {
+            case WEST -> new Vec3d(-v.z, v.y, v.x);
+            case EAST -> new Vec3d(v.z, v.y, -v.x);
+            case NORTH -> new Vec3d(-v.x, v.y, -v.z);
+            case UP -> new Vec3d(v.x, v.z, -v.y);
+            case DOWN -> new Vec3d(v.x, -v.z, v.y);
+            default -> v;
+        };
     }
 }

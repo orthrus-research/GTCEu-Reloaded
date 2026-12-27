@@ -1,61 +1,49 @@
 package gregtech.client.renderer.pipe;
 
-import codechicken.lib.lighting.LightMatrix;
 import codechicken.lib.render.BlockRenderer;
 import codechicken.lib.render.CCRenderState;
-import codechicken.lib.render.block.BlockRenderingRegistry;
-import codechicken.lib.render.block.ICCBlockRenderer;
-import codechicken.lib.render.item.IItemRenderer;
 import codechicken.lib.render.pipeline.ColourMultiplier;
 import codechicken.lib.render.pipeline.IVertexOperation;
-import codechicken.lib.util.TransformUtils;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Matrix4;
-import codechicken.lib.vec.Translation;
-import codechicken.lib.vec.Vector3;
 import codechicken.lib.vec.uv.IconTransformation;
+import gregtech.api.cover.Cover;
 import gregtech.api.cover.CoverHolder;
+import gregtech.api.look.PipeLookState;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.IPipeType;
-import gregtech.api.pipenet.block.ItemBlockPipe;
-import gregtech.api.pipenet.block.material.BlockMaterialPipe;
 import gregtech.api.pipenet.block.material.TileEntityMaterialPipeBase;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.info.MaterialIconType;
+import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
+import gregtech.client.renderer.CaptureBuffer;
 import gregtech.client.renderer.CubeRendererState;
 import gregtech.client.renderer.EmissiveLayer;
+import gregtech.client.renderer.cclop.LightMapOperation;
+import gregtech.client.renderer.look.PipeItemModel;
 import gregtech.client.renderer.texture.Textures;
-import gregtech.client.utils.ItemRenderCompat;
 import gregtech.client.utils.RenderUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
-import net.minecraft.block.state.IBlockState;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.IBlockAccess;
-import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.model.IModelState;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -64,12 +52,21 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
 
+/**
+ * A kind of pipe's sprites and drawing: the body, frame, blocked sides and emissive faces a pipe block puts into the
+ * pipe model, and its particles. The pipe model ({@code PipeModel}) draws a placed pipe from the look its block
+ * describes; a pipe that describes none it draws by capturing this drawing ({@link #captureDrawing}).
+ * {@code PipeItemModel} draws the item from the look the block describes.
+ */
 @SideOnly(Side.CLIENT)
-public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
+public abstract class PipeRenderer {
+
+    /** The covers that threw while drawn on a pipe: each is logged once. Pipes are meshed on several threads. */
+    private static final Set<ResourceLocation> FAILED_COVERS = ConcurrentHashMap.newKeySet();
+
+    private static final ThreadLocal<BufferBuilder> ONE_COVER = ThreadLocal.withInitial(() -> new CaptureBuffer(1024));
 
     public final ModelResourceLocation modelLocation;
-    private final String name;
-    private EnumBlockRenderType blockRenderType;
     protected static final ThreadLocal<BlockRenderer.BlockFace> blockFaces =
             ThreadLocal.withInitial(BlockRenderer.BlockFace::new);
     private static final Cuboid6 FRAME_RENDER_CUBOID = new Cuboid6(0.001, 0.001, 0.001, 0.999, 0.999, 0.999);
@@ -111,8 +108,11 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
                 EnumFacing.EAST, borderMap(EnumFacing.UP, EnumFacing.DOWN, EnumFacing.SOUTH, EnumFacing.NORTH));
     }
 
+    /**
+     * @param name          the kind's name
+     * @param modelLocation the item model location that draws the items of this kind's pipes
+     */
     public PipeRenderer(String name, ModelResourceLocation modelLocation) {
-        this.name = name;
         this.modelLocation = modelLocation;
     }
 
@@ -121,8 +121,6 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
     }
 
     public void preInit() {
-        blockRenderType = BlockRenderingRegistry.createRenderType(name);
-        BlockRenderingRegistry.registerRenderer(blockRenderType, this);
         MinecraftForge.EVENT_BUS.register(this);
     }
 
@@ -130,15 +128,12 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
         return modelLocation;
     }
 
-    public EnumBlockRenderType getBlockRenderType() {
-        return blockRenderType;
-    }
-
     public abstract void registerIcons(TextureMap map);
 
     @SubscribeEvent
     public void onModelsBake(ModelBakeEvent event) {
-        event.getModelRegistry().putObject(modelLocation, this);
+        PipeItemModel.INSTANCE.forgetFailures();
+        event.getModelRegistry().putObject(modelLocation, PipeItemModel.INSTANCE);
     }
 
     public abstract void buildRenderer(
@@ -148,103 +143,218 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
             IPipeType<?> pipeType,
             @Nullable Material material);
 
-    @Override
-    public void renderItem(ItemStack rawItemStack, TransformType transformType) {
-        ItemStack stack = ItemRenderCompat.getRepresentedStack(rawItemStack);
-        if (!(stack.getItem() instanceof ItemBlockPipe)) {
-            return;
-        }
-        CCRenderState renderState = CCRenderState.instance();
-        GlStateManager.enableBlend();
-        renderState.reset();
-        renderState.startDrawing(GL11.GL_QUADS, DefaultVertexFormats.ITEM);
-        BlockPipe<?, ?> blockFluidPipe = (BlockPipe<?, ?>) ((ItemBlockPipe<?, ?>) stack.getItem()).getBlock();
-        IPipeType<?> pipeType = blockFluidPipe.getItemPipeType(stack);
-        Material material = blockFluidPipe instanceof BlockMaterialPipe blockMaterialPipe
-                ? blockMaterialPipe.getItemMaterial(stack)
-                : null;
-        if (pipeType != null) {
-            // 12 == 0b1100 is North and South connection (index 2 & 3)
-            PipeRenderContext renderContext = new PipeRenderContext(12, 0, pipeType.getThickness());
-            renderContext.color = GTUtility.convertRGBtoOpaqueRGBA_CL(getPipeColor(material, -1));
-            buildRenderer(renderContext, blockFluidPipe, null, pipeType, material);
-            renderPipeBlock(renderState, renderContext);
-        }
-        renderState.draw();
-        GlStateManager.disableBlend();
+    /**
+     * Draws a pipe as it looks in a layer, at the block's origin and with light left to the game: its body, frame and
+     * emissive faces as the tile gives them, but with the connections, blocked sides and activity given, and its
+     * covers. The pipe model captures it for a pipe that describes no look, and the parity check compares it
+     * with the model of one that does.
+     *
+     * @param connections the visual connections, as {@link IPipeTile#getVisualConnections()} gives them
+     * @param active      whether the pipe is drawn active, or {@code null} for as its tile says
+     * @param layer       the game layer being meshed, or {@code null} for everything the pipe draws
+     * @param look        the pipe's look, for the sides the game draws
+     * @return a finished buffer of quads in the {@code BLOCK} format
+     */
+    public BufferBuilder captureDrawing(
+            IPipeTile<?, ?> pipeTile,
+            int connections,
+            int blocked,
+            @Nullable Boolean active,
+            @Nullable BlockRenderLayer layer,
+            PipeLookState look) {
+        return captureDrawing(pipeTile, connections, blocked, active, layer, false, look);
     }
 
-    @Override
-    public boolean renderBlock(IBlockAccess world, BlockPos pos, IBlockState state, BufferBuilder buffer) {
+    /**
+     * As {@link #captureDrawing(IPipeTile, int, int, Boolean, BlockRenderLayer, PipeLookState)}, also while a renderer
+     * meshes the emissive layer, when only emissive faces are drawn, and of the covers what falls back to their game
+     * layer.
+     *
+     * @param layer    Forge's layer, {@code null} while the emissive layer is meshed
+     * @param emissive whether the emissive layer is being meshed
+     */
+    public BufferBuilder captureDrawing(
+            IPipeTile<?, ?> pipeTile,
+            int connections,
+            int blocked,
+            @Nullable Boolean active,
+            @Nullable BlockRenderLayer layer,
+            boolean emissive,
+            PipeLookState look) {
+        BufferBuilder buffer = new CaptureBuffer(4096);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
         CCRenderState renderState = CCRenderState.instance();
         renderState.reset();
         renderState.bind(buffer);
-        renderState.setBrightness(world, pos);
-
-        BlockPipe<?, ?> blockPipe = (BlockPipe<?, ?>) state.getBlock();
-        IPipeTile<?, ?> pipeTile = blockPipe.getPipeTileEntity(world, pos);
-
-        if (pipeTile == null) {
-            return false;
-        }
-
+        // no light, as the model's: what a cover drew last on this thread must not light the pipe
+        renderState.brightness = 0;
         IPipeType<?> pipeType = pipeTile.getPipeType();
-        Material pipeMaterial = pipeTile instanceof TileEntityMaterialPipeBase
-                ? ((TileEntityMaterialPipeBase<?, ?>) pipeTile).getPipeMaterial()
+        BlockPipe<?, ?> blockPipe = pipeTile.getPipeBlock();
+        Material pipeMaterial = pipeTile instanceof TileEntityMaterialPipeBase<?, ?> materialPipe
+                ? materialPipe.getPipeMaterial()
                 : null;
-        int paintingColor = pipeTile.getPaintingColor();
-        int connectedSidesMap = pipeTile.getVisualConnections();
-        int blockedConnections = pipeTile.getBlockedConnections();
-
-        if (pipeType != null) {
-            BlockRenderLayer renderLayer = MinecraftForgeClient.getRenderLayer();
-            // While a renderer meshes the emissive layer, Forge's layer is null and only emissive faces are drawn;
-            // the covers are asked about the layer emissive faces fall back to.
-            boolean meshingEmissive = EmissiveLayer.isMeshing();
-            boolean[] sideMask = new boolean[EnumFacing.VALUES.length];
-            for (EnumFacing side : EnumFacing.VALUES) {
-                sideMask[side.getIndex()] = state.shouldSideBeRendered(world, pos, side);
-            }
-            Textures.RENDER_STATE.set(new CubeRendererState(renderLayer, sideMask, world, true));
-            boolean pipeLayer = !meshingEmissive && canRenderInLayer(renderLayer);
-            boolean emissiveLayer = canRenderInEmissiveLayer() && EmissiveLayer.isCurrent();
-            if (pipeLayer || emissiveLayer) {
-                renderState.lightMatrix.locate(world, pos);
-                PipeRenderContext renderContext = new PipeRenderContext(
-                        pos, renderState.lightMatrix, connectedSidesMap, blockedConnections, pipeType.getThickness());
-                renderContext.color = GTUtility.convertRGBtoOpaqueRGBA_CL(getPipeColor(pipeMaterial, paintingColor));
-                buildRenderer(renderContext, blockPipe, pipeTile, pipeType, pipeMaterial);
-                if (pipeLayer && renderLayer == BlockRenderLayer.CUTOUT) {
+        boolean[] sideMask = new boolean[EnumFacing.VALUES.length];
+        for (EnumFacing side : EnumFacing.VALUES) {
+            sideMask[side.getIndex()] = look.shows(side.getIndex());
+        }
+        Textures.RENDER_STATE.set(new CubeRendererState(layer, sideMask, pipeTile.getPipeWorld(), true));
+        try {
+            PipeRenderContext renderContext = new PipeRenderContext(connections, blocked, pipeType.getThickness());
+            renderContext.color =
+                    GTUtility.convertRGBtoOpaqueRGBA_CL(getPipeColor(pipeMaterial, pipeTile.getPaintingColor()));
+            buildRenderer(renderContext, blockPipe, pipeTile, pipeType, pipeMaterial);
+            if (active != null) renderContext.setActive(active);
+            if (!emissive) {
+                if (layer == null || layer == BlockRenderLayer.CUTOUT && canRenderInLayer(layer)) {
                     renderPipeBlock(renderState, renderContext);
-                    renderFrame(pipeTile, pos, renderState, connectedSidesMap);
-                } else if (pipeLayer) {
-                    renderOtherLayers(renderLayer, renderState, renderContext);
-                }
-                if (emissiveLayer) {
-                    renderEmissiveLayer(renderState, renderContext);
+                    renderFrame(pipeTile, renderState, connections);
+                } else if (canRenderInLayer(layer)) {
+                    renderOtherLayers(layer, renderState, renderContext);
                 }
             }
-
-            CoverHolder coverHolder = pipeTile.getCoverableImplementation();
-            coverHolder.renderCovers(
-                    renderState,
-                    new Matrix4().translate(pos.getX(), pos.getY(), pos.getZ()),
-                    meshingEmissive ? EmissiveLayer.FALLBACK : renderLayer);
+            if (canRenderInEmissiveLayer() && (emissive || layer == null || layer == EmissiveLayer.gameLayer())) {
+                renderEmissiveLayer(renderState, renderContext);
+            }
+            if (look.covers()) {
+                LightMapOperation dark = new LightMapOperation(0, 0);
+                BlockRenderLayer coverLayer = emissive ? EmissiveLayer.FALLBACK : layer;
+                for (BlockRenderLayer drawn :
+                        coverLayer == null ? BlockRenderLayer.values() : new BlockRenderLayer[] {coverLayer}) {
+                    drawCovers(pipeTile.getCoverableImplementation(), renderState, buffer, drawn, dark);
+                }
+            }
+        } finally {
             Textures.RENDER_STATE.remove();
         }
-        return true;
+        buffer.finishDrawing();
+        return buffer;
     }
 
-    private static void renderFrame(
-            IPipeTile<?, ?> pipeTile, BlockPos pos, CCRenderState renderState, int connections) {
+    /**
+     * Draws a pipe's covers into a buffer to capture them into the pipe's model: at the block's origin, with light left
+     * to the game.
+     *
+     * @param layer    the game layer being meshed, or {@code null} for every layer, as for the breaking overlay
+     * @param emissive whether the emissive layer is being meshed; covers draw what falls back to its game layer
+     * @return a finished buffer of quads in the {@code BLOCK} format
+     */
+    public static BufferBuilder captureCovers(
+            IPipeTile<?, ?> pipeTile, PipeLookState look, @Nullable BlockRenderLayer layer, boolean emissive) {
+        BufferBuilder buffer = new CaptureBuffer(1024);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+        CCRenderState renderState = CCRenderState.instance();
+        renderState.reset();
+        renderState.bind(buffer);
+        BlockRenderLayer coverLayer = emissive ? EmissiveLayer.FALLBACK : layer;
+        boolean[] sideMask = new boolean[EnumFacing.VALUES.length];
+        for (EnumFacing side : EnumFacing.VALUES) {
+            sideMask[side.getIndex()] = look.shows(side.getIndex());
+        }
+        LightMapOperation dark = new LightMapOperation(0, 0);
+        Textures.RENDER_STATE.set(new CubeRendererState(layer, sideMask, pipeTile.getPipeWorld(), true));
+        try {
+            for (BlockRenderLayer drawn :
+                    coverLayer == null ? BlockRenderLayer.values() : new BlockRenderLayer[] {coverLayer}) {
+                drawCovers(pipeTile.getCoverableImplementation(), renderState, buffer, drawn, dark);
+            }
+        } finally {
+            Textures.RENDER_STATE.remove();
+        }
+        buffer.finishDrawing();
+        return buffer;
+    }
+
+    /**
+     * Draws the item of a pipe that describes no item look: the pipe's body, connected north and south and unpainted.
+     * The renderer is asked with no tile. It draws nothing in other game layers or in the emissive layer. The item
+     * model takes the quads on every draw.
+     *
+     * @param buffer      a buffer being filled with quads in the {@code ITEM} format
+     * @param connections the sides the item is connected on
+     * @param type        the stack's pipe type
+     * @param material    the stack's material, or {@code null} for a pipe that has none
+     */
+    public void drawItem(
+            BufferBuilder buffer,
+            BlockPipe<?, ?> blockPipe,
+            int connections,
+            IPipeType<?> type,
+            @Nullable Material material) {
+        CCRenderState renderState = CCRenderState.instance();
+        BufferBuilder outer = renderState.r;
+        var outerModel = renderState.model;
+        int baseColour = renderState.baseColour;
+        int alphaOverride = renderState.alphaOverride;
+        boolean computeLighting = renderState.computeLighting;
+        renderState.reset();
+        renderState.bind(buffer);
+        try {
+            PipeRenderContext renderContext = new PipeRenderContext(connections, 0, type.getThickness());
+            renderContext.color = GTUtility.convertRGBtoOpaqueRGBA_CL(getPipeColor(material, -1));
+            buildRenderer(renderContext, blockPipe, null, type, material);
+            renderPipeBlock(renderState, renderContext);
+        } finally {
+            renderState.reset();
+            renderState.r = outer;
+            renderState.model = outerModel;
+            renderState.baseColour = baseColour;
+            renderState.alphaOverride = alphaOverride;
+            renderState.computeLighting = computeLighting;
+        }
+    }
+
+    /**
+     * Draws each cover of a holder in a layer, left unlit, at the block's origin. Each is drawn into a buffer of its own
+     * first, so that one that throws is left out whole and takes nothing else with it.
+     */
+    static void drawCovers(
+            CoverHolder holder,
+            CCRenderState renderState,
+            BufferBuilder buffer,
+            BlockRenderLayer layer,
+            IVertexOperation light) {
+        IVertexOperation[] platePipeline = {
+            light, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(holder.getPaintingColorForRendering()))
+        };
+        IVertexOperation[] coverPipeline = {light};
+        BufferBuilder one = ONE_COVER.get();
+        for (EnumFacing side : EnumFacing.VALUES) {
+            Cover cover = holder.getCoverAtSide(side);
+            if (cover == null) continue;
+            one.begin(GL11.GL_QUADS, buffer.getVertexFormat());
+            renderState.reset();
+            renderState.bind(one);
+            renderState.brightness = 0;
+            boolean drawn = false;
+            try {
+                holder.renderCoverAtSide(cover, side, renderState, new Matrix4(), layer, platePipeline, coverPipeline);
+                drawn = true;
+            } catch (RuntimeException | LinkageError e) {
+                ResourceLocation id = cover.getDefinition().getResourceLocation();
+                if (FAILED_COVERS.add(id)) GTLog.logger.error("Could not draw the cover {} on a pipe", id, e);
+            } finally {
+                one.finishDrawing();
+            }
+            if (drawn && one.getVertexCount() > 0) {
+                CaptureBuffer.append(buffer, one);
+            }
+        }
+        renderState.bind(buffer);
+    }
+
+    /** Logs failing covers again: the models have been baked anew. */
+    public static void forgetCoverFailures() {
+        FAILED_COVERS.clear();
+    }
+
+    /** Draws the frame a pipe stands in. */
+    private static void renderFrame(IPipeTile<?, ?> pipeTile, CCRenderState renderState, int connections) {
         Material frameMaterial = pipeTile.getFrameMaterial();
         if (frameMaterial != null) {
             ResourceLocation rl = MaterialIconType.frameGt.getBlockTexturePath(frameMaterial.getMaterialIconSet());
             TextureAtlasSprite sprite =
                     Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(rl.toString());
-            IVertexOperation[] pipeline = {
-                new Translation(pos),
-                renderState.lightMatrix,
+            IVertexOperation[] pipeline = new IVertexOperation[] {
                 new IconTransformation(sprite),
                 new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(frameMaterial.getMaterialRGB()))
             };
@@ -362,9 +472,6 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
         renderState.render();
     }
 
-    @Override
-    public void renderBrightness(IBlockState state, float brightness) {}
-
     /**
      * Override to render in other game layers than {@code CUTOUT}; emissive geometry goes to
      * {@link #renderEmissiveLayer}. {@link #canRenderInLayer} also need to be overridden
@@ -396,57 +503,6 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
         return false;
     }
 
-    @Override
-    public void handleRenderBlockDamage(
-            IBlockAccess world, BlockPos pos, IBlockState state, TextureAtlasSprite sprite, BufferBuilder buffer) {
-        CCRenderState renderState = CCRenderState.instance();
-        renderState.reset();
-        renderState.bind(buffer);
-        renderState.setPipeline(new Vector3(new Vec3d(pos)).translation(), new IconTransformation(sprite));
-        BlockPipe<?, ?> blockPipe = (BlockPipe<?, ?>) state.getBlock();
-        IPipeTile<?, ?> pipeTile = blockPipe.getPipeTileEntity(world, pos);
-        if (pipeTile == null) {
-            return;
-        }
-        IPipeType<?> pipeType = pipeTile.getPipeType();
-        if (pipeType == null) {
-            return;
-        }
-        float thickness = pipeType.getThickness();
-        int connectedSidesMask = pipeTile.getConnections();
-        Cuboid6 baseBox = BlockPipe.getSideBox(null, thickness);
-        BlockRenderer.renderCuboid(renderState, baseBox, 0);
-        for (EnumFacing renderSide : EnumFacing.VALUES) {
-            if ((connectedSidesMask & (1 << renderSide.getIndex())) > 0) {
-                Cuboid6 sideBox = BlockPipe.getSideBox(renderSide, thickness);
-                BlockRenderer.renderCuboid(renderState, sideBox, 0);
-            }
-        }
-    }
-
-    @Override
-    public void registerTextures(TextureMap map) {}
-
-    @Override
-    public IModelState getTransforms() {
-        return TransformUtils.DEFAULT_BLOCK;
-    }
-
-    @Override
-    public boolean isBuiltInRenderer() {
-        return true;
-    }
-
-    @Override
-    public boolean isAmbientOcclusion() {
-        return true;
-    }
-
-    @Override
-    public boolean isGui3d() {
-        return true;
-    }
-
     public Pair<TextureAtlasSprite, Integer> getParticleTexture(IPipeTile<?, ?> pipeTile) {
         if (pipeTile == null) {
             return Pair.of(RenderUtil.getMissingSprite(), 0xFFFFFF);
@@ -467,8 +523,6 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
 
     public static class PipeRenderContext {
 
-        private final BlockPos pos;
-        private final LightMatrix lightMatrix;
         protected final List<IVertexOperation[]> openFaceRenderer = new ArrayList<>();
         protected final List<IVertexOperation[]> pipeSideRenderer = new ArrayList<>();
         // Blocked overlay is used for the pipe connector cube, not the main cube
@@ -480,24 +534,11 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
         private final int connections;
         private final int blockedConnections;
 
-        public PipeRenderContext(
-                BlockPos pos, LightMatrix lightMatrix, int connections, int blockedConnections, float thickness) {
-            this.pos = pos;
-            this.lightMatrix = lightMatrix;
+        public PipeRenderContext(int connections, int blockedConnections, float thickness) {
             this.connections = connections;
             this.blockedConnections = blockedConnections;
             this.pipeThickness = thickness;
-            if (pos != null && lightMatrix != null) {
-                blockedOverlay = new IVertexOperation[] {
-                    new Translation(pos), lightMatrix, new IconTransformation(Textures.PIPE_BLOCKED_OVERLAY)
-                };
-            } else {
-                blockedOverlay = new IVertexOperation[] {new IconTransformation(Textures.PIPE_BLOCKED_OVERLAY)};
-            }
-        }
-
-        public PipeRenderContext(int connections, int blockedConnections, float thickness) {
-            this(null, null, connections, blockedConnections, thickness);
+            blockedOverlay = new IVertexOperation[] {new IconTransformation(Textures.PIPE_BLOCKED_OVERLAY)};
         }
 
         public PipeRenderContext addOpenFaceRender(IVertexOperation... vertexOperations) {
@@ -532,13 +573,9 @@ public abstract class PipeRenderer implements ICCBlockRenderer, IItemRenderer {
             return new ColourMultiplier(color);
         }
 
+        /** @return what every face of this pipe is drawn with before its own operations: nothing */
         protected IVertexOperation[] getBaseVertexOperation() {
-            if (pos == null) {
-                return lightMatrix == null ? new IVertexOperation[0] : new IVertexOperation[] {lightMatrix};
-            }
-            return lightMatrix == null
-                    ? new IVertexOperation[] {new Translation(pos)}
-                    : new IVertexOperation[] {new Translation(pos), lightMatrix};
+            return new IVertexOperation[0];
         }
 
         /**

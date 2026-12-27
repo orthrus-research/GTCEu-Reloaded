@@ -1,6 +1,5 @@
 package gregtech.api.capability;
 
-import codechicken.lib.vec.Cuboid6;
 import com.cleanroommc.modularui.api.drawable.IRichTextBuilder;
 import com.cleanroommc.modularui.drawable.UITexture;
 import com.cleanroommc.modularui.utils.Alignment;
@@ -16,8 +15,6 @@ import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 
 public interface IMiner {
-
-    Cuboid6 PIPE_CUBOID = new Cuboid6(4 / 16.0, 0.0, 4 / 16.0, 12 / 16.0, 1.0, 12 / 16.0);
 
     boolean drainEnergy(boolean simulate);
 

@@ -2,6 +2,8 @@ package gregtech.client.utils;
 
 import gregtech.api.util.BlockInfo;
 import gregtech.api.util.world.DummyWorld;
+import gregtech.client.renderer.look.MultimeshPreview;
+import gregtech.client.renderer.look.MultimeshPreviewAccess;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -15,6 +17,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Created with IntelliJ IDEA.
@@ -24,10 +27,11 @@ import org.jetbrains.annotations.NotNull;
  * @Description: TrackedDummyWorld. Used to build a Fake World.
  */
 @SideOnly(Side.CLIENT)
-public class TrackedDummyWorld extends DummyWorld {
+public class TrackedDummyWorld extends DummyWorld implements MultimeshPreviewAccess {
 
     public final Set<BlockPos> renderedBlocks = new HashSet<>();
     private Predicate<BlockPos> renderFilter;
+    private MultimeshPreview multimeshPreview;
     private final World proxyWorld;
 
     private final Vector3f minPos = new Vector3f(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
@@ -35,6 +39,17 @@ public class TrackedDummyWorld extends DummyWorld {
 
     public void setRenderFilter(Predicate<BlockPos> renderFilter) {
         this.renderFilter = renderFilter;
+    }
+
+    /** Shows the machine of this world with its model, or with {@code null} as its blocks. */
+    public void setMultimeshPreview(@Nullable MultimeshPreview preview) {
+        this.multimeshPreview = preview;
+    }
+
+    @Override
+    @Nullable
+    public MultimeshPreview multimeshPreview() {
+        return multimeshPreview;
     }
 
     public TrackedDummyWorld() {

@@ -8,8 +8,12 @@ import gregtech.api.GTValues;
 import gregtech.api.util.ResourceHelper;
 import gregtech.client.renderer.ICubeRenderer;
 import gregtech.client.renderer.cclop.LightMapOperation;
+import gregtech.client.renderer.look.CubeLook;
+import gregtech.client.renderer.look.SidedFaceLook;
+import gregtech.client.renderer.look.TextureProbe;
 import gregtech.client.renderer.texture.Textures;
 import gregtech.common.ConfigHolder;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -120,5 +124,19 @@ public class SimpleSidedCubeRenderer implements ICubeRenderer {
                         spriteEmissive,
                         BlockRenderLayer.CUTOUT_MIPPED);
         }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public CubeLook look(TextureProbe probe) {
+        String[] sprites = new String[3];
+        String[] emissive = new String[3];
+        for (RenderSide side : RenderSide.VALUES) {
+            String face = side.name().toLowerCase(Locale.ROOT);
+            sprites[side.ordinal()] = TextureProbe.sprite(basePath, "blocks/%s/" + face);
+            String glow = TextureProbe.sprite(basePath, "blocks/%s/" + face + "_emissive");
+            emissive[side.ordinal()] = probe.has(glow) ? glow : null;
+        }
+        return new SidedFaceLook(Arrays.asList(sprites), Arrays.asList(emissive));
     }
 }

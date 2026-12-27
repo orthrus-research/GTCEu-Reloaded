@@ -18,6 +18,8 @@ public final class ItemRenderCompat {
 
     private static @Nullable ItemRenderCompat.RepresentativeStackExtractor rsHandler;
     private static @Nullable ItemRenderCompat.RepresentativeStackExtractor ae2Handler;
+    // a pattern is unwrapped on every draw of it: one that fails is reported once
+    private static boolean failed;
 
     private ItemRenderCompat() {}
 
@@ -36,13 +38,23 @@ public final class ItemRenderCompat {
      * @return the actual represented ItemStack
      */
     public static @NotNull ItemStack getRepresentedStack(@NotNull ItemStack stack) {
-        if (ae2Handler != null && ae2Handler.canHandleStack(stack)) {
-            return ae2Handler.getActualStack(stack);
-        }
-        if (rsHandler != null && rsHandler.canHandleStack(stack)) {
-            return rsHandler.getActualStack(stack);
+        try {
+            if (ae2Handler != null && ae2Handler.canHandleStack(stack)) {
+                return ae2Handler.getActualStack(stack);
+            }
+            if (rsHandler != null && rsHandler.canHandleStack(stack)) {
+                return rsHandler.getActualStack(stack);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            report(e);
         }
         return stack;
+    }
+
+    private static void report(Throwable failure) {
+        if (failed) return;
+        failed = true;
+        GTLog.logger.error("Failed to obtain the item a pattern stands for", failure);
     }
 
     /**
@@ -153,7 +165,7 @@ public final class ItemRenderCompat {
                 // CraftingPattern#getOutputs: () -> List<ItemStack>
                 outputs = (List<ItemStack>) getOutputsHandle.invoke(craftingPattern);
             } catch (Throwable e) {
-                GTLog.logger.error("Failed to obtain item from ItemPattern", e);
+                report(e);
                 return stack;
             }
 

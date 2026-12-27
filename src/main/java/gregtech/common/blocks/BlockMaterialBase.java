@@ -1,5 +1,9 @@
 package gregtech.common.blocks;
 
+import dev.orthlib.minecraft.appearance.LayerSet;
+import dev.orthlib.minecraft.appearance.LayersByPosition;
+import gregtech.api.block.IMultimeshBlock;
+import gregtech.api.block.MultimeshSlices;
 import gregtech.api.unification.material.Material;
 import gregtech.api.unification.material.Materials;
 import gregtech.api.unification.material.info.MaterialFlags;
@@ -7,17 +11,21 @@ import gregtech.api.util.GTUtility;
 import gregtech.common.blocks.properties.PropertyMaterial;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.MapColor;
+import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
+import net.minecraftforge.common.property.ExtendedBlockState;
+import net.minecraftforge.common.property.IUnlistedProperty;
 import org.jetbrains.annotations.NotNull;
 
-public abstract class BlockMaterialBase extends Block {
+public abstract class BlockMaterialBase extends Block implements IMultimeshBlock, LayersByPosition {
 
     public BlockMaterialBase(net.minecraft.block.material.Material material) {
         super(material);
@@ -57,7 +65,38 @@ public abstract class BlockMaterialBase extends Block {
     @NotNull
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, getVariantProperty());
+        return new ExtendedBlockState(this, new IProperty[] {getVariantProperty()}, new IUnlistedProperty[] {SLICE});
+    }
+
+    @NotNull
+    @Override
+    public IBlockState getExtendedState(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos) {
+        // with the Connected Textures Mod, the game's own method already returns the state in its wrapper
+        return MultimeshSlices.with(super.getExtendedState(state, world, pos), world, pos);
+    }
+
+    @Override
+    public boolean doesSideBlockRendering(
+            @NotNull IBlockState state, @NotNull IBlockAccess world, @NotNull BlockPos pos, @NotNull EnumFacing side) {
+        return super.doesSideBlockRendering(state, world, pos, side) && !MultimeshSlices.opens(state, world, pos, side);
+    }
+
+    @Override
+    public boolean canRenderInLayer(@NotNull IBlockState state, @NotNull BlockRenderLayer layer) {
+        Boolean answer = MultimeshSlices.layer(state, layer);
+        return answer != null ? answer : super.canRenderInLayer(state, layer);
+    }
+
+    /**
+     * A subclass keeps each layer it claims in {@link #canRenderInLayer} for its stored state; one that claims a layer
+     * only for its actual state loses it. An answer that depends on something other than the state is remembered until
+     * the next bake.
+     */
+    @Override
+    public void narrowLayers(
+            @NotNull IBlockAccess world, @NotNull BlockPos pos, @NotNull IBlockState state, @NotNull LayerSet layers) {
+        MultimeshSlices.narrow(world, pos, state, layers);
     }
 
     @NotNull

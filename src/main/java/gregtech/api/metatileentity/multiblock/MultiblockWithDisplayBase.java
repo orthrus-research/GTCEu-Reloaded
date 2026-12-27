@@ -8,7 +8,6 @@ import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.UISettings;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import gregtech.api.GTValues;
-import gregtech.api.block.VariantActiveBlock;
 import gregtech.api.capability.*;
 import gregtech.api.config.GTConfig;
 import gregtech.api.metatileentity.multiblock.ui.MultiblockUIBuilder;
@@ -26,7 +25,9 @@ import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase implements IMaintenance {
 
@@ -62,6 +63,12 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
 
     protected List<BlockPos> variantActiveBlocks;
     protected boolean lastActive;
+
+    /** What this controller lights on this side, or null. */
+    private @Nullable LitBlocks.Hold litBlocks;
+
+    /** Set on the server when the machine was sent whole, which says neither that it works nor which blocks it lights. */
+    private boolean sentWhole;
 
     public MultiblockWithDisplayBase(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
@@ -202,11 +209,23 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
                 this.setLastActive(state);
                 this.markDirty();
                 this.replaceVariantBlocksActive(lastActive);
+            } else if (state && sentWhole) {
+                // a client that has just been sent the machine takes it for idle. This follows the machine, as a
+                // tile's updates go to a client after the part of the world it stands in
+                this.setLastActive(true);
+                this.replaceVariantBlocksActive(true);
             }
+            this.sentWhole = false;
             if (state) {
                 calculateMaintenance();
             }
         }
+    }
+
+    /** @return on a client, whether it was last told the machine works */
+    @ApiStatus.Internal
+    public boolean isShownActive() {
+        return lastActive;
     }
 
     public void setLastActive(boolean lastActive) {
@@ -287,17 +306,49 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
     protected void replaceVariantBlocksActive(boolean isActive) {
         if (variantActiveBlocks != null && !variantActiveBlocks.isEmpty()) {
             int id = getWorld().provider.getDimension();
+            showVariantBlocksActive(variantActiveBlocks, isActive);
 
             writeCustomData(GregtechDataCodes.VARIANT_RENDER_UPDATE, buf -> {
                 buf.writeInt(id);
                 buf.writeBoolean(isActive);
                 buf.writeInt(variantActiveBlocks.size());
                 for (BlockPos blockPos : variantActiveBlocks) {
-                    VariantActiveBlock.setBlockActive(id, blockPos, isActive);
                     buf.writeBlockPos(blockPos);
                 }
             });
         }
+    }
+
+    private void showVariantBlocksActive(List<BlockPos> blocks, boolean isActive) {
+        if (isActive) {
+            litBlocks = LitBlocks.light(getWorld(), getPos(), blocks);
+        } else {
+            LitBlocks.darken(getWorld(), getPos(), blocks);
+            litBlocks = null;
+        }
+    }
+
+    private void releaseLitBlocks() {
+        if (litBlocks == null) return;
+        LitBlocks.release(getWorld(), getPos(), litBlocks);
+        litBlocks = null;
+    }
+
+    /**
+     * A client drops the tile of a machine that is broken, by whomever, before anything the server says to that tile
+     * can reach it, so each side puts out the blocks itself.
+     */
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        releaseLitBlocks();
+    }
+
+    /** Out of a client's sight the machine may stop or go without the client being told; it is told again on return. */
+    @Override
+    public void onUnload() {
+        super.onUnload();
+        releaseLitBlocks();
     }
 
     public TraceabilityPredicate autoAbilities() {
@@ -427,6 +478,7 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
         buf.writeBoolean(voidingFluids);
         buf.writeBoolean(voidingItems);
         buf.writeInt(voidingMode.ordinal());
+        this.sentWhole = true;
     }
 
     @Override
@@ -437,6 +489,8 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
         voidingFluids = buf.readBoolean();
         voidingItems = buf.readBoolean();
         voidingMode = GTUtility.enumByOrdinal(VoidingMode.VALUES, buf.readInt(), VoidingMode.VOID_NONE);
+        // the machine that stood here before this one was sent lights nothing any more
+        LitBlocks.darken(getWorld(), getPos(), Collections.emptyList());
     }
 
     @Override
@@ -446,32 +500,15 @@ public abstract class MultiblockWithDisplayBase extends MultiblockControllerBase
             storedTaped = buf.readBoolean();
         }
         if (dataId == GregtechDataCodes.VARIANT_RENDER_UPDATE) {
-            int minX;
-            int minY;
-            int minZ;
-            minX = minY = minZ = Integer.MAX_VALUE;
-            int maxX;
-            int maxY;
-            int maxZ;
-            maxX = maxY = maxZ = Integer.MIN_VALUE;
-
             int id = buf.readInt();
             boolean isActive = buf.readBoolean();
             int size = buf.readInt();
+            List<BlockPos> blocks = new ArrayList<>();
             for (int i = 0; i < size; i++) {
-                BlockPos blockPos = buf.readBlockPos();
-                VariantActiveBlock.setBlockActive(id, blockPos, isActive);
-                minX = Math.min(minX, blockPos.getX());
-                minY = Math.min(minY, blockPos.getY());
-                minZ = Math.min(minZ, blockPos.getZ());
-                maxX = Math.max(maxX, blockPos.getX());
-                maxY = Math.max(maxY, blockPos.getY());
-                maxZ = Math.max(maxZ, blockPos.getZ());
+                blocks.add(buf.readBlockPos());
             }
-
             if (getWorld().provider.getDimension() == id) {
-                getWorld()
-                        .markBlockRangeForRenderUpdate(new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ));
+                showVariantBlocksActive(blocks, isActive);
             }
         }
         if (dataId == IS_WORKING) {

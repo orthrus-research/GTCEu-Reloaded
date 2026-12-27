@@ -138,7 +138,8 @@ tasks.named('check') { dependsOn 'verifyPublicationMetadata' }
 // An addon compiles against what this mod publishes: the development (-mcp) artifact, the dependencies its metadata
 // names and the loader its own build supplies. Optional integrations, compile-only mods and the src/api stubs are not
 // there, so a public type that names one fails this fixture as it fails the addon ("class file for ... not found").
-// The loader here carries this mod's access transformer, which an addon's would not. The fixture is never run.
+// The loader here carries this mod's access transformer, which an addon's would not. The fixture is packed into a jar of
+// its own, which the item drawing test runs beside ours; nothing of it is in ours.
 sourceSets {
     consumer
 }
@@ -150,6 +151,14 @@ dependencies {
     // An addon that subclasses a block of this mod, as one that brings a pipe family does, needs CTM beside it: the
     // blocks implement its IFacade.
     consumerCompileOnly deobf("curse.maven:ctm-267602:2915363")
+    // And OrthLib, which it needs in the game anyway: the blocks implement its BlockAppearance.
+    consumerCompileOnly set.jar('orthlib', 'mcp')
+}
+// The fixture's machine with a model wears one of the samples the model checker is tested with.
+tasks.named('processConsumerResources', Copy) {
+    from('src/test/resources/gregtech/multimeshes/accepted/drum.json') {
+        into 'assets/example/multimeshes'
+    }
 }
 tasks.named('compileConsumerJava', JavaCompile) {
     def internal = files(sourceSets.main.output, sourceSets.api.output)
@@ -164,8 +173,18 @@ tasks.named('compileConsumerJava', JavaCompile) {
     }
 }
 tasks.named('check') { dependsOn 'compileConsumerJava' }
-// The pipe family among the fixtures is the one fixture that is run: the tests compile it from the same sources and
-// stand its pipes beside this mod's.
+tasks.register('fixtureJar', Jar) {
+    archiveBaseName = 'gt-consumer-fixture'
+    archiveClassifier = 'dev'
+    from sourceSets.consumer.output
+}
+renamer.classes('reobfFixtureJar', tasks.named('fixtureJar')) {
+    map.setFrom(mixinMappings)
+    libraries.from(tasks.named('reobfJar').map { it.libraries }, tasks.named('jar'))
+    archiveClassifier = 'srg'
+}
+tasks.named('assemble') { dependsOn 'reobfFixtureJar' }
+// The tests compile the pipe family among the fixtures from the same sources and stand its pipes beside this mod's.
 sourceSets.test.java {
     srcDir 'src/consumer/java'
     exclude 'com/example/gtaddon/Fixture*.java'

@@ -4,6 +4,7 @@ import gregtech.api.recipes.properties.impl.TemperatureProperty;
 import gregtech.api.unification.material.Material;
 import gregtech.client.model.ActiveVariantBlockBakedModel;
 import java.util.function.BooleanSupplier;
+import net.minecraft.util.IStringSerializable;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
@@ -12,9 +13,14 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Implement this interface on the Block Enum for your Heating Coil block
  *
+ * <p>
+ * It extends {@link IStringSerializable} because the built mod renames {@link #getName()} to the game's name for that
+ * interface's method, since coils that are block variants implement both. Without the extension, the renaming misses
+ * some implementers and calls, which then fail with {@link NoSuchMethodError} or {@link AbstractMethodError}.
+ *
  * @see gregtech.common.blocks.BlockWireCoil.CoilType
  */
-public interface IHeatingCoilBlockStats {
+public interface IHeatingCoilBlockStats extends IStringSerializable {
 
     /**
      * @return The Unique Name of the Heating Coil

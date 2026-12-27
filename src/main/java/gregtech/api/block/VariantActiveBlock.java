@@ -114,7 +114,8 @@ public abstract class VariantActiveBlock<T extends IStringSerializable & Compara
         // The emissive textures of a variant without bloom are drawn in CUTOUT, as are those of one with it where no
         // renderer meshes the emissive layer
         return layer == getRenderLayer(getState(state))
-                || layer == (isInEmissiveLayer(state) ? EmissiveLayer.gameLayer() : EmissiveLayer.FALLBACK);
+                || layer == (isInEmissiveLayer(state) ? EmissiveLayer.gameLayer() : EmissiveLayer.FALLBACK)
+                || MultimeshSlices.addsLayer(layer);
     }
 
     @Override
@@ -142,7 +143,7 @@ public abstract class VariantActiveBlock<T extends IStringSerializable & Compara
     protected BlockStateContainer createBlockState() {
         super.createBlockState();
         return new ExtendedBlockState(
-                this, new IProperty[] {VARIANT, ACTIVE_DEPRECATED}, new IUnlistedProperty[] {ACTIVE});
+                this, new IProperty[] {VARIANT, ACTIVE_DEPRECATED}, new IUnlistedProperty[] {ACTIVE, SLICE});
     }
 
     @NotNull
@@ -155,6 +156,7 @@ public abstract class VariantActiveBlock<T extends IStringSerializable & Compara
                         Minecraft.getMinecraft().world != null
                                 && isBlockActive(
                                         Minecraft.getMinecraft().world.provider.getDimension(), pos));
+        ext = (IExtendedBlockState) MultimeshSlices.with(ext, world, pos);
 
         if (Mods.CTM.isModLoaded()) {
             // if the Connected Textures Mod is loaded we wrap our IExtendedBlockState with their wrapper,

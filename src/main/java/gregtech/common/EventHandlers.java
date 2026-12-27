@@ -8,6 +8,7 @@ import gregtech.api.items.armor.ArmorUtils;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.items.toolitem.ToolHelper;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
+import gregtech.api.metatileentity.multiblock.MultimeshUse;
 import gregtech.api.pipenet.longdist.LongDistanceNetwork;
 import gregtech.api.pipenet.tile.IPipeTile;
 import gregtech.api.unification.material.Materials;
@@ -23,6 +24,8 @@ import gregtech.common.items.armor.IStepAssist;
 import gregtech.common.items.armor.PowerlessJetpack;
 import gregtech.common.items.behaviors.ToggleEnergyConsumerBehavior;
 import gregtech.common.metatileentities.multi.electric.centralmonitor.MetaTileEntityCentralMonitor;
+import gregtech.core.network.internal.NetworkHandler;
+import gregtech.core.network.packets.PacketMultimeshUse;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.entity.Entity;
@@ -364,6 +367,9 @@ public class EventHandlers {
 
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.player instanceof EntityPlayerMP player) {
+            NetworkHandler.getInstance().sendTo(new PacketMultimeshUse(MultimeshUse.onServer()), player);
+        }
         if (ConfigHolder.misc.spawnTerminal) {
             NBTTagCompound playerData = event.player.getEntityData();
             NBTTagCompound data = playerData.hasKey(EntityPlayer.PERSISTED_NBT_TAG)

@@ -9,13 +9,23 @@ import gregtech.api.util.GTUtility;
 import gregtech.common.metatileentities.multi.electric.generator.MetaTileEntityLargeTurbine;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.items.ItemStackHandler;
 
 final class ModifierTurbineController extends MetaTileEntityLargeTurbine implements IRecipeModifierProvider {
 
     final ConditionRuntimeWorld environment = new ConditionRuntimeWorld();
-    final FluidTank fuel = new FluidTank(10000);
+    /** Whether the fuel tank still shows its fuel but gives none, like stock taken elsewhere. */
+    boolean fuelGone;
+
+    final FluidTank fuel = new FluidTank(10000) {
+
+        @Override
+        public FluidStack drain(int maxDrain, boolean doDrain) {
+            return fuelGone && doDrain ? null : super.drain(maxDrain, doDrain);
+        }
+    };
     final ItemStackHandler products = new ItemStackHandler(1);
     RecipeModifierList modifiers = RecipeModifierList.EMPTY;
     int providerReads;

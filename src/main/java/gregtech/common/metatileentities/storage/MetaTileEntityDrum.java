@@ -3,15 +3,17 @@ package gregtech.common.metatileentities.storage;
 import static gregtech.api.capability.GregtechDataCodes.UPDATE_AUTO_OUTPUT;
 
 import codechicken.lib.colour.ColourRGBA;
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.ColourMultiplier;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.IPropertyFluidFilter;
 import gregtech.api.capability.impl.FilteredFluidHandler;
 import gregtech.api.capability.impl.GTFluidHandlerItemStack;
 import gregtech.api.items.toolitem.ToolClasses;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.recipes.ModHandler;
@@ -209,8 +211,7 @@ public class MetaTileEntityDrum extends MetaTileEntity {
     }
 
     @Override
-    public boolean onRightClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (playerIn.getHeldItem(hand).hasCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null)) {
             return getWorld().isRemote
                     || (!playerIn.isSneaking() && FluidUtil.interactWithFluidHandler(playerIn, hand, fluidTank));
@@ -219,8 +220,7 @@ public class MetaTileEntityDrum extends MetaTileEntity {
     }
 
     @Override
-    public boolean onScrewdriverClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, BlockHit hitResult) {
         if (!playerIn.isSneaking()) {
             if (getWorld().isRemote) {
                 scheduleRenderUpdate();
@@ -259,6 +259,25 @@ public class MetaTileEntityDrum extends MetaTileEntity {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        if (isWood) {
+            look.addWhole(Looks.WOODEN_DRUM, MachineLook.PAINT);
+        } else {
+            int tinted = ColourRGBA.multiply(
+                    GTUtility.convertRGBtoOpaqueRGBA_CL(this.color),
+                    GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()));
+            look.colour(1, GTUtility.convertOpaqueRGBA_CLtoRGB(tinted))
+                    .addWhole(Looks.DRUM, 1)
+                    .addWhole(Looks.DRUM_OVERLAY, -1);
+        }
+        if (isAutoOutput) {
+            look.add(Looks.STEAM_VENT_OVERLAY, EnumFacing.DOWN, false, false);
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         if (isWood) {
             ColourMultiplier multiplier =

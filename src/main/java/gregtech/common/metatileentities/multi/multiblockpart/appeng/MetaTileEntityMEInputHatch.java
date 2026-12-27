@@ -22,7 +22,6 @@ import java.util.List;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
@@ -100,25 +99,22 @@ public class MetaTileEntityMEInputHatch extends MetaTileEntityMEInputPart<IAEFlu
     public void writeItemStackData(NBTTagCompound itemStack) {
         super.writeItemStackData(itemStack);
         if (this.removalRemainders.isEmpty()) return;
-        NBTTagList fluids = new NBTTagList();
-        for (IAEFluidStack fluid : this.removalRemainders) {
-            NBTTagCompound fluidTag = new NBTTagCompound();
-            fluid.writeToNBT(fluidTag);
-            fluids.appendTag(fluidTag);
-        }
-        itemStack.setTag(LEFTOVER_FLUIDS_TAG, fluids);
+        itemStack.setTag(LEFTOVER_FLUIDS_TAG, MEStackType.FLUIDS.writeStacks(this.removalRemainders));
     }
 
     @Override
     public void initFromItemStackData(NBTTagCompound itemStack) {
         super.initFromItemStackData(itemStack);
         if (!itemStack.hasKey(LEFTOVER_FLUIDS_TAG, 9)) return;
+        restoreLeftovers(MEStackType.FLUIDS.readStacks(itemStack.getTagList(LEFTOVER_FLUIDS_TAG, 10)));
+    }
+
+    /** Takes in the fluids the dropped hatch kept. */
+    protected void restoreLeftovers(@NotNull List<IAEFluidStack> fluids) {
         // held without a config, the fluids go back to the network once the hatch is connected
-        NBTTagList fluids = itemStack.getTagList(LEFTOVER_FLUIDS_TAG, 10);
         ExportOnlyAEFluidSlot[] tanks = this.getAEFluidHandler().getInventory();
-        for (int i = 0; i < fluids.tagCount() && i < tanks.length; i++) {
-            WrappedFluidStack fluid = WrappedFluidStack.fromNBT(fluids.getCompoundTagAt(i));
-            if (fluid != null) tanks[i].setStock(fluid);
+        for (int i = 0; i < fluids.size() && i < tanks.length; i++) {
+            tanks[i].setStock(WrappedFluidStack.fromFluidStack(fluids.get(i).getFluidStack()));
         }
     }
 

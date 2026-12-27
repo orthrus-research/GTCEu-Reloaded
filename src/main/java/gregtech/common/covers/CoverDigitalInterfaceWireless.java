@@ -1,10 +1,10 @@
 package gregtech.common.covers;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Matrix4;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.cover.CoverableView;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -23,6 +23,8 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -99,7 +101,7 @@ public class CoverDigitalInterfaceWireless extends CoverDigitalInterface {
 
     @Override
     public @NotNull EnumActionResult onScrewdriverClick(
-            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull BlockHit hitResult) {
         return EnumActionResult.SUCCESS;
     }
 
@@ -113,6 +115,7 @@ public class CoverDigitalInterfaceWireless extends CoverDigitalInterface {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void renderCover(
             CCRenderState ccRenderState,
             Matrix4 translation,

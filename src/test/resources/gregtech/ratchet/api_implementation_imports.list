@@ -26,7 +26,6 @@ gregtech/api/capability/impl/RecipeLogicSteam.java gregtech.core.advancement.Adv
 gregtech/api/capability/impl/miner/MinerLogic.java gregtech.client.renderer.ICubeRenderer
 gregtech/api/capability/impl/miner/MinerLogic.java gregtech.client.renderer.texture.Textures
 gregtech/api/capability/impl/miner/MultiblockMinerLogic.java gregtech.client.renderer.ICubeRenderer
-gregtech/api/capability/impl/miner/SteamMinerLogic.java gregtech.client.renderer.ICubeRenderer
 gregtech/api/cover/CoverBase.java gregtech.client.renderer.texture.Textures
 gregtech/api/cover/CoverBase.java gregtech.client.renderer.texture.cube.SimpleSidedCubeRenderer
 gregtech/api/cover/CoverHolder.java gregtech.client.utils.RenderUtil
@@ -57,11 +56,9 @@ gregtech/api/metatileentity/MetaTileEntity.java gregtech.common.items.MetaItems
 gregtech/api/metatileentity/MetaTileEntityHolder.java gregtech.client.particle.GTNameTagParticle
 gregtech/api/metatileentity/MetaTileEntityHolder.java gregtech.client.particle.GTParticleManager
 gregtech/api/metatileentity/MetaTileEntityHolder.java gregtech.core.network.packets.PacketRecoverMTE
-gregtech/api/metatileentity/SimpleGeneratorMetaTileEntity.java gregtech.client.renderer.ICubeRenderer
 gregtech/api/metatileentity/SimpleGeneratorMetaTileEntity.java gregtech.client.renderer.texture.Textures
 gregtech/api/metatileentity/SimpleGeneratorMetaTileEntity.java gregtech.client.utils.PipelineUtil
 gregtech/api/metatileentity/SimpleMachineMetaTileEntity.java gregtech.client.particle.IMachineParticleEffect
-gregtech/api/metatileentity/SimpleMachineMetaTileEntity.java gregtech.client.renderer.ICubeRenderer
 gregtech/api/metatileentity/SimpleMachineMetaTileEntity.java gregtech.client.renderer.texture.Textures
 gregtech/api/metatileentity/SimpleMachineMetaTileEntity.java gregtech.client.utils.RenderUtil
 gregtech/api/metatileentity/SteamMetaTileEntity.java gregtech.client.particle.VanillaParticleEffects
@@ -88,6 +85,7 @@ gregtech/api/mui/widget/GhostCircuitSlotWidget.java gregtech.client.utils.Toolti
 gregtech/api/mui/widget/RecipeProgressWidget.java gregtech.integration.IntegrationModule
 gregtech/api/mui/widget/RecipeProgressWidget.java gregtech.integration.jei.JustEnoughItemsModule
 gregtech/api/mui/widget/RecipeProgressWidget.java gregtech.integration.jei.recipe.RecipeMapCategory
+gregtech/api/pipenet/block/BlockPipe.java gregtech.client.renderer.pipe.PipeRenderer
 gregtech/api/pipenet/block/BlockPipe.java gregtech.common.blocks.BlockFrame
 gregtech/api/pipenet/block/BlockPipe.java gregtech.common.blocks.MetaBlocks
 gregtech/api/pipenet/block/BlockPipe.java gregtech.common.items.MetaItems
@@ -117,7 +115,6 @@ gregtech/api/unification/ore/StoneTypes.java gregtech.common.blocks.MetaBlocks
 gregtech/api/unification/ore/StoneTypes.java gregtech.common.blocks.StoneVariantBlock
 gregtech/api/unification/ore/StoneTypes.java gregtech.common.blocks.StoneVariantBlock.StoneVariant
 gregtech/api/util/AssemblyLineManager.java gregtech.common.items.MetaItems
-gregtech/api/util/CapesRegistry.java gregtech.client.renderer.texture.Textures
 gregtech/api/util/CapesRegistry.java gregtech.core.network.packets.PacketNotifyCapeChange
 gregtech/api/util/ClipboardUtil.java gregtech.core.network.packets.PacketClipboard
 gregtech/api/util/EntityDamageUtil.java gregtech.core.advancement.AdvancementTriggers

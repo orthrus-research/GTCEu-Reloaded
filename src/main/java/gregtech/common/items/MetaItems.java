@@ -12,7 +12,7 @@ import gregtech.api.unification.material.registry.MaterialRegistry;
 import gregtech.api.unification.ore.OrePrefix;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
-import gregtech.client.renderer.handler.FacadeRenderer;
+import gregtech.client.renderer.look.FacadeItemModel;
 import gregtech.common.items.armor.MetaArmor;
 import java.util.*;
 import net.minecraft.client.renderer.block.model.IBakedModel;
@@ -666,7 +666,9 @@ public final class MetaItems {
     @SideOnly(Side.CLIENT)
     public static void registerBakedModels(ModelBakeEvent event) {
         GTLog.logger.info("Registering special item models");
-        registerSpecialItemModel(event, COVER_FACADE, new FacadeRenderer());
+        // the plates were made of the models of the bake before
+        FacadeItemModel.INSTANCE.forget();
+        registerSpecialItemModel(event, COVER_FACADE, FacadeItemModel.INSTANCE);
     }
 
     @SideOnly(Side.CLIENT)

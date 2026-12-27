@@ -5,10 +5,10 @@ import static gregtech.api.util.RelativeDirection.*;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
-import codechicken.lib.vec.Vector3;
 import gregtech.api.GTValues;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IDataAccessHatch;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.IMultiblockPart;
@@ -45,6 +45,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fml.relauncher.Side;
@@ -183,6 +184,18 @@ public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        look.add(
+                getFrontOverlay().key(),
+                getFrontFacing(),
+                recipeMapWorkable.isActive(),
+                recipeMapWorkable.isWorkingEnabled());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         getFrontOverlay()
@@ -296,14 +309,13 @@ public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
                     // correct for the position of the block corresponding to its negative side
                     pos.move(relativeUp.getOpposite());
                 }
-                Vector3 startPos = new Vector3()
-                        .add(pos.move(relativeLeft, i))
+                Vec3d startPos = new Vec3d(pos.move(relativeLeft, i))
                         .add( // offset by 0.5 in both non-"upwards" directions
                                 relativeUp.getAxis() == EnumFacing.Axis.X ? 0 : 0.5,
                                 relativeUp.getAxis() == EnumFacing.Axis.Y ? 0 : 0.5,
                                 relativeUp.getAxis() == EnumFacing.Axis.Z ? 0 : 0.5);
-                Vector3 endPos = startPos.copy()
-                        .subtract(relativeUp.getXOffset(), relativeUp.getYOffset(), relativeUp.getZOffset());
+                Vec3d endPos =
+                        startPos.subtract(relativeUp.getXOffset(), relativeUp.getYOffset(), relativeUp.getZOffset());
 
                 beamParticles[i][0] = createALParticles(startPos, endPos);
 
@@ -311,14 +323,13 @@ public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
                 if (negativeUp) {
                     pos.move(relativeUp.getOpposite());
                 }
-                startPos = new Vector3()
-                        .add(pos.move(relativeLeft, i).move(getFrontFacing().getOpposite(), 2))
+                startPos = new Vec3d(
+                                pos.move(relativeLeft, i).move(getFrontFacing().getOpposite(), 2))
                         .add( // offset by 0.5 in both non-"upwards" directions
                                 relativeUp.getAxis() == EnumFacing.Axis.X ? 0 : 0.5,
                                 relativeUp.getAxis() == EnumFacing.Axis.Y ? 0 : 0.5,
                                 relativeUp.getAxis() == EnumFacing.Axis.Z ? 0 : 0.5);
-                endPos = startPos.copy()
-                        .subtract(relativeUp.getXOffset(), relativeUp.getYOffset(), relativeUp.getZOffset());
+                endPos = startPos.subtract(relativeUp.getXOffset(), relativeUp.getYOffset(), relativeUp.getZOffset());
 
                 beamParticles[i][1] = createALParticles(startPos, endPos);
 
@@ -337,7 +348,7 @@ public class MetaTileEntityAssemblyLine extends RecipeMapMultiblockController {
 
     @NotNull
     @SideOnly(Side.CLIENT)
-    private GTLaserBeamParticle createALParticles(Vector3 startPos, Vector3 endPos) {
+    private GTLaserBeamParticle createALParticles(Vec3d startPos, Vec3d endPos) {
         return new GTLaserBeamParticle(this, startPos, endPos, beamTime)
                 .setBody(LASER_LOCATION)
                 .setBeamHeight(0.125f)

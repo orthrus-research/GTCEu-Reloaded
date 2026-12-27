@@ -20,9 +20,6 @@ public final class GregTechMixinConnector implements IMixinConnector {
     public void connect() {
         ConditionalMixin.of("mixins.gregtech.forge.json", "mixins.gregtech.minecraft.json")
                 .register();
-        ConditionalMixin.of("mixins.gregtech.ccl.json")
-                .requires("codechickenlib")
-                .register();
         // This mixin hooks LangKey.get and getFormatted; a ModularUI update can change either silently,
         // so an untested version keeps stock ModularUI behaviour instead.
         ConditionalMixin.of("mixins.gregtech.mui2.json")

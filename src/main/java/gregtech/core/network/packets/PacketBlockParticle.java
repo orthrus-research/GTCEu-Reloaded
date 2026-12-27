@@ -1,6 +1,5 @@
 package gregtech.core.network.packets;
 
-import codechicken.lib.vec.Vector3;
 import gregtech.api.block.ICustomParticleBlock;
 import gregtech.api.network.IClientExecutor;
 import gregtech.api.network.IPacket;
@@ -10,6 +9,7 @@ import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.client.particle.ParticleManager;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -17,13 +17,13 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public class PacketBlockParticle implements IPacket, IClientExecutor {
 
     private BlockPos blockPos;
-    private Vector3 entityPos;
+    private Vec3d entityPos;
     private int particlesAmount;
 
     @SuppressWarnings("unused")
     public PacketBlockParticle() {}
 
-    public PacketBlockParticle(BlockPos blockPos, Vector3 entityPos, int particlesAmount) {
+    public PacketBlockParticle(BlockPos blockPos, Vec3d entityPos, int particlesAmount) {
         this.blockPos = blockPos;
         this.entityPos = entityPos;
         this.particlesAmount = particlesAmount;
@@ -41,7 +41,7 @@ public class PacketBlockParticle implements IPacket, IClientExecutor {
     @Override
     public void decode(PacketBuffer buf) {
         this.blockPos = buf.readBlockPos();
-        this.entityPos = new Vector3(buf.readFloat(), buf.readFloat(), buf.readFloat());
+        this.entityPos = new Vec3d(buf.readFloat(), buf.readFloat(), buf.readFloat());
         this.particlesAmount = buf.readVarInt();
     }
 

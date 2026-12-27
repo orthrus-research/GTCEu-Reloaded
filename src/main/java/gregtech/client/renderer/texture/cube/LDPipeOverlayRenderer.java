@@ -2,6 +2,8 @@ package gregtech.client.renderer.texture.cube;
 
 import gregtech.api.GTValues;
 import gregtech.client.renderer.ICubeRenderer;
+import gregtech.client.renderer.look.OverlaySprites;
+import gregtech.client.renderer.look.TextureProbe;
 import java.util.EnumMap;
 import java.util.Locale;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -12,6 +14,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Intended for removal. Is only meant of LD pipes with only one regular and optionally an emissive texture per face.
@@ -68,5 +71,13 @@ public class LDPipeOverlayRenderer extends AlignedOrientedOverlayRenderer {
             FMLClientHandler.instance()
                     .trackMissingTexture(new ResourceLocation(modID, "blocks/" + basePath + "/overlay_OVERLAY_FACE"));
         }
+    }
+
+    @Nullable
+    @Override
+    @SideOnly(Side.CLIENT)
+    protected OverlaySprites overlaySprites(TextureProbe probe, String normal) {
+        if (!probe.has(normal)) return null;
+        return new OverlaySprites(normal, normal, null, found(probe, normal + EMISSIVE), null, null);
     }
 }

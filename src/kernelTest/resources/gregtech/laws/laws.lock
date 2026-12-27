@@ -1,0 +1,8 @@
+lock/1 633c1f8c250a2d33275e3785af9aedd3cd0ef26a
+5e223c923f46d706c74473674c92f69c6ea45076d0800b3238d382b05c8eb46b  src/kernelTest/resources/gregtech/laws/carried-remainder.csv  vectors/core/carried-remainder.csv
+f028bf14ad5f600cc83896692ee6c45c8df1c034fa67c8ca3d2d295c20892e79  src/kernelTest/resources/gregtech/laws/checked-change.csv  vectors/core/checked-change.csv
+0fd075bcce4f8e86702c4722b5668f9ded1574254d58b33836a45bf6b4c17e84  src/kernelTest/resources/gregtech/laws/index.csv  vectors/core/index.csv
+752248c1b4a0fbc1ce33d669526653972e7131ea2024c01f6a8ea4c9d5e161e8  src/kernelTest/resources/gregtech/laws/largest-remainder.csv  vectors/core/largest-remainder.csv
+52bb9cdf21c1d8fa37f9ab4eb86a77cfa2819eecc14e32e864c4e13c8620cc7d  src/kernelTest/resources/gregtech/laws/rate-reading.csv  vectors/core/rate-reading.csv
+70291d4320d072a9f1bd71c5c711d8a07eefe4c101b6730707498cefca0fa483  src/kernelTest/resources/gregtech/laws/split-product.csv  vectors/core/split-product.csv
+c8b96baa444c875a048e743af97d28bda4528aff018672c18c602fda904058a8  src/test/resources/gregtech/laws/energy_accept.csv  vectors/energy_accept.csv

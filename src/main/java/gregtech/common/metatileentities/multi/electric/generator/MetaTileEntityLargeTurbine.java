@@ -8,6 +8,7 @@ import gregtech.api.GTValues;
 import gregtech.api.capability.IRotorHolder;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.capability.impl.MultiblockFuelRecipeLogic;
+import gregtech.api.look.LookKey;
 import gregtech.api.metatileentity.ITieredMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -22,6 +23,7 @@ import gregtech.api.pattern.PatternMatchContext;
 import gregtech.api.recipes.RecipeMap;
 import gregtech.api.util.KeyUtil;
 import gregtech.client.renderer.ICubeRenderer;
+import gregtech.client.renderer.look.LookKeys;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import net.minecraft.block.state.IBlockState;
@@ -45,9 +47,9 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
 
     public final IBlockState casingState;
     public final IBlockState gearboxState;
-    public final ICubeRenderer casingRenderer;
+    public final LookKey casingRenderer;
     public final boolean hasMufflerHatch;
-    public final ICubeRenderer frontOverlay;
+    public final LookKey frontOverlay;
 
     private static final int MIN_DURABILITY_TO_WARN = 10;
 
@@ -59,9 +61,9 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
             int tier,
             IBlockState casingState,
             IBlockState gearboxState,
-            ICubeRenderer casingRenderer,
+            LookKey casingRenderer,
             boolean hasMufflerHatch,
-            ICubeRenderer frontOverlay) {
+            LookKey frontOverlay) {
         super(metaTileEntityId, recipeMap, tier);
         this.casingState = casingState;
         this.gearboxState = gearboxState;
@@ -228,14 +230,14 @@ public class MetaTileEntityLargeTurbine extends FuelMultiblockController
     @SideOnly(Side.CLIENT)
     @Override
     public ICubeRenderer getBaseTexture(IMultiblockPart sourcePart) {
-        return casingRenderer;
+        return LookKeys.renderer(casingRenderer);
     }
 
     @SideOnly(Side.CLIENT)
     @NotNull
     @Override
     protected ICubeRenderer getFrontOverlay() {
-        return frontOverlay;
+        return LookKeys.renderer(frontOverlay);
     }
 
     @Override

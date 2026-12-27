@@ -12,7 +12,8 @@ import net.minecraftforge.fluids.capability.IFluidTankProperties;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 
-public class DualHandler implements IItemHandlerModifiable, IMultipleTankHandler, INotifiableHandler {
+public class DualHandler
+        implements IItemHandlerModifiable, IMultipleTankHandler, INotifiableHandler, IStockedItemHandler {
 
     @NotNull
     private static final ItemStackHashStrategy strategy = ItemStackHashStrategy.comparingAll();
@@ -77,6 +78,18 @@ public class DualHandler implements IItemHandlerModifiable, IMultipleTankHandler
         var extracted = itemDelegate.extractItem(slot, amount, simulate);
         if (!simulate && !extracted.isEmpty()) onContentsChanged();
         return extracted;
+    }
+
+    @Override
+    public boolean isStocked(int slot) {
+        return itemDelegate instanceof IStockedItemHandler stocked && stocked.isStocked(slot);
+    }
+
+    @Override
+    public boolean returnStock(int slot, @NotNull ItemStack stack) {
+        if (!(itemDelegate instanceof IStockedItemHandler stocked) || !stocked.returnStock(slot, stack)) return false;
+        onContentsChanged();
+        return true;
     }
 
     @Override

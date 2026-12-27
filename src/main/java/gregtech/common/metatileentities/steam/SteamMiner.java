@@ -20,6 +20,7 @@ import gregtech.api.capability.impl.NotifiableItemStackHandler;
 import gregtech.api.capability.impl.miner.MinerLogic;
 import gregtech.api.capability.impl.miner.SteamMinerLogic;
 import gregtech.api.damagesources.DamageSources;
+import gregtech.api.look.Looks;
 import gregtech.api.metatileentity.IDataInfoProvider;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -76,7 +77,7 @@ public class SteamMiner extends MetaTileEntity implements IMiner, IControllable,
         super(metaTileEntityId);
         this.inventorySize = 4;
         this.energyPerTick = 16;
-        this.minerLogic = new SteamMinerLogic(this, fortune, speed, maximumRadius, Textures.BRONZE_PLATED_BRICKS);
+        this.minerLogic = new SteamMinerLogic(this, fortune, speed, maximumRadius, Looks.BRONZE_PLATED_BRICKS);
         initializeInventory();
     }
 
@@ -419,5 +420,11 @@ public class SteamMiner extends MetaTileEntity implements IMiner, IControllable,
         int workingArea = getWorkingArea(this.minerLogic.getCurrentRadius());
         return Collections.singletonList(
                 new TextComponentTranslation("gregtech.machine.miner.working_area", workingArea, workingArea));
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean bakesItemDrawing() {
+        return true;
     }
 }

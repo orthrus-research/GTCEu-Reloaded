@@ -2,6 +2,7 @@ package gregtech.client.utils;
 
 import gregtech.api.util.Mods;
 import gregtech.client.model.customtexture.CustomTextureBakedModel;
+import gregtech.client.renderer.look.MultimeshCellModel;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.IBakedModel;
@@ -23,8 +24,8 @@ public class BlockHooks {
 
     public static Boolean canRenderInLayer(@NotNull IBlockState state, @NotNull BlockRenderLayer layer) {
         if (!BYPASS.get()) {
-            IBakedModel model =
-                    Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(state);
+            IBakedModel model = MultimeshCellModel.cubeOf(
+                    Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(state));
             if (model instanceof WeightedBakedModel) {
                 model = ((WeightedBakedModel) model).baseModel;
             }
@@ -46,8 +47,8 @@ public class BlockHooks {
      */
     public static boolean hasEmissiveTextures(@NotNull IBlockState state) {
         if (Mods.CTM.isModLoaded()) return false;
-        IBakedModel model =
-                Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(state);
+        IBakedModel model = MultimeshCellModel.cubeOf(
+                Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(state));
         if (model instanceof WeightedBakedModel weighted) {
             model = weighted.baseModel;
         }

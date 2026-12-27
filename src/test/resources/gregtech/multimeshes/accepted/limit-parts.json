@@ -1,0 +1,67 @@
+{
+ "format": "orthrus:multimesh/1",
+ "front": "north",
+ "names": {"values": [], "places": [], "classes": [], "tanks": [], "points": []},
+ "materials": {},
+ "pieces": {
+  "head": {"cells": {"own": [[0, 0, 0]], "air": [[0, 1, 0]]}, "body": [], "moving": [], "points": []},
+  "bay": {
+   "cells": {"slice": [[1, 0, 0]]},
+   "body": [],
+   "moving": [
+    {
+     "name": "arm0",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "arm1",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "arm2",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "arm3",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "arm4",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "arm5",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "arm6",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    },
+    {
+     "name": "arm7",
+     "light": [0, 1, 0],
+     "motion": {"kind": "turn", "pivot": [512, 1536, 512], "axis": [0, 1, 0], "driver": {"kind": "clock", "period": 20, "in": ["active"]}},
+     "groups": []
+    }
+   ],
+   "points": []
+  }
+ },
+ "sizes": [
+  {"count": [8, 8], "pieces": ["head", "bay"], "repeat": "bay", "step": [1, 0, 0]}
+ ]
+}

@@ -20,6 +20,8 @@ import gregtech.api.GTValues;
 import gregtech.api.capability.*;
 import gregtech.api.capability.impl.*;
 import gregtech.api.items.itemhandlers.GTItemStackHandler;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.multiblock.AbilityInstances;
@@ -45,6 +47,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -319,6 +323,21 @@ public class MetaTileEntityDualHatch extends MetaTileEntityMultiblockPart
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        if (shouldRenderOverlay()) {
+            look.add(isExportHatch ? Looks.PIPE_OUT_OVERLAY : Looks.PIPE_IN_OVERLAY, getFrontFacing(), false, false);
+            look.add(
+                    isExportHatch ? Looks.ITEM_HATCH_OUTPUT_OVERLAY : Looks.ITEM_HATCH_INPUT_OVERLAY,
+                    getFrontFacing(),
+                    false,
+                    false);
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState state, Matrix4 transform, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(state, transform, pipeline);
         if (shouldRenderOverlay()) {

@@ -1,6 +1,5 @@
 package gregtech.common.covers;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Cuboid6;
@@ -18,15 +17,17 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import com.cleanroommc.modularui.widgets.ToggleButton;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.impl.FluidHandlerDelegate;
 import gregtech.api.cover.CoverBase;
 import gregtech.api.cover.CoverDefinition;
 import gregtech.api.cover.CoverWithUI;
 import gregtech.api.cover.CoverableView;
+import gregtech.api.look.LookKey;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.util.GTLog;
 import gregtech.api.util.GTUtility;
-import gregtech.client.renderer.texture.cube.SimpleOverlayRenderer;
+import gregtech.client.renderer.look.LookKeys;
 import gregtech.common.covers.filter.BaseFilter;
 import gregtech.common.covers.filter.BaseFilterContainer;
 import gregtech.common.covers.filter.FluidFilterContainer;
@@ -44,13 +45,15 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class CoverFluidFilter extends CoverBase implements CoverWithUI {
 
     protected final String titleLocale;
-    protected final SimpleOverlayRenderer texture;
+    protected final LookKey texture;
     protected final FluidFilterContainer fluidFilterContainer;
     protected FluidFilterMode filterMode;
     protected boolean allowFlow = false;
@@ -61,7 +64,7 @@ public class CoverFluidFilter extends CoverBase implements CoverWithUI {
             @NotNull CoverableView coverableView,
             @NotNull EnumFacing attachedSide,
             String titleLocale,
-            SimpleOverlayRenderer texture) {
+            LookKey texture) {
         super(definition, coverableView, attachedSide);
         this.fluidFilterContainer = new FluidFilterContainer(this);
         this.filterMode = FluidFilterMode.FILTER_FILL;
@@ -138,7 +141,7 @@ public class CoverFluidFilter extends CoverBase implements CoverWithUI {
     }
 
     public @NotNull EnumActionResult onScrewdriverClick(
-            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull BlockHit hitResult) {
         if (!playerIn.world.isRemote) {
             this.openUI((EntityPlayerMP) playerIn);
         }
@@ -195,13 +198,14 @@ public class CoverFluidFilter extends CoverBase implements CoverWithUI {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void renderCover(
             @NotNull CCRenderState renderState,
             @NotNull Matrix4 translation,
             IVertexOperation[] pipeline,
             @NotNull Cuboid6 plateBox,
             @NotNull BlockRenderLayer layer) {
-        this.texture.renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
+        LookKeys.renderer(texture).renderSided(getAttachedSide(), plateBox, renderState, pipeline, translation);
     }
 
     @Override

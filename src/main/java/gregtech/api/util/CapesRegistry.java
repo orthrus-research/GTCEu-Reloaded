@@ -1,7 +1,8 @@
 package gregtech.api.util;
 
+import static gregtech.api.util.GTUtility.gregtechId;
+
 import gregtech.api.GregTechAPI;
-import gregtech.client.renderer.texture.Textures;
 import gregtech.core.network.packets.PacketNotifyCapeChange;
 import java.io.File;
 import java.io.IOException;
@@ -25,6 +26,23 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class CapesRegistry {
 
+    public static final ResourceLocation ACE_CAPE_TEXTURE = gregtechId("textures/capes/acecape.png");
+    public static final ResourceLocation AGENDER_CAPE_TEXTURE = gregtechId("textures/capes/agendercape.png");
+    public static final ResourceLocation AROMANTIC_CAPE_TEXTURE = gregtechId("textures/capes/aromanticcape.png");
+    public static final ResourceLocation BI_CAPE_TEXTURE = gregtechId("textures/capes/bicape.png");
+    public static final ResourceLocation GENDERFLUID_CAPE_TEXTURE = gregtechId("textures/capes/genderfluidcape.png");
+    public static final ResourceLocation GENDERQUEER_CAPE_TEXTURE = gregtechId("textures/capes/genderqueercape.png");
+    public static final ResourceLocation GREEN_CAPE_TEXTURE = gregtechId("textures/capes/greencape.png");
+    public static final ResourceLocation GREGTECH_CAPE_TEXTURE = gregtechId("textures/capes/gregtechcape.png");
+    public static final ResourceLocation INTERSEX_CAPE_TEXTURE = gregtechId("textures/capes/intersexcape.png");
+    public static final ResourceLocation LESBIAN_CAPE_TEXTURE = gregtechId("textures/capes/lesbiancape.png");
+    public static final ResourceLocation NONBINARY_CAPE_TEXTURE = gregtechId("textures/capes/nonbinarycape.png");
+    public static final ResourceLocation PAN_CAPE_TEXTURE = gregtechId("textures/capes/pancape.png");
+    public static final ResourceLocation RAINBOW_CAPE_TEXTURE = gregtechId("textures/capes/rainbowcape.png");
+    public static final ResourceLocation RED_CAPE_TEXTURE = gregtechId("textures/capes/redcape.png");
+    public static final ResourceLocation TRANS_CAPE_TEXTURE = gregtechId("textures/capes/transcape.png");
+    public static final ResourceLocation YELLOW_CAPE_TEXTURE = gregtechId("textures/capes/yellowcape.png");
+
     private static final Map<UUID, List<ResourceLocation>> UNLOCKED_CAPES = new HashMap<>();
     private static final Map<UUID, ResourceLocation> WORN_CAPES = new HashMap<>();
     private static final Map<Advancement, ResourceLocation> CAPE_ADVANCEMENTS = new HashMap<>();
@@ -32,62 +50,39 @@ public class CapesRegistry {
 
     public static void registerDevCapes() {
         unlockCape(
-                UUID.fromString("a24a9108-23d2-43fc-8db7-43f809d017db"),
-                Textures.GREGTECH_CAPE_TEXTURE); // ALongStringOfNumbers
-        unlockCape(UUID.fromString("77e2129d-8f68-4025-9394-df946f1f3aee"), Textures.GREGTECH_CAPE_TEXTURE); // Brachy84
-        unlockCape(
-                UUID.fromString("c1377a67-4585-46b6-b70e-dfaa419f1e71"),
-                Textures.GREGTECH_CAPE_TEXTURE); // BraggestSage833
-        unlockCape(UUID.fromString("aaf70ec1-ac70-494f-9966-ea5933712750"), Textures.GREGTECH_CAPE_TEXTURE); // Bruberu
-        unlockCape(
-                UUID.fromString("77c0be85-2619-4ab7-96e8-627b45682e04"),
-                Textures.GREGTECH_CAPE_TEXTURE); // Exaxxion4096
-        unlockCape(UUID.fromString("88374b6a-4710-46cd-bb04-a1580905a918"), Textures.GREGTECH_CAPE_TEXTURE); // Ghzdude
-        unlockCape(UUID.fromString("5d7073e3-882f-4c4a-94b3-0e5ba1c11e02"), Textures.GREGTECH_CAPE_TEXTURE); // htmlcsjs
-        unlockCape(
-                UUID.fromString("30628e4c-f7ac-427f-8ca7-aab2c0572be8"),
-                Textures.GREGTECH_CAPE_TEXTURE); // TheLastKumquat
-        unlockCape(UUID.fromString("44f38ff8-aad7-49c3-acb3-d92317af9078"), Textures.GREGTECH_CAPE_TEXTURE); // LAGIdiot
+                UUID.fromString("a24a9108-23d2-43fc-8db7-43f809d017db"), GREGTECH_CAPE_TEXTURE); // ALongStringOfNumbers
+        unlockCape(UUID.fromString("77e2129d-8f68-4025-9394-df946f1f3aee"), GREGTECH_CAPE_TEXTURE); // Brachy84
+        unlockCape(UUID.fromString("c1377a67-4585-46b6-b70e-dfaa419f1e71"), GREGTECH_CAPE_TEXTURE); // BraggestSage833
+        unlockCape(UUID.fromString("aaf70ec1-ac70-494f-9966-ea5933712750"), GREGTECH_CAPE_TEXTURE); // Bruberu
+        unlockCape(UUID.fromString("77c0be85-2619-4ab7-96e8-627b45682e04"), GREGTECH_CAPE_TEXTURE); // Exaxxion4096
+        unlockCape(UUID.fromString("88374b6a-4710-46cd-bb04-a1580905a918"), GREGTECH_CAPE_TEXTURE); // Ghzdude
+        unlockCape(UUID.fromString("5d7073e3-882f-4c4a-94b3-0e5ba1c11e02"), GREGTECH_CAPE_TEXTURE); // htmlcsjs
+        unlockCape(UUID.fromString("30628e4c-f7ac-427f-8ca7-aab2c0572be8"), GREGTECH_CAPE_TEXTURE); // TheLastKumquat
+        unlockCape(UUID.fromString("44f38ff8-aad7-49c3-acb3-d92317af9078"), GREGTECH_CAPE_TEXTURE); // LAGIdiot
         // todo Mikerooni (when he gets a new account)
-        unlockCape(
-                UUID.fromString("4a57640e-c1b1-4413-a6ab-e9a8b60ec167"),
-                Textures.GREGTECH_CAPE_TEXTURE); // PrototypeTrousers
-        unlockCape(
-                UUID.fromString("12892f29-9eef-47ed-b8fb-df3e0e90db0c"), Textures.GREGTECH_CAPE_TEXTURE); // Quarri6343
-        unlockCape(UUID.fromString("1184eb79-5831-4f7d-b8f4-3a46fccf7a1d"), Textures.GREGTECH_CAPE_TEXTURE); // screret
-        unlockCape(
-                UUID.fromString("a82fb558-64f9-4dd6-a87d-84040e84bb43"), Textures.GREGTECH_CAPE_TEXTURE); // serenibyss
-        unlockCape(
-                UUID.fromString("fbd96f69-60f9-481c-b71e-4b190cd5fc72"), Textures.GREGTECH_CAPE_TEXTURE); // Anne-Marie
-        unlockCape(UUID.fromString("5c2933b3-5340-4356-81e7-783c53bd7845"), Textures.GREGTECH_CAPE_TEXTURE); // Tech22
-        unlockCape(UUID.fromString("e6e784af-bd04-46ad-8141-47b8b9102cb9"), Textures.GREGTECH_CAPE_TEXTURE); // Tictim
-        unlockCape(UUID.fromString("2fa297a6-7803-4629-8360-7059155cf43e"), Textures.GREGTECH_CAPE_TEXTURE); // KilaBash
-        unlockCape(UUID.fromString("56bd41d0-06ef-4ed7-ab48-926ce45651f9"), Textures.GREGTECH_CAPE_TEXTURE); // Zalgo239
-        unlockCape(
-                UUID.fromString("2c69579f-a7fa-46ad-814e-9837e01215c1"), Textures.GREGTECH_CAPE_TEXTURE); // Z_orbatron
-        unlockCape(UUID.fromString("3dbb689e-edcf-41b9-9c09-6ae4ebb6ca5b"), Textures.GREGTECH_CAPE_TEXTURE); // M_W_K
+        unlockCape(UUID.fromString("4a57640e-c1b1-4413-a6ab-e9a8b60ec167"), GREGTECH_CAPE_TEXTURE); // PrototypeTrousers
+        unlockCape(UUID.fromString("12892f29-9eef-47ed-b8fb-df3e0e90db0c"), GREGTECH_CAPE_TEXTURE); // Quarri6343
+        unlockCape(UUID.fromString("1184eb79-5831-4f7d-b8f4-3a46fccf7a1d"), GREGTECH_CAPE_TEXTURE); // screret
+        unlockCape(UUID.fromString("a82fb558-64f9-4dd6-a87d-84040e84bb43"), GREGTECH_CAPE_TEXTURE); // serenibyss
+        unlockCape(UUID.fromString("fbd96f69-60f9-481c-b71e-4b190cd5fc72"), GREGTECH_CAPE_TEXTURE); // Anne-Marie
+        unlockCape(UUID.fromString("5c2933b3-5340-4356-81e7-783c53bd7845"), GREGTECH_CAPE_TEXTURE); // Tech22
+        unlockCape(UUID.fromString("e6e784af-bd04-46ad-8141-47b8b9102cb9"), GREGTECH_CAPE_TEXTURE); // Tictim
+        unlockCape(UUID.fromString("2fa297a6-7803-4629-8360-7059155cf43e"), GREGTECH_CAPE_TEXTURE); // KilaBash
+        unlockCape(UUID.fromString("56bd41d0-06ef-4ed7-ab48-926ce45651f9"), GREGTECH_CAPE_TEXTURE); // Zalgo239
+        unlockCape(UUID.fromString("2c69579f-a7fa-46ad-814e-9837e01215c1"), GREGTECH_CAPE_TEXTURE); // Z_orbatron
+        unlockCape(UUID.fromString("3dbb689e-edcf-41b9-9c09-6ae4ebb6ca5b"), GREGTECH_CAPE_TEXTURE); // M_W_K
 
         // GT:CEu Modern devs
-        unlockCape(
-                UUID.fromString("274846e6-1d07-4e59-8dea-f4f73e76f9fb"),
-                Textures.GREGTECH_CAPE_TEXTURE); // DilithiumThoride
-        unlockCape(
-                UUID.fromString("c43b3c3d-7da6-4c2b-b335-703fce2ed795"), Textures.GREGTECH_CAPE_TEXTURE); // Ghostipedia
-        unlockCape(UUID.fromString("fe4bafe8-8ea9-494a-b4e9-29397cea89fc"), Textures.GREGTECH_CAPE_TEXTURE); // Gustavo
-        unlockCape(
-                UUID.fromString("c18c1d7f-3174-42c6-81dc-3c7ff9f720c3"), Textures.GREGTECH_CAPE_TEXTURE); // jurrejelle
-        unlockCape(UUID.fromString("29f1e04c-58d8-4a3b-9eff-f85be7825256"), Textures.GREGTECH_CAPE_TEXTURE); // kross000
-        unlockCape(
-                UUID.fromString("5cb66945-2ca4-498d-8c9a-29a676769363"), Textures.GREGTECH_CAPE_TEXTURE); // omergunr100
-        unlockCape(
-                UUID.fromString("f76fc8b3-ac6b-44b9-9023-76edaf3d5909"),
-                Textures.GREGTECH_CAPE_TEXTURE); // spicierspace153
-        unlockCape(
-                UUID.fromString("24ab5496-0c9d-45d7-bfa6-c57760263be6"),
-                Textures.GREGTECH_CAPE_TEXTURE); // TarLaboratories
-        unlockCape(UUID.fromString("60057953-6a71-4f11-9e72-bb0c81fa0085"), Textures.GREGTECH_CAPE_TEXTURE); // ursamina
-        unlockCape(
-                UUID.fromString("3a27782d-6864-4814-a9fe-7c6931f29a8a"), Textures.GREGTECH_CAPE_TEXTURE); // YoungOnion
+        unlockCape(UUID.fromString("274846e6-1d07-4e59-8dea-f4f73e76f9fb"), GREGTECH_CAPE_TEXTURE); // DilithiumThoride
+        unlockCape(UUID.fromString("c43b3c3d-7da6-4c2b-b335-703fce2ed795"), GREGTECH_CAPE_TEXTURE); // Ghostipedia
+        unlockCape(UUID.fromString("fe4bafe8-8ea9-494a-b4e9-29397cea89fc"), GREGTECH_CAPE_TEXTURE); // Gustavo
+        unlockCape(UUID.fromString("c18c1d7f-3174-42c6-81dc-3c7ff9f720c3"), GREGTECH_CAPE_TEXTURE); // jurrejelle
+        unlockCape(UUID.fromString("29f1e04c-58d8-4a3b-9eff-f85be7825256"), GREGTECH_CAPE_TEXTURE); // kross000
+        unlockCape(UUID.fromString("5cb66945-2ca4-498d-8c9a-29a676769363"), GREGTECH_CAPE_TEXTURE); // omergunr100
+        unlockCape(UUID.fromString("f76fc8b3-ac6b-44b9-9023-76edaf3d5909"), GREGTECH_CAPE_TEXTURE); // spicierspace153
+        unlockCape(UUID.fromString("24ab5496-0c9d-45d7-bfa6-c57760263be6"), GREGTECH_CAPE_TEXTURE); // TarLaboratories
+        unlockCape(UUID.fromString("60057953-6a71-4f11-9e72-bb0c81fa0085"), GREGTECH_CAPE_TEXTURE); // ursamina
+        unlockCape(UUID.fromString("3a27782d-6864-4814-a9fe-7c6931f29a8a"), GREGTECH_CAPE_TEXTURE); // YoungOnion
         markDirty();
     }
 
@@ -198,28 +193,26 @@ public class CapesRegistry {
     }
 
     public static void checkAdvancements(World world) {
-        registerCape(
-                GTUtility.gregtechId("ultimate_voltage/74_wetware_mainframe"), Textures.GREGTECH_CAPE_TEXTURE, world);
-        registerCape(GTUtility.gregtechId("steam/12_electronic_circuit"), Textures.RED_CAPE_TEXTURE, world);
-        registerCape(
-                GTUtility.gregtechId("high_voltage/82_large_chemical_reactor"), Textures.YELLOW_CAPE_TEXTURE, world);
-        registerCape(GTUtility.gregtechId("ludicrous_voltage/60_fusion"), Textures.GREEN_CAPE_TEXTURE, world);
+        registerCape(GTUtility.gregtechId("ultimate_voltage/74_wetware_mainframe"), GREGTECH_CAPE_TEXTURE, world);
+        registerCape(GTUtility.gregtechId("steam/12_electronic_circuit"), RED_CAPE_TEXTURE, world);
+        registerCape(GTUtility.gregtechId("high_voltage/82_large_chemical_reactor"), YELLOW_CAPE_TEXTURE, world);
+        registerCape(GTUtility.gregtechId("ludicrous_voltage/60_fusion"), GREEN_CAPE_TEXTURE, world);
         for (Tuple<ResourceLocation, ResourceLocation> tuple : pendingCapes) {
             registerCape(tuple.getFirst(), tuple.getSecond(), world);
         }
         FREE_CAPES.addAll(pendingFreeCapes);
-        FREE_CAPES.add(Textures.ACE_CAPE_TEXTURE);
-        FREE_CAPES.add(Textures.AGENDER_CAPE_TEXTURE);
-        FREE_CAPES.add(Textures.AROMANTIC_CAPE_TEXTURE);
-        FREE_CAPES.add(Textures.BI_CAPE_TEXTURE);
-        FREE_CAPES.add(Textures.GENDERFLUID_CAPE_TEXTURE);
-        FREE_CAPES.add(Textures.GENDERQUEER_CAPE_TEXTURE);
-        FREE_CAPES.add(Textures.INTERSEX_CAPE_TEXTURE);
-        FREE_CAPES.add(Textures.LESBIAN_CAPE_TEXTURE);
-        FREE_CAPES.add(Textures.NONBINARY_CAPE_TEXTURE);
-        FREE_CAPES.add(Textures.PAN_CAPE_TEXTURE);
-        FREE_CAPES.add(Textures.RAINBOW_CAPE_TEXTURE);
-        FREE_CAPES.add(Textures.TRANS_CAPE_TEXTURE);
+        FREE_CAPES.add(ACE_CAPE_TEXTURE);
+        FREE_CAPES.add(AGENDER_CAPE_TEXTURE);
+        FREE_CAPES.add(AROMANTIC_CAPE_TEXTURE);
+        FREE_CAPES.add(BI_CAPE_TEXTURE);
+        FREE_CAPES.add(GENDERFLUID_CAPE_TEXTURE);
+        FREE_CAPES.add(GENDERQUEER_CAPE_TEXTURE);
+        FREE_CAPES.add(INTERSEX_CAPE_TEXTURE);
+        FREE_CAPES.add(LESBIAN_CAPE_TEXTURE);
+        FREE_CAPES.add(NONBINARY_CAPE_TEXTURE);
+        FREE_CAPES.add(PAN_CAPE_TEXTURE);
+        FREE_CAPES.add(RAINBOW_CAPE_TEXTURE);
+        FREE_CAPES.add(TRANS_CAPE_TEXTURE);
     }
 
     /**

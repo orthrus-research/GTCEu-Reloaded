@@ -50,7 +50,6 @@ public class Textures {
 
     public static final Map<String, ICubeRenderer> CUBE_RENDERER_REGISTRY = new HashMap<>();
 
-    private static final ThreadLocal<BlockFace> blockFaces = ThreadLocal.withInitial(BlockFace::new);
     public static final List<IconRegistrar> iconRegisters = new ArrayList<>();
 
     // Custom Renderers
@@ -537,23 +536,6 @@ public class Textures {
     public static final SimpleOverlayRenderer ME_INPUT_BUS_ACTIVE =
             new SimpleOverlayRenderer("overlay/appeng/me_input_bus_active");
 
-    public static final ResourceLocation ACE_CAPE_TEXTURE = gregtechId("textures/capes/acecape.png");
-    public static final ResourceLocation AGENDER_CAPE_TEXTURE = gregtechId("textures/capes/agendercape.png");
-    public static final ResourceLocation AROMANTIC_CAPE_TEXTURE = gregtechId("textures/capes/aromanticcape.png");
-    public static final ResourceLocation BI_CAPE_TEXTURE = gregtechId("textures/capes/bicape.png");
-    public static final ResourceLocation GENDERFLUID_CAPE_TEXTURE = gregtechId("textures/capes/genderfluidcape.png");
-    public static final ResourceLocation GENDERQUEER_CAPE_TEXTURE = gregtechId("textures/capes/genderqueercape.png");
-    public static final ResourceLocation GREEN_CAPE_TEXTURE = gregtechId("textures/capes/greencape.png");
-    public static final ResourceLocation GREGTECH_CAPE_TEXTURE = gregtechId("textures/capes/gregtechcape.png");
-    public static final ResourceLocation INTERSEX_CAPE_TEXTURE = gregtechId("textures/capes/intersexcape.png");
-    public static final ResourceLocation LESBIAN_CAPE_TEXTURE = gregtechId("textures/capes/lesbiancape.png");
-    public static final ResourceLocation NONBINARY_CAPE_TEXTURE = gregtechId("textures/capes/nonbinarycape.png");
-    public static final ResourceLocation PAN_CAPE_TEXTURE = gregtechId("textures/capes/pancape.png");
-    public static final ResourceLocation RAINBOW_CAPE_TEXTURE = gregtechId("textures/capes/rainbowcape.png");
-    public static final ResourceLocation RED_CAPE_TEXTURE = gregtechId("textures/capes/redcape.png");
-    public static final ResourceLocation TRANS_CAPE_TEXTURE = gregtechId("textures/capes/transcape.png");
-    public static final ResourceLocation YELLOW_CAPE_TEXTURE = gregtechId("textures/capes/yellowcape.png");
-
     @SideOnly(Side.CLIENT)
     public static TextureAtlasSprite RESTRICTIVE_OVERLAY;
 
@@ -797,7 +779,7 @@ public class Textures {
             EnumFacing face,
             Cuboid6 bounds,
             TextureAtlasSprite sprite) {
-        BlockFace blockFace = blockFaces.get();
+        BlockFace blockFace = Faces.FACES.get();
         blockFace.loadCuboidFace(bounds, face.getIndex());
         UVTransformationList uvList = new UVTransformationList(new IconTransformation(sprite));
         if (face.getIndex() == 0) {
@@ -818,5 +800,14 @@ public class Textures {
         if (renderer == TITANIUM_FIREBOX_ACTIVE) return TITANIUM_FIREBOX;
         if (renderer == TUNGSTENSTEEL_FIREBOX_ACTIVE) return TUNGSTENSTEEL_FIREBOX;
         return renderer;
+    }
+
+    /**
+     * A face to draw with for each thread, in a class of its own so that a server, which loads this class with the
+     * machines, does not load CodeChickenLib.
+     */
+    private static final class Faces {
+
+        static final ThreadLocal<BlockFace> FACES = ThreadLocal.withInitial(BlockFace::new);
     }
 }

@@ -1,12 +1,14 @@
 package gregtech.common.metatileentities.multi.multiblockpart.appeng.pattern;
 
+import gregtech.api.capability.IStockedItemHandler;
 import java.util.function.BiPredicate;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 
 /** Private stores allow extraction only; shared/pattern stores validate every real and simulated insertion. */
-public final class PatternBufferItems extends ItemStackHandler {
+public final class PatternBufferItems extends ItemStackHandler implements IStockedItemHandler {
 
     private final Runnable changed;
     private final BiPredicate<Integer, ItemStack> allowed;
@@ -80,6 +82,19 @@ public final class PatternBufferItems extends ItemStackHandler {
             return result;
         }
         return super.extractItem(slot, amount, simulate);
+    }
+
+    @Override
+    public boolean isStocked(int slot) {
+        return false;
+    }
+
+    /** Private inputs refuse to be set, so a recipe that did not start hands them back here. */
+    @Override
+    public boolean returnStock(int slot, @NotNull ItemStack stack) {
+        ItemStack left = getStackInSlot(slot);
+        restore(slot, ItemHandlerHelper.copyStackWithSize(stack, left.getCount() + stack.getCount()));
+        return true;
     }
 
     /** Only validated codec/staging/refund code uses this; never an automation capability. */

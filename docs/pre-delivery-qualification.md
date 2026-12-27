@@ -1,9 +1,11 @@
-# 3.0 alpha validation
+# 3.0.0-reloaded.1-alpha.1 validation
+
+This report covers alpha.1 only. It does not extend to alpha.2 or to alpha.3, which needs OrthLib 0.7.1 or later.
 
 Artifact: `gtceu-reloaded-3.0.0-reloaded.1-alpha.1.jar`, 12,225,746 bytes.
 SHA-256: `9a85a729a79183c617d2dadc1156164ff8ee9a120cf04d686023a1af8620af0f`.
 Built from `e1b2dc212` on `feat/render-interface-release` and named by set revision `6f9e995b5`, which `set.pin`
-names. Validated December 10, 2026.
+named at that commit. Validated December 10, 2026.
 
 Its companion files are the development JAR `gtceu-reloaded-3.0.0-reloaded.1-alpha.1-mcp.jar`
 (12,096,970 bytes, `d1fcf6818191e49e45594c6b6b8432743dcf0a9023378a776df05d8f352e39b4`) and the
@@ -46,7 +48,7 @@ Its distribution must accompany any release advertising asynchronous HEI reload 
 | Networking | Pass | `clients` game test, 16 of 16 checks: two separate client JVMs on one dedicated server; one leaves and joins again, and both keep opening machine screens. |
 | Authoring capabilities | Carried forward | The [migration guide](ct-migration.md) maps CT responsibilities to native Java/Groovy APIs. |
 | Performance and cache | Not rerun | The November 6 measurements below are of an earlier artifact and are not evidence for this one. |
-| Delivery | Published | These bytes are the GitHub pre-release `3.0.0-reloaded.1-alpha.1`. OrthLib 0.5.0 is published as `cc.orthrus:orthlib` at maven.orthrus.cc and as a GitHub release. |
+| Delivery | Published | These bytes are the GitHub pre-release `3.0.0-reloaded.1-alpha.1`. OrthLib 0.5.0 is published as `cc.orthrus:orthlib` at maven.orthrus.cc. |
 
 This is representative coverage, not exhaustive testing of every machine, optional integration,
 screen or script. Test providers are separate artifacts and are excluded from the mod JAR.

@@ -43,6 +43,7 @@ public class CoverSolarPanel extends CoverBase implements ITickable {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void renderCover(
             @NotNull CCRenderState renderState,
             @NotNull Matrix4 translation,

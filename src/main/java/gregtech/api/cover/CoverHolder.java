@@ -1,14 +1,11 @@
 package gregtech.api.cover;
 
-import codechicken.lib.raytracer.IndexedCuboid6;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.ColourMultiplier;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Matrix4;
-import codechicken.lib.vec.Rotation;
-import codechicken.lib.vec.Transformation;
-import codechicken.lib.vec.Vector3;
+import gregtech.api.block.hit.HitShape;
 import gregtech.api.util.GTUtility;
 import gregtech.client.utils.RenderUtil;
 import java.util.List;
@@ -26,9 +23,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public interface CoverHolder extends CoverableView {
-
-    Transformation REVERSE_HORIZONTAL_ROTATION = new Rotation(Math.PI, new Vector3(0.0, 1.0, 0.0)).at(Vector3.center);
-    Transformation REVERSE_VERTICAL_ROTATION = new Rotation(Math.PI, new Vector3(1.0, 0.0, 0.0)).at(Vector3.center);
 
     /**
      * Add a cover to the CoverHolder
@@ -92,6 +86,12 @@ public interface CoverHolder extends CoverableView {
         }
     }
 
+    /**
+     * Publishes what the facades on this holder show ({@link ShownFaces}) for renderers, which ask from any thread. The
+     * holder does it whenever its covers change; a cover whose shown state changes while attached asks for it.
+     */
+    default void publishShownFaces() {}
+
     void writeCustomData(int discriminator, @NotNull Consumer<@NotNull PacketBuffer> buf);
 
     /**
@@ -119,57 +119,84 @@ public interface CoverHolder extends CoverableView {
     default void renderCovers(
             @NotNull CCRenderState renderState, @NotNull Matrix4 translation, @NotNull BlockRenderLayer layer) {
         renderState.lightMatrix.locate(getWorld(), getPos());
-        double coverPlateThickness = getCoverPlateThickness();
+        renderCovers(renderState, translation, layer, renderState.lightMatrix);
+    }
+
+    /**
+     * Draws the covers with a light stage of the caller's: the world's light matrix where they are drawn into the
+     * world, or a stage that leaves light to the game where they are captured into a model.
+     */
+    @SideOnly(Side.CLIENT)
+    default void renderCovers(
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            @NotNull BlockRenderLayer layer,
+            @NotNull IVertexOperation light) {
         IVertexOperation[] platePipeline = {
-            renderState.lightMatrix,
-            new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()))
+            light, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering()))
         };
-        IVertexOperation[] coverPipeline = {renderState.lightMatrix};
+        IVertexOperation[] coverPipeline = {light};
 
         for (EnumFacing sideFacing : EnumFacing.values()) {
             Cover cover = getCoverAtSide(sideFacing);
             if (cover == null) continue;
-            Cuboid6 plateBox = CoverUtil.getCoverPlateBox(sideFacing, coverPlateThickness);
+            renderCoverAtSide(cover, sideFacing, renderState, translation, layer, platePipeline, coverPipeline);
+        }
+    }
 
-            if (cover.canRenderInLayer(layer) && coverPlateThickness > 0) {
-                renderState.preRenderWorld(getWorld(), getPos());
-                cover.renderCoverPlate(renderState, translation, platePipeline, plateBox, layer);
-            }
+    /**
+     * Draws one cover, with its plate, as {@link #renderCovers} draws each in turn.
+     *
+     * @param platePipeline what the plate is drawn with: the light stage and the holder's colour
+     * @param coverPipeline what the cover is drawn with: the light stage
+     */
+    @SideOnly(Side.CLIENT)
+    default void renderCoverAtSide(
+            @NotNull Cover cover,
+            @NotNull EnumFacing sideFacing,
+            @NotNull CCRenderState renderState,
+            @NotNull Matrix4 translation,
+            @NotNull BlockRenderLayer layer,
+            IVertexOperation @NotNull [] platePipeline,
+            IVertexOperation @NotNull [] coverPipeline) {
+        double coverPlateThickness = getCoverPlateThickness();
+        Cuboid6 plateBox = CoverUtil.getCoverPlateBox(sideFacing, coverPlateThickness);
 
-            if (cover.canRenderInLayer(layer)) {
-                cover.renderCover(
-                        renderState,
-                        RenderUtil.adjustTrans(translation, sideFacing, 2),
-                        coverPipeline,
-                        plateBox,
-                        layer);
-                if (coverPlateThickness == 0.0 && shouldRenderCoverBackSides() && cover.canRenderBackside()) {
-                    // machine is full block, but still not opaque - render cover on the back side too
-                    Matrix4 backTranslation = translation.copy();
-                    if (sideFacing.getAxis().isVertical()) {
-                        REVERSE_VERTICAL_ROTATION.apply(backTranslation);
-                    } else {
-                        REVERSE_HORIZONTAL_ROTATION.apply(backTranslation);
-                    }
-                    backTranslation.translate(
-                            -sideFacing.getXOffset(), -sideFacing.getYOffset(), -sideFacing.getZOffset());
-                    cover.renderCover(renderState, backTranslation, coverPipeline, plateBox, layer); // may need to
-                    // translate the
-                    // layer here as
-                    // well
+        if (cover.canRenderInLayer(layer) && coverPlateThickness > 0) {
+            renderState.preRenderWorld(getWorld(), getPos());
+            cover.renderCoverPlate(renderState, translation, platePipeline, plateBox, layer);
+        }
+
+        if (cover.canRenderInLayer(layer)) {
+            cover.renderCover(
+                    renderState, RenderUtil.adjustTrans(translation, sideFacing, 2), coverPipeline, plateBox, layer);
+            if (coverPlateThickness == 0.0 && shouldRenderCoverBackSides() && cover.canRenderBackside()) {
+                // machine is full block, but still not opaque - render cover on the back side too
+                Matrix4 backTranslation = translation.copy();
+                if (sideFacing.getAxis().isVertical()) {
+                    RenderUtil.REVERSE_VERTICAL_ROTATION.apply(backTranslation);
+                } else {
+                    RenderUtil.REVERSE_HORIZONTAL_ROTATION.apply(backTranslation);
                 }
+                backTranslation.translate(-sideFacing.getXOffset(), -sideFacing.getYOffset(), -sideFacing.getZOffset());
+                cover.renderCover(renderState, backTranslation, coverPipeline, plateBox, layer); // may need to
+                // translate the
+                // layer here as
+                // well
             }
         }
     }
 
-    default void addCoverCollisionBoundingBox(@NotNull List<? super IndexedCuboid6> collisionList) {
+    /**
+     * Adds the plate of each cover, in the order of the faces, to a block's shapes, where this holder gives covers a
+     * plate. Each names the face of its cover. The boxes are in the block's own coordinates.
+     */
+    default void addCoverShapes(@NotNull List<? super HitShape> shapes) {
         double plateThickness = getCoverPlateThickness();
         if (plateThickness > 0.0) {
             for (EnumFacing side : EnumFacing.VALUES) {
                 if (getCoverAtSide(side) != null) {
-                    Cuboid6 coverBox = CoverUtil.getCoverPlateBox(side, plateThickness);
-                    CoverRayTracer.CoverSideData coverSideData = new CoverRayTracer.CoverSideData(side);
-                    collisionList.add(new IndexedCuboid6(coverSideData, coverBox));
+                    shapes.add(CoverUtil.getCoverPlateShape(side, plateThickness));
                 }
             }
         }

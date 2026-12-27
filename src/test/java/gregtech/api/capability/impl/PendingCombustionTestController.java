@@ -13,13 +13,19 @@ class PendingCombustionTestController extends MetaTileEntityLargeCombustionEngin
 
     long tick = 1;
     final FluidTank lubricant = new FluidTank(Materials.Lubricant.getFluid(100), 1000);
-    final FluidTank oxygen = new FluidTank(Materials.Oxygen.getFluid(100), 1000);
+    final FluidTank oxygen;
+    final FluidTank fuel = new FluidTank(1000);
 
     PendingCombustionTestController() {
-        super(GTUtility.gregtechId("pending_combustion_test"), GTValues.EV);
-        this.energyContainer = new EnergyContainerHandler(this, 10000, 0, 0, GTValues.V[GTValues.EV], 1);
+        this(GTValues.EV, new FluidTank(Materials.Oxygen.getFluid(100), 1000));
+    }
+
+    PendingCombustionTestController(int tier, FluidTank oxygen) {
+        super(GTUtility.gregtechId("pending_combustion_test"), tier);
+        this.oxygen = oxygen;
+        this.energyContainer = new EnergyContainerHandler(this, 10000, 0, 0, GTValues.V[tier], 1);
         this.outputInventory = new ItemStackHandler(1);
-        this.inputFluidInventory = new FluidTankList(false, lubricant, oxygen);
+        this.inputFluidInventory = new FluidTankList(false, lubricant, oxygen, fuel);
         this.extendedFluidInputs = inputFluidInventory;
         IdleRecipeTestMachine.attachHolder(this);
     }
@@ -32,6 +38,11 @@ class PendingCombustionTestController extends MetaTileEntityLargeCombustionEngin
     @Override
     public long getOffsetTimer() {
         return tick;
+    }
+
+    @Override
+    public boolean hasMaintenanceMechanics() {
+        return false;
     }
 
     @Override

@@ -13,6 +13,8 @@ import gregtech.core.network.packets.PacketClipboardNBTUpdate;
 import gregtech.core.network.packets.PacketClipboardUIWidgetUpdate;
 import gregtech.core.network.packets.PacketFluidVeinList;
 import gregtech.core.network.packets.PacketKeysPressed;
+import gregtech.core.network.packets.PacketMultimeshUse;
+import gregtech.core.network.packets.PacketMultimeshes;
 import gregtech.core.network.packets.PacketNotifyCapeChange;
 import gregtech.core.network.packets.PacketPluginSynced;
 import gregtech.core.network.packets.PacketRecoverMTE;
@@ -29,7 +31,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 @ExtendWith(BootstrapExtension.class)
 class PacketIdsTest {
 
-    /** The packets by id from 4 on, as registered before the old GUI's packets were removed. */
+    /** The packets by id from 4 on, in the order they were added. */
     private static final List<Class<? extends IPacket>> PACKETS = List.of(
             PacketBlockParticle.class,
             PacketClipboard.class,
@@ -42,7 +44,9 @@ class PacketIdsTest {
             PacketReloadShaders.class,
             PacketClipboardNBTUpdate.class,
             PacketToolbeltSelectionChange.Server.class,
-            PacketToolbeltSelectionChange.Client.class);
+            PacketToolbeltSelectionChange.Client.class,
+            PacketMultimeshes.class,
+            PacketMultimeshUse.class);
 
     @Test
     void everyPacketKeepsItsId() throws ReflectiveOperationException {

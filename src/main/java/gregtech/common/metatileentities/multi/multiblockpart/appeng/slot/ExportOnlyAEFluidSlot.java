@@ -2,6 +2,7 @@ package gregtech.common.metatileentities.multi.multiblockpart.appeng.slot;
 
 import appeng.api.storage.data.IAEFluidStack;
 import gregtech.api.capability.INotifiableHandler;
+import gregtech.api.capability.IStockedFluidTank;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.common.metatileentities.multi.multiblockpart.appeng.stack.WrappedFluidStack;
 import java.util.ArrayList;
@@ -13,10 +14,11 @@ import net.minecraftforge.fluids.IFluidTank;
 import net.minecraftforge.fluids.capability.FluidTankProperties;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class ExportOnlyAEFluidSlot extends ExportOnlyAESlot<IAEFluidStack>
-        implements IFluidTank, INotifiableHandler, IFluidHandler {
+        implements IFluidTank, INotifiableHandler, IFluidHandler, IStockedFluidTank {
 
     private final List<MetaTileEntity> notifiableEntities = new ArrayList<>();
     private MetaTileEntity holder;
@@ -71,7 +73,7 @@ public class ExportOnlyAEFluidSlot extends ExportOnlyAESlot<IAEFluidStack>
             return;
         } else if (stack == null) {
             this.stock = null;
-        } else if (this.stock == null || this.stock.getFluid() != stack.getFluid()) {
+        } else if (this.stock == null || !this.stock.getFluidStack().isFluidEqual(stack.getFluidStack())) {
             this.stock = WrappedFluidStack.fromFluidStack(stack.getFluidStack());
         } else if (this.stock.getStackSize() != stack.getStackSize()) {
             this.stock.setStackSize(stack.getStackSize());
@@ -140,7 +142,7 @@ public class ExportOnlyAEFluidSlot extends ExportOnlyAESlot<IAEFluidStack>
             return null;
         }
         int drained = (int) Math.min(this.stock.getStackSize(), maxDrain);
-        FluidStack result = new FluidStack(this.stock.getFluid(), drained);
+        FluidStack result = new FluidStack(this.stock.getFluidStack(), drained);
         if (doDrain) {
             this.stock.decStackSize(drained);
             if (this.stock.getStackSize() == 0) {
@@ -149,6 +151,16 @@ public class ExportOnlyAEFluidSlot extends ExportOnlyAESlot<IAEFluidStack>
             trigger();
         }
         return result;
+    }
+
+    @Override
+    public boolean isStocked() {
+        return false;
+    }
+
+    @Override
+    public void returnStock(@NotNull FluidStack fluid) {
+        addStack(WrappedFluidStack.fromFluidStack(fluid));
     }
 
     @Override

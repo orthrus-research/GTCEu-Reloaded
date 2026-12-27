@@ -1,0 +1,13 @@
+{
+  "format": "orthrus:mesh/1",
+  "parent": "macerator",
+  "sprites": {
+    "tier": "gregtech:blocks/objects/macerator/tier_zpm"
+  },
+  "unpainted": {
+    "hull_front": "gregtech:blocks/objects/macerator/hull_front_zpm",
+    "hull_plate": "gregtech:blocks/objects/macerator/hull_plate_zpm",
+    "hull_side": "gregtech:blocks/objects/macerator/hull_side_zpm",
+    "hull_top": "gregtech:blocks/objects/macerator/hull_top_zpm"
+  }
+}

@@ -5,8 +5,6 @@ import static gregtech.api.capability.GregtechDataCodes.*;
 import appeng.api.util.AECableType;
 import appeng.api.util.AEPartLocation;
 import appeng.me.helpers.AENetworkProxy;
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.raytracer.IndexedCuboid6;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.ColourMultiplier;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -21,6 +19,10 @@ import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.google.common.base.Preconditions;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
+import gregtech.api.block.hit.BlockHit;
+import gregtech.api.block.hit.HitPart;
+import gregtech.api.block.hit.HitShape;
+import gregtech.api.block.hit.HitShapes;
 import gregtech.api.block.machines.BlockMachine;
 import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.GregtechTileCapabilities;
@@ -42,6 +44,7 @@ import gregtech.api.items.itemhandlers.GTItemStackHandler;
 import gregtech.api.items.toolitem.ToolAction;
 import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.items.toolitem.ToolHelper;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.metatileentity.interfaces.ISyncedTileEntity;
 import gregtech.api.metatileentity.registry.MTERegistry;
@@ -118,7 +121,8 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, IVoidable, IGuiHolder<PosGuiData> {
 
-    public static final IndexedCuboid6 FULL_CUBE_COLLISION = new IndexedCuboid6(null, Cuboid6.full);
+    /** The whole block, as a machine's own shape: what {@link #addShapes} gives unless a machine says otherwise. */
+    public static final HitShape FULL_CUBE = new HitShape(Block.FULL_BLOCK_AABB, HitPart.BODY);
 
     public static final String TAG_KEY_PAINTING_COLOR = "PaintingColor";
     public static final String TAG_KEY_MUFFLED = "Muffled";
@@ -332,6 +336,131 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     }
 
     /**
+     * Describes how this machine looks now, as the cube looks {@link #renderMetaTileEntity} draws: the machine block's
+     * model draws from it. A machine that does not describe its look leaves its body to be captured from
+     * {@link #renderMetaTileEntity}, which this does. It reads the machine's state as {@link #renderMetaTileEntity}
+     * does, on the thread that meshes the machine.
+     * <p>
+     * It is also called for item stacks, on the client thread, on a machine that has no world and no position: it must
+     * not read either unguarded.
+     */
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        look.captureBody();
+    }
+
+    /**
+     * Describes this machine's look where its class describes what it draws: where the class that last overrides
+     * {@link #describeLook} is below this one, and no class below it declares a method that takes a
+     * {@link CCRenderState}, other than {@link #renderMetaTileEntityFast}, which draws every frame, or a no-argument
+     * {@code renderer()}. A machine that draws through such a method, as one overriding a drawing helper of its parent
+     * does, has its body captured.
+     */
+    @SideOnly(Side.CLIENT)
+    public final void describeOwnLook(MachineLook.Builder look) {
+        if (LookDescription.DESCRIBES.get(getClass())) {
+            describeLook(look);
+        } else {
+            look.captureBody();
+        }
+    }
+
+    /**
+     * Whether this machine's item always looks the same for the same id, tag and
+     * {@link #getPaintingColorForRendering painting colour}, so that what its drawing gave may be kept. An item whose look is not described as data, or that draws every frame, is otherwise drawn afresh each time
+     * it is drawn. It counts only when declared at or below every class that declares one of the machine's drawing
+     * methods, those taking a {@link CCRenderState} and a no-argument {@code renderer()}: a subclass that changes the
+     * drawing is drawn afresh again unless it says so itself. It is not asked of an item drawn from its look.
+     */
+    @SideOnly(Side.CLIENT)
+    public boolean bakesItemDrawing() {
+        return false;
+    }
+
+    /** @return {@link #bakesItemDrawing}, where it counts for this machine's class */
+    @SideOnly(Side.CLIENT)
+    public final boolean bakesOwnItemDrawing() {
+        return LookDescription.BAKES.get(getClass()) && bakesItemDrawing();
+    }
+
+    /** @return whether this machine's class overrides {@link IFastRenderMetaTileEntity#renderMetaTileEntityFast} */
+    @SideOnly(Side.CLIENT)
+    public final boolean drawsEveryFrame() {
+        return LookDescription.EVERY_FRAME.get(getClass());
+    }
+
+    /** Which machine classes describe what they draw; a class of its own so that a server never loads it. */
+    @SideOnly(Side.CLIENT)
+    static final class LookDescription {
+
+        static final ClassValue<Boolean> DESCRIBES = new ClassValue<>() {
+
+            @Override
+            protected Boolean computeValue(Class<?> type) {
+                try {
+                    Class<?> describes = type.getMethod("describeLook", MachineLook.Builder.class)
+                            .getDeclaringClass();
+                    if (describes == MetaTileEntity.class) return false;
+                    for (Class<?> below = type; below != describes; below = below.getSuperclass()) {
+                        if (declaresDrawing(below, false)) return false;
+                    }
+                    return true;
+                } catch (NoSuchMethodException | LinkageError | TypeNotPresentException e) {
+                    // an addon's signature may name a class that is not there; capturing its drawing is always right
+                    return false;
+                }
+            }
+        };
+
+        /** Whether a class's {@link #bakesItemDrawing} speaks for all the drawing it has. */
+        static final ClassValue<Boolean> BAKES = new ClassValue<>() {
+
+            @Override
+            protected Boolean computeValue(Class<?> type) {
+                try {
+                    Class<?> says = type.getMethod("bakesItemDrawing").getDeclaringClass();
+                    if (says == MetaTileEntity.class) return false;
+                    for (Class<?> below = type; below != says; below = below.getSuperclass()) {
+                        if (declaresDrawing(below, true)) return false;
+                    }
+                    return true;
+                } catch (NoSuchMethodException | LinkageError | TypeNotPresentException e) {
+                    return false;
+                }
+            }
+        };
+
+        static final ClassValue<Boolean> EVERY_FRAME = new ClassValue<>() {
+
+            @Override
+            protected Boolean computeValue(Class<?> type) {
+                if (!IFastRenderMetaTileEntity.class.isAssignableFrom(type)) return false;
+                try {
+                    return type.getMethod("renderMetaTileEntityFast", CCRenderState.class, Matrix4.class, float.class)
+                                    .getDeclaringClass()
+                            != IFastRenderMetaTileEntity.class;
+                } catch (NoSuchMethodException | LinkageError | TypeNotPresentException e) {
+                    // drawing it each frame is always right
+                    return true;
+                }
+            }
+        };
+
+        private static boolean declaresDrawing(Class<?> type, boolean everyFrame) {
+            for (java.lang.reflect.Method method : type.getDeclaredMethods()) {
+                if (method.isSynthetic()) continue;
+                if (!everyFrame && method.getName().equals("renderMetaTileEntityFast")) continue;
+                // the machines' drawing takes its cube renderer from renderer(), where their description does not
+                if (method.getName().equals("renderer") && method.getParameterCount() == 0) return true;
+                for (Class<?> parameter : method.getParameterTypes()) {
+                    if (parameter == CCRenderState.class) return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /**
      * @param renderLayer a game layer; while the emissive layer is meshed, its fallback {@code CUTOUT}, where emissive
      *                    overlays also fall back without a renderer that meshes it
      * @return whether this machine draws anything in the layer
@@ -509,10 +638,10 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
         return null;
     }
 
-    public final void onCoverLeftClick(EntityPlayer playerIn, CuboidRayTraceResult result) {
-        Cover cover = getCoverAtSide(result.sideHit);
+    public final void onCoverLeftClick(EntityPlayer playerIn, BlockHit result) {
+        Cover cover = getCoverAtSide(result.face());
         if (cover == null || !cover.onLeftClick(playerIn, result)) {
-            onLeftClick(playerIn, result.sideHit, result);
+            onLeftClick(playerIn, result.face(), result);
         }
     }
 
@@ -521,8 +650,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so animation will be played
      */
-    public boolean onRightClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         ItemStack heldStack = playerIn.getHeldItem(hand);
         if (this instanceof IDataStickIntractable dsi) {
             if (MetaItems.TOOL_DATA_STICK.isItemEqual(heldStack) && dsi.onDataStickRightClick(playerIn, heldStack)) {
@@ -559,7 +687,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
             }
 
             // Try to do cover right-click behavior on this specific side first
-            EnumFacing hitFacing = hitResult.sideHit;
+            EnumFacing hitFacing = hitResult.face();
             Cover cover = hitFacing == null ? null : getCoverAtSide(hitFacing);
             if (cover != null) {
                 if (cover.onRightClick(playerIn, hand, hitResult) == EnumActionResult.SUCCESS) {
@@ -586,7 +714,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      * @return true if something happened, so tools will get damaged and animations will be played
      */
     public final boolean onToolClick(
-            EntityPlayer playerIn, @NotNull Set<String> toolClasses, EnumHand hand, CuboidRayTraceResult hitResult) {
+            EntityPlayer playerIn, @NotNull Set<String> toolClasses, EnumHand hand, BlockHit hitResult) {
         // the side hit from the machine grid
         EnumFacing gridSideHit = CoverRayTracer.determineGridSideHit(hitResult);
         Cover cover = gridSideHit == null ? null : getCoverAtSide(gridSideHit);
@@ -622,8 +750,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onWrenchClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, BlockHit hitResult) {
         if (!needsSneakToRotate() || playerIn.isSneaking()) {
             if (wrenchSide == getFrontFacing() || !isValidFrontFacing(wrenchSide) || !hasFrontFacing()) {
                 return false;
@@ -641,8 +768,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onScrewdriverClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onScrewdriverClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         return false;
     }
 
@@ -651,8 +777,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onCrowbarClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onCrowbarClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (getCoverAtSide(facing) != null) {
             removeCover(facing);
             return true;
@@ -665,8 +790,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onSoftMalletClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onSoftMalletClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         IControllable controllable = getCapability(GregtechTileCapabilities.CAPABILITY_CONTROLLABLE, null);
         if (controllable != null) {
             controllable.setWorkingEnabled(!controllable.isWorkingEnabled());
@@ -688,8 +812,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onHardHammerClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onHardHammerClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         toggleMuffled();
         if (!getWorld().isRemote) {
             playerIn.sendStatusMessage(
@@ -705,12 +828,11 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      *
      * @return true if something happened, so the tool will get damaged and animation will be played
      */
-    public boolean onWireCutterClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onWireCutterClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         return false;
     }
 
-    public void onLeftClick(EntityPlayer player, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public void onLeftClick(EntityPlayer player, EnumFacing facing, BlockHit hitResult) {
         if (this instanceof IDataStickIntractable dsi) {
             ItemStack stack = player.getHeldItemMainhand();
             if (MetaItems.TOOL_DATA_STICK.isItemEqual(stack)) {
@@ -744,6 +866,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
         if (!getWorld().isRemote) {
             CoverSaveHandler.writeCoverPlacement(this, COVER_ATTACHED_MTE, side, cover);
         }
+        publishShownFaces();
         notifyBlockUpdate();
         markDirty();
         onCoverPlacementUpdate();
@@ -751,10 +874,10 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
 
     @Override
     public boolean canPlaceCoverOnSide(@NotNull EnumFacing side) {
-        List<IndexedCuboid6> collisionList = new ArrayList<>();
-        addCollisionBoundingBox(collisionList);
+        List<HitShape> shapes = new ArrayList<>();
+        addShapes(shapes);
         // cover collision box overlaps with meta tile entity collision box
-        return !CoverUtil.doesCoverCollide(side, collisionList, getCoverPlateThickness());
+        return !CoverUtil.doesCoverCollide(side, HitShapes.boxes(shapes), getCoverPlateThickness());
     }
 
     @Override
@@ -771,6 +894,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
 
         dropCover(side);
         covers.remove(side);
+        publishShownFaces();
         writeCustomData(COVER_REMOVED_MTE, buffer -> buffer.writeByte(side.getIndex()));
         notifyBlockUpdate();
         markDirty();
@@ -778,6 +902,11 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     }
 
     protected void onCoverPlacementUpdate() {}
+
+    @Override
+    public final void publishShownFaces() {
+        if (holder instanceof MetaTileEntityHolder tile) tile.publishShownFaces(this);
+    }
 
     @Override
     public double getCoverPlateThickness() {
@@ -995,15 +1124,14 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
      */
     public void getDrops(@NotNull List<@NotNull ItemStack> dropsList, @Nullable EntityPlayer harvester) {}
 
-    public final ItemStack getPickItem(CuboidRayTraceResult result, EntityPlayer player) {
-        IndexedCuboid6 hitCuboid = result.cuboid6;
+    public final ItemStack getPickItem(BlockHit result, EntityPlayer player) {
         final boolean isCreativePickBlock = player.isCreative() && ModifierKeys.isCtrlDown();
-        if (hitCuboid.data instanceof CoverRayTracer.CoverSideData coverSideData) {
-            Cover cover = getCoverAtSide(coverSideData.side);
+        if (result.part() instanceof HitPart.Cover coverPart) {
+            Cover cover = getCoverAtSide(coverPart.side());
             return cover == null || isCreativePickBlock ? ItemStack.EMPTY : cover.getPickItem();
-        } else if (hitCuboid.data == null || hitCuboid.data instanceof CoverRayTracer.PrimaryBoxData) {
-            // data is null -> MetaTileEntity hull hit
-            Cover cover = getCoverAtSide(result.sideHit);
+        } else if (result.part() instanceof HitPart.Body || result.part() instanceof HitPart.PipeMiddle) {
+            // the machine's own body was hit
+            Cover cover = getCoverAtSide(result.face());
             if (cover != null && !isCreativePickBlock) {
                 return cover.getPickItem();
             }
@@ -1031,11 +1159,12 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
     }
 
     /**
-     * Called to obtain list of AxisAlignedBB used for collision testing, highlight rendering
-     * and ray tracing this meta tile entity's block in world
+     * Adds this meta tile entity's own shapes, in the block's own coordinates: the boxes an entity collides with and
+     * a click is traced against, which also outline the block as it breaks. Cover plates follow them, added by
+     * {@link #addCoverShapes}; see {@link gregtech.api.block.hit.HitShapes} for the order.
      */
-    public void addCollisionBoundingBox(List<IndexedCuboid6> collisionList) {
-        collisionList.add(FULL_CUBE_COLLISION);
+    public void addShapes(List<HitShape> shapes) {
+        shapes.add(FULL_CUBE);
     }
 
     /**
@@ -1140,6 +1269,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
             // cover removed event
             EnumFacing placementSide = EnumFacing.VALUES[buf.readByte()];
             this.covers.remove(placementSide);
+            publishShownFaces();
             onCoverPlacementUpdate();
             scheduleRenderUpdate();
         } else if (dataId == UPDATE_COVER_DATA_MTE) {
@@ -1447,6 +1577,7 @@ public abstract class MetaTileEntity implements ISyncedTileEntity, CoverHolder, 
         }
 
         CoverSaveHandler.readCoverNBT(data, this, covers::put);
+        publishShownFaces();
         this.muffled = data.getBoolean(TAG_KEY_MUFFLED);
 
         if (data.hasKey("Owner", 10)) {

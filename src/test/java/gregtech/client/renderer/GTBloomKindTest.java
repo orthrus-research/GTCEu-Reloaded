@@ -37,7 +37,7 @@ class GTBloomKindTest {
 
     @Test
     void theSettingsDefaultsDefineTheKinds() {
-        assertSameWeights(1.5, 0.1, 0.2, 0.5, GTBloomKind.EMISSIVE_TEXTURES.settings());
+        assertSameWeights(0.5, 0.1, 0.2, 0.5, GTBloomKind.EMISSIVE_TEXTURES.settings());
         assertSameWeights(1.5, 0, 0.3, 1.3, GTBloomKind.FUSION_REACTOR.settings());
         assertSameWeights(1.1, 0, 0.6, 1.4, GTBloomKind.HEAT_EFFECT.settings());
         assertEquals(1f, GTBloomKind.EMISSIVE_TEXTURES.settings().radius());

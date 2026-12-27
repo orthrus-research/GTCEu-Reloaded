@@ -16,7 +16,7 @@ codechickenlib = "compile"
 # What its build makes, kept by Workbench with their SHA-256 once the check passes.
 [artifacts.mod]
 check = "build"
-file = "build/libs/gtceu-reloaded-*-alpha.2.jar"
+file = "build/libs/gtceu-reloaded-*-alpha.3.jar"
 
 [artifacts.mcp]
 check = "build"
@@ -26,21 +26,30 @@ file = "build/libs/gtceu-reloaded-*-mcp.jar"
 check = "build"
 file = "build/libs/gtceu-reloaded-*-sources.jar"
 
+# The addon whose machines and pipes the item drawing test records; it runs beside the mod. A landing lists it in the
+# set, like OrthLib's and Cubature's test jars; no release or Maven publication carries it.
+[artifacts.fixture]
+check = "build"
+file = "build/libs/gt-consumer-fixture-*-srg.jar"
+
 [checks.format]
 description = "The formatting check: Spotless with palantir-java-format"
 locks = ["gradle"]
 memory = 4
 priority = 10
 inputs = [
-  "src/main/java/**/*.java", "src/test/java/**/*.java",
+  "src/main/java/**/*.java", "src/test/java/**/*.java", "src/kernel/java/**/*.java", "src/kernelTest/java/**/*.java",
   ".gitattributes", "build.gradle", "settings.gradle", "gradle.properties", "dependencies.gradle", "gradle/*.gradle",
   "gradle/wrapper/*", "gradlew", "src/main/resources/META-INF/gregtech_at.cfg",
 ]
 steps = [["{gradle}", "spotlessCheck", "--console=plain"]]
 
 [checks.tools]
-description = "The game tests' own unit tests (tools/test_*.py), under {python}"
-inputs = ["tools/*.py", "project.toml"]
+description = "The unit tests of the Python tools (tools/test_*.py), under {python}"
+inputs = [
+  "tools/*.py", "project.toml", "src/kernelTest/resources/gregtech/laws/**/*",
+  "src/test/resources/gregtech/laws/**/*",
+]
 steps = [
   { name = "unittest", run = ["{python}", "-B", "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"] },
 ]
@@ -59,10 +68,11 @@ steps = [["{gradle}", "build", "--console=plain"]]
 # world through Quadrature and does not start without it. An open session takes server console lines from its commands.txt and client
 # requests through Workbench's drive agent (wbdrive), which stays idle unless the session turns it on with
 # client:-Dwb.driver=true and points client:-Dwb.driver.inbox and client:-Dwb.driver.outbox under the out root, where
-# drive.send writes. Fugue is a coremod that must sort before the other mod files.
+# drive.send writes. Fugue is a coremod that must sort before the other mod files. OrthLib's Cubature adapter is a member
+# because without it a game with Cubature does not combine the update packets.
 [launch.check]
-members = ["gtceur:mod@both", "cubature:mod@both", "quadrature:mod@client", "orthlib:mod@both", "modularui@both",
-           "codechickenlib@both", "fugue@both", "scalar@both", "wbdrive@client"]
+members = ["gtceur:mod@both", "cubature:mod@both", "quadrature:mod@client", "orthlib:mod@both", "orthlib:cubature-adapter@both",
+           "modularui@both", "codechickenlib@both", "fugue@both", "scalar@both", "wbdrive@client"]
 runtime = "cleanroom"
 base = "cubature:standalone"
 place = { "fugue@both" = "+Fugue-0.25.5.jar" }
@@ -83,13 +93,25 @@ command = ["{python}", "{root}/tools/game_test.py", "server"]
 cwd = "{root}"
 
 [launch.check.drivers.client]
-summary = "a client joins the server, opens the main ModularUI machine screens and checks emissive rendering at night"
+summary = "a client joins the server, opens the main ModularUI machine screens, checks emissive rendering at night, draws machines in a preview scene, walks into and stands on a machine and a pipe, puts covers on them, clicks them with tools, breaks the machine in survival, and builds the shader programs"
 command = ["{python}", "{root}/tools/game_test.py", "client"]
 cwd = "{root}"
 
 [launch.check.drivers.clients]
-summary = "two clients on one server; the second leaves and joins again while the first stays"
+summary = "two clients on one server; the first lands on and walks into a machine and a pipe, puts covers on another machine and pipe, clicks them with tools and breaks the machine, all in sight of the second, then the second leaves and joins again"
 command = ["{python}", "{root}/tools/game_test.py", "clients"]
+cwd = "{root}"
+
+# CCL measurements 5 and 6 (picking's cost, and whether client and server agree on a hit): a client on a dedicated
+# server, both on G1 with 10 GiB, looks at and clicks a covered pipe and a covered machine. Not part of `all`.
+[launch.check.drivers.picking]
+summary = "a client on a dedicated server, both on G1 with 10 GiB, looks at and clicks a covered pipe and machine; every hit compared, the cost of each trace recorded"
+command = ["{python}", "{root}/tools/game_test.py", "picking"]
+cwd = "{root}"
+
+[launch.check.drivers.items]
+summary = "a client on a dedicated server, both on G1 with 10 GiB, records every machine and pipe item's drawing, draws a list of stacks in every pose and measures six screens of 54 stacks: machines, tagged and painted machines, live fixtures, pipes, facades and facades of two tag variants"
+command = ["{python}", "{root}/tools/game_test.py", "items"]
 cwd = "{root}"
 
 [launch.check.drivers.upgrade]

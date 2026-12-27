@@ -1,22 +1,23 @@
 package gregtech.common.metatileentities;
 
-import static codechicken.lib.raytracer.RayTracer.*;
 import static gregtech.api.capability.GregtechDataCodes.*;
 import static gregtech.client.renderer.texture.Textures.CLIPBOARD_RENDERER;
 import static gregtech.common.items.MetaItems.CLIPBOARD;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
-import codechicken.lib.raytracer.IndexedCuboid6;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Matrix4;
-import codechicken.lib.vec.Vector3;
 import com.cleanroommc.modularui.factory.PosGuiData;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.screen.UISettings;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
+import gregtech.api.block.hit.BlockHit;
+import gregtech.api.block.hit.HitPart;
+import gregtech.api.block.hit.HitShape;
+import gregtech.api.block.hit.HitShapes;
 import gregtech.api.items.itemhandlers.InaccessibleItemStackHandler;
 import gregtech.api.items.toolitem.ToolClasses;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.IFastRenderMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -46,7 +47,6 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fml.relauncher.Side;
@@ -193,8 +193,7 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
     }
 
     @Override
-    public boolean onRightClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onRightClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (!playerIn.isSneaking()) {
             if (getWorld() != null && !getWorld().isRemote) {
                 MetaTileEntityGuiFactory.open(playerIn, this);
@@ -206,8 +205,7 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
     }
 
     @Override
-    public boolean onWrenchClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing wrenchSide, BlockHit hitResult) {
         return false;
     }
 
@@ -253,40 +251,29 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
     }
 
     @Override
-    public void addCollisionBoundingBox(List<IndexedCuboid6> collisionList) {
-        AxisAlignedBB aabb;
-        switch (this.getFrontFacing()) {
-            case SOUTH:
-                aabb = CLIPBOARD_AABB_SOUTH;
-                break;
-            case WEST:
-                aabb = CLIPBOARD_AABB_WEST;
-                break;
-            case EAST:
-                aabb = CLIPBOARD_AABB_EAST;
-                break;
-            default:
-                aabb = CLIPBOARD_AABB_NORTH;
-        }
-        collisionList.add(new IndexedCuboid6(null, aabb));
+    public void addShapes(List<HitShape> shapes) {
+        shapes.add(new HitShape(getBoardBounds(), HitPart.BODY));
     }
 
-    public IndexedCuboid6 getPageCuboid() {
-        AxisAlignedBB aabb;
-        switch (this.getFrontFacing()) {
-            case SOUTH:
-                aabb = PAGE_AABB_SOUTH;
-                break;
-            case WEST:
-                aabb = PAGE_AABB_WEST;
-                break;
-            case EAST:
-                aabb = PAGE_AABB_EAST;
-                break;
-            default:
-                aabb = PAGE_AABB_NORTH;
-        }
-        return new IndexedCuboid6(null, aabb);
+    /** The board against the face the clipboard hangs on. */
+    private AxisAlignedBB getBoardBounds() {
+        return switch (this.getFrontFacing()) {
+            case SOUTH -> CLIPBOARD_AABB_SOUTH;
+            case WEST -> CLIPBOARD_AABB_WEST;
+            case EAST -> CLIPBOARD_AABB_EAST;
+            default -> CLIPBOARD_AABB_NORTH;
+        };
+    }
+
+    /** The page on the board, as the shape a player's look at the clipboard is traced against. */
+    public HitShape getPageShape() {
+        AxisAlignedBB aabb = switch (this.getFrontFacing()) {
+            case SOUTH -> PAGE_AABB_SOUTH;
+            case WEST -> PAGE_AABB_WEST;
+            case EAST -> PAGE_AABB_EAST;
+            default -> PAGE_AABB_NORTH;
+        };
+        return new HitShape(aabb, HitPart.BODY);
     }
 
     @Override
@@ -297,13 +284,10 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
 
     public Pair<Double, Double> checkLookingAt(EntityPlayer player) {
         if (this.getWorld() != null && player != null) {
-            Vec3d startVec = getStartVec(player);
-            Vec3d endVec = getEndVec(player);
-            CuboidRayTraceResult rayTraceResult =
-                    rayTrace(this.getPos(), new Vector3(startVec), new Vector3(endVec), getPageCuboid());
+            BlockHit rayTraceResult = HitShapes.aimed(List.of(getPageShape()), this.getPos(), player);
             if (rayTraceResult != null
-                    && rayTraceResult.sideHit == this.getFrontFacing().getOpposite()) {
-                TileEntity tileEntity = this.getWorld().getTileEntity(rayTraceResult.getBlockPos());
+                    && rayTraceResult.face() == this.getFrontFacing().getOpposite()) {
+                TileEntity tileEntity = this.getWorld().getTileEntity(rayTraceResult.pos());
                 if (tileEntity instanceof IGregTechTileEntity
                         && ((IGregTechTileEntity) tileEntity).getMetaTileEntity() instanceof MetaTileEntityClipboard) {
                     double[] pos = handleRayTraceResult(
@@ -315,26 +299,26 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
         return null;
     }
 
-    private static double[] handleRayTraceResult(CuboidRayTraceResult rayTraceResult, EnumFacing spin) {
+    private static double[] handleRayTraceResult(BlockHit rayTraceResult, EnumFacing spin) {
         double x, y;
-        double dX = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.X
-                ? rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ()
-                : rayTraceResult.hitVec.x - rayTraceResult.getBlockPos().getX();
-        double dY = rayTraceResult.sideHit.getAxis() == EnumFacing.Axis.Y
-                ? rayTraceResult.hitVec.z - rayTraceResult.getBlockPos().getZ()
-                : rayTraceResult.hitVec.y - rayTraceResult.getBlockPos().getY();
+        double dX = rayTraceResult.face().getAxis() == EnumFacing.Axis.X
+                ? rayTraceResult.point().z - rayTraceResult.pos().getZ()
+                : rayTraceResult.point().x - rayTraceResult.pos().getX();
+        double dY = rayTraceResult.face().getAxis() == EnumFacing.Axis.Y
+                ? rayTraceResult.point().z - rayTraceResult.pos().getZ()
+                : rayTraceResult.point().y - rayTraceResult.pos().getY();
         if (spin == EnumFacing.NORTH) {
             x = 1 - dX;
         } else if (spin == EnumFacing.SOUTH) {
             x = dX;
         } else if (spin == EnumFacing.EAST) {
             x = 1 - dX;
-            if (rayTraceResult.sideHit.getXOffset() < 0 || rayTraceResult.sideHit.getZOffset() > 0) {
+            if (rayTraceResult.face().getXOffset() < 0 || rayTraceResult.face().getZOffset() > 0) {
                 x = 1 - x;
             }
         } else {
             x = 1 - dX;
-            if (rayTraceResult.sideHit.getXOffset() < 0 || rayTraceResult.sideHit.getZOffset() > 0) {
+            if (rayTraceResult.face().getXOffset() < 0 || rayTraceResult.face().getZOffset() > 0) {
                 x = 1 - x;
             }
         }
@@ -420,11 +404,17 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
     public void getSubItems(CreativeTabs creativeTab, NonNullList<ItemStack> subItems) { // JEI shouldn't show this
     }
 
+    /** The clipboard draws nothing in its block: its special renderer draws it all. */
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {}
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {}
 
     @Override
-    public void onLeftClick(EntityPlayer player, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public void onLeftClick(EntityPlayer player, EnumFacing facing, BlockHit hitResult) {
         if (this.getWorld().isRemote) return;
         Pair<Double, Double> clickCoords = this.checkLookingAt(player);
         if (clickCoords == null) return; // the click missed the page
@@ -498,5 +488,11 @@ public class MetaTileEntityClipboard extends MetaTileEntity implements IFastRend
     @Override
     public SoundType getSoundType() {
         return SoundType.WOOD;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean bakesItemDrawing() {
+        return true;
     }
 }

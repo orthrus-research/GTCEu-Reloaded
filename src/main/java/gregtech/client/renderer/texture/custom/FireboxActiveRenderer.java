@@ -68,4 +68,9 @@ public class FireboxActiveRenderer extends SidedCubeRenderer {
             }
         }
     }
+
+    @Override
+    protected boolean isFirebox() {
+        return true;
+    }
 }

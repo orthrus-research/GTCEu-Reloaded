@@ -17,6 +17,7 @@ import gregtech.api.util.BlockInfo;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.GregFakePlayer;
 import gregtech.api.util.ItemStackHashStrategy;
+import gregtech.client.renderer.look.MultimeshPreviewView;
 import gregtech.client.renderer.scene.ImmediateWorldSceneRenderer;
 import gregtech.client.renderer.scene.WorldSceneRenderer;
 import gregtech.client.utils.RenderUtil;
@@ -80,6 +81,7 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
         final WorldSceneRenderer sceneRenderer;
         final List<ItemStack> parts;
         final Map<BlockPos, TraceabilityPredicate> predicateMap;
+        final MultimeshPreviewView view = new MultimeshPreviewView();
 
         public MBPattern(
                 final WorldSceneRenderer sceneRenderer,
@@ -109,6 +111,7 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
     private final GuiButton buttonPreviousPattern;
     private final GuiButton buttonNextPattern;
     private final GuiButton nextLayerButton;
+    private final GuiButton viewButton;
 
     private IDrawable slot;
     private IDrawable infoIcon;
@@ -141,7 +144,13 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
         this.buttonPreviousPattern =
                 new GuiButton(0, 176 - ((2 * ICON_SIZE) + RIGHT_PADDING + 1), 90, ICON_SIZE, ICON_SIZE, "<");
         this.buttonNextPattern = new GuiButton(0, 176 - (ICON_SIZE + RIGHT_PADDING), 90, ICON_SIZE, ICON_SIZE, ">");
+        this.viewButton = new GuiButton(0, 176 - (ICON_SIZE + RIGHT_PADDING), 28, ICON_SIZE, ICON_SIZE, "");
+        this.viewButton.visible = false;
         this.buttons.put(nextLayerButton, this::toggleNextLayer);
+        this.buttons.put(viewButton, () -> {
+            patterns[currentRendererPage].view.toggle();
+            setNextLayer(layerIndex);
+        });
         this.buttons.put(buttonPreviousPattern, () -> switchRenderPage(-1));
         this.buttons.put(buttonNextPattern, () -> switchRenderPage(1));
         boolean isPagesDisabled = patterns.length == 1;
@@ -178,6 +187,8 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
             this.father = null;
             lastWrapper = this;
             this.nextLayerButton.x = border.getWidth() - (ICON_SIZE + RIGHT_PADDING);
+            this.viewButton.x = border.getWidth() - (ICON_SIZE + RIGHT_PADDING);
+            for (MBPattern pattern : patterns) pattern.view.reset();
             this.buttonPreviousPattern.x = border.getWidth() - ((2 * ICON_SIZE) + RIGHT_PADDING + 1);
             this.buttonNextPattern.x = border.getWidth() - (ICON_SIZE + RIGHT_PADDING);
             this.buttonPreviousPattern.enabled = false;
@@ -240,7 +251,26 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
                         .collect(Collectors.toSet());
             }
             renderer.addRenderedBlocks(renderBlocks);
+            if (patterns.length > 0) {
+                MultiblockControllerBase preview = previewController(world);
+                MultimeshPreviewView view = patterns[currentRendererPage].view;
+                viewButton.visible = view.show(world, preview, newLayer == -1);
+                viewButton.displayString = view.blocks() ? "B" : "3D";
+            }
         }
+    }
+
+    /** @return the controller standing in a page's world, the one this page is about */
+    private @Nullable MultiblockControllerBase previewController(TrackedDummyWorld world) {
+        if (controller.getMultimesh() == null) return null;
+        for (BlockPos pos : world.renderedBlocks) {
+            if (world.getTileEntity(pos) instanceof IGregTechTileEntity tile
+                    && tile.getMetaTileEntity() instanceof MultiblockControllerBase found
+                    && found.metaTileEntityId.equals(controller.metaTileEntityId)) {
+                return found;
+            }
+        }
+        return null;
     }
 
     private void resetCenter(TrackedDummyWorld world) {
@@ -487,6 +517,9 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
     @NotNull
     @Override
     public List<String> getTooltipStrings(int mouseX, int mouseY) {
+        if (viewButton.visible && viewButton.isMouseOver()) {
+            return Collections.singletonList(I18n.format("gregtech.multiblock.preview.view"));
+        }
         if (drawInfoIcon) {
             return Arrays.asList(
                     I18n.format("gregtech.multiblock.preview.zoom"),
@@ -719,6 +752,6 @@ public class MultiblockInfoRecipeWrapper implements IRecipeWrapper {
     protected static void setHoveredItemStack(ItemStack stack) {
         tooltipBlockStack = stack;
         lastRender = System.currentTimeMillis();
-        lastRenderScreen = Minecraft.getMinecraft().currentScreen;
+        lastRenderScreen = stack == null ? null : Minecraft.getMinecraft().currentScreen;
     }
 }

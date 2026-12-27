@@ -4,12 +4,14 @@ import gregtech.api.GTValues;
 import gregtech.api.items.toolitem.*;
 import gregtech.api.unification.OreDictUnifier;
 import gregtech.api.unification.material.Materials;
-import gregtech.client.renderer.handler.ToolbeltRenderer;
+import gregtech.client.renderer.handler.ToolbeltItemModel;
+import gregtech.client.renderer.handler.ToolbeltItemRenderer;
 import gregtech.common.items.tool.*;
 import gregtech.core.sound.GTSoundEvents;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ModelBakery;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.enchantment.EnumEnchantmentType;
@@ -452,8 +454,9 @@ public final class ToolItems {
     @SideOnly(Side.CLIENT)
     public static void registerBakedModels(ModelBakeEvent event) {
         ModelResourceLocation loc = TOOLBELT.getModelLocation();
-        event.getModelRegistry()
-                .putObject(loc, new ToolbeltRenderer(event.getModelRegistry().getObject(loc)));
+        IBakedModel belt = event.getModelRegistry().getObject(loc);
+        TOOLBELT.get().setTileEntityItemStackRenderer(new ToolbeltItemRenderer(belt));
+        event.getModelRegistry().putObject(loc, new ToolbeltItemModel(belt));
     }
 
     public static void registerColors() {

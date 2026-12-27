@@ -13,6 +13,9 @@ import gregtech.api.recipes.properties.RecipePropertyStorage;
 import gregtech.api.recipes.properties.RecipePropertyStorageImpl;
 import gregtech.api.util.GTUtility;
 import gregtech.api.util.ItemStackHashStrategy;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntArrays;
+import it.unimi.dsi.fastutil.ints.IntList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -266,36 +269,86 @@ public class Recipe {
             }
         }
 
-        if (consumeIfSuccessful) {
-            if (fluids != null) {
-                int[] fluidAmountInTank = fluids.getValue();
-                var backedList = fluidInputs.getFluidTanks();
+        return !consumeIfSuccessful
+                || takeInputs(
+                        inputs,
+                        items == null ? IntArrays.EMPTY_ARRAY : items.getValue(),
+                        fluidInputs,
+                        fluids == null ? IntArrays.EMPTY_ARRAY : fluids.getValue());
+    }
 
-                for (int i = 0; i < fluidAmountInTank.length; i++) {
-                    var tank = backedList.get(i);
-                    FluidStack fluidStack = tank.getFluid();
-                    int fluidAmount = fluidAmountInTank[i];
-
-                    if (fluidStack == null || fluidStack.amount == fluidAmount) {
-                        continue;
-                    }
-                    tank.drain(Math.abs(fluidAmount - fluidStack.amount), true);
-                }
-            }
-            if (items != null) {
-                int[] itemAmountInSlot = items.getValue();
-                for (int i = 0; i < itemAmountInSlot.length; i++) {
-                    ItemStack itemInSlot = inputs.getStackInSlot(i);
-                    int itemAmount = itemAmountInSlot[i];
-
-                    if (itemInSlot.isEmpty() || itemInSlot.getCount() == itemAmount) {
-                        continue;
-                    }
-                    inputs.extractItem(i, Math.abs(itemAmount - itemInSlot.getCount()), false);
-                }
-            }
+    /**
+     * Takes the inputs so that each slot and tank keeps the amount given for it. When one gives less than it showed,
+     * everything already taken goes back.
+     *
+     * @return whether every input was taken in full
+     */
+    private static boolean takeInputs(
+            IItemHandlerModifiable inputs, int[] itemsLeft, IMultipleTankHandler fluidInputs, int[] fluidsLeft) {
+        RecipeInputTake take = new RecipeInputTake();
+        // Stocked slots can come up short, so they go first: a shortage then rarely disturbs an ordinary slot.
+        IntList ordinaryTanks = new IntArrayList();
+        IntList ordinarySlots = new IntArrayList();
+        if (takeStockedFluids(take, fluidInputs, fluidsLeft, ordinaryTanks)
+                && takeStockedItems(take, inputs, itemsLeft, ordinarySlots)
+                && takeOrdinary(take, inputs, itemsLeft, ordinarySlots, fluidInputs, fluidsLeft, ordinaryTanks)) {
+            return true;
         }
 
+        take.giveBack();
+        return false;
+    }
+
+    /** Takes from the stocked tanks and lists the ordinary ones that the recipe uses. */
+    private static boolean takeStockedFluids(
+            RecipeInputTake take, IMultipleTankHandler fluidInputs, int[] fluidsLeft, IntList ordinaryTanks) {
+        var tanks = fluidInputs.getFluidTanks();
+        for (int i = 0; i < fluidsLeft.length; i++) {
+            var tank = tanks.get(i);
+            FluidStack fluid = tank.getFluid();
+            if (fluid == null || fluid.amount == fluidsLeft[i]) continue;
+            if (!RecipeInputTake.isStocked(tank)) {
+                ordinaryTanks.add(i);
+            } else if (!take.takeFluid(tank, Math.abs(fluidsLeft[i] - fluid.amount))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Takes from the stocked slots and lists the ordinary ones that the recipe uses. */
+    private static boolean takeStockedItems(
+            RecipeInputTake take, IItemHandlerModifiable inputs, int[] itemsLeft, IntList ordinarySlots) {
+        for (int i = 0; i < itemsLeft.length; i++) {
+            ItemStack item = inputs.getStackInSlot(i);
+            if (item.isEmpty() || item.getCount() == itemsLeft[i]) continue;
+            if (!RecipeInputTake.isStocked(inputs, i)) {
+                ordinarySlots.add(i);
+            } else if (!take.takeItem(inputs, i, Math.abs(itemsLeft[i] - item.getCount()))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean takeOrdinary(
+            RecipeInputTake take,
+            IItemHandlerModifiable inputs,
+            int[] itemsLeft,
+            IntList slots,
+            IMultipleTankHandler fluidInputs,
+            int[] fluidsLeft,
+            IntList tanks) {
+        for (int i = 0; i < tanks.size(); i++) {
+            int index = tanks.getInt(i);
+            var tank = fluidInputs.getFluidTanks().get(index);
+            if (!take.takeFluid(tank, Math.abs(fluidsLeft[index] - tank.getFluidAmount()))) return false;
+        }
+        for (int i = 0; i < slots.size(); i++) {
+            int slot = slots.getInt(i);
+            int amount = Math.abs(itemsLeft[slot] - inputs.getStackInSlot(slot).getCount());
+            if (!take.takeItem(inputs, slot, amount)) return false;
+        }
         return true;
     }
 

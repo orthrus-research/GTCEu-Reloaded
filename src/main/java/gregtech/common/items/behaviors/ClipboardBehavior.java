@@ -2,7 +2,6 @@ package gregtech.common.items.behaviors;
 
 import static gregtech.common.metatileentities.MetaTileEntities.CLIPBOARD_TILE;
 
-import codechicken.lib.raytracer.RayTracer;
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.Interactable;
 import com.cleanroommc.modularui.factory.HandGuiData;
@@ -15,8 +14,10 @@ import com.cleanroommc.modularui.value.sync.StringSyncValue;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.CycleButtonWidget;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
+import dev.orthlib.minecraft.geometry.GamePicking;
 import gregtech.api.GTValues;
 import gregtech.api.GregTechAPI;
+import gregtech.api.block.hit.HitShapes;
 import gregtech.api.items.gui.ItemUIFactory;
 import gregtech.api.items.metaitem.stats.IItemBehaviour;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
@@ -37,6 +38,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 import org.jetbrains.annotations.Nullable;
@@ -258,10 +260,17 @@ public class ClipboardBehavior implements IItemBehaviour, ItemUIFactory {
     public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
         ItemStack heldItem = player.getHeldItem(hand);
         // so that the player doesn't place a clipboard before suddenly getting the GUI
-        if (!world.isRemote && RayTracer.retrace(player).typeOfHit != RayTraceResult.Type.BLOCK) {
+        if (!world.isRemote && !isLookingAtBlock(player)) {
             MetaItemGuiFactory.open(player, hand);
         }
         return ActionResult.newResult(EnumActionResult.SUCCESS, heldItem);
+    }
+
+    private static boolean isLookingAtBlock(EntityPlayer player) {
+        // liquids count, as a block the clipboard could be placed against
+        Vec3d end = GamePicking.reachEnd(player, HitShapes.reach(player));
+        RayTraceResult hit = player.world.rayTraceBlocks(GamePicking.eyes(player), end, true, false, true);
+        return hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK;
     }
 
     @Override

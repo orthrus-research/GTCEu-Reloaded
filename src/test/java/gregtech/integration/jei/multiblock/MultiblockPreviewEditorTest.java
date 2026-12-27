@@ -13,6 +13,7 @@ import gregtech.api.pattern.FactoryBlockPattern;
 import gregtech.api.pattern.MultiblockShapeInfo;
 import gregtech.api.pattern.TraceabilityPredicate;
 import gregtech.api.util.BlockInfo;
+import gregtech.client.renderer.look.MultimeshPreview;
 import gregtech.client.utils.TrackedDummyWorld;
 import gregtech.common.blocks.BlockWireCoil;
 import gregtech.common.blocks.MetaBlocks;
@@ -85,6 +86,16 @@ public class MultiblockPreviewEditorTest {
     @AfterAll
     static void restore() throws IllegalAccessException {
         if (registry != null) registry.close();
+    }
+
+    @Test
+    void aMachineWithoutAModelIsNotReadForOne() {
+        MultiblockPreviewEditor editor =
+                new MultiblockPreviewEditor(simple.getMatchingShapes(), TrackedDummyWorld::new);
+        PreviewWorld scene = editor.activate();
+        // the controller refuses to be formed, so this also shows that nothing tried
+        assertNull(MultimeshPreview.of(scene.controller, ((TrackedDummyWorld) scene.world).renderedBlocks));
+        editor.close();
     }
 
     @Test

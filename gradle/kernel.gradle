@@ -1,0 +1,84 @@
+// The kernel: the arithmetic and the rules of the mod that need no game. It compiles against the JDK alone, so a class
+// here cannot name Minecraft, the loader or a library, and its tests run without any of them in a few seconds:
+//   ./gradlew kernelTest
+// A law is a rule of this arithmetic that is proved outside this repository. The results it gives are the test data in
+// src/kernelTest/resources/gregtech/laws, which tools/laws.py copies here and nobody edits by hand.
+// A run that passes leaves two files in build/laws: report.csv has one line per law with the faults its test caught,
+// and sources.txt has the SHA-256 of each file it tested, so that a report of older code is recognised. A run whose
+// --tests filter leaves the laws out leaves neither.
+// The kernel's classes are part of the mod: they are packed into its JARs and stand on the class path of the tests and
+// of the game runs.
+sourceSets {
+    kernel
+    main {
+        compileClasspath += sourceSets.kernel.output
+        output.dir(files(sourceSets.kernel.output.classesDirs).builtBy('kernelClasses'))
+    }
+    kernelTest {
+        compileClasspath += sourceSets.kernel.output
+        runtimeClasspath += sourceSets.kernel.output
+    }
+}
+dependencies {
+    kernelTestImplementation 'org.junit.jupiter:junit-jupiter:6.0.3'
+    kernelTestRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+tasks.named('sourcesJar') { from sourceSets.kernel.allJava }
+tasks.named('compileKernelJava', JavaCompile) {
+    doFirst {
+        def entries = classpath.files + (options.annotationProcessorPath?.files ?: [])
+        if (entries) throw new GradleException("The kernel compiles against the JDK alone, found: ${entries}")
+    }
+}
+def testedFiles = files(sourceSets.kernel.allSource, sourceSets.kernelTest.allSource)
+def projectRoot = projectDir.toPath()
+def hashSources = {
+    testedFiles.files.collect {
+        "${it.bytes.digest('SHA-256')}  ${projectRoot.relativize(it.toPath()).toString().replace('\\', '/')}\n"
+    }.sort().join()
+}
+// The sources as they are before the first of them is compiled. At its end kernelTest compares them with what it finds.
+def listKernelSources = tasks.register('listKernelSources') {
+    def list = layout.buildDirectory.file('tmp/kernel-sources.txt')
+    inputs.files(testedFiles).withPropertyName('sources').withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file(list).withPropertyName('list')
+    doLast { list.get().asFile.text = hashSources() }
+}
+['compileKernelJava', 'processKernelResources', 'compileKernelTestJava', 'processKernelTestResources'].each {
+    tasks.named(it) { dependsOn listKernelSources }
+}
+tasks.register('kernelTest', Test) {
+    description = 'Tests the kernel against the results its laws give, without the game.'
+    group = 'verification'
+    testClassesDirs = sourceSets.kernelTest.output.classesDirs
+    classpath = sourceSets.kernelTest.runtimeClasspath
+    useJUnitPlatform()
+    // A broken loop in the kernel may not end. The test that is stopped then shows as skipped.
+    timeout = java.time.Duration.ofMinutes(5)
+    def report = layout.buildDirectory.file('laws/report.csv')
+    outputs.file(report).withPropertyName('lawReport')
+    // relative to the project folder, where the tests run, so that the build cache serves every checkout
+    systemProperty 'gregtech.laws.report', projectRoot.relativize(report.get().asFile.toPath()).toString()
+    def index = file('src/kernelTest/resources/gregtech/laws/index.csv')
+    def lawsIn = { File csv -> csv.readLines().drop(1).collect { it.split(',')[0] } }
+    def tested = layout.buildDirectory.file('laws/sources.txt')
+    def before = files(listKernelSources)
+    inputs.files(before).withPropertyName('testedSources').withPathSensitivity(PathSensitivity.NONE)
+    outputs.file(tested).withPropertyName('testedList')
+    doFirst { [report, tested].each { it.get().asFile.delete() } }
+    doLast {
+        if (!report.get().asFile.file) {
+            if (filter.commandLineIncludePatterns) return // --tests left the laws out
+            throw new GradleException('No law was tested: LawTest left no report')
+        }
+        def untested = lawsIn(index) - lawsIn(report.get().asFile)
+        if (untested) throw new GradleException("Not every law was tested, the report lacks: ${untested.join(', ')}")
+        def compiled = before.singleFile.text
+        if (hashSources() != compiled) {
+            throw new GradleException('A file of the kernel or its tests changed during the run: run kernelTest again')
+        }
+        tested.get().asFile.text = compiled
+    }
+    testLogging { events 'failed', 'skipped'; exceptionFormat = 'full' }
+}
+tasks.named('check') { dependsOn 'kernelTest' }

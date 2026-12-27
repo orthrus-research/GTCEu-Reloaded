@@ -1,6 +1,5 @@
 package gregtech.api.metatileentity;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.ColourMultiplier;
 import codechicken.lib.render.pipeline.IVertexOperation;
@@ -13,10 +12,14 @@ import com.cleanroommc.modularui.value.sync.DoubleSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.SlotGroupWidget;
 import gregtech.api.GTValues;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.impl.CommonFluidFilters;
 import gregtech.api.capability.impl.FilteredFluidHandler;
 import gregtech.api.capability.impl.FluidTankList;
 import gregtech.api.capability.impl.RecipeLogicSteam;
+import gregtech.api.look.LookKey;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuiTheme;
 import gregtech.api.mui.GTGuis;
@@ -54,16 +57,16 @@ public abstract class SteamMetaTileEntity extends MetaTileEntity {
     protected static final int STEAM_CAPACITY = 16000;
 
     protected final boolean isHighPressure;
-    protected final ICubeRenderer renderer;
+    protected final LookKey look;
     protected RecipeLogicSteam workableHandler;
     protected FluidTank steamFluidTank;
 
     public SteamMetaTileEntity(
-            ResourceLocation metaTileEntityId, RecipeMap<?> recipeMap, ICubeRenderer renderer, boolean isHighPressure) {
+            ResourceLocation metaTileEntityId, RecipeMap<?> recipeMap, LookKey look, boolean isHighPressure) {
         super(metaTileEntityId);
         this.workableHandler = new RecipeLogicSteam(this, recipeMap, isHighPressure, steamFluidTank, 1.0);
         this.isHighPressure = isHighPressure;
-        this.renderer = renderer;
+        this.look = look;
     }
 
     @Override
@@ -94,8 +97,7 @@ public abstract class SteamMetaTileEntity extends MetaTileEntity {
     }
 
     @Override
-    public boolean onWrenchClick(
-            EntityPlayer playerIn, EnumHand hand, EnumFacing facing, CuboidRayTraceResult hitResult) {
+    public boolean onWrenchClick(EntityPlayer playerIn, EnumHand hand, EnumFacing facing, BlockHit hitResult) {
         if (!playerIn.isSneaking()) {
             EnumFacing currentVentingSide = workableHandler.getVentingSide();
             if (currentVentingSide == facing || getFrontFacing() == facing) return false;
@@ -112,17 +114,34 @@ public abstract class SteamMetaTileEntity extends MetaTileEntity {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        look.addWhole(getBaseRenderer().key(), MachineLook.PAINT);
+        look.add(renderer().key(), getFrontFacing(), workableHandler.isActive(), workableHandler.isWorkingEnabled());
+        look.addLifted(
+                Looks.STEAM_VENT_OVERLAY,
+                workableHandler.getVentingSide(),
+                false,
+                false,
+                -1,
+                workableHandler.getVentingSide(),
+                2);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         IVertexOperation[] colouredPipeline = ArrayUtils.add(
                 pipeline, new ColourMultiplier(GTUtility.convertRGBtoOpaqueRGBA_CL(getPaintingColorForRendering())));
         getBaseRenderer().render(renderState, translation, colouredPipeline);
-        renderer.renderOrientedState(
-                renderState,
-                translation,
-                pipeline,
-                getFrontFacing(),
-                workableHandler.isActive(),
-                workableHandler.isWorkingEnabled());
+        renderer()
+                .renderOrientedState(
+                        renderState,
+                        translation,
+                        pipeline,
+                        getFrontFacing(),
+                        workableHandler.isActive(),
+                        workableHandler.isWorkingEnabled());
         Textures.STEAM_VENT_OVERLAY.renderSided(
                 workableHandler.getVentingSide(),
                 renderState,
@@ -219,5 +238,11 @@ public abstract class SteamMetaTileEntity extends MetaTileEntity {
         tooltip.add(I18n.format("gregtech.tool_action.wrench.set_facing"));
         tooltip.add(I18n.format("gregtech.tool_action.soft_mallet.reset"));
         super.addToolUsages(stack, world, tooltip, advanced);
+    }
+
+    /** The cube renderer the client binds this machine's look to. */
+    @SideOnly(Side.CLIENT)
+    protected ICubeRenderer renderer() {
+        return ICubeRenderer.of(look);
     }
 }

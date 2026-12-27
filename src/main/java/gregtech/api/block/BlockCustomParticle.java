@@ -1,6 +1,5 @@
 package gregtech.api.block;
 
-import codechicken.lib.vec.Vector3;
 import gregtech.api.GregTechAPI;
 import gregtech.api.util.ParticleHandlerUtil;
 import gregtech.core.network.NetworkUtils;
@@ -15,6 +14,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.relauncher.Side;
@@ -63,7 +63,7 @@ public abstract class BlockCustomParticle extends Block implements ICustomPartic
             World worldObj,
             BlockPos blockPos,
             ParticleManager particleManager,
-            Vector3 entityPos,
+            Vec3d entityPos,
             int numberOfParticles) {
         Pair<TextureAtlasSprite, Integer> atlasSprite = getParticleTexture(worldObj, blockPos);
         ParticleHandlerUtil.addBlockLandingEffects(
@@ -88,8 +88,8 @@ public abstract class BlockCustomParticle extends Block implements ICustomPartic
             @NotNull IBlockState iblockstate,
             EntityLivingBase entity,
             int numberOfParticles) {
-        PacketBlockParticle packet = new PacketBlockParticle(
-                blockPosition, new Vector3(entity.posX, entity.posY, entity.posZ), numberOfParticles);
+        PacketBlockParticle packet =
+                new PacketBlockParticle(blockPosition, entity.getPositionVector(), numberOfParticles);
         GregTechAPI.networkHandler.sendToAllTracking(packet, NetworkUtils.blockPoint(worldObj, blockPosition));
         return true;
     }

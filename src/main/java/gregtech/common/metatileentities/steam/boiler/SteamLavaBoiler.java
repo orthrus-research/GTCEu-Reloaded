@@ -7,11 +7,11 @@ import gregtech.api.capability.IFilter;
 import gregtech.api.capability.impl.CommonFluidFilters;
 import gregtech.api.capability.impl.FilteredFluidHandler;
 import gregtech.api.capability.impl.FluidTankList;
+import gregtech.api.look.Looks;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 import gregtech.api.unification.material.Materials;
 import gregtech.client.particle.VanillaParticleEffects;
-import gregtech.client.renderer.texture.Textures;
 import gregtech.common.ConfigHolder;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMaps;
@@ -72,7 +72,7 @@ public class SteamLavaBoiler extends SteamBoiler {
     private FluidTank fuelFluidTank;
 
     public SteamLavaBoiler(ResourceLocation metaTileEntityId, boolean isHighPressure) {
-        super(metaTileEntityId, isHighPressure, Textures.LAVA_BOILER_OVERLAY);
+        super(metaTileEntityId, isHighPressure, Looks.LAVA_BOILER_OVERLAY);
     }
 
     @Override

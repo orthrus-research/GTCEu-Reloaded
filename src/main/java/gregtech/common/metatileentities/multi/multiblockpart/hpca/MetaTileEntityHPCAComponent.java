@@ -8,6 +8,7 @@ import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IHPCAComponentHatch;
 import gregtech.api.capability.IHPCAComputationProvider;
 import gregtech.api.capability.IHPCACoolantProvider;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.multiblock.AbilityInstances;
 import gregtech.api.metatileentity.multiblock.IMultiblockAbilityPart;
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
@@ -30,6 +31,8 @@ import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -70,6 +73,31 @@ public abstract class MetaTileEntityHPCAComponent extends MetaTileEntityMultiblo
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
+    public void describeLook(MachineLook.Builder look) {
+        super.describeLook(look);
+        if (shouldRenderOverlay()) {
+            SimpleOverlayRenderer renderer;
+            var controller = getController();
+            if (controller != null && controller.isActive()) {
+                renderer = getFrontActiveOverlay();
+            } else {
+                renderer = getFrontOverlay();
+            }
+            if (renderer != null) {
+                EnumFacing facing = getFrontFacing();
+                // As the drawing: outwards in the HPCA, in case it is not placed outwards in the structure.
+                if (controller instanceof MetaTileEntityHPCA) {
+                    facing = RelativeDirection.RIGHT.getRelativeFacing(
+                            controller.getFrontFacing(), controller.getUpwardsFacing(), controller.isFlipped());
+                }
+                look.add(renderer.key(), facing, false, false);
+            }
+        }
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
     public void renderMetaTileEntity(CCRenderState renderState, Matrix4 translation, IVertexOperation[] pipeline) {
         super.renderMetaTileEntity(renderState, translation, pipeline);
         if (shouldRenderOverlay()) {

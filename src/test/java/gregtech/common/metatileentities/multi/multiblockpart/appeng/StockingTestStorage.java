@@ -22,10 +22,15 @@ final class StockingTestStorage<T extends IAEStack<T>> {
     final IMEMonitor<T> monitor;
     final IActionSource actionSource = new BaseActionSource();
     long extractionLimit = Long.MAX_VALUE;
+    /** Applies only to real extraction, for a network that promises more than it gives. */
+    long realExtractionLimit = Long.MAX_VALUE;
+
     ToLongFunction<T> extractionRule = stack -> Long.MAX_VALUE;
     boolean mutateRequests;
-    /** Stocking parts never insert; ordinary parts may when this is set. */
+    /** Whether insertion is expected at all. */
     boolean acceptsInjections;
+    /** The most one insertion takes; the rest is handed back. */
+    long injectionLimit = Long.MAX_VALUE;
 
     int simulations;
     int modulations;
@@ -57,6 +62,7 @@ final class StockingTestStorage<T extends IAEStack<T>> {
                             long amount = Math.min(
                                     Math.min(extractionLimit, extractionRule.applyAsLong(stored)),
                                     Math.min(stored.getStackSize(), request.getStackSize()));
+                            if (!simulate) amount = Math.min(amount, realExtractionLimit);
                             if (amount <= 0) return null;
                             T result = stored.copy().setStackSize(amount);
                             if (mutateRequests) request.setStackSize(0);
@@ -70,14 +76,19 @@ final class StockingTestStorage<T extends IAEStack<T>> {
                         T input = (T) args[0];
                         if (args[1] == Actionable.SIMULATE) return null;
                         injections++;
+                        long accepted = Math.min(injectionLimit, input.getStackSize());
+                        T refused = accepted == input.getStackSize()
+                                ? null
+                                : input.copy().setStackSize(input.getStackSize() - accepted);
+                        if (accepted == 0) return refused;
                         for (T stored : contents) {
                             if (sameType.test(stored, input)) {
-                                stored.incStackSize(input.getStackSize());
-                                return null;
+                                stored.incStackSize(accepted);
+                                return refused;
                             }
                         }
-                        contents.add(input.copy());
-                        return null;
+                        contents.add(input.copy().setStackSize(accepted));
+                        return refused;
                     }
                     throw new AssertionError("Unexpected monitor operation: " + method.getName());
                 });

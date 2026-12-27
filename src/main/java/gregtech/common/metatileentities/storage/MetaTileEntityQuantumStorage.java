@@ -31,6 +31,9 @@ import gregtech.api.capability.GregtechDataCodes;
 import gregtech.api.capability.IActiveOutputSide;
 import gregtech.api.capability.IQuantumController;
 import gregtech.api.capability.IQuantumStorage;
+import gregtech.api.look.LookKey;
+import gregtech.api.look.Looks;
+import gregtech.api.look.MachineLook;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.mui.GTGuiTextures;
 import gregtech.api.mui.GTGuis;
@@ -87,6 +90,31 @@ public abstract class MetaTileEntityQuantumStorage<T> extends MetaTileEntity
 
     public MetaTileEntityQuantumStorage(ResourceLocation metaTileEntityId) {
         super(metaTileEntityId);
+    }
+
+    /**
+     * Adds the frame and front glass of a quantum chest or tank, painted, as its storage renderer draws them: of its
+     * tier's casing, or of the quantum casing once joined to a network.
+     */
+    @SideOnly(Side.CLIENT)
+    protected void describeFrame(MachineLook.Builder look, int tier) {
+        LookKey frame = isConnected() ? Looks.QUANTUM_STORAGE_FRAME_CONNECTED : Looks.QUANTUM_STORAGE_FRAMES.get(tier);
+        look.add(frame, getFrontFacing(), false, false, MachineLook.PAINT);
+    }
+
+    /** Adds the network indicator on the front, as {@link #renderIndicatorOverlay} draws it. */
+    @SuppressWarnings("DataFlowIssue")
+    @SideOnly(Side.CLIENT)
+    protected void describeIndicator(MachineLook.Builder look) {
+        LookKey indicator;
+        if (isConnected()) {
+            indicator = getQuantumController().isPowered()
+                    ? Looks.QUANTUM_INDICATOR_POWERED
+                    : Looks.QUANTUM_INDICATOR_CONNECTED;
+        } else {
+            indicator = Looks.QUANTUM_INDICATOR;
+        }
+        look.addLifted(indicator, getFrontFacing(), false, false, -1, getFrontFacing(), 1);
     }
 
     @SuppressWarnings("DataFlowIssue")

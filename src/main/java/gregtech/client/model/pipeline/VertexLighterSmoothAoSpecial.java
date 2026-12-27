@@ -2,10 +2,9 @@ package gregtech.client.model.pipeline;
 
 import gregtech.api.util.Mods;
 import net.minecraft.client.renderer.color.BlockColors;
-import net.minecraft.util.math.MathHelper;
 
-// This is a verbatim copy of VertexLighterSmoothAo except with a custom base class.
-// Ao Features are disabled when the shader is active.
+// Copied from VertexLighterSmoothAo with a custom base class, without its ambient occlusion, which whoever meshes the
+// captured quads applies. Smooth light is disabled when a shader is active.
 public class VertexLighterSmoothAoSpecial extends VertexLighterFlatSpecial {
 
     public VertexLighterSmoothAoSpecial(BlockColors colors) {
@@ -21,20 +20,6 @@ public class VertexLighterSmoothAoSpecial extends VertexLighterFlatSpecial {
 
         lightmap[0] = calcLightmap(blockInfo.getBlockLight(), x, y, z);
         lightmap[1] = calcLightmap(blockInfo.getSkyLight(), x, y, z);
-    }
-
-    @Override
-    protected void updateColor(float[] normal, float[] color, float x, float y, float z, float tint, int multiplier) {
-        super.updateColor(normal, color, x, y, z, tint, multiplier);
-
-        if (Mods.ShadersMod.isModLoaded()) {
-            return;
-        }
-
-        float a = getAo(x, y, z);
-        color[0] *= a;
-        color[1] *= a;
-        color[2] *= a;
     }
 
     protected static float calcLightmap(float[][][][] light, float x, float y, float z) {
@@ -117,30 +102,6 @@ public class VertexLighterSmoothAoSpecial extends VertexLighterFlatSpecial {
         if (l < 0) l = 0;
 
         return l;
-    }
-
-    protected float getAo(float x, float y, float z) {
-        int sx = x < 0 ? 1 : 2;
-        int sy = y < 0 ? 1 : 2;
-        int sz = z < 0 ? 1 : 2;
-
-        if (x < 0) x++;
-        if (y < 0) y++;
-        if (z < 0) z++;
-
-        float a = 0;
-        float[][][] ao = blockInfo.getAo();
-        a += ao[sx - 1][sy - 1][sz - 1] * (1 - x) * (1 - y) * (1 - z);
-        a += ao[sx - 1][sy - 1][sz - 0] * (1 - x) * (1 - y) * (0 + z);
-        a += ao[sx - 1][sy - 0][sz - 1] * (1 - x) * (0 + y) * (1 - z);
-        a += ao[sx - 1][sy - 0][sz - 0] * (1 - x) * (0 + y) * (0 + z);
-        a += ao[sx - 0][sy - 1][sz - 1] * (0 + x) * (1 - y) * (1 - z);
-        a += ao[sx - 0][sy - 1][sz - 0] * (0 + x) * (1 - y) * (0 + z);
-        a += ao[sx - 0][sy - 0][sz - 1] * (0 + x) * (0 + y) * (1 - z);
-        a += ao[sx - 0][sy - 0][sz - 0] * (0 + x) * (0 + y) * (0 + z);
-
-        a = MathHelper.clamp(a, 0, 1);
-        return a;
     }
 
     @Override

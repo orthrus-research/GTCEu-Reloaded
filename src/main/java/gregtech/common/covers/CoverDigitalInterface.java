@@ -1,6 +1,5 @@
 package gregtech.common.covers;
 
-import codechicken.lib.raytracer.CuboidRayTraceResult;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.pipeline.IVertexOperation;
 import codechicken.lib.vec.Cuboid6;
@@ -20,6 +19,7 @@ import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import com.cleanroommc.modularui.value.sync.PanelSyncManager;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import gregtech.api.block.hit.BlockHit;
 import gregtech.api.capability.*;
 import gregtech.api.capability.impl.*;
 import gregtech.api.cover.CoverBase;
@@ -344,7 +344,7 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
 
     @Override
     public @NotNull EnumActionResult onScrewdriverClick(
-            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult hitResult) {
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull BlockHit hitResult) {
         if (!this.getWorld().isRemote) {
             this.openUI((EntityPlayerMP) playerIn);
         }
@@ -353,7 +353,7 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
 
     @Override
     public @NotNull EnumActionResult onRightClick(
-            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull CuboidRayTraceResult rayTraceResult) {
+            @NotNull EntityPlayer playerIn, @NotNull EnumHand hand, @NotNull BlockHit rayTraceResult) {
         if (!isRemote()) {
             if (this.getWorld().getTotalWorldTime() - lastClickTime < 2
                     && playerIn.getPersistentID().equals(lastClickUUID)) {
@@ -362,43 +362,33 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
             lastClickTime = this.getWorld().getTotalWorldTime();
             lastClickUUID = playerIn.getPersistentID();
             if (playerIn.isSneaking() && playerIn.getHeldItemMainhand().isEmpty()) {
-                if (rayTraceResult.typeOfHit == RayTraceResult.Type.BLOCK) {
-                    // cycle over the slots of the handler the screen shows, not the holder's import inventory
-                    int maxSlotLimit;
-                    if (this.mode == MODE.ITEM) {
-                        IItemHandler itemHandler = getItemCapability();
-                        maxSlotLimit = itemHandler == null ? 1 : itemHandler.getSlots();
-                    } else {
-                        IFluidHandler fluidHandler = getFluidCapability();
-                        maxSlotLimit = fluidHandler == null ? 1 : fluidHandler.getTankProperties().length;
-                    }
-                    maxSlotLimit = Math.max(1, maxSlotLimit);
-                    double x = 0;
-                    double y = 1
-                            - rayTraceResult.hitVec.y
-                            + rayTraceResult.getBlockPos().getY();
-                    if (rayTraceResult.sideHit == EnumFacing.EAST) {
-                        x = 1
-                                - rayTraceResult.hitVec.z
-                                + rayTraceResult.getBlockPos().getZ();
-                    } else if (rayTraceResult.sideHit == EnumFacing.SOUTH) {
-                        x = rayTraceResult.hitVec.x
-                                - rayTraceResult.getBlockPos().getX();
-                    } else if (rayTraceResult.sideHit == EnumFacing.WEST) {
-                        x = rayTraceResult.hitVec.z
-                                - rayTraceResult.getBlockPos().getZ();
-                    } else if (rayTraceResult.sideHit == EnumFacing.NORTH) {
-                        x = 1
-                                - rayTraceResult.hitVec.x
-                                + rayTraceResult.getBlockPos().getX();
-                    }
-                    if (1f / 16 < x && x < 4f / 16 && 1f / 16 < y && y < 4f / 16) {
-                        this.setMode(this.slot - 1 >= 0 ? this.slot - 1 : maxSlotLimit - 1);
-                        return EnumActionResult.SUCCESS;
-                    } else if (12f / 16 < x && x < 15f / 16 && 1f / 16 < y && y < 4f / 16) {
-                        this.setMode(this.slot + 1 >= maxSlotLimit ? 0 : this.slot + 1);
-                        return EnumActionResult.SUCCESS;
-                    }
+                // cycle over the slots of the handler the screen shows, not the holder's import inventory
+                int maxSlotLimit;
+                if (this.mode == MODE.ITEM) {
+                    IItemHandler itemHandler = getItemCapability();
+                    maxSlotLimit = itemHandler == null ? 1 : itemHandler.getSlots();
+                } else {
+                    IFluidHandler fluidHandler = getFluidCapability();
+                    maxSlotLimit = fluidHandler == null ? 1 : fluidHandler.getTankProperties().length;
+                }
+                maxSlotLimit = Math.max(1, maxSlotLimit);
+                double x = 0;
+                double y = 1 - rayTraceResult.point().y + rayTraceResult.pos().getY();
+                if (rayTraceResult.face() == EnumFacing.EAST) {
+                    x = 1 - rayTraceResult.point().z + rayTraceResult.pos().getZ();
+                } else if (rayTraceResult.face() == EnumFacing.SOUTH) {
+                    x = rayTraceResult.point().x - rayTraceResult.pos().getX();
+                } else if (rayTraceResult.face() == EnumFacing.WEST) {
+                    x = rayTraceResult.point().z - rayTraceResult.pos().getZ();
+                } else if (rayTraceResult.face() == EnumFacing.NORTH) {
+                    x = 1 - rayTraceResult.point().x + rayTraceResult.pos().getX();
+                }
+                if (1f / 16 < x && x < 4f / 16 && 1f / 16 < y && y < 4f / 16) {
+                    this.setMode(this.slot - 1 >= 0 ? this.slot - 1 : maxSlotLimit - 1);
+                    return EnumActionResult.SUCCESS;
+                } else if (12f / 16 < x && x < 15f / 16 && 1f / 16 < y && y < 4f / 16) {
+                    this.setMode(this.slot + 1 >= maxSlotLimit ? 0 : this.slot + 1);
+                    return EnumActionResult.SUCCESS;
                 }
             }
             return modeRightClick(playerIn, hand, this.mode, this.slot);
@@ -407,7 +397,7 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     }
 
     @Override
-    public boolean onLeftClick(@NotNull EntityPlayer entityPlayer, @NotNull CuboidRayTraceResult hitResult) {
+    public boolean onLeftClick(@NotNull EntityPlayer entityPlayer, @NotNull BlockHit hitResult) {
         if (!isRemote()) {
             if (this.getWorld().getTotalWorldTime() - lastClickTime < 2
                     && entityPlayer.getPersistentID().equals(lastClickUUID)) {
@@ -1035,6 +1025,7 @@ public class CoverDigitalInterface extends CoverBase implements IFastRenderMetaT
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public void renderCover(
             CCRenderState ccRenderState,
             Matrix4 translation,
