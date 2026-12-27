@@ -24,8 +24,7 @@ In the 3.0 alpha, saved content keeps its registry identities when declarations 
 original IDs; the redesign will not load 3.0 alpha worlds ([Compatibility](#compatibility)).
 See [the migration guide](docs/ct-migration.md), [typed definitions](docs/typed-definitions.md)
 and [cache behavior](docs/groovy-cache.md). The latest published pre-release is
-[3.0.0-reloaded.1-alpha.1](https://github.com/orthrus-research/GTCEu-Reloaded/releases); `main` carries
-3.0.0-reloaded.1-alpha.2.
+[3.0.0-reloaded.1-alpha.2](https://github.com/orthrus-research/GTCEu-Reloaded/releases).
 
 ## Changes from GTCEu
 
